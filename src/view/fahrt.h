@@ -64,8 +64,8 @@ static void fahrtBild(const Welt& w) {
                 stelle(T_STAMMQUER, h.pos, 0, PI / 2, 1.f * da);
                 break;
             case FD::Stern:
-                stelle(w.wertung.an ? T_STAUBKRISTALL : T_STERNGROSS, h.pos, .85f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), 1.05f * da, 0,
-                       w.wertung.an ? WHITE : Color{255, 240, 170, 255}, w.wertung.an ? .1f : .18f);
+                stelle(w.wertung.an ? T_STAUBKRISTALL : T_STERNGROSS, h.pos, .85f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), (w.wertung.an ? 1.6f : 1.05f) * da, 0,
+                       w.wertung.an ? Color{206, 140, 255, 255} : Color{255, 240, 170, 255}, w.wertung.an ? .45f : .18f);
                 break;
             case FD::Schleim: {
                 const float f = .5f + .5f * sinf(T * .16f + nr);

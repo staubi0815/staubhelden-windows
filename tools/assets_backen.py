@@ -3162,7 +3162,9 @@ def staubkristalle():
             a, b = q * math.pi / 3, (q + 1) * math.pi / 3; A, B = ([math.cos(w) * r, 0, math.sin(w) * r] for w in (a, b)); w = (a + b) / 2
             for hoch, vz in ((oben, 1), (-unten, -1)):
                 o = np.array((schief[0] * vz, hoch, schief[1] * vz)); n = np.array((math.cos(w) * .8, .55 * vz, math.sin(w) * .8))
-                L.append(([np.array(m) + p for p in (np.array(A), o, np.array(B))], [n] * 3, [F[(q * 2 + (vz < 0)) % len(F)] + (255,)] * 3))
+                E = [np.array(A), o, np.array(B)]
+                if np.dot(np.cross(E[1] - E[0], E[2] - E[0]), n) < 0: E.reverse()  # sonst sieht man nur die Rückseite
+                L.append(([np.array(m) + p for p in E], [n] * 3, [F[(q * 2 + (vz < 0)) % len(F)] + (255,)] * 3))
         return L
     for name, F in (('staubkristall', ((206, 158, 255), (244, 226, 255), (166, 112, 246), (224, 190, 255), (150, 98, 232))), ('staubgold', ((255, 214, 96), (255, 246, 190), (246, 176, 58), (255, 230, 140), (232, 156, 44)))):
         bau(name, spitze((0, 0, 0), .3, .52, .4, F) + spitze((.27, -.12, .1), .13, .26, .2, F, (.05, .02)) + spitze((-.24, -.16, -.12), .11, .22, .18, F, (-.05, -.02)))

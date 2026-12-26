@@ -1797,7 +1797,7 @@ static void arenaTaktBild(const Welt& w);
 static void arenaKopf(const Welt& w);
 static bool juEreignis(const Welt& w, const Ereignis& e);  // jux.h
 static bool wertEreignis(const Welt& w, const Ereignis& e);
-static void kristallBild(const Welt& w);
+static void kristallBild(const Welt& w), kristallBoden(const Welt& w);
 static void juTaktBild(const Welt& w), juBoden(const Welt& w), juBild(const Welt& w), juZeichen(const Welt& w);
 static bool juZeile(const Welt& w);
 static void yetiTaktBild(const Welt& w);
@@ -2433,7 +2433,7 @@ void viewEreignisse(const Welt& w) {
                 }
                 break;
             case EA::Sieg:
-                snprintf(banner, 64, "Geschafft!");
+                snprintf(banner, 64, w.frist() ? "Die Zeit ist um!" : "Geschafft!");
                 bannerZeit = 600, banner2[0] = 0;
                 break;
             case EA::Neustart:
@@ -3407,7 +3407,7 @@ static void effekte(const Welt* w) {
         skBoden(*w);
         krBoden(*w), ogBoden(*w), hofBoden(*w), abBoden(*w);
         yetiBoden(*w);
-        arenaBoden(*w), juBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w);
+        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w);
         rittBoden(*w);
         krakeBoden(*w);
         buschBoden(*w);
@@ -4972,6 +4972,8 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     if (!w.dauerbetrieb) {
         if (w.level && w.kampf < 0 && w.plan.arena)
             arenaKopf(w);
+        else if (w.wertung.an && w.gewonnen)
+            ;  // Minispiel vorbei: kein Levelname, das Spiel steht für sich
         else if (w.level && w.kampf < 0)
             viewText(TextFormat("%s  %s", w.plan.nummer.c_str(), w.plan.name.c_str()), 640, 8, 30, WHITE, 1);
         else if (w.fahnenZahl())
@@ -5038,7 +5040,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     }
     if (w.wahlZeit > 0) auswahlBild(w);
     if (w.gewonnen && w.level) {
-        if (bannerZeit > 0) viewText("Geschafft!", 640, 190, 104, {255, 244, 190, 255}, 1);
+        if (bannerZeit > 0) viewText(w.frist() ? "Die Zeit ist um!" : "Geschafft!", 640, 190, 104, {255, 244, 190, 255}, 1);
     } else if (w.gewonnen) {
         ordenBild(w);
         viewText("Geschafft!", 640, 170, 104, {255, 244, 190, 255}, 1);

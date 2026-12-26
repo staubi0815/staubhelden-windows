@@ -73,10 +73,18 @@ static void kristallBild(const Welt& w) {
         nr++;
         const float da = std::min(1.f, float(k.t) / 16), rest = k.lebt ? float(k.lebt - k.t) : 999;
         if (rest < 100 && int(rest) / 7 % 2) continue;  // gleich ist er weg
-        const float h = .62f + .12f * sinf(T * .08f + nr * 1.7f), g = (k.gross ? 1.35f : 1.f) * (da < 1 ? da * (2.2f - 1.2f * da) : 1);
-        stelle(k.gross ? T_STAUBGOLD : T_STAUBKRISTALL, k.pos, h, T * .035f + nr, g, 0, WHITE, .1f);
-        kreis(k.pos, .05f, .5f * g, mitA(k.gross ? KRISTALL_GOLD : KRISTALL_LILA, .8f), .1f, .25f);
+        const float h = .85f + .12f * sinf(T * .08f + nr * 1.7f), g = (k.gross ? 2.1f : 1.65f) * (da < 1 ? da * (2.2f - 1.2f * da) : 1);
+        stelle(k.gross ? T_STAUBGOLD : T_STAUBKRISTALL, k.pos, h, T * .035f + nr, g, 0, k.gross ? Color{255, 226, 110, 255} : Color{206, 140, 255, 255}, .45f);
         if ((w.takt + nr * 13) % 34 == 0 && !viewRuhig) plus(FA::Funke, k.pos, h + .3f, .7f, 14, WHITE);
+    }
+}
+static void kristallBoden(const Welt& w) {  // leuchtender Fleck darunter, damit man ihn überall gleich findet
+    if (!w.wertung.an) return;
+    int nr = 0;
+    for (auto& k : w.wertung.k) {
+        nr++;
+        const float puls = .9f + .1f * sinf(float(w.takt) * .1f + float(nr));
+        if (laenge(k.pos - kMitte) < 24) kreis(k.pos, .06f, (k.gross ? 1.f : .78f) * puls * std::min(1.f, float(k.t) / 16), k.gross ? KRISTALL_GOLD : Color{226, 190, 255, 255}, .1f, .4f);
     }
 }
 static std::vector<JuZahl> wertZahlen;
@@ -117,7 +125,9 @@ static void wertKopf(const Welt& w) {
     const auto& s = w.wertung;
     const int art = int(s.art), n = w.sterne();
     const bool zeit = s.regel.art == WA::Zeit, frist = s.regel.art == WA::Frist;
-    constexpr float X = 1086, B = 182;
+    constexpr float B = 182;
+    static const std::initializer_list<SA> LINKS{SA::Ritt, SA::Busch, SA::Bruecke, SA::Licht, SA::Rollen, SA::Glocken, SA::Orgel, SA::Hof, SA::Armbrust, SA::Mauer};  // dort ist rechts oben schon etwas
+    const float X = std::find(LINKS.begin(), LINKS.end(), s.art) != LINKS.end() ? 12.f : 1086.f;
     DrawRectangleRounded({X, 6, B, zeit ? 76.f : 112.f}, .2f, 8, {40, 30, 62, 210});
     float y = 8;
     const int takte = frist ? std::max(0, s.rest + TAKT - 1) : w.spielTakte;
