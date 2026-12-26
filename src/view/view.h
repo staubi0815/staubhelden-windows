@@ -1,0 +1,100 @@
+// Darstellung. Liest die Welt, ändert sie nie.
+#pragma once
+#include "../sim/sim.h"
+#include <raylib.h>
+#include <string>
+extern float viewFein;  // so fein wird die Welt sonst gezeichnet: 1 = 1280 x 720, 1.5 = Full HD
+inline int viewProben = 4;  // STAUB_PROBEN=0: Prüfbilder ohne Glättung, auf GitHub rechnet das der Prozessor
+struct Einstellung {
+    bool schatten = true, unschaerfe = true;
+    float aufloesung = viewFein;
+    int proben = viewProben;  // je Bildpunkt, für glatte Kanten. 0: keine Glättung
+};
+constexpr int KOSTUEME = 4;
+struct Platz {
+    bool dabei = false, bereit = false, computer = false;
+    int held = 0;
+    bool engel = false;  // Schutzengel
+    int kostuem = 0;     // 0 = normal, sonst 1 bis KOSTUEME
+};
+void viewStart(const std::string& daten);
+// Vor einem heiklen Farbprogramm mit Namen: darf es benutzt werden? Danach mit nullptr: Es ging gut.
+extern bool (*viewWagt)(const char*);
+extern bool viewMisst;  // jeden Malschritt einzeln melden, nicht nur die ersten Bilder
+extern void (*viewSpur)(const char*);  // meldet jeden Schritt beim Laden und in den ersten Bildern
+void viewBuehne(const sim::LevelPlan* plan);  // Kulisse aufbauen, nullptr = Arena
+void viewEreignisse(const sim::Welt& w);      // nach jedem Takt aufrufen
+void viewTakt(const sim::Welt& w);            // Effekte und Kamera um einen Takt weiter
+void viewZeichne(const sim::Welt& w, const Einstellung& e, bool anzeige);
+struct KartenFeld {  // eine Station auf der Levelkarte
+    std::string nummer, name;
+    bool gebaut = false, offen = false, frisch = false;  // frisch: gerade freigespielt, der Staub fliegt davon
+    std::array<bool, 3> ziele{};
+    std::array<std::string, 3> text;
+    int bild = 7, stufe = -1;  // bild: Zeichen fürs dritte Ziel
+};
+// Levelkarte. wo: Weg der Gruppe in Metern, stellt sich beim Zeichnen auf die gewählte Station ein
+void viewKarte(const sim::Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
+               const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0);  // dorf: 1 offen, 2 mit Neuem
+void viewTitel(const Einstellung& e, float zeit, int art);  // Startbild. art: 0 kein Controller da, 1 ja, 2 nur das Bild fürs Symbol
+void viewMenue(const std::array<Platz, 4>& p, sim::Stufe s, const std::string& abenteuer, int modus,
+               const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit);
+struct SpielFeld {  // ein Minispiel in der Auswahl
+    int bild = 0;   // SA
+    bool offen = false;
+    std::string ab;  // Level, das es freischaltet
+    int best = 0;    // Takte auf der gewählten Stufe, 0: noch keine
+};
+void viewSpiele(const std::vector<SpielFeld>& f, int wahl, sim::Stufe s, float zeit);
+void viewArena(int best, int weiter, int leben, sim::Stufe s, float zeit);  // Startseite. best: so viele Wellen geschafft, weiter: gespeichert ab dieser Welle oder 0
+void viewArenaErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int best, int vorher);  // vorher: Rekord vor diesem Lauf
+void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int spiel, int best, bool neu);
+void viewBuch(const sim::Seite& s, int nr, int von, float zeit, const Einstellung& e);  // Bilderbuchseite
+// Schlussseite im Level. gespeichert: 1 ja, 0 ging nicht, -1 nichts sagen. neu: Level, das jetzt offen ist
+void viewErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int gespeichert, const std::string& neu,
+                  const std::string& held = "", bool kleid = false);  // held: gerade frei geworden. kleid: neues Kostüm
+struct DorfBild {
+    float lied = -1;                        // Sekunden, seit die Spieluhr spielt, -1 = still
+    bool zweites = false;                   // welches ihrer beiden Lieder
+    int noten = 0, klangsteine = 0;         // gefunden
+    std::array<bool, KOSTUEME + 1> frei{};  // Kostüme im Schrank
+    std::array<int, 32> satz{};             // je Nachbar der Satz, den er gerade sagt
+};
+void viewDorf(const sim::Welt& w, const Einstellung& e, const std::array<Platz, 4>& p, const DorfBild& d, float zeit);
+void viewUmziehen(const sim::Welt& w, int i);  // Sternchen beim Kostümwechsel
+void viewWesen(bool bande = false);            // Übersicht aller Modelle, zum Prüfen
+void viewKamera(const sim::Welt& w, bool sofort);
+void viewText(const char* t, float x, float y, float gr, Color f, int ausrichtung = 0);  // 0 links, 1 mitte, 2 rechts
+// Wie viewText, aber einzelne A, B, X, Y werden als Taste gezeichnet. art wie viewArt, 3 = beides, 0 = was gerade
+// benutzt wird
+void viewTasten(const char* t, float x, float y, float gr, Color f, int ausrichtung = 1, int art = 0);
+float viewMitte();                // Bildmitte in Metern, für die Seite eines Klangs
+bool viewImBild(sim::V2 p);       // liegt der Punkt im sichtbaren Bereich über der Anzeige?
+extern int viewKostuem[4];        // Kostüm je Spieler
+void viewKleider(int seite);      // alle Kostüme, zum Prüfen
+extern const char *viewHalbe, *viewBrummt;  // Hinweise, die nur auf manchen Geräten gelten
+extern int viewPlus;             // Starttaste im Bild: 1 Plus, 2 Minus (linker halber Controller), 3 beide
+extern bool viewSchlaeft[4];      // drückt schon lange nichts mehr, der Computer spielt für ihn
+extern int viewArt[4];            // je Spieler: 0 Computer, 1 voller Controller, 2 halber Controller
+struct OptBild {
+    int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1;
+    bool zeichen = false, tafeln = true, imSpiel = false, hart = false;  // imSpiel: ohne Spielstand und Zurücksetzen
+    std::array<Platz, 4> platz;
+    std::string konto, stand;      // Name und was darin geschafft ist
+    bool anderes = false, leer = false;  // anderes: gerade nicht geladen
+};
+enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
+void viewOptionen(const OptBild& o, float zeit);
+extern int viewWackeln;        // 0 aus, 1 wenig, 2 normal
+extern bool viewZeichenGross;  // Zeichen über den Helden immer groß
+std::string viewLesbar(const std::string& t);  // lässt weg, was die Schrift nicht kann
+void viewNeu(float halten);       // „Alles neu anfangen?“ halten: 0 bis 1, so voll ist der Balken
+void viewFrage(float zeit);       // Glühwürmchen bieten Hilfe an
+int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Minispiel, Aufgabe oder Boss, 0: nichts
+bool viewTafel(const sim::Welt& w, int nr, float zeit);
+void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
+                bool fehlt, bool musik, float bHalten, float zeit);
+extern bool viewRuhig;               // eine Tafel liegt darüber: keine große Überschrift dahinter
+void viewHilfe(const sim::Welt& w);  // Tasten je Spieler, für Start und Pause
+int viewZeichen(sim::DA d);          // Zeichen fürs dritte Ziel
+extern int viewDreiecke, viewAufrufe;

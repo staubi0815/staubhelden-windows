@@ -1,0 +1,131 @@
+balance 20 1-1
+balance 20 1-2
+balance 20 1-3
+balance 20 1-4
+balance 20 1-5
+balance 20 2-1
+balance 20 2-2
+balance 20 2-3
+balance 20 2-4
+balance 20 2-5
+balance 20 3-1
+balance 20 3-2
+balance 20 3-3
+balance 20 3-4
+balance 20 3-5
+balance 20 4-1
+balance 20 4-2
+balance 20 4-3
+balance 20 4-4
+balance 20 4-5
+balance 20 5-1
+balance 20 5-2
+balance 20 5-3
+balance 20 5-4
+balance 20 6-1
+balance 20 6-2
+balance 20 6-3
+balance 20 6-4
+balance 20 6-5
+balance 20 tabelle
+balance 30 helden 1-3
+test_arena 1
+test_armbrust
+test_ball
+test_bande
+test_boss 1
+test_bruch
+test_bruecke
+test_busch
+test_dorf
+test_drache 4
+test_einsiedler
+test_fahrt
+test_fallen
+test_freunde 2
+test_fuss
+test_glut 1
+test_glut 7
+test_haenger 1 5-1
+test_haenger 1 5-2
+test_haenger 1 5-3
+test_haenger 1 6-1
+test_haenger 1 6-2
+test_haenger 1 6-3
+test_haenger 1 6-4
+test_haenger 1 6-5
+test_hof
+test_kanonen 3
+test_katapult
+test_klapper
+test_klassiker
+test_koenig 6
+test_kraft
+test_krake
+test_krone
+test_kruste 2
+test_kueche
+test_lanze 4
+test_leuchtturm 5
+test_licht
+test_luft
+test_orgel
+test_ritt
+test_ritter 3
+test_rollen 2
+test_rucksack
+test_ruettel
+test_scheibe
+test_schlacht 2
+test_schnee
+test_sim
+test_spiele
+test_stand
+test_steinkugel
+test_strand
+test_tamo
+test_tasten
+test_tau
+test_tiefe 6
+test_ton
+test_tor
+test_tragen
+test_wald
+test_wilde
+test_wuerm
+test_yeti 2
+zufall 25 1-1
+zufall 25 1-2
+zufall 25 1-3
+zufall 25 1-4
+zufall 25 1-5
+zufall 25 2-1
+zufall 25 2-2
+zufall 25 2-3
+zufall 25 2-4
+zufall 25 2-5
+zufall 25 3-1
+zufall 25 3-2
+zufall 25 3-3
+zufall 25 3-4
+zufall 25 3-5
+zufall 25 4-1
+zufall 25 4-2
+zufall 25 4-3
+zufall 25 4-4
+zufall 25 4-5
+zufall 25 5-1
+zufall 25 5-2
+zufall 25 5-3
+zufall 25 5-4
+zufall 25 6-1
+zufall 25 6-2
+zufall 25 6-3
+zufall 25 6-4
+zufall 25 6-5
+zufall 25 A
+zufall 25 S-1
+zufall 25 S-2
+zufall 25 S-3
+zufall 25 S-4
+zufall 25 S-5

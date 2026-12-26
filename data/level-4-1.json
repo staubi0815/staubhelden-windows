@@ -1,0 +1,57 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-1.md. burg: drinnen, Steinboden und Mauern.",
+  "nummer": "4-1", "name": "Fallenflur", "musik": "burg",
+  "burg": true, "nacht": 0.35,
+  "start": [0, 2], "ziel": [378, 2],
+  "boden": [
+    {"x": [-9, 14], "z": [-5, 9]},
+    {"x": [12, 42], "z": [-2, 6]},
+    {"x": [23, 31], "z": [-12, 0]},
+    {"x": [40, 72], "z": [-9, 13]},
+    {"x": [70, 102], "z": [-3, 7]},
+    {"x": [82, 90], "z": [5, 15]},
+    {"x": [100, 132], "z": [-9, 13]},
+    {"x": [130, 146], "z": [-3, 7]},
+    {"x": [144, 364], "z": [-6, 10]},
+    {"x": [362, 386], "z": [-3, 7]}
+  ],
+  "kampf": [
+    {"x": [40, 72], "z": [-9, 13], "wellen": [{"knochling": 5}, {"knochling": 5, "topfling": 2}]},
+    {"x": [100, 132], "z": [-9, 13], "wellen": [{"knochling": 3, "guckguck": 1}, {"knochling": 5, "guckguck": 2}, {"zauberer": 2, "guckguck": 3}], "neu": "guckguck"},
+    {"x": [144, 364], "z": [-6, 10], "spiel": "kugel"}
+  ],
+  "weg": [[8, 2], [20, 2], [30, 2], [41, 2], [56, 2], [71, 2], [84, 2], [96, 2], [101, 2], [116, 2], [131, 2], [142, 2], [154, 2], [250, 2], [358, 2], [378, 2]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -2.4], "text": "Pst! In der Burg spielt jemand mit den Schaltern."},
+    {"was": "haufen", "ort": [-6.5, 6.5]}, {"was": "haufen", "ort": [10.5, 7]}, {"was": "haufen", "ort": [-6, -3]},
+    {"was": "schild", "ort": [13.4, -1.4], "text": "Klick! Wenn es wackelt: warten oder drüberspringen!"},
+    {"was": "piekser", "ort": [18.5, 2], "halb": [1.3, 3.9]},
+    {"was": "piekser", "ort": [35, 0], "halb": [1.3, 1.9]}, {"was": "piekser", "ort": [35, 4], "halb": [1.3, 1.9], "versatz": 90},
+    {"was": "piekser", "ort": [27, -5], "halb": [3.9, 1.3], "versatz": 40},
+    {"was": "schild", "ort": [38.6, -1.4], "text": "Gegner pieksen die Platten auch. Lockt sie hinein!"},
+    {"was": "piekser", "ort": [49, -3], "halb": [2.6, 1.3]}, {"was": "piekser", "ort": [63, -3], "halb": [2.6, 1.3], "versatz": 90},
+    {"was": "piekser", "ort": [49, 7], "halb": [2.6, 1.3], "versatz": 90}, {"was": "piekser", "ort": [63, 7], "halb": [2.6, 1.3]},
+    {"was": "schild", "ort": [73, -2.4], "text": "Ein Maul in der Wand? Springt über den Stein!"},
+    {"was": "maul", "ort": [79, -3], "lang": 11}, {"was": "maul", "ort": [92.5, -3], "lang": 11, "versatz": 60}, {"was": "maul", "ort": [96.5, -3], "lang": 11, "versatz": 130},
+    {"was": "maul", "ort": [109, -9], "lang": 23}, {"was": "maul", "ort": [123, -9], "lang": 23, "versatz": 140},
+    {"was": "truhe", "ort": [27, -10.4], "inhalt": "stern"},
+    {"was": "saft", "ort": [74, 5]},
+    {"was": "klangkiste", "ort": [86, 13.2], "dreh": 180},
+    {"was": "saft", "ort": [134, 5]},
+    {"was": "schild", "ort": [138, -2.4], "text": "Stellt euch alle auf die Kugel! Vorn stehen heißt: vorwärts rollen."},
+    {"was": "goldtruhe", "ort": [372, -1.6], "inhalt": "herz"}
+  ],
+  "podeste": [[78.1, 4.6, 2, "herz"], [137.4, 4.6, 1, "stern"]],
+  "kaputt": {"krug": [[3.6, -4.0], [11.9, 4.7], [20.2, 5.0], [18.5, -1.1], [52.8, -8.1], [53.6, -7.1], [58.6, -8.1], [58.1, 12.1], [71.4, 5.4], [89.0, 11.1], [122.5, 10.9], [115.1, -8.1], [130.9, 5.6], [131.1, -2.0], [130.0, -1.4], [130.1, -2.8], [383.5, -2.0], [367.5, -2.0], [367.5, -0.8], [367.1, 6.0], [365.9, 6.0]], "kiste": [[13.1, 4.2], [25.6, -1.1], [26.0, -2.2], [81.9, 6.0], [101.0, -0.6], [123.0, 12.1], [111.8, 12.1], [112.9, 11.4], [368.7, -1.7]], "fass": [[-8.1, 1.7], [-7.0, 1.0], [30.1, -5.6], [71.0, 4.2]]},
+  "ziele": ["Heil hindurchgekommen", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {
+    "vor": [
+      {"text": ["Die Staubburg ist groß und still.", "An den Wänden flackern Fackeln. Wer hat sie angezündet?"], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.35, "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [1, 2.4], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [2.6, 3], "dreh": 40, "tut": "zittert"}, {"wer": "finn", "ort": [-0.6, 3], "dreh": 60, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Geschafft! Hinter der großen Tür klingt etwas.", "Vier Töne. Immer wieder dieselben vier."], "kamera": [378, 2.6, 10, 378, 1.0, 1.6], "nacht": 0.35, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [376, 2], "dreh": 30, "tut": "jubelt"}, {"wer": "pimm", "ort": [377.6, 2.6], "dreh": 10, "tut": "steht"}, {"wer": "tamo", "ort": [379.4, 2.2], "dreh": -20, "tut": "jubelt"}]}
+    ]
+  }
+}

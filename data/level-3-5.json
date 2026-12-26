@@ -1,0 +1,55 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. spiel glocken: acht Klangplatten vor der großen Glocke, Noten in src/sim/glocken.cpp. feuerschale: steht nur beim Brummelyeti, rollt er hinein, schmilzt sein Schnee. Die laternen am Weg sind hier kleine Feuerkörbe, drittes Ziel: alle brennen.",
+  "nummer": "3-5", "name": "Der Brummelyeti", "musik": "schnee",
+  "schnee": true, "nacht": 0.35, "sammeln": "laternen",
+  "start": [0, 2], "ziel": [144, 4],
+  "boden": [
+    {"x": [-9, 16], "z": [-3, 7]},
+    {"x": [14, 38], "z": [-2, 6]},
+    {"x": [21, 29], "z": [-13, 0]},
+    {"x": [36, 66], "z": [-8, 12]},
+    {"x": [64, 82], "z": [-2, 6]},
+    {"x": [69, 77], "z": [4, 15]},
+    {"x": [80, 104], "z": [-6, 10]},
+    {"x": [102, 118], "z": [-2, 6]},
+    {"x": [116, 146], "z": [-8, 11]}
+  ],
+  "eis": [{"x": [42, 60], "z": [-4, 8]}],
+  "kampf": [
+    {"x": [36, 66], "z": [-8, 12], "wellen": [{"schneewicht": 6, "rutschrobbe": 2}, {"schneewicht": 5, "krieger": 2, "zauberer": 1}]},
+    {"x": [80, 104], "z": [-6, 10], "spiel": "glocken"},
+    {"x": [116, 146], "z": [-8, 11], "boss": "brummelyeti"}
+  ],
+  "weg": [[8, 2], [25, 2], [38, 2], [51, 2], [65, 2], [73, 2], [82, 2], [92, 2], [104, 2], [110, 2], [118, 2], [131, 2], [144, 4]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Brrr! Zündet die Feuerkörbe an."}, {"was": "laterne", "ort": [11, 5]},
+    {"was": "laterne", "ort": [19, -1]}, {"was": "busch", "ort": [32, 5], "schar": {"schneewicht": 3}},
+    {"was": "laterne", "ort": [22.6, -8]}, {"was": "truhe", "ort": [25, -11.4], "inhalt": "stern"}, {"was": "haufen", "ort": [27, -7]}, {"was": "haufen", "ort": [23.4, -4.4]},
+    {"was": "schneehaufen", "ort": [39, -7.5]}, {"was": "schneehaufen", "ort": [63, 11.5]}, {"was": "goldtruhe", "ort": [62, -6], "inhalt": "herz"},
+    {"was": "saft", "ort": [67.6, 4.6]}, {"was": "laterne", "ort": [71, -1]}, {"was": "laterne", "ort": [70.6, 10]},
+    {"was": "klangkiste", "ort": [73, 13.4], "dreh": 180}, {"was": "haufen", "ort": [75.6, 9]},
+    {"was": "schild", "ort": [79, -1.5], "text": "Steht auf der Platte, wenn der Ring sich schließt. Dann A!"},
+    {"was": "laterne", "ort": [107, 5]}, {"was": "keks", "ort": [109.4, 4.6]}, {"was": "saft", "ort": [112, 4.6]}, {"was": "laterne", "ort": [113.4, -1]},
+    {"was": "schild", "ort": [115, -1.5], "text": "Der Yeti friert. Feuer hilft!"},
+    {"was": "feuerschale", "ort": [123, -3.4]}, {"was": "feuerschale", "ort": [139, -3.4]}, {"was": "feuerschale", "ort": [123, 6.4]}, {"was": "feuerschale", "ort": [139, 6.4]}
+  ],
+  "kaputt": {"krug": [[-3.8, -2.0], [25.7, -0.3], [37.9, -1.8], [43.0, -7.0], [66.1, -0.3], [107.7, -1.1]], "kiste": [[-8.1, 1.0], [15.1, 5.0], [27.8, -10.9], [70.6, 5.0], [70.3, 6.2]], "fass": [[-7.8, 2.2], [14.4, 6.0], [36.0, 4.2], [38.0, -3.2], [74.7, -1.1]], "strauch": [[13.8, 4.7], [-2.6, -1.9], [24.7, -1.1], [37.3, 4.8], [37.0, -2.6], [59.0, -7.0], [65.0, -0.8], [75.9, -0.8], [74.8, 0.2]]},
+  "podeste": [[110.5, 4.2, 2, "herz", "hand"], [-4.9, 1.8, 1, "stern"]],
+  "ziele": ["Der Brummelyeti ist wieder warm", "Klangkiste gefunden", "Alle Feuerkörbe brennen"],
+  "buch": {
+    "vor": [
+      {"text": ["Auf dem Schellenberg hängt die große Glocke.", "Sie ist zugefroren. Kein Bimm und kein Bamm."], "kamera": [92, 3.4, 11.5, 92, 2.4, -5], "nacht": 0.35, "klang": "dunkel",
+       "figuren": [{"wer": "grosseglocke", "ort": [92, -2.6], "dreh": 0, "tut": "steht"}, {"wer": "runa", "ort": [88.6, 3.6], "dreh": 170, "tut": "steht"}, {"wer": "tamo", "ort": [95.6, 3.8], "dreh": 190, "tut": "steht"}]},
+      {"text": ["Tief im Schnee brummt jemand: „Brummmm!“", "„Hat da der Berg gebrummt?“, fragt Finn."], "kamera": [1.8, 1.9, 7.6, 1, 1.0, 2.2], "nacht": 0.35, "klang": "frage",
+       "figuren": [{"wer": "finn", "ort": [0, 2.4], "dreh": 40, "tut": "erschrickt"}, {"wer": "pimm", "ort": [2.2, 2], "dreh": -30, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der ganze Schnee fällt ab. Darunter ist ein kleiner Yeti.", "„Mir war so k-k-kalt“, bibbert er."], "kamera": [131, 2.3, 9.4, 131, 1.1, 1.6], "nacht": 0.3, "klang": "still",
+       "figuren": [{"wer": "yeti", "ort": [131, 2.4], "dreh": 0, "tut": "zittert"}, {"wer": "feuerkorb", "ort": [132.6, 1.6], "dreh": 0, "tut": "steht"}, {"wer": "runa", "ort": [128.8, 2.8], "dreh": 60, "tut": "steht"}]},
+      {"text": ["„Immer wenn die Glocke klang, kam ich zum Kakao.“", "„Dann hörte ich sie nicht mehr. Und keiner kam.“"], "kamera": [131.6, 1.9, 7.6, 131.2, 1.0, 2], "nacht": 0.3, "klang": "froh",
+       "figuren": [{"wer": "yeti", "ort": [131, 2.4], "dreh": 10, "tut": "steht"}, {"wer": "feuerkorb", "ort": [132.6, 1.6], "dreh": 0, "tut": "steht"}, {"wer": "pimm", "ort": [129, 3], "dreh": 60, "tut": "winkt"}]},
+      {"text": ["Bimm, bamm! Jetzt klingt sie wieder übers ganze Land.", "Und der Yeti schenkt euch sein Glockenspiel."], "kamera": [131, 2.2, 9.6, 131, 1.1, 2], "nacht": 0.2, "klang": "froh",
+       "figuren": [{"wer": "yeti", "ort": [131, 2.2], "dreh": 0, "tut": "jubelt"}, {"wer": "runa", "ort": [128.6, 2.8], "dreh": 50, "tut": "jubelt"}, {"wer": "finn", "ort": [133.4, 2.8], "dreh": -50, "tut": "jubelt"}, {"wer": "glockenspiel", "ort": [131, 4.4], "dreh": 0, "tut": "steht"}]}
+    ]
+  }
+}

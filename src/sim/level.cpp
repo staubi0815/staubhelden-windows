@@ -1,0 +1,1005 @@
+// Level: Plan laden und prüfen, unterwegs sein, Truhen, Klangplatten, Zusammenbleiben
+#include "sim.h"
+#include <algorithm>
+#include <cmath>
+#include <json.hpp>
+#include <stdexcept>
+namespace sim {
+using json = nlohmann::json;
+
+// ---------- Laden ----------
+static V2 ort(const json& j) { return {j.at(0), j.at(1)}; }
+static Flaeche flaeche(const json& j) {
+    Flaeche f{{j.at("x").at(0), j.at("z").at(0)}, {j.at("x").at(1), j.at("z").at(1)}};
+    f.nachPlatten = j.value("nach", "") == "platten";
+    if (f.b.x - f.a.x < 3 || f.b.z - f.a.z < 3) throw std::runtime_error("Fläche schmaler als 3 m: " + j.dump());
+    return f;
+}
+static Seite seite(const json& j) {
+    Seite s;
+    for (auto& t : j.at("text")) s.text.push_back(t);
+    if (s.text.empty() || s.text.size() > 4) throw std::runtime_error("Buchseite braucht 1 bis 4 Zeilen");
+    for (int i = 0; i < 6; i++) s.kamera[i] = j.at("kamera").at(i);
+    s.nacht = j.value("nacht", 0.f);
+    s.grau = j.value("grau", 0.f);
+    s.staub = j.value("staub", false);
+    s.licht = j.value("licht", false);
+    s.klang = j.value("klang", "");
+    for (auto& f : j.value("figuren", json::array()))
+        s.figuren.push_back({f.at("wer"), f.at("tut"), ort(f.at("ort")), f.value("dreh", 0.f)});
+    return s;
+}
+// Alle Flächen müssen von der ersten aus erreichbar sein, sonst bliebe die Gruppe stecken. Arena: von der ersten oder von einem Kampfplatz aus, denn dorthin führt ein Portal
+static bool verbunden(const std::vector<Flaeche>& b, const std::vector<Kampfplatz>& inseln = {}) {
+    std::vector<char> da(b.size());
+    da[0] = 1;
+    for (size_t i = 0; i < b.size(); i++)
+        for (auto& k : inseln) da[i] |= b[i].drin(k.f.mitte());
+    for (bool neu = true; neu;) {
+        neu = false;
+        for (size_t i = 0; i < b.size(); i++)
+            for (size_t k = 0; k < b.size(); k++)
+                if (da[i] && !da[k] && std::min(b[i].b.x, b[k].b.x) - std::max(b[i].a.x, b[k].a.x) >= 1.5f &&
+                    std::min(b[i].b.z, b[k].b.z) - std::max(b[i].a.z, b[k].a.z) >= 1.5f)
+                    da[k] = 1, neu = true;
+    }
+    return std::all_of(da.begin(), da.end(), [](char c) { return c != 0; });
+}
+LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
+    try {
+        auto j = json::parse(text);
+        LevelPlan p;
+        p.nummer = j.at("nummer"), p.name = j.at("name");
+        p.start = ort(j.at("start")), p.ziel = ort(j.at("ziel"));
+        for (auto& f : j.at("boden")) p.boden.push_back(flaeche(f));
+        if (p.boden.empty()) throw std::runtime_error("kein Boden");
+        auto frei = [&](V2 q) {
+            return std::any_of(p.boden.begin(), p.boden.end(), [&](auto& f) { return f.drin(q, .4f); });
+        };
+        if ((p.dorf = j.value("dorf", false))) {
+            p.schrank = ort(j.at("schrank")), p.ball = ort(j.at("ball"));
+            for (auto& x : j.at("leute")) {
+                Nachbar n{x.at("wer"), x.at("ab"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("dick", .6f), {}};
+                for (auto& s : x.at("sagt")) n.sagt.push_back(s);
+                n.tipp = x.value("tipp", ""), n.kleid = x.value("kleid", 0);
+                if (n.sagt.empty()) throw std::runtime_error("Nachbar ohne Worte: " + n.wer);
+                p.leute.push_back(n);
+            }
+            for (auto& x : j.at("haeuser"))
+                p.haeuser.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
+            if (!frei(p.ball)) throw std::runtime_error("Ball liegt nicht auf begehbarem Boden");
+            p.uhr = true, p.uhrOrt = ort(j.at("uhr"));
+            for (auto& q : j.at("weg")) p.weg.push_back(ort(q));
+            return p;
+        }
+        auto schar = [&](const json& x) {
+            Schar a{};
+            int alle = 0;
+            for (int i = 0; i < ARTEN; i++) alle += a[i] = x.value(GEGNER_NAMEN[i], 0);
+            if (alle <= 0) throw std::runtime_error("leere Welle: " + x.dump());
+            return a;
+        };
+        for (auto& k : j.at("kampf")) {
+            Kampfplatz q;
+            q.f = flaeche(k);
+            if (std::string b = k.value("boss", ""); !b.empty()) {
+                int n = int(std::find(BOSS_NAMEN, BOSS_NAMEN + BOSSE, b) - BOSS_NAMEN);
+                if (n == BOSSE) throw std::runtime_error("unbekannter Boss: " + b);
+                q.boss = BA(n + 1);
+                q.wellen.push_back({});
+            }
+            if (!frei(q.f.a + V2{1, 1}) || !frei(q.f.b - V2{1, 1}))
+                throw std::runtime_error("Kampfplatz liegt nicht auf begehbarem Boden");
+            for (auto& x : k.value("wellen", json::array())) {
+                if (!j.value("arena", false)) {
+                    q.wellen.push_back(schar(x));
+                    continue;
+                }
+                ArenaWelle a;  // jede Welle darf einen Boss, eine Regel oder das Tor haben
+                a.tor = x.value("tor", false);
+                if (std::string b = x.value("boss", ""); !b.empty()) {
+                    const int n = int(std::find(BOSS_NAMEN, BOSS_NAMEN + BOSSE, b) - BOSS_NAMEN);
+                    if (n == BOSSE) throw std::runtime_error("unbekannter Boss: " + b);
+                    a.boss = BA(n + 1);
+                }
+                static const char* const RN[REGELN] = {"", "winzig", "nacht", "eis", "riesen", "eilig", "sterne"};
+                const std::string r = x.value("regel", "");
+                const int n = int(std::find(RN, RN + REGELN, r) - RN);
+                if (n == REGELN) throw std::runtime_error("unbekannte Regel: " + r);
+                a.regel = Rg(n);
+                if (std::string b = x.value("danach", ""); !b.empty()) {
+                    const int m = int(std::find(BOSS_NAMEN, BOSS_NAMEN + BOSSE, b) - BOSS_NAMEN);
+                    if (m == BOSSE || a.boss == BA::Keiner) throw std::runtime_error("danach: unbekannter Boss oder keiner davor: " + b);
+                    a.danach = BA(m + 1);
+                }
+                a.wucht = x.value("wucht", 1.f);
+                if (x.contains("gross")) a.grosse = schar(x.at("gross"));
+                if (a.boss == BA::Keiner)
+                    q.wellen.push_back(schar(x));
+                else {
+                    q.wellen.push_back({});
+                    for (int i = 0; i < ARTEN; i++) q.wellen.back()[size_t(i)] = x.value(GEGNER_NAMEN[i], 0);
+                }
+                q.arena.push_back(a);
+            }
+            q.stark = k.value("stark", 1.f), q.titel = k.value("titel", ""), q.lied = k.value("lied", "");
+            if (std::string n = k.value("neu", ""); !n.empty()) {
+                q.neu = int(std::find(GEGNER_NAMEN, GEGNER_NAMEN + ARTEN, n) - GEGNER_NAMEN);
+                if (q.neu == ARTEN || std::none_of(q.wellen.begin(), q.wellen.end(), [&](auto& a) { return a[q.neu]; }))
+                    throw std::runtime_error("neu: dieser Gegner kommt hier nicht vor: " + n);
+            }
+            if (k.contains("kraft")) {
+                auto& x = k.at("kraft");
+                const std::string was = x.at("was");
+                q.kraft = was == "riese"   ? Kr::Riese
+                          : was == "stern" ? Kr::Stern
+                          : was == "zeit"  ? Kr::Zeit
+                                           : Kr::Keine;
+                q.kraftOrt = ort(x.at("ort")), q.kraftWelle = x.value("welle", 1) - 1;
+                if (q.kraft == Kr::Keine) throw std::runtime_error("unbekannte Kraft: " + was);
+                if (!q.f.drin(q.kraftOrt, 1) || (q.boss == BA::Keiner && q.kraftWelle >= int(q.wellen.size())))
+                    throw std::runtime_error("Kraft: Ort auf dem Kampfplatz, Welle muss es geben");
+            }
+            if (k.contains("parade")) {
+                auto& x = k.at("parade");
+                q.parade = int(x.at("welle")) - 1, q.kraftOrt = ort(x.at("ort")), q.kraftWelle = -1;
+                for (auto& b : x.at("berge")) q.berge.push_back(ort(b));
+                if (q.boss != BA::Keiner || q.kraft != Kr::Keine || q.parade < 0 || q.parade >= int(q.wellen.size()) ||
+                    q.berge.size() < 4 || !q.f.drin(q.kraftOrt, 1) ||
+                    std::any_of(q.berge.begin(), q.berge.end(), [&](V2 b) { return !q.f.drin(b, 1.5f); }))
+                    throw std::runtime_error("Parade: Welle muss es geben, mindestens 4 Berge auf dem Platz");
+            }
+            q.zwillinge = k.value("zwillinge", false);
+            if ((q.fahnen = k.value("fahnen", 0)) > 0) {
+                q.lager = ort(k.at("lager")), q.heim = ort(k.at("heim")), q.raub = k.value("raub", false);
+                if (q.fahnen > MAX_SPIELER || !q.f.drin(q.lager, 2.5f) || !q.f.drin(q.heim, 2.5f) ||
+                    laenge(q.lager - q.heim) < 8)
+                    throw std::runtime_error("Fahnen: höchstens 4, Lager und Mast 2,5 m vom Rand und 8 m auseinander");
+            }
+            if (k.contains("tor")) {
+                q.mitTor = true, q.tor = ort(k.at("tor"));
+                if (std::fabs(q.tor.x - q.f.a.x) > .1f || q.tor.z < q.f.a.z + 3 || q.tor.z > q.f.b.z - 3 ||
+                    q.f.b.x - q.f.a.x < 20)
+                    throw std::runtime_error("Tor: am linken Rand, 3 m von den Ecken, Platz mindestens 20 m lang");
+                if (std::none_of(p.dinge.begin(), p.dinge.end(), [](auto& d) { return d.art == DA::Burgtor; })) {
+                    Ding d;
+                    d.art = DA::Burgtor, d.pos = q.tor;
+                    p.dinge.push_back(d);
+                }
+            }
+            if (std::string n = k.value("spiel", ""); !n.empty()) {
+                for (int m = 1; m < SPIELE; m++)
+                    if (n == spielName(SA(m))) q.spiel = SA(m);
+                if (q.spiel == SA::Keins || !q.wellen.empty()) throw std::runtime_error("unbekanntes Spiel: " + n);
+                q.wellen.push_back({});
+            }
+            if (q.boss == BA::Anklopfer && !q.mitTor) throw std::runtime_error("Der Anklopfer braucht ein Tor");
+            if (q.wellen.empty()) throw std::runtime_error("Kampfplatz ohne Wellen");
+            p.kampf.push_back(q);
+        }
+        for (auto& q : j.at("weg")) p.weg.push_back(ort(q));
+        const std::vector<std::string> dn = {
+            "haufen",   "truhe", "goldtruhe",    "klangkiste", "saft",    "schild",     "platte",   "tor",
+            "laterne",  "keks",  "baum",         "busch",      "glocke",  "schlaefer",  "blume",    "wimpel",
+            "bewohner", "brett", "wurzel",       "wurfbaum",   "brunnen", "bande",      "katapult", "steine",
+            "seil",     "krake", "schneehaufen", "eisfels",    "muetze",  "gloeckchen", "flocke",
+            "feuerschale", "bruch", "-", "-", "piekser", "maul"};
+        int platten = 0, haufen = 0;
+        std::vector<int> laternen(p.kampf.size());
+        p.nacht = j.value("nacht", 0.f);
+        p.musik = j.value("musik", "weg");
+        p.uhr = j.value("uhr", false);
+        p.karren = j.value("karren", false);
+        const std::string sam = j.value("sammeln", "haufen");
+        p.sammeln = sam == "laternen"       ? DA::Laterne
+                    : sam == "baeume"       ? DA::Baum
+                    : sam == "blumen"       ? DA::Blume
+                    : sam == "wimpel"       ? DA::Wimpel
+                    : sam == "bewohner"     ? DA::Bewohner
+                    : sam == "bretter"      ? DA::Brett
+                    : sam == "wurzeln"      ? DA::Wurzel
+                    : sam == "schneehaufen" ? DA::Schneehaufen
+                    : sam == "gloeckchen"   ? DA::Gloeckchen
+                    : sam == "muetzen"      ? DA::Muetze
+                    : sam == "flocken"      ? DA::Flocke
+                                            : DA::Haufen;
+        p.mindestens = j.value("mindestens", 0);
+        if (j.value("wald", false)) p.waldAb = -1e9f;
+        if (j.value("schnee", false)) p.schneeAb = -1e9f;
+        p.arena = j.value("arena", false);
+        for (auto& q : j.value("portale", json::array())) {
+            p.portale.push_back(ort(q));
+            if (!frei(p.portale.back())) throw std::runtime_error("liegt nicht auf begehbarem Boden: Portal " + q.dump());
+        }
+        if (!verbunden(p.boden, p.arena ? p.kampf : std::vector<Kampfplatz>{})) throw std::runtime_error("nicht alle Flächen hängen zusammen");
+        if (p.arena && p.portale.size() + 1 != p.kampf.size()) throw std::runtime_error("Arena: zwischen je zwei Karten ein Portal");
+        if (p.arena) p.waldAb = j.value("wald_ab", 1e9f), p.schneeAb = j.value("schnee_ab", 1e9f), p.burgAb = j.value("burg_ab", 1e9f);
+        for (auto& f : j.value("eis", json::array())) p.eis.push_back(flaeche(f));
+        p.strand = j.value("strand", false), p.glut = j.value("glut", false), p.grau = j.value("grau", false);
+        for (auto& x : j.value("schlote", json::array())) {
+            p.schlote.push_back(ort(x));
+            if (!frei(p.schlote.back())) throw std::runtime_error("liegt nicht auf begehbarem Boden: Schlot " + x.dump());
+        }
+        for (auto [n, wo] : {std::pair{"meer", &p.meer}, {"watt", &p.watt}, {"steg", &p.steg}})
+            for (auto& f : j.value(n, json::array())) wo->push_back(flaeche(f));
+        p.rund = j.value("rund", false), p.tief = j.value("tief", p.rund ? 9.f : 0.f), p.burg = j.value("burg", false);
+        for (auto& x : j.value("gedeck", json::array()))
+            p.gedeck.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
+        if (const auto t = j.value("tisch", json::array()); t.size() == 2) p.tischAb = t[0], p.tischBis = t[1];
+        p.soll = j.value("soll", 0);
+        if ((p.sammeln == DA::Schneehaufen) != (p.soll > 0)) throw std::runtime_error("schneehaufen: soll fehlt");
+        if (p.karren) p.sammeln = DA::Schild;  // gezählt werden die Kuchen am Ziel
+        bool tor = false, zu = std::any_of(p.boden.begin(), p.boden.end(), [](auto& f) { return f.nachPlatten; });
+        for (auto& x : j.at("dinge")) {
+            Ding d;
+            std::string was = x.at("was");
+            size_t a = std::find(dn.begin(), dn.end(), was) - dn.begin();
+            if (a == dn.size()) throw std::runtime_error("unbekanntes Ding: " + was);
+            d.art = DA(a);
+            d.pos = ort(x.at("ort"));
+            d.dreh = x.value("dreh", 0.f);
+            d.text = x.value("text", "");
+            d.herz = x.value("inhalt", "") == "herz";
+            platten += d.art == DA::Platte, haufen += d.art == DA::Haufen || d.art == DA::Baum, tor |= d.art == DA::Tor;
+            if (d.art == DA::Laterne) {
+                for (size_t k = 0; k < p.kampf.size(); k++)
+                    if (p.kampf[k].f.drin(d.pos)) d.platz = int(k);
+                if (d.platz >= 0) {  // das Loch liegt zur Mitte hin
+                    d.nr = laternen[d.platz]++;
+                    d.loch = d.pos + norm(p.kampf[d.platz].f.mitte() - d.pos) * 2.6f;
+                }
+            }
+            d.gefangen = x.value("gefangen", false);
+            d.pendelt = d.art == DA::Glocke && x.contains("bis");
+            if (d.pendelt) d.loch = ort(x.at("bis"));
+            if (d.art == DA::Busch || d.art == DA::Schlaefer) d.schar = schar(x.at("schar"));
+            if (d.art == DA::Piekser || d.art == DA::Maul) {
+                d.nr = x.value("versatz", 0);
+                const V2 halb = d.art == DA::Piekser ? ort(x.value("halb", json::array({1.3, 1.3}))) : V2{x.value("lang", 12.f), 0};
+                if (halb.x < 1 || d.nr < 0) throw std::runtime_error("Falle: halb, lang oder versatz stimmt nicht");
+                d.loch = halb;
+            }
+            if (d.art == DA::Schild && d.text.empty()) throw std::runtime_error("Schild ohne Text");
+            if (d.art != DA::Schild && d.art != DA::Tor && d.art != DA::Wurfbaum && d.art != DA::Krake && d.art != DA::Maul && !d.gefangen &&
+                !frei(d.pos))
+                throw std::runtime_error("liegt nicht auf begehbarem Boden: " + x.dump());
+            p.dinge.push_back(d);
+        }
+        for (auto& x : j.value("podeste", json::array())) {  // [x, z, 1 niedrig oder 2 hoch, "stern" oder "herz"]
+            Ding d;
+            d.art = DA::Podest, d.nr = std::clamp(int(x.at(2)), 1, 3), d.fund = Fund::Nichts;
+            d.pos = {x.at(0), x.at(1)};
+            if (x.size() > 3) d.fund = x.at(3) == "herz" ? Fund::Herz : Fund::Stern;
+            if (!frei(d.pos)) throw std::runtime_error("liegt nicht auf begehbarem Boden: Podest " + x.dump());
+            for (auto& k : p.kampf)
+                if (k.f.drin(d.pos, -PODEST_R)) throw std::runtime_error("Podest steht auf einem Kampfplatz " + x.dump());
+            p.dinge.push_back(d);
+        }
+        if (const json q = j.value("kaputt", json::object()); q.is_object())
+            for (auto& [n, orte] : q.items()) {
+                const size_t a = std::find(BRUCH_NAMEN, BRUCH_NAMEN + 4, n) - BRUCH_NAMEN;
+                if (a == 4) throw std::runtime_error("geht nicht kaputt: " + n);
+                for (auto& x : orte) {
+                    Ding d;
+                    d.art = DA::Bruch, d.nr = int(a);
+                    d.pos = {x.at(0), x.at(1)};
+                    if (x.size() > 2) d.fund = x.at(2) == "herz" ? Fund::Herz : Fund::Stern;
+                    if (!frei(d.pos)) throw std::runtime_error("liegt nicht auf begehbarem Boden: " + n + " " + x.dump());
+                    p.dinge.push_back(d);
+                }
+            }
+        if (zu && (platten != MAX_SPIELER || !tor))
+            throw std::runtime_error("Klangplatten: 4 Platten und ein Tor nötig");
+        for (auto& k : p.kampf) {
+            int baeume = 0, brunnen = 0, wurf = 0, steine = 0;
+            for (auto& d : p.dinge) {
+                baeume += d.art == DA::Wurfbaum && d.pos.x > k.f.a.x && d.pos.x < k.f.b.x && d.pos.z < k.f.a.z &&
+                          d.pos.z > k.f.a.z - 5;
+                brunnen += d.art == DA::Brunnen && k.f.drin(d.pos, 2);
+                wurf += d.art == DA::Katapult && k.f.drin(d.pos, 1);
+                steine += d.art == DA::Steine && k.f.drin(d.pos, .5f);
+            }
+            if (k.spiel == SA::Talfahrt && (!p.karren || std::fabs(k.f.b.x - k.f.a.x - 3 * FAHRT_RUNDE - 44) > 1))
+                throw std::runtime_error("die Talfahrt braucht einen Karren und genau 332 m");
+            if (k.spiel == SA::Schlitten &&
+                (std::fabs(k.f.b.x - k.f.a.x - SCHL_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SCHL_BREIT) > .1f))
+                throw std::runtime_error("die Schlittenfahrt braucht 310 mal 14 m");
+            if (k.spiel == SA::Licht && (std::fabs(k.f.b.x - k.f.a.x - LI_LANG) > .1f || k.f.b.z - k.f.a.z < 12))
+                throw std::runtime_error("das Licht braucht 130 m Weg, mindestens 12 m breit");
+            if (k.spiel == SA::Kugel && (std::fabs(k.f.b.x - k.f.a.x - SK_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SK_BREIT) > .1f))
+                throw std::runtime_error("die Steinkugel braucht 220 mal 16 m");
+            if (k.spiel == SA::Kristalle && (k.f.b.x - k.f.a.x < 22 || k.f.b.z - k.f.a.z < 16))
+                throw std::runtime_error("die vier Lichter brauchen 22 mal 16 m");
+            if (k.spiel == SA::Orgel && (std::fabs(k.f.b.x - k.f.a.x - OG_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - OG_QUER) > .1f))
+                throw std::runtime_error("die Riesenorgel braucht 40 mal 21 m");
+            if (k.spiel == SA::Armbrust && (std::fabs(k.f.b.x - k.f.a.x - AB_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - AB_QUER) > .1f))
+                throw std::runtime_error("die Riesenarmbrust braucht 36 mal 22 m");
+            if (k.spiel == SA::Geschwader && (std::fabs(k.f.b.x - k.f.a.x - 2 * GW_BREIT) > .1f || std::fabs(k.f.b.z - k.f.a.z - 5.2f) > .1f))
+                throw std::runtime_error("das Staubgeschwader braucht einen Wehrgang von 22 mal 5,2 m");
+            if ((k.spiel == SA::Loecher || k.spiel == SA::Mauer) && (k.f.b.x - k.f.a.x < 17.9f || k.f.b.z - k.f.a.z < 16.9f))
+                throw std::runtime_error("Kobolde im Loch und Mauerball brauchen 18 mal 17 m");
+            if (k.spiel == SA::Planken && (std::fabs(k.f.b.x - k.f.a.x - PL_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - PL_QUER) > .1f))
+                throw std::runtime_error("das Plankenhüpfen braucht 89 mal 16 m");
+            if (k.spiel == SA::Floss && (std::fabs(k.f.b.x - k.f.a.x - FL_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FL_QUER) > .1f))
+                throw std::runtime_error("die Floßfahrt braucht 252 mal 17 m");
+            if (k.spiel == SA::Strandgut && (std::fabs(k.f.b.x - k.f.a.x - SG_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SG_QUER) > .1f))
+                throw std::runtime_error("Strandgut bergen braucht 28 mal 19 m");
+            if (k.spiel == SA::Tauchen && (std::fabs(k.f.b.x - k.f.a.x - TA_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TA_QUER) > .1f))
+                throw std::runtime_error("das Schatztauchen braucht 30 mal 20 m");
+            if (k.spiel == SA::Spiegel && (std::fabs(k.f.b.x - k.f.a.x - SP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SP_QUER) > .1f))
+                throw std::runtime_error("das Spiegeldrehen braucht 28 mal 19 m");
+            if (k.spiel == SA::Feuer && (std::fabs(k.f.b.x - k.f.a.x - LF_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LF_QUER) > .1f))
+                throw std::runtime_error("das Leuchtfeuer braucht 40 mal 24 m");
+            if (k.spiel == SA::Schiff && (std::fabs(k.f.b.x - k.f.a.x - SF_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SF_QUER) > .1f))
+                throw std::runtime_error("die Schiffsfahrt braucht 44 mal 26 m");
+            if (k.spiel == SA::Sandburg && (std::fabs(k.f.b.x - k.f.a.x - WL_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - WL_QUER) > .1f))
+                throw std::runtime_error("die Sandburg braucht 28 mal 18 m");
+            if (k.spiel == SA::Flucht && (std::fabs(k.f.b.x - k.f.a.x - FU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FU_QUER) > .1f))
+                throw std::runtime_error("die Flucht braucht 150 mal 14 m");
+            if (k.spiel == SA::Loren && (std::fabs(k.f.b.x - k.f.a.x - LR_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LR_QUER) > .1f))
+                throw std::runtime_error("die Lorenfahrt braucht 44 mal 20 m");
+            if (k.spiel == SA::Eimer && (std::fabs(k.f.b.x - k.f.a.x - EI_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - EI_QUER) > .1f))
+                throw std::runtime_error("die Eimerkette braucht 38 mal 18 m");
+            if (k.spiel == SA::Frost && (std::fabs(k.f.b.x - k.f.a.x - FR_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FR_QUER) > .1f))
+                throw std::runtime_error("Kalte Füße braucht 36 mal 24 m");
+            if (k.spiel == SA::Feuerwerk && (std::fabs(k.f.b.x - k.f.a.x - FW_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FW_QUER) > .1f))
+                throw std::runtime_error("das Feuerwerk braucht 36 mal 24 m");
+            if (k.spiel == SA::Zugleich && (std::fabs(k.f.b.x - k.f.a.x - ZG_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - ZG_QUER) > .1f))
+                throw std::runtime_error("Alles auf einmal braucht 34 mal 20 m");
+            if (k.spiel == SA::Drachenflug && (std::fabs(k.f.b.x - k.f.a.x - DF_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - DF_QUER) > .1f))
+                throw std::runtime_error("der Drachenflug braucht 36 mal 22 m");
+            if (k.boss == BA::Drache && (std::fabs(k.f.b.x - k.f.a.x - 30) > .1f || std::fabs(k.f.b.z - k.f.a.z - 20) > .1f))
+                throw std::runtime_error("der Drache braucht 30 mal 20 m");
+            if (k.boss == BA::Staubkoenig && (std::fabs(k.f.b.x - k.f.a.x - 30) > .1f || std::fabs(k.f.b.z - k.f.a.z - 20) > .1f))
+                throw std::runtime_error("der Staubkönig braucht 30 mal 20 m");
+            if (k.spiel == SA::Garten && (std::fabs(k.f.b.x - k.f.a.x - GA_X * GA_MASS) > .1f || std::fabs(k.f.b.z - k.f.a.z - GA_Z * GA_MASS) > .1f))
+                throw std::runtime_error("der Heckengarten braucht 30 mal 18 m");
+            if (k.spiel == SA::Suppe && (std::fabs(k.f.b.x - k.f.a.x - SU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - SU_QUER) > .1f))
+                throw std::runtime_error("die Suppenküche braucht 24 mal 16 m");
+            if (k.spiel == SA::Teller && (std::fabs(k.f.b.x - k.f.a.x - TE_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TE_QUER) > .1f))
+                throw std::runtime_error("Teller fangen braucht 20 mal 13 m");
+            if (k.spiel == SA::Lanze && (std::fabs(k.f.b.x - k.f.a.x - LZ_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LZ_QUER) > .1f))
+                throw std::runtime_error("das Lanzenstechen braucht 84 mal 17 m");
+            if (k.spiel == SA::Hof && (std::fabs(k.f.b.x - k.f.a.x - HOF_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HOF_QUER) > .1f))
+                throw std::runtime_error("unser Hof braucht 36 mal 24 m");
+            if (k.spiel == SA::Rollen && (std::fabs(k.f.b.x - k.f.a.x - RO_LANG) > .1f || k.f.b.z - k.f.a.z < 12))
+                throw std::runtime_error("die große Kugel braucht 136 m Weg, mindestens 12 m breit");
+            if (k.spiel == SA::Schlacht && (std::fabs(k.f.b.x - k.f.a.x - SB_LANG) > .1f || k.f.b.z - k.f.a.z < 16))
+                throw std::runtime_error("die Schneeballschlacht braucht 96 m Weg, mindestens 16 m breit");
+            if (k.spiel == SA::Glocken && (k.f.b.x - k.f.a.x < 16 || k.f.b.z - k.f.a.z < 11))
+                throw std::runtime_error("das Glockenspiel braucht 16 mal 11 m");
+            if (k.spiel == SA::Busch && std::fabs(k.f.b.x - k.f.a.x - 3 * BUSCH_RUNDE - 12) > .1f)
+                throw std::runtime_error("das Gebüsch braucht genau 96 m");
+            if (k.spiel == SA::Bruecke) {
+                bool da[3] = {};
+                for (auto& d : p.dinge)
+                    for (int r = 0; r < 3; r++)
+                        da[r] |= d.art == DA::Steine && k.f.drin(d.pos, 1) && d.pos.x > k.f.a.x + r * BR_RUNDE &&
+                                 d.pos.x < k.f.a.x + r * BR_RUNDE + BR_BACH - 2;
+                if (std::fabs(k.f.b.x - k.f.a.x - 3 * BR_RUNDE - 6) > .1f || !da[0] || !da[1] || !da[2])
+                    throw std::runtime_error("die Brücke braucht genau 96 m und Steine vor jedem Bach");
+            }
+            if (k.spiel == SA::Ritt && (k.f.b.x - k.f.a.x != 32 || k.f.b.z - k.f.a.z != 18))
+                throw std::runtime_error("der Schleimritt braucht einen Platz von 32 mal 18 m");
+            if (k.spiel == SA::Krake && (!steine || std::none_of(p.dinge.begin(), p.dinge.end(), [&](auto& d) {
+                    return d.art == DA::Krake && d.pos.x > k.f.a.x + 5 && d.pos.x < k.f.b.x - 5 &&
+                           std::fabs(d.pos.z - k.f.a.z) < 1;
+                })))
+                throw std::runtime_error("der Krake sitzt am oberen Rand seines Platzes und braucht Pfeffer (steine)");
+            if (k.spiel == SA::Katapult && (!wurf || !steine || !k.mitTor))
+                throw std::runtime_error("Katapult braucht ein Tor, Katapulte und Steine auf dem Platz");
+            if ((k.spiel == SA::Tennis && baeume != 3) || (k.spiel == SA::Billard && brunnen < 2))
+                throw std::runtime_error("Tennis braucht 3 Wurfbäume am oberen Rand, Billard mindestens 2 Brunnen");
+        }
+        for (int n : laternen)
+            if (n == 1) throw std::runtime_error("Kampfplatz braucht keine oder mindestens 2 Laternen");
+        int blumen = 0;
+        for (auto& d : p.dinge) blumen += d.art == DA::Bewohner;
+        if (blumen < p.mindestens) throw std::runtime_error("mehr Bewohner verlangt als da sind");
+        if (haufen > MAX_GEGNER - 24) throw std::runtime_error("zu viele Staubhaufen");
+        for (V2 q : p.weg)
+            if (!frei(q)) throw std::runtime_error("Wegpunkt liegt nicht auf begehbarem Boden");
+        if (!frei(p.start) || !frei(p.ziel) || p.weg.empty()) throw std::runtime_error("Start, Ziel oder Weg ungültig");
+        if (p.karren)  // er hält in der Mitte jedes Kampfplatzes, dort beginnt der Kampf
+            for (auto& k : p.kampf)
+                for (V2 da : {k.spiel == SA::Talfahrt ? V2{k.f.a.x + 6, k.f.mitte().z} : k.f.mitte(),
+                              k.spiel == SA::Talfahrt ? V2{k.f.b.x - 4, k.f.mitte().z} : k.f.mitte()})
+                    if (std::none_of(p.weg.begin(), p.weg.end(), [&](V2 q) { return laenge(q - da) < 1; }))
+                        throw std::runtime_error("mit Karren muss der Weg durch die Mitte jedes Kampfplatzes führen");
+        for (int i = 0; i < 3; i++) p.ziele[i] = j.at("ziele").at(i);
+        for (auto& s : j.at("buch").at("vor")) p.vor.push_back(seite(s));
+        for (auto& s : j.at("buch").at("nach")) p.nach.push_back(seite(s));
+        return p;
+    } catch (const std::exception& e) {
+        throw std::runtime_error(datei + ": " + e.what());
+    }
+}
+
+Karte Karte::lade(const std::string& text, const std::string& datei) {
+    try {
+        auto j = json::parse(text);
+        Karte k;
+        k.name = j.at("name");
+        for (auto& f : j.at("boden")) k.plan.boden.push_back(flaeche(f));
+        if (k.plan.boden.empty() || !verbunden(k.plan.boden))
+            throw std::runtime_error("nicht alle Flächen hängen zusammen");
+        for (auto& q : j.at("weg")) k.plan.weg.push_back(ort(q));
+        k.plan.uhr = true;
+        k.plan.waldAb = j.value("wald_ab", 1e9f);
+        k.plan.schneeAb = j.value("schnee_ab", 1e9f);
+        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f);
+        for (auto& x : j.value("haeuser", json::array()))
+            k.plan.haeuser.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
+        k.plan.uhrOrt = ort(j.at("uhr"));
+        for (auto& s : j.at("stationen")) {
+            k.stationen.push_back({s.at("nummer"), s.at("name"), ort(s.at("ort")), s.value("welt", "")});
+            if (k.stationen.back().welt.empty())
+                k.stationen.back().welt = k.stationen.size() > 1 ? k.stationen[k.stationen.size() - 2].welt : k.name;
+            if (std::none_of(k.plan.weg.begin(), k.plan.weg.end(),
+                             [&](V2 q) { return laenge(q - k.stationen.back().ort) < .01f; }))
+                throw std::runtime_error("Station " + k.stationen.back().nummer + " liegt nicht auf dem Weg");
+        }
+        if (k.stationen.empty() || k.plan.weg.size() < 2) throw std::runtime_error("Weg oder Stationen fehlen");
+        k.plan.start = k.plan.weg[0], k.plan.ziel = k.plan.weg.back();
+        return k;
+    } catch (const std::exception& e) {
+        throw std::runtime_error(datei + ": " + e.what());
+    }
+}
+
+// ---------- Wo man gehen darf ----------
+// Geht es gleich auf demselben Platz weiter? Dann bleiben die Ranken zu, bis der nächste Teil anfängt
+bool Welt::bleibt() const {
+    if (kampf >= 0 || kampfZahl < 1 || kampfZahl >= int(plan.kampf.size())) return false;
+    return laenge(plan.kampf[kampfZahl - 1].f.mitte() - plan.kampf[kampfZahl].f.mitte()) < .1f;
+}
+bool Welt::begehbar(V2 p, float r) const {
+    if (!level) return Flaeche{{-FELD_X, -FELD_Z}, {FELD_X, FELD_Z}}.drin(p, r);
+    if (kampf >= 0) return plan.kampf[kampf].f.drin(p, r);
+    if (bleibt()) return plan.kampf[kampfZahl].f.drin(p, r);
+    for (auto& f : plan.boden)
+        if ((torOffen || !f.nachPlatten) && f.drin(p, r)) return true;
+    return false;
+}
+bool Welt::gerade(V2 a, V2 b) const {  // freie Bahn?
+    int n = int(laenge(b - a) / .5f) + 1;
+    for (int k = 1; k < n; k++)
+        if (!begehbar(a + (b - a) * (float(k) / n), .45f)) return false;
+    return true;
+}
+// Nächstes Zwischenziel um Ecken herum: von Fläche zu Fläche, jeweils durch die Stelle, an der sie sich überlappen
+V2 Welt::wegZu(V2 von, V2 nach) const {
+    if (gerade(von, nach)) return nach;
+    const auto& F = plan.boden;
+    const int n = std::min(64, int(F.size()));
+    int davor[64], reihe[64], a = 0, b = 0, ende = -1;  // rückwärts vom Ziel, damit der erste Treffer der Start ist
+    float best = 1e9f;
+    for (int i = 0; i < n; i++) davor[i] = -2;
+    auto da = [&](int i) { return torOffen || !F[i].nachPlatten; };
+    for (int i = 0; i < n; i++)
+        if (da(i) && F[i].drin(nach, .3f)) davor[i] = -1, reihe[b++] = i;
+    auto tor = [&](int i, int k) {  // nächster Punkt der gemeinsamen Fläche
+        V2 lo{std::max(F[i].a.x, F[k].a.x), std::max(F[i].a.z, F[k].a.z)},
+            hi{std::min(F[i].b.x, F[k].b.x), std::min(F[i].b.z, F[k].b.z)};
+        return V2{std::clamp(von.x, lo.x + .7f, hi.x - .7f), std::clamp(von.z, lo.z + .7f, hi.z - .7f)};
+    };
+    V2 q = nach;
+    while (a < b && ende < 0) {
+        const int i = reihe[a++];
+        for (int k = 0; k < n; k++) {
+            if (davor[k] != -2 || !da(k)) continue;
+            if (std::min(F[i].b.x, F[k].b.x) - std::max(F[i].a.x, F[k].a.x) < 1.5f ||
+                std::min(F[i].b.z, F[k].b.z) - std::max(F[i].a.z, F[k].a.z) < 1.5f)
+                continue;
+            davor[k] = i, reihe[b++] = k;
+            if (!F[k].drin(von, .3f)) continue;
+            V2 t = tor(i, k);
+            if (laenge(t - von) < best) best = laenge(t - von), q = t, ende = k;
+        }
+    }
+    return q;
+}
+void Welt::imFeld(V2& p, float r) const {
+    auto hinein = [&](const Flaeche& f) {
+        return V2{std::clamp(p.x, f.a.x + r, f.b.x - r), std::clamp(p.z, f.a.z + r, f.b.z - r)};
+    };
+    if (!level || kampf >= 0 || bleibt()) {
+        p = hinein(kampf >= 0 ? plan.kampf[kampf].f
+                   : level    ? plan.kampf[kampfZahl].f
+                              : Flaeche{{-FELD_X, -FELD_Z}, {FELD_X, FELD_Z}});
+        return;
+    }
+    if (begehbar(p, r)) return;
+    V2 best = p;
+    float nah = 1e9f;
+    for (auto& f : plan.boden) {
+        if (f.nachPlatten && !torOffen) continue;
+        V2 q = hinein(f);
+        float d = laenge(q - p);
+        if (d < nah) nah = d, best = q;
+    }
+    p = best;
+}
+
+// ---------- Ablauf ----------
+void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const std::array<int, MAX_SPIELER>& helden,
+                       uint32_t saat) {
+    starte(werte, s, helden, saat);
+    level = true;
+    plan = p;
+    leben = 3 - int(s);
+    dinge = p.dinge;
+    for (auto& q : lf) q.lebt = false;
+    fallUhr = fallTreffer = 0;
+    for (auto& q : sp) q.last = -1;
+    brueckeBauen();
+    lichtBauen();
+    rollBauen();
+    schlachtBauen();
+    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, koenig = {};
+    schlote.clear();
+    for (V2 q : plan.schlote) schlote.push_back({q});
+    if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();
+    ball = {};
+    ball.pos = p.ball;
+    warteschlange.clear();
+    ereignisse.clear();
+    wellenPause = 0;
+    for (int i = 0; i < MAX_SPIELER; i++) sp[i].pos = plan.start + V2{-3.f + i * 2.f, 0}, sp[i].blick = {0, 1}, sp[i].regt = takt;
+    for (auto& d : dinge)
+        if (d.art == DA::Haufen || d.art == DA::Baum) {
+            d.wer = erzeuge(d.art == DA::Baum ? Art::Baum : Art::Haufen, d.pos);
+            ge[d.wer].pos = d.pos;
+            if (d.art == DA::Baum) d.nr = 99;
+        }
+    for (auto& d : dinge)
+        if (d.art == DA::Schlaefer) {
+            d.fertig = true;
+            float f = (1 + w.mehrAnzahl[std::max(0, spielerzahl() - 1)] * w.stufe[int(stufe)].anzahl) * .5f;
+            int n = 0;
+            for (int a = 0; a < ARTEN; a++)
+                for (int m = d.schar[a] ? std::max(1, int(std::lround(d.schar[a] * f))) : 0; m-- > 0; n++)
+                    // für die Wellen bleiben immer genug Plätze frei
+                    if (std::count_if(ge.begin(), ge.end(), [](auto& q) { return q.lebt; }) >= MAX_GEGNER - 18)
+                        break;
+                    else if (int g =
+                                 erzeuge(Art(a), d.pos + V2{std::sin(n * 2.4f), std::cos(n * 2.4f)} * (n ? 1.3f : 0.f));
+                             g >= 0)
+                        ge[g].z = GZ::Schlaeft, ge[g].blick = {std::sin(g * 1.9f) * .8f, 1};
+        }
+    for (auto& d : dinge) zuSammeln += d.art == plan.sammeln && d.platz < 0;
+    if (plan.sammeln == DA::Schneehaufen)
+        zuSammeln = std::min(plan.soll, plan.soll / 2 + 2 * std::max(0, spielerzahl() - 1));
+    for (auto& d : dinge)
+        if (d.art == DA::Schneehaufen) d.t = 999;
+    if (plan.karren) {
+        zuSammeln = KUCHEN;
+        karren.da = true;
+        karren.pos = plan.start + V2{0, -2.4f};
+        imFeld(karren.pos, 1);
+    }
+    ereignisse.clear();
+}
+
+// So heißen sie in den Leveldateien und im Spielstand
+const char* spielName(SA a) {
+    static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug"};
+    return N[int(a)];
+}
+void Welt::nurSpielen(int platz) {
+    if (platz < 0 || platz >= int(plan.kampf.size())) return;
+    const auto& f = plan.kampf[size_t(platz)].f;
+    nurPlatz = kampfZahl = platz, torOffen = true;
+    V2 o = plan.start;  // letzter Wegpunkt davor
+    wegNr = 0;
+    for (V2 q : plan.weg) {
+        if (f.drin(q)) break;
+        o = q, wegNr++;
+    }
+    // gleich drinnen am Rand, von dem man kommt
+    o = {std::clamp(o.x, f.a.x + 3, f.b.x - 3), std::clamp(o.z, f.a.z + std::min(3.f, f.halb().z - .5f), f.b.z - std::min(3.f, f.halb().z - .5f))};
+    if (karren.da) {
+        karren.pos = {f.a.x + 6, f.mitte().z}, karren.nr = wegNr;
+        for (auto& d : dinge)  // der Weg dorthin ist längst frei
+            if (d.art == DA::Haufen || d.art == DA::Busch) d.fertig = true, d.t = 99;
+    }
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        sp[i].pos = o + V2{(i / 2) * 1.2f, (i % 2) * 1.6f - .8f};
+        imFeld(sp[i].pos, .5f);
+    }
+}
+
+int Welt::platten() const { return std::clamp(spielerzahl(), 1, MAX_SPIELER); }
+
+bool Welt::gilt(const Ding& d) const {
+    return d.art != DA::Laterne || d.platz < 0 || d.nr < std::max(LATERNEN_MIN, spielerzahl() + 1);
+}
+int Welt::dunkel() const {
+    int n = 0;
+    if (kampf >= 0)
+        for (auto& d : dinge) n += d.art == DA::Laterne && d.platz == kampf && !d.fertig && gilt(d);
+    return n;
+}
+const Ding* Welt::offenesLoch() {
+    int n = int(zufall.n() % uint32_t(std::max(1, dunkel())));
+    for (auto& d : dinge)
+        if (d.art == DA::Laterne && d.platz == kampf && !d.fertig && gilt(d) && n-- == 0) return &d;
+    return nullptr;
+}
+
+int Welt::dingBei(int i) const {
+    if (!level) return -1;
+    int b = -1;
+    float nah = 2.1f;
+    for (size_t k = 0; k < dinge.size(); k++) {
+        auto& d = dinge[k];
+        if (d.art == DA::Steine || d.art == DA::Katapult) {
+            const bool geht = d.art == DA::Steine ? d.nr > 0 && !sp[i].stein : !d.nr && sp[i].stein;
+            if (geht && katapultHier(d) && wellenPause <= 0 && laenge(d.pos - sp[i].pos) < nah + .2f)
+                nah = laenge(d.pos - sp[i].pos), b = int(k);
+            continue;
+        }
+        if (d.art == DA::Feuerschale) {
+            if (schaleFrei(d) && laenge(d.pos - sp[i].pos) < nah) nah = laenge(d.pos - sp[i].pos), b = int(k);
+            continue;
+        }
+        if (d.art == DA::Seil) {
+            if (seilFrei(d) && laenge(d.pos - sp[i].pos) < nah) return int(k);
+            continue;
+        }
+        if (d.art == DA::Laterne && spiel.art == SA::Wuermchen) continue;  // die füllen nur die Glühwürmchen
+        bool lampe = d.art == DA::Laterne,
+             truhe = d.art == DA::Truhe || d.art == DA::Goldtruhe || d.art == DA::Klangkiste;
+        if (d.art == DA::Burgtor && amTor() && torHalt < torVoll && torPause <= 0 && torKaputt == 0 &&
+            wellenPause <= 0 && sp[i].pos.x < d.pos.x + 2.2f && std::fabs(sp[i].pos.z - d.pos.z) < 2.6f)
+            return int(k);
+        if (d.fertig || !(kampf < 0 ? truhe || (lampe && d.platz < 0) : lampe && d.platz == kampf && gilt(d))) continue;
+        if (lampe && (laenge(d.pos - sp[i].pos) > 1.8f || (kampf >= 0 && wellenPause > 0))) continue;
+        if (laenge(d.pos - sp[i].pos) < nah) nah = laenge(d.pos - sp[i].pos), b = int(k);
+    }
+    return b;
+}
+
+// Eine Laterne geht an. Im Kampf blendet ihr Licht alles in der Nähe, und das Loch daneben fällt zu.
+void Welt::zuende(int k) {
+    auto& d = dinge[k];
+    d.fertig = true;
+    d.auf = 1;
+    d.t = 0;
+    melde(EA::Laterne, d.pos, d.platz >= 0 ? LICHT_WEIT : 0.f);
+    if (d.platz < 0) {
+        gesammelt += plan.sammeln == DA::Laterne;
+        return;
+    }
+    for (int g = 0; g < MAX_GEGNER; g++)
+        if (ge[g].lebt && !steht(ge[g].art) && abstand(ge[g], d.pos) < LICHT_WEIT) {
+            betaeube(g, 100);
+            ge[g].schub = ge[g].schub + norm(ge[g].pos - d.pos) * (schwer(ge[g].art) ? 3.f : 8.f);
+        }
+    for (int i = 0; i < MAX_SPIELER; i++)  // das Licht tut gut: ein Herz für jeden in der Nähe
+        if (sp[i].aktiv && laenge(sp[i].pos - d.pos) < LICHT_WEIT) heile(i, 2, -1);
+    if (dunkel()) return;
+    // Alle Löcher zu: Wer noch unten ist, bleibt unten. Die Teampunkte dafür gibt es trotzdem.
+    for (Art a : warteschlange) teamPunkte += anteil(a);
+    warteschlange.clear();
+    melde(EA::AlleHell, feldMitte());
+}
+
+void Welt::oeffne(int k) {
+    auto& d = dinge[k];
+    if (d.art == DA::Laterne) return zuende(k);
+    if (d.art == DA::Feuerschale) return schaleAn(k);
+    if (d.art == DA::Steine || d.art == DA::Katapult) {
+        d.auf = 0;
+        if (d.wer >= 0) steinTun(d.wer, k);
+        d.wer = -1;
+        return;
+    }
+    if (d.art == DA::Seil) {
+        d.auf = 0, d.prall = 600, d.t = 0;
+        boss.offen = true;
+        gutschrift(d.wer, 8);
+        melde(EA::SeilZug, d.pos, float(d.wer));
+        return;
+    }
+    if (d.art == DA::Burgtor) {
+        d.auf = 0;
+        int um = std::min(w.tor.repariert, torVoll - torHalt);
+        torHalt += um, torPause = w.tor.pause;
+        gutschrift(d.wer, 6);
+        melde(EA::TorHeil, d.pos, float(um));
+        return;
+    }
+    d.fertig = true;
+    d.auf = 1;
+    if (d.art == DA::Klangkiste) {
+        note = true;
+        melde(EA::Klang, d.pos);
+        return;
+    }
+    melde(EA::Truhe, d.pos);
+    if (d.art == DA::Goldtruhe) itemFuerAlle();
+    int n = 0, alle = spielerzahl();
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        if (!sp[i].aktiv) continue;
+        float a = (n++ - (alle - 1) * .5f) * .75f;  // im Bogen nach vorn
+        V2 z = d.pos + V2{std::sin(a), std::cos(a)} * 2.6f;
+        imFeld(z, .5f);
+        for (auto& s : stuecke)
+            if (!s.lebt) {
+                s = Stueck{true, d.herz, d.pos, z, d.pos, 0, i};
+                break;
+            }
+    }
+}
+
+void Welt::holen(int i, V2 nach) {
+    auto& p = sp[i];
+    V2 alt = p.pos;
+    p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
+    imFeld(p.pos, .5f);
+    p.schub = {};
+    p.schiebt = 0;
+    p.schutz = std::max(p.schutz, 60);
+    melde(EA::Geholt, alt, float(i), El::Kein, p.pos);
+}
+
+// Die Gruppe bleibt in einem Bild. Wer weiter will, zieht nach kurzem Drücken alle nach, die gerade stillstehen.
+void Welt::zusammen() {
+    if (zusammenPause > 0) zusammenPause--;
+    for (int& r : holRuhe) r = std::max(0, r - 1);
+    const Ding* wen = fehlender();
+    const V2 dort = wen                ? wen->pos
+                    : plan.weg.empty() ? plan.ziel
+                                       : plan.weg[std::min(wegNr, int(plan.weg.size()) - 1)];  // hier geht es weiter
+    // Wer am Ziel auf die anderen wartet, wird nicht weggezogen
+    auto amZiel = [&](int k) {
+        return !wen && !karren.da && kampfZahl >= int(plan.kampf.size()) && laenge(sp[k].pos - plan.ziel) < 2.2f;
+    };
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        auto& p = sp[i];
+        if (!p.aktiv) continue;
+        V2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f};
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (k != i && sp[k].aktiv)
+                lo = {std::min(lo.x, sp[k].pos.x), std::min(lo.z, sp[k].pos.z)},
+                hi = {std::max(hi.x, sp[k].pos.x), std::max(hi.z, sp[k].pos.z)};
+        const bool allein = lo.x > hi.x;
+        if (allein && !karren.da) return;
+        V2 s = stand[i];  // wer schon zu weit weg ist, darf stehen bleiben, aber nicht noch weiter
+        V2 q = p.pos;
+        if (!allein)
+            q = {std::clamp(p.pos.x, std::min(hi.x - WEITE_X, s.x), std::max(lo.x + WEITE_X, s.x)),
+                 std::clamp(p.pos.z, std::min(hi.z - WEITE_Z, s.z), std::max(lo.z + WEITE_Z, s.z))};
+        if (karren.da) {
+            V2 k = karren.pos;
+            q = {std::clamp(q.x, std::min(k.x - KARREN_X, s.x), std::max(k.x + KARREN_X, s.x)),
+                 std::clamp(q.z, std::min(k.z - KARREN_Z, s.z), std::max(k.z + KARREN_Z, s.z))};
+        }
+        if (laenge(q - p.pos) < 1e-4f) {
+            p.schiebt = std::max(0, p.schiebt - 1);
+            continue;
+        }
+        p.pos = begehbar(q, .45f) ? q : stand[i];  // an Ecken stehen bleiben, statt auf einen anderen Weg zu rutschen
+        p.schiebt += 2;
+        if (p.schiebt > 40 && zusammenPause == 0) zusammenPause = 240, melde(EA::Zusammen, p.pos, float(i));
+        if (p.schiebt < 150) continue;
+        // Abgehängt vom Karren: wird selbst dorthin geholt, statt die anderen zu sich zu ziehen. Sonst stünde er für
+        // immer allein.
+        if (karren.da && (std::fabs(p.pos.x - karren.pos.x) > KARREN_X + .3f ||
+                          std::fabs(p.pos.z - karren.pos.z) > KARREN_Z + .3f || karren.allein > 20 * TAKT)) {
+            p.schiebt = 0;
+            holen(i, karren.pos + V2{0, 2});
+            continue;
+        }
+        auto fern = [&](int k) {
+            return k != i && sp[k].aktiv &&
+                   (std::fabs(sp[k].pos.x - p.pos.x) > WEITE_X * .5f ||
+                    std::fabs(sp[k].pos.z - p.pos.z) > WEITE_Z * .5f);
+        };
+        bool zieht = false;
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (fern(k)) {
+                if (amZiel(k) || (sp[k].laeuft && (!sp[k].computer || p.computer)))  // Computer kommen Menschen nach
+                    zieht = true;
+                else if (holRuhe[k] == 0)  // höchstens alle drei Sekunden, sonst reißen zwei an einem
+                    holen(k, p.pos), holRuhe[k] = 180;
+            }
+        if (!zieht) p.schiebt = 0;
+        if (p.schiebt < 360) continue;
+        // Beide Seiten ziehen: Es kommt nach, wer auf dem Weg weiter hinten ist
+        p.schiebt = 0;
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (fern(k)) {
+                if (laenge(sp[k].pos - dort) < laenge(p.pos - dort)) {
+                    holen(i, sp[k].pos);
+                    break;
+                }
+                holen(k, p.pos);
+            }
+    }
+}
+
+void Welt::unterwegs() {
+    zusammen();
+    if (plan.dorf) return;
+    if (portal()) portalTakt();
+    for (int i = 0; i < MAX_SPIELER; i++)
+        if (auto& q = winzig[size_t(i)]; sp[i].aktiv && !q && plan.aufTisch(sp[i].pos.x)) {
+            const bool erster = std::none_of(winzig.begin(), winzig.end(), [](bool a) { return a; });
+            q = true, melde(EA::Winzig, sp[i].pos, float(i), El::Kein, {erster ? 1.f : 0.f, 0});
+        }
+    // Nächster Wegpunkt: zeigt den Weg, führt die Computerspieler
+    ohneWeiter++;
+    if (karren.da) {  // mit Karren zählt nur, wie weit der schon ist
+        if (karren.nr != wegNr || karren.halt == KH::Faehrt) ohneWeiter = 0;
+        wegNr = karren.nr;
+    }
+    for (auto& p : sp)
+        if (!karren.da && p.aktiv && wegNr < int(plan.weg.size())) {
+            bool da = laenge(plan.weg[wegNr] - p.pos) < 3;
+            if (!da && wegNr + 1 < int(plan.weg.size()))
+                da = laenge(plan.weg[wegNr + 1] - p.pos) < laenge(plan.weg[wegNr + 1] - plan.weg[wegNr]) - 1.5f;
+            if (da) wegNr++, ohneWeiter = 0;
+        }
+    if (atem > 0) {
+        atem--;
+        return;
+    }
+    // Kampfplatz: beginnt, wenn alle da sind. Nachzügler werden nach kurzer Zeit geholt.
+    if (kampfZahl < int(plan.kampf.size())) {
+        auto& f = plan.kampf[kampfZahl].f;
+        int drin = 0, erster = -1;
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[i].aktiv && f.drin(sp[i].pos, .3f) && std::fabs(sp[i].pos.x - f.mitte().x) < (f.b.x - f.a.x) / 2 - 2) drin++, erster = erster < 0 ? i : erster;
+        imPlatz = drin ? imPlatz + 1 : 0;
+        // Wer mehr als den halben Platz hinter sich hat, löst den Kampf sofort aus. So läuft niemand daran vorbei.
+        int hin = 0, weg = int(plan.weg.size()) - 1;
+        while (hin < weg && !f.drin(plan.weg[hin + 1])) hin++;
+        while (weg > hin && !f.drin(plan.weg[weg - 1])) weg--;
+        bool durch = false;
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[i].aktiv && f.drin(sp[i].pos) &&
+                laenge(sp[i].pos - plan.weg[weg]) < .6f * laenge(sp[i].pos - plan.weg[hin]))
+                durch = true, erster = i;
+        if (bleibt()) durch = true, erster = 0;
+        while (erster >= 0 && !sp[erster].aktiv) erster++;
+        if (karren.da) {
+            durch = laenge(karren.pos -
+                           (plan.kampf[kampfZahl].spiel == SA::Talfahrt ? V2{f.a.x + 6, f.mitte().z} : f.mitte())) < 1;
+            drin = 0;
+            for (int i = 0; i < MAX_SPIELER; i++)
+                if (sp[i].aktiv && (erster < 0 || laenge(sp[i].pos - karren.pos) < laenge(sp[erster].pos - karren.pos)))
+                    erster = i;
+        }
+        if (durch || (drin && (drin == spielerzahl() || imPlatz > 150))) {
+            for (auto& g : ge)                        // wer unterwegs noch hinterherläuft, zerfällt
+                if (g.lebt && g.z == GZ::Schlaeft) {  // Schläfer am Weg schlafen weiter
+                    if (f.drin(g.pos)) weck(int(&g - ge.data()));
+                } else if (g.lebt && !steht(g.art) && !f.drin(g.pos)) {
+                    kuchenZurueck(g);
+                    melde(EA::Staub, g.pos, 1);
+                    g.lebt = false;
+                }
+            for (int i = 0; i < MAX_SPIELER; i++)
+                if (sp[i].aktiv && !f.drin(sp[i].pos, 1)) holen(i, karren.da ? karren.pos + V2{0, 2} : sp[erster].pos);
+            for (auto& q : pf) q.lebt &= f.drin(q.pos);  // Pfähle vom Weg wecken sonst noch, was dort schläft
+            kampf = kampfZahl;
+            karren.vorher = karren.kuchen;
+            imPlatz = 0;
+            for (auto& p : sp)
+                if (p.aktiv) imFeld(p.pos, .5f), p.schiebt = 0;
+            melde(EA::Platz, f.mitte(), float(kampf));
+            fahnen = {}, fahnenZeit = 0;
+            torHeil();
+            welleStarten(0);
+            wellenPause = 80;
+            return;
+        }
+    } else {  // Ziel: erst wenn alle da sind. Wer noch eine Truhe öffnet, hat kurz Zeit dafür.
+        bool einer = false, alle = true;
+        for (auto& p : sp)
+            if (p.aktiv) {
+                float d = laenge(p.pos - plan.ziel);
+                einer |= d < (karren.da ? 10.f : 2.2f);  // auf dem Ziel steht der Karren
+                alle &= d < (karren.da ? 12.f : 4.5f);
+            }
+        zielZeit = einer ? zielZeit + 1 : 0;
+        if (karren.da && karren.halt != KH::Ziel) return;
+        if (fehltPause > 0) fehltPause--;
+        if (gesammelt < plan.mindestens) {
+            if (einer && fehltPause == 0)
+                fehltPause = 420, melde(EA::Fehlt, plan.ziel, float(plan.mindestens - gesammelt));
+            return;
+        }
+        if (einer && (alle || zielZeit > ZIEL_WARTET)) {
+            for (int k = 0; k < MAX_SPIELER; k++)
+                if (sp[k].aktiv && laenge(sp[k].pos - plan.ziel) > 6) holen(k, plan.ziel);
+            gewonnen = true;
+            if (neuland) itemFuerAlle();
+            if (karren.da) {
+                for (auto& g : ge)
+                    if (g.lebt && !steht(g.art)) kuchenZurueck(g), g.lebt = false;
+                gesammelt = karren.kuchen;
+            }
+            melde(EA::Sieg, plan.ziel);
+            return;
+        }
+    }
+    // Klangplatten: alle zugleich. Wer lange probiert, braucht eine weniger.
+    if (torOffen) return;
+    int nr = 0, unten = 0;
+    for (auto& d : dinge) {
+        if (d.art != DA::Platte || nr >= platten()) continue;
+        int war = d.wer;
+        d.wer = -1;
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[i].aktiv && laenge(sp[i].pos - d.pos) < 1.15f) d.wer = i;
+        if (d.wer >= 0 && war < 0) melde(EA::Platte, d.pos, float(nr));
+        unten += d.wer >= 0;
+        nr++;
+    }
+    if (unten) plattenGeduld++;
+    int noetig = std::max(1, platten() - plattenGeduld / (40 * TAKT));
+    plattenZeit = nr && unten >= noetig ? plattenZeit + 1 : 0;
+    if (plattenZeit > 30) {
+        torOffen = true;
+        for (auto& d : dinge)
+            if (d.art == DA::Tor || d.art == DA::Platte) {
+                d.fertig = true;
+                if (d.art == DA::Tor) melde(EA::Tor, d.pos);
+            }
+    }
+}
+
+void Welt::dingeTakt() {
+    for (size_t n = 0; n < dinge.size(); n++) {
+        auto& d = dinge[n];
+        if (d.fertig) {
+            d.t++;
+            continue;
+        }
+        if (d.art == DA::Schneehaufen) d.t = std::min(d.t + 1, 999);
+        if (d.art == DA::Baum || d.art == DA::Schneehaufen || d.art == DA::Eisfels || d.art == DA::Gloeckchen ||
+            d.art == DA::Podest)
+            continue;
+        if (d.auf > 0 && (d.wer < 0 || sp[d.wer].oeffnet != int(n))) d.auf = std::max(0.f, d.auf - .02f);
+        if (d.art != DA::Saft && d.art != DA::Keks) continue;
+        bool keks = d.art == DA::Keks, nimmt = false,
+             noetig = false;  // bleibt stehen, solange niemand in der Nähe Hilfe braucht
+        float r = w.k.saft_radius + .7f * (spielerzahl() - 1);
+        for (auto& p : sp)
+            if (p.aktiv && p.z != SZ::Blase)
+                nimmt |= laenge(p.pos - d.pos) < 1.1f,
+                    noetig |= laenge(p.pos - d.pos) < r && (keks ? p.energie < 100 : p.leben < p.maxLeben);
+        if (!nimmt || !noetig) continue;
+        d.fertig = true;
+        melde(keks ? EA::Keks : EA::Saft, d.pos, r);
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[i].aktiv && laenge(sp[i].pos - d.pos) < r) {
+                if (keks)
+                    sp[i].energie = 100;
+                else
+                    heile(i, int(w.k.saft_heilt), -1);
+            }
+    }
+    for (auto& s : stuecke) {
+        if (!s.lebt) continue;
+        auto& p = sp[s.fuer];
+        s.t++;
+        if (s.t <= 40)
+            s.pos = s.von + (s.nach - s.von) * (s.t / 40.f);
+        else if (s.t > STUECK_WARTET)  // fliegt von selbst zum Besitzer
+            s.pos = s.pos + norm(p.pos - s.pos) * std::min(12.f * DT, laenge(p.pos - s.pos));
+        if (s.t > 40 && laenge(p.pos - s.pos) < 1.f) {
+            s.lebt = false;
+            if (s.herz)
+                p.maxLeben += 2, p.leben = p.maxLeben;
+            else
+                p.energie = 100;
+            melde(EA::Stueck, p.pos, float(s.fuer), El::Kein, {s.herz ? 1.f : 0.f, 0});
+        }
+    }
+}
+}  // namespace sim

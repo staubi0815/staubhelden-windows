@@ -1,0 +1,55 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-4.md.",
+  "nummer": "4-4", "name": "Küchenschlacht", "musik": "karren",
+  "burg": true, "nacht": 0.15, "tisch": [106, 204],
+  "start": [0, 2], "ziel": [196, 2],
+  "boden": [
+    {"x": [-9, 14], "z": [-5, 9]},
+    {"x": [12, 26], "z": [-2, 6]},
+    {"x": [24, 52], "z": [-8, 12]},
+    {"x": [50, 70], "z": [-3, 7]},
+    {"x": [68, 92], "z": [-6, 10]},
+    {"x": [90, 108], "z": [-2, 6]},
+    {"x": [106, 142], "z": [-8, 12]},
+    {"x": [120, 130], "z": [-15, -6]},
+    {"x": [140, 164], "z": [-3, 7]},
+    {"x": [162, 182], "z": [-4.5, 8.5]},
+    {"x": [180, 204], "z": [-4, 8]}
+  ],
+  "kampf": [
+    {"x": [24, 52], "z": [-8, 12], "wellen": [{"topfling": 2, "kobold": 2}, {"trommelmaus": 1, "topfling": 2, "knochling": 4, "krieger": 1}]},
+    {"x": [68, 92], "z": [-6, 10], "spiel": "suppe"},
+    {"x": [108, 140], "z": [-8, 12], "wellen": [{"schleim": 3, "pustepilz": 2}, {"kobold": 4, "schleim": 2, "zauberer": 1}, {"topfling": 2, "flatterling": 3, "krieger": 1, "zauberer": 1}]},
+    {"x": [162, 182], "z": [-4.5, 8.5], "spiel": "teller"}
+  ],
+  "weg": [[8, 2], [20, 2], [25, 2], [38, 2], [51, 2], [60, 2], [69, 2], [80, 7], [91, 2], [99, 2], [107, 2], [124, 2], [141, 2], [152, 2], [163, 2], [172, 2], [181, 2], [196, 2]],
+  "dinge": [
+    {"was": "haufen", "ort": [-6.5, 6.5]},
+    {"was": "schild", "ort": [6, -2.4], "text": "Hier riecht es nach Suppe. Und nach alten Socken."},
+    {"was": "haufen", "ort": [10.5, 7]},
+    {"was": "saft", "ort": [58, 5]},
+    {"was": "schild", "ort": [63, -2.2], "text": "Mit Y nehmen, mit A in den Kessel werfen!"},
+    {"was": "saft", "ort": [99, 4.6]},
+    {"was": "haufen", "ort": [139, 10]},
+    {"was": "klangkiste", "ort": [125, -13], "dreh": 0},
+    {"was": "saft", "ort": [146, 5.4]},
+    {"was": "truhe", "ort": [155, -1.6], "inhalt": "stern"},
+    {"was": "schild", "ort": [159, -2.2], "text": "Stellt euch in die Ringe und fangt die Teller!"},
+    {"was": "haufen", "ort": [185, 6.4]},
+    {"was": "goldtruhe", "ort": [190, -1.6], "inhalt": "herz"}
+  ],
+  "kaputt": {"krug": [[2.4, -4.0], [-8.1, -3.6], [13.2, 8.0], [13.0, -4.1], [25.0, -7.0], [51.0, 11.0], [50.9, -7.0], [55.0, -2.2], [66.0, 6.1], [93.0, -1.2], [104.0, 5.1]], "kiste": [[25.2, 10.8], [56.4, -2.0]], "fass": [[-7.8, 0.2]]},
+  "podeste": [[122.4, -11.4, 1, "stern"], [152.0, 5.2, 2, "herz"]],
+  "gedeck": [{"was": "ta_becher", "ort": [113.5, -4.6], "dreh": 40}, {"was": "ta_kerze", "ort": [136.4, -4.4]}, {"was": "ta_salz", "ort": [131, 9.3], "groesse": 1.05}, {"was": "ta_wuerfel", "ort": [115, 9], "groesse": 1.3, "dreh": 25}, {"was": "ta_salz", "ort": [147, -2.4], "groesse": 0.95}, {"was": "ta_salz", "ort": [186, -2.2], "groesse": 0.95, "dreh": 20}, {"was": "ta_becher", "ort": [201, -1.6], "dreh": -30}],
+  "ziele": ["Heil hindurchgekommen", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {
+    "vor": [
+      {"text": ["In der Burgküche qualmt es. Teller fliegen durch die Luft!", "„Meine Suppe schmeckt nach Socken!“, jammert der Küchenmeister. Er ist über und über voll Staub."], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.15, "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [1, 2.4], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [2.6, 3], "dreh": 40, "tut": "steht"}, {"wer": "tamo", "ort": [-0.6, 3], "dreh": 60, "tut": "jubelt"}]}
+    ],
+    "nach": [
+      {"text": ["Hatschi! Der ganze Staub ist weg, und die Suppe schmeckt wieder nach Suppe.", "Ein Löffel davon, und alle sind wieder groß. Aber wer klappert da oben im Turm?"], "kamera": [196, 2.6, 10, 196, 1.0, 1.6], "nacht": 0.15, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [194, 2], "dreh": 30, "tut": "jubelt"}, {"wer": "pimm", "ort": [195.6, 2.6], "dreh": 10, "tut": "jubelt"}, {"wer": "finn", "ort": [197.4, 2.2], "dreh": -20, "tut": "steht"}]}
+    ]
+  }
+}

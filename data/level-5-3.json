@@ -1,0 +1,41 @@
+{
+  "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-3.md. spiel spiegel braucht 28 mal 19 m, spiel feuer 40 mal 24 m. Dort trägt nur die runde Plattform in der Mitte und der Steg von links.",
+  "nummer": "5-3",
+  "name": "Der Leuchtturm",
+  "musik": "strand",
+  "strand": true,
+  "nacht": 0.6,
+  "start": [0, 2],
+  "ziel": [125.6, 4],
+  "boden": [{"x": [-9, 16], "z": [-6, 9]}, {"x": [14, 32], "z": [-6, 7]}, {"x": [30, 58], "z": [-9, 10]}, {"x": [56, 70], "z": [-2, 6]}, {"x": [59, 68], "z": [4, 13]}, {"x": [68, 92], "z": [-8, 10]}, {"x": [90, 110], "z": [-2, 6]}, {"x": [102, 142], "z": [-10, 14]}],
+  "watt": [{"x": [12, 30], "z": [-6, 0.6]}, {"x": [69, 91], "z": [-8, 1.6]}],
+  "meer": [],
+  "steg": [{"x": [18, 24], "z": [-3.4, -0.4]}],
+  "kampf": [
+    {"x": [30, 58], "z": [-9, 10], "spiel": "spiegel"},
+    {"x": [68, 92], "z": [-8, 10], "wellen": [{"schnappkrabbe": 2, "flatterling": 3}, {"guckguck": 1, "knochling": 3}, {"buddler": 2, "flatterling": 2, "guckguck": 1}]},
+    {"x": [102, 142], "z": [-10, 14], "spiel": "feuer"}
+  ],
+  "weg": [[8, 2], [22, 3], [31, 3], [44, 2], [57, 2], [63, 2], [69, 2], [80, 2], [91, 2], [103, 2], [112, 2], [118.4, 3.4], [122, 5.8], [125.6, 4]],
+  "dinge": [
+    {"was": "schild", "ort": [8, -1.6], "text": "Zum Leuchtturm! Y dreht die Spiegel, das Licht folgt dem Pfeil."},
+    {"was": "haufen", "ort": [-6, 6.4]},
+    {"was": "haufen", "ort": [27, 5.4]},
+    {"was": "saft", "ort": [61, 7.4]},
+    {"was": "klangkiste", "ort": [64, 11.4]},
+    {"was": "haufen", "ort": [66.8, 5.2]},
+    {"was": "truhe", "ort": [60, -0.6], "inhalt": "stern"},
+    {"was": "schild", "ort": [94, -0.2], "text": "Oben am Kranz zur Seite laufen dreht das Leuchtfeuer."},
+    {"was": "goldtruhe", "ort": [99, -0.2], "inhalt": "herz"},
+    {"was": "haufen", "ort": [92.6, 4]}
+  ],
+  "kaputt": {"krug": [[15.1, -3.4], [67.7, -1.1], [63.8, 5.0], [62.6, 4.5], [82.9, -7.0]], "kiste": [[16.3, -3.6], [-7.6, -5.0], [26.1, -5.0], [19.2, 5.3], [81.7, 9.1], [91.0, -0.7], [96.2, 4.0]], "fass": [[15.7, -2.3], [-1.1, 8.1], [18.1, 6.0], [82.2, -6.0]]},
+  "podeste": [[26.1, -2.6, 2, "herz"], [-3.7, 0.1, 1, "stern"]],
+  "ziele": ["Heil oben angekommen", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [
+    {"text": ["Es wird dunkel. Tamo trägt die schwere Linse, und Fiete geht mit der Laterne voran.", "„Früher kam das Licht über Spiegel nach oben“, sagt er. „Aber wer dreht die noch?“"], "kamera": [2.4, 2.6, 11, 2, 1.2, 1], "nacht": 0.55, "klang": "frage", "figuren": [{"wer": "fiete", "ort": [4.4, 2.2], "dreh": -20, "tut": "steht"}, {"wer": "linse", "ort": [2.2, 2.6], "dreh": 10, "tut": "steht"}, {"wer": "tamo", "ort": [0.6, 2.4], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [-1.4, 2], "dreh": 50, "tut": "steht"}]},
+    {"text": ["Draußen auf dem Wasser wartet ein kleines Boot. Und da ist noch etwas.", "Schiffe ganz aus Staub! Finn bekommt eine Gänsehaut."], "kamera": [3.4, 2.4, 10.5, 3.2, 1.2, 0], "nacht": 0.7, "klang": "dunkel", "figuren": [{"wer": "finn", "ort": [3.4, 2.2], "dreh": 20, "tut": "zittert"}, {"wer": "runa", "ort": [5.2, 2.4], "dreh": -20, "tut": "steht"}, {"wer": "moewe", "ort": [1.4, 2.8], "dreh": 40, "tut": "zittert"}]}],
+   "nach": [
+    {"text": ["Hell wie ein Stern strahlt der Leuchtturm. Ein Boot nach dem anderen findet heim.", "Unten am Steg gibt es Fischsuppe für alle. Pimm nimmt lieber Brot."], "kamera": [103.6, 3.4, 13.4, 103.6, 1.75, 1], "nacht": 0.35, "klang": "froh", "figuren": [{"wer": "leuchtturm", "ort": [107.6, -4.5], "dreh": 0, "tut": "steht"}, {"wer": "runa", "ort": [100, 1.8], "dreh": 20, "tut": "jubelt"}, {"wer": "fiete", "ort": [102.2, 2.2], "dreh": 0, "tut": "steht"}, {"wer": "tamo", "ort": [104.4, 1.8], "dreh": -20, "tut": "jubelt"}]},
+    {"text": ["Da blitzt es weit hinten am Horizont. Bumm!", "„Das waren Kanonen“, flüstert Runa. „Wer schießt denn da?“"], "kamera": [103, 2.8, 12.6, 103, 1.0, 0], "nacht": 0.7, "klang": "dunkel", "figuren": [{"wer": "runa", "ort": [102.2, 2.2], "dreh": -30, "tut": "erschrickt"}, {"wer": "finn", "ort": [104.2, 2.2], "dreh": -30, "tut": "steht"}, {"wer": "moewe", "ort": [100.4, 2.2], "dreh": 20, "tut": "zittert"}]}]}
+}

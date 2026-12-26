@@ -1,0 +1,79 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. wald: Tannen und Moos. glocke: wer sie streift, weckt alle Schläfer im Umkreis von 11 m, mit bis pendelt sie dorthin. schlaefer: schar schläft dort. Drittes Ziel: Flüsterblumen im Vorbeigehen wecken. spiel busch: Kampfplatz ab 96 m Länge, alle schieben ein Gebüsch an sechs Eulen vorbei (src/sim/busch.cpp). kraft zeit: Zeitlupe.",
+  "nummer": "2-1", "name": "Der leise Pfad", "musik": "wald",
+  "wald": true, "nacht": 0.52, "sammeln": "blumen",
+  "start": [0, 2], "ziel": [272, -16],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 40], "z": [-3, 7]},
+    {"x": [22, 29], "z": [-12, -1]},
+    {"x": [38, 62], "z": [-9, 9]},
+    {"x": [60, 82], "z": [-4, 6]},
+    {"x": [74, 84], "z": [-22, 4]},
+    {"x": [64, 76], "z": [-22, -15]},
+    {"x": [82, 106], "z": [-22, -12]},
+    {"x": [92, 99], "z": [-14, -3]},
+    {"x": [104, 130], "z": [-26, -8]},
+    {"x": [128, 154], "z": [-21, -11]},
+    {"x": [137, 144], "z": [-30, -19]},
+    {"x": [152, 164], "z": [-20, -12]},
+    {"x": [162, 258], "z": [-22, -10]}, {"x": [256, 280], "z": [-20, -12]}
+  ],
+  "kampf": [
+    {"x": [38, 62], "z": [-9, 9], "neu": "trommelmaus", "wellen": [{"kobold": 4}, {"kobold": 5, "trommelmaus": 1}]},
+    {"x": [104, 130], "z": [-26, -8], "kraft": {"was": "zeit", "ort": [117, -17], "welle": 2}, "wellen": [{"kobold": 4, "zauberer": 1}, {"kobold": 4, "flatterling": 2}, {"kobold": 4, "krieger": 1, "trommelmaus": 1}]},
+    {"x": [162, 258], "z": [-22, -10], "spiel": "busch"}
+  ],
+  "weg": [[8, 2], [18, 3], [27, 1], [39, 1], [50, 0], [61, 1], [72, 1], [79, -4], [79, -17], [90, -17], [105, -17], [117, -17], [129, -16], [141, -16], [153, -16], [163, -16], [184, -16], [210, -16], [236, -16], [259, -16], [272, -16]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Pssst! Glocken nicht berühren!"},
+    {"was": "blume", "ort": [10.5, 4.6]},
+    {"was": "glocke", "ort": [15.4, 0.4]}, {"was": "glocke", "ort": [15.4, 5.6]},
+    {"was": "schlaefer", "ort": [19.6, -1.2], "schar": {"kobold": 2}},
+    {"was": "glocke", "ort": [23.4, 5.4], "bis": [23.4, 0.6]},
+    {"was": "truhe", "ort": [25.5, -10.4], "inhalt": "stern"},
+    {"was": "blume", "ort": [27.4, -7]}, {"was": "glocke", "ort": [23.8, -5]}, {"was": "glocke", "ort": [27.2, -3.4]},
+    {"was": "schlaefer", "ort": [30.6, 5], "schar": {"kobold": 1, "knochling": 1}},
+    {"was": "glocke", "ort": [32, 0.4]}, {"was": "blume", "ort": [35.4, 5.4]},
+    {"was": "saft", "ort": [63.6, 4.4]},
+    {"was": "schild", "ort": [65.4, -2.6], "text": "Wartet, bis der Glockenkäfer weg ist."},
+    {"was": "glocke", "ort": [69.4, 5.2], "bis": [69.4, -3.2]},
+    {"was": "schlaefer", "ort": [74, 4.4], "schar": {"kobold": 2}},
+    {"was": "glocke", "ort": [75, -7], "bis": [83, -7]},
+    {"was": "schlaefer", "ort": [82.4, -10.4], "schar": {"knochling": 2}},
+    {"was": "glocke", "ort": [83, -12.6], "bis": [75, -12.6]},
+    {"was": "blume", "ort": [66.4, -18]}, {"was": "goldtruhe", "ort": [68.6, -20.4], "inhalt": "herz"},
+    {"was": "glocke", "ort": [71.6, -16.6]}, {"was": "glocke", "ort": [71.6, -20.6]},
+    {"was": "schlaefer", "ort": [88.4, -20.4], "schar": {"kobold": 2, "zauberer": 1}},
+    {"was": "glocke", "ort": [88, -14]}, {"was": "glocke", "ort": [93, -21], "bis": [93, -14.4]},
+    {"was": "blume", "ort": [95.6, -5]}, {"was": "glocke", "ort": [95.6, -10.4]},
+    {"was": "glocke", "ort": [99.6, -14], "bis": [99.6, -20.6]}, {"was": "keks", "ort": [102.4, -13.6]},
+    {"was": "saft", "ort": [131, -13]},
+    {"was": "glocke", "ort": [134.4, -12], "bis": [134.4, -20]},
+    {"was": "schlaefer", "ort": [138.4, -12.6], "schar": {"kobold": 2}},
+    {"was": "klangkiste", "ort": [140.5, -28.4]}, {"was": "glocke", "ort": [138.6, -23.4]}, {"was": "glocke", "ort": [142.6, -25.4]},
+    {"was": "glocke", "ort": [145.6, -20], "bis": [145.6, -12]},
+    {"was": "schlaefer", "ort": [149.6, -19.4], "schar": {"krieger": 1}},
+    {"was": "blume", "ort": [151, -12.6]},
+    {"was": "glocke", "ort": [157.4, -18.8]}, {"was": "glocke", "ort": [157.4, -13.4]}
+  ],
+  "kaputt": {"krug": [[24.9, -2.0], [81.0, 1.6], [126.1, -25.1], [154.5, -12.9]], "fass": [[-0.6, 6.0], [-0.1, 4.9], [39.0, -7.9], [82.1, 2.3], [75.0, -19.1], [83.0, -3.7], [83.2, -19.1], [138.6, -20.1], [143.1, -22.7], [269.2, -19.1]], "strauch": [[7.9, 5.6], [13.1, -2.0], [11.9, -1.5], [39.0, 3.4], [37.2, -2.0], [22.9, -8.9], [49.7, 8.1], [56.7, -8.1], [57.3, -7.0], [67.4, -3.2], [81.9, -4.3], [69.0, -15.9], [98.0, -21.1], [99.3, -21.0], [105.0, -19.5], [106.2, -19.1], [105.0, -13.0], [93.0, -4.0], [116.4, -8.9], [126.7, -24.0], [118.1, -25.1], [128.9, -17.8], [152.8, -20.1], [279.1, -14.7]]},
+  "podeste": [[70.4, -1.3, 2, "herz", "hand"], [-6.2, 2.2, 1, "stern"]],
+  "ziele": ["Durch den Wald", "Klangkiste gefunden", "Alle Flüsterblumen geweckt"],
+  "buch": {
+    "vor": [
+      {"text": ["Im Flüsterwald ist es still.", "Kein Vogel singt. Kein Blatt raschelt."], "kamera": [4.6, 2.6, 9.4, 0.4, 1.2, 1.4], "nacht": 0.45, "klang": "still",
+       "figuren": [{"wer": "runa", "ort": [-1, 2], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [0.8, 1.4], "dreh": 20, "tut": "steht"}, {"wer": "finn", "ort": [2.4, 2.2], "dreh": -10, "tut": "steht"}]},
+      {"text": ["Finn zeigt nach vorn. „Seht ihr die Kobolde?“", "„Die schlafen“, flüstert Pimm. „Und das soll so bleiben.“"], "kamera": [9.6, 2.0, 7.2, 7, 0.8, 1], "nacht": 0.45, "klang": "",
+       "figuren": [{"wer": "kobold", "ort": [8.4, 0.4], "dreh": 10, "tut": "schläft"}, {"wer": "kobold", "ort": [6.6, -0.6], "dreh": -30, "tut": "schläft"}, {"wer": "finn", "ort": [5, 2.4], "dreh": 90, "tut": "steht"}, {"wer": "pimm", "ort": [3.8, 1.2], "dreh": 80, "tut": "steht"}]},
+      {"text": ["Am Weg hängen kleine Glocken.", "Klingelingeling! „Runa!“ – „Das war ich nicht“, sagt Runa. „Das war mein Helm.“"], "kamera": [16.8, 2.0, 8.4, 14.6, 1.2, 2], "nacht": 0.45, "klang": "glocke",
+       "figuren": [{"wer": "glocke", "ort": [15.2, 1.6], "dreh": 0, "tut": "klingelt"}, {"wer": "runa", "ort": [14, 2.6], "dreh": 50, "tut": "erschrickt"}, {"wer": "pimm", "ort": [17.2, 2.4], "dreh": -50, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Die Flüsterblumen leuchten den Weg.", "„Danke, dass ihr so leise wart“, flüstern sie. „Fast leise.“"], "kamera": [275.4, 2.4, -8.6, 272, 1, -16], "nacht": 0.45, "klang": "froh",
+       "figuren": [{"wer": "blume", "ort": [273.6, -14.6], "dreh": 0, "tut": "leuchtet"}, {"wer": "blume", "ort": [270.2, -16.8], "dreh": 0, "tut": "leuchtet"}, {"wer": "blume", "ort": [274.8, -17], "dreh": 0, "tut": "leuchtet"}, {"wer": "runa", "ort": [271, -14.8], "dreh": 40, "tut": "winkt"}, {"wer": "finn", "ort": [272.4, -16], "dreh": 20, "tut": "jubelt"}]},
+      {"text": ["Da flitzt ein Kobold vorbei.", "Auf dem Rücken trägt er etwas Buntes.", "„He! Das ist unsere Dorffahne!“"], "kamera": [274.6, 2, -10.4, 272.4, 1, -16], "nacht": 0.45, "klang": "niesen",
+       "figuren": [{"wer": "koboldfahne", "ort": [273.8, -14.8], "dreh": 80, "tut": "rennt"}, {"wer": "runa", "ort": [270.6, -15.2], "dreh": 80, "tut": "erschrickt"}, {"wer": "pimm", "ort": [269.6, -16.4], "dreh": 80, "tut": "steht"}]}
+    ]
+  }
+}

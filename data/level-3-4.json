@@ -1,0 +1,63 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. spiel schlacht: braucht genau 96 m Weg, Schlucht, Tore, Burgen und Zielscheiben setzt es selbst (siehe schlacht.cpp). flocke: schwebt über der Schlucht, ein Schneeball holt sie.",
+  "nummer": "3-4", "name": "Zwei Wege", "musik": "schnee",
+  "schnee": true, "sammeln": "flocken",
+  "start": [0, 2], "ziel": [262, 2],
+  "boden": [
+    {"x": [-9, 16], "z": [-3, 7]},
+    {"x": [14, 38], "z": [-2, 6]},
+    {"x": [23, 31], "z": [4, 15]},
+    {"x": [36, 68], "z": [-8, 12]},
+    {"x": [66, 92], "z": [-2, 6]},
+    {"x": [74, 82], "z": [-13, 0]},
+    {"x": [90, 120], "z": [-8, 12]},
+    {"x": [118, 144], "z": [-2, 6]},
+    {"x": [127, 135], "z": [4, 15]},
+    {"x": [142, 238], "z": [-6.5, 10.5]},
+    {"x": [236, 272], "z": [-3, 7]}
+  ],
+  "eis": [
+    {"x": [94, 116], "z": [-5, 9]}
+  ],
+  "kampf": [
+    {"x": [36, 68], "z": [-8, 12], "wellen": [{"schneewicht": 7, "kobold": 2}, {"schneewicht": 4, "krieger": 2, "zauberer": 1}]},
+    {"x": [90, 120], "z": [-8, 12], "kraft": {"was": "stern", "ort": [105, 2], "welle": 1}, "wellen": [{"rutschrobbe": 3, "schneewicht": 4}, {"schneewicht": 7, "knochling": 4, "rutschrobbe": 1}]},
+    {"x": [142, 238], "z": [-6.5, 10.5], "spiel": "schlacht"}
+  ],
+  "weg": [[8, 2], [26, 2], [37, 2], [52, 2], [67, 2], [80, 2], [91, 2], [105, 2], [119, 2], [131, 2], [143, 2], [150, 6.6], [190, 6.6], [230, 6.6], [237, 2], [250, 2], [262, 2]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -2], "text": "Zum Gipfel führen zwei Wege. Der Oberwicht sagt: Ihr braucht beide!"},
+    {"was": "busch", "ort": [33, -1], "schar": {"schneewicht": 3}},
+    {"was": "truhe", "ort": [27, 13], "dreh": 180, "inhalt": "stern"}, {"was": "haufen", "ort": [25.6, 9]}, {"was": "haufen", "ort": [28.4, 9.6]},
+    {"was": "schneehaufen", "ort": [39, -7.5]}, {"was": "schneehaufen", "ort": [65, 11.5]}, {"was": "schneehaufen", "ort": [52, -7.5]}, {"was": "schneehaufen", "ort": [39, 11.5]},
+    {"was": "eisfels", "ort": [47, -2]}, {"was": "eisfels", "ort": [58, 6]},
+    {"was": "saft", "ort": [70, 5]},
+    {"was": "klangkiste", "ort": [78, -11]}, {"was": "haufen", "ort": [76.6, -7.4]}, {"was": "haufen", "ort": [79.6, -8]},
+    {"was": "schneehaufen", "ort": [105, -7.5]}, {"was": "schneehaufen", "ort": [93, 11.5]}, {"was": "schneehaufen", "ort": [117, 11.5]},
+    {"was": "saft", "ort": [122, 5]},
+    {"was": "goldtruhe", "ort": [131, 13], "dreh": 180, "inhalt": "herz"},
+    {"was": "schild", "ort": [138, -1.4], "text": "Hier teilt sich der Weg! Eure Schneebälle öffnen drüben das Tor."},
+    {"was": "flocke", "ort": [158, 1]}, {"was": "flocke", "ort": [165, 3]}, {"was": "flocke", "ort": [172, 1.4]},
+    {"was": "flocke", "ort": [182, 2.8]}, {"was": "flocke", "ort": [188, 1]}, {"was": "flocke", "ort": [194, 3]},
+    {"was": "flocke", "ort": [199, 1.4]}, {"was": "flocke", "ort": [208, 2.8]}, {"was": "flocke", "ort": [215, 1.2]}, {"was": "flocke", "ort": [222, 2.6]},
+    {"was": "keks", "ort": [240, 5]},
+    {"was": "schild", "ort": [246, -2.4], "text": "Fehlt eine Schneeflocke? Sie liegen jetzt am Rand der Schlucht."}
+  ],
+  "kaputt": {"krug": [[13.5, 6.0], [37.5, 4.8], [67.0, -0.6], [75.8, 4.5], [91.0, -4.6], [130.4, 0.2], [251.6, -2.0], [270.7, 6.1]], "kiste": [[12.8, 5.0], [28.3, -1.1], [30.1, 14.0], [68.0, -1.4], [68.1, 0.0], [74.7, 5.0], [66.5, 5.0], [70.0, 5.0], [71.2, 5.1], [126.9, 5.0]], "fass": [[-6.4, -2.0], [-5.2, -1.7], [27.1, -0.7], [48.0, -7.0], [49.3, -7.1], [92.2, -4.3], [130.2, -1.1], [262.2, -2.0]], "strauch": [[12.3, -2.0], [28.3, 0.2], [19.4, -1.1], [18.7, -0.1], [37.0, 5.9], [119.0, -3.5], [101.4, -7.0], [125.9, 4.4], [134.1, 13.8], [271.1, 4.9]]},
+  "podeste": [[246.6, 5.1, 2, "herz"], [78.8, -4.7, 1, "stern"]],
+  "ziele": ["Beide Wege geschafft", "Klangkiste gefunden", "Alle zehn Schneeflocken geholt"],
+  "buch": {
+    "vor": [
+      {"text": ["Zum Gipfel führen zwei Wege, links und rechts der Schlucht.", "„Welcher ist der richtige?“, fragt Finn.", "„Beide“, sagt der Oberwicht."], "kamera": [4, 2.8, 12, 4, 1.3, 0.6], "klang": "frage",
+       "figuren": [{"wer": "oberwicht", "ort": [5.4, 1.2], "dreh": -30, "tut": "steht"}, {"wer": "finn", "ort": [2.4, 1.8], "dreh": 60, "tut": "steht"}, {"wer": "runa", "ort": [1, 2.8], "dreh": 70, "tut": "steht"}, {"wer": "tamo", "ort": [7.4, 2], "dreh": -60, "tut": "steht"}]},
+      {"text": ["„Und wenn ich drüben nicht weiterkomme?“, fragt Pimm.", "Runa formt einen Schneeball und grinst.", "„Dann werfen wir dir die Tür auf!“"], "kamera": [20, 2.4, 10.4, 20, 1.2, 1], "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [18.6, 1.8], "dreh": 60, "tut": "jubelt"}, {"wer": "pimm", "ort": [21.4, 1.8], "dreh": -60, "tut": "steht"}, {"wer": "wicht", "ort": [23.4, 1.4], "dreh": -30, "tut": "wippt"}]}
+    ],
+    "nach": [
+      {"text": ["Oben treffen sich die zwei Wege wieder.", "Alle umarmen sich, sogar die Wichte.", "Tamo hat noch Schnee im Ohr."], "kamera": [262, 2.8, 11.6, 262, 1.2, 1], "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [260.6, 1.8], "dreh": 50, "tut": "jubelt"}, {"wer": "pimm", "ort": [262, 2.2], "dreh": -50, "tut": "jubelt"}, {"wer": "tamo", "ort": [264.2, 1.8], "dreh": -30, "tut": "steht"}, {"wer": "wicht", "ort": [259, 1.6], "dreh": 30, "tut": "huepft"}, {"wer": "oberwicht", "ort": [265.8, 1.2], "dreh": -30, "tut": "huepft"}]},
+      {"text": ["Vor ihnen steht eine Höhle. Daraus brummt es.", "BRUMMMM!", "Aber zwischen dem Brummen schnieft jemand."], "kamera": [266, 2.2, 9.6, 266.4, 1.7, 0], "nacht": 0.5, "klang": "dunkel",
+       "figuren": [{"wer": "finn", "ort": [264.6, 2.2], "dreh": 160, "tut": "steht"}, {"wer": "runa", "ort": [266.2, 1.8], "dreh": 175, "tut": "steht"}, {"wer": "oberwicht", "ort": [268.2, 2.6], "dreh": 200, "tut": "zittert"}]}
+    ]
+  }
+}

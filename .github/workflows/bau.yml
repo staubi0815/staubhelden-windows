@@ -1,0 +1,74 @@
+name: Bau
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+env:
+  TEILE: 12
+jobs:
+  regeln-bau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+      - run: cmake -G Ninja -B bau-regeln -DNUR_REGELN=ON && cmake --build bau-regeln
+      - run: tar czf regeln.tgz $(find bau-regeln -maxdepth 1 -type f -executable)
+      - uses: actions/upload-artifact@v4
+        with: {name: regeln, path: regeln.tgz, retention-days: 2}
+  regeln:
+    needs: regeln-bau
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: regeln}
+      - run: tar xzf regeln.tgz && tools/reihe.sh ${{ matrix.teil }} $TEILE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'reihe-${{ matrix.teil }}', path: reihe, retention-days: 7}
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run: {shell: 'msys2 {0}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-mesa zip
+      - run: cmake -G Ninja -B bau-pc && cmake --build bau-pc --target staubhelden
+      - name: Startet es, auch ohne Grafikkarte?
+        run: |
+          mkdir -p probe && cp -r assets/fertig data probe/ 2>/dev/null; mkdir -p probe/assets && mv probe/fertig probe/assets/
+          strip bau-pc/staubhelden.exe && cp bau-pc/staubhelden.exe /ucrt64/bin/opengl32.dll /ucrt64/bin/libgallium_wgl.dll probe/
+          ldd probe/staubhelden.exe | grep -i ucrt64 || true
+          cd probe && PATH="/ucrt64/bin:$PATH" GALLIUM_DRIVER=llvmpipe timeout 600 ./staubhelden.exe --titel; ls -la ausgabe | head -20
+      - name: Packen
+        run: |
+          mkdir -p Staubhelden/assets && cp bau-pc/staubhelden.exe Staubhelden/Staubhelden.exe && cp -r assets/fertig Staubhelden/assets/ && cp -r data Staubhelden/ && cp LIZENZ.txt assets/HERKUNFT.md Staubhelden/ && cp README.md Staubhelden/Anleitung.md
+          zip -qr9 Staubhelden-Windows.zip Staubhelden
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Staubhelden-Windows
+          path: |
+            Staubhelden-Windows.zip
+            probe/ausgabe/*.png
+          retention-days: 14
+      - name: Veröffentlichung bei Versionsmarke
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Staubhelden-Windows.zip --title "Staubhelden ${GITHUB_REF_NAME#v}" --notes "Für Windows 10 und 11. Zip entpacken, Staubhelden.exe starten. Mehr in der Anleitung."

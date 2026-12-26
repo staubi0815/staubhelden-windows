@@ -1,0 +1,40 @@
+{
+  "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-4.md. spiel schiff braucht 44 mal 26 m: Links und rechts ist nur ein Streifen Ufer, dazwischen Wasser. Das Schiff steht in der Mitte.",
+  "nummer": "5-4",
+  "name": "Kanonenbucht",
+  "musik": "strand",
+  "strand": true,
+  "start": [0, 2],
+  "ziel": [160, 2],
+  "boden": [{"x": [-9, 16], "z": [-6, 9]}, {"x": [14, 34], "z": [-5, 8]}, {"x": [32, 76], "z": [-12, 14]}, {"x": [74, 90], "z": [-4, 7]}, {"x": [88, 114], "z": [-9, 10]}, {"x": [112, 128], "z": [-3, 7]}, {"x": [115, 124], "z": [5, 14]}, {"x": [126, 154], "z": [-8, 11]}, {"x": [152, 170], "z": [-4, 8]}],
+  "watt": [{"x": [89, 113], "z": [-9, 0.6]}],
+  "meer": [],
+  "kampf": [
+    {"x": [32, 76], "z": [-12, 14], "spiel": "schiff"},
+    {"x": [88, 114], "z": [-9, 10], "wellen": [{"schnappkrabbe": 3, "trommelmaus": 1, "knochling": 2}, {"buddler": 2, "flatterling": 3}, {"schnappkrabbe": 2, "buddler": 1, "trommelmaus": 1, "guckguck": 1}]},
+    {"x": [126, 154], "z": [-8, 11], "boss": "kanonengolems"}
+  ],
+  "weg": [[8, 2], [22, 2], [33, 1], [54, 1], [75, 1], [82, 2], [89, 2], [101, 2], [113, 2], [120, 2], [127, 2], [140, 2], [153, 2], [160, 2]],
+  "dinge": [
+    {"was": "schild", "ort": [8, -1.6], "text": "Fietes Schiff. Jeder packt an: steuern, laden, schießen, flicken!"},
+    {"was": "haufen", "ort": [-6, 6.4]},
+    {"was": "haufen", "ort": [27, 6.4]},
+    {"was": "truhe", "ort": [18.4, -3.2], "inhalt": "stern"},
+    {"was": "saft", "ort": [83.6, 5.4]},
+    {"was": "haufen", "ort": [86, -2.6]},
+    {"was": "klangkiste", "ort": [119.5, 12.4]},
+    {"was": "haufen", "ort": [122.4, 8.6]},
+    {"was": "saft", "ort": [116, -1.4]},
+    {"was": "schild", "ort": [124, -1.4], "text": "Liegt eine Kugel da und zischt? Draufhauen, dann fliegt sie zurück!"},
+    {"was": "goldtruhe", "ort": [165, -1], "inhalt": "herz"}
+  ],
+  "kaputt": {"krug": [[15.1, -3.4], [83.4, -2.4], [97.0, -7.4], [117.4, 9.6]], "kiste": [[-7.6, -5.0], [24.8, -4.6], [26.0, -3.8], [82.2, 6.4], [112.6, 8.4], [156, 6.4]], "fass": [[23.2, -4.4], [82.8, -3.4], [90.4, 8.6], [111.6, -7.6], [157.2, 6.6]]},
+  "podeste": [[23.6, 5.6, 1, "stern"], [165.4, 5.4, 2, "herz"]],
+  "ziele": ["Durch die Bucht gesegelt", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [
+    {"text": ["„Allein kann das niemand steuern“, sagt Fiete und klopft auf sein altes Schiff.", "„Einer ans Rad, zwei an die Kanonen, einer holt Kugeln. Und wehe, es wird nass!“"], "kamera": [3, 3, 12, 2.6, 1.2, 0], "klang": "froh", "figuren": [{"wer": "fiete", "ort": [5, 2], "dreh": -30, "tut": "steht"}, {"wer": "runa", "ort": [2.6, 2.4], "dreh": 40, "tut": "steht"}, {"wer": "tamo", "ort": [0.8, 2.2], "dreh": 50, "tut": "steht"}, {"wer": "finn", "ort": [-1, 2.6], "dreh": 50, "tut": "jubelt"}]},
+    {"text": ["Bumm! Weit draußen spritzt das Wasser hoch.", "„Die Kanonen stehen ganz allein da“, staunt Pimm. „Wer lädt die denn?“"], "kamera": [3.4, 2.4, 10.5, 3.2, 1.2, 1], "klang": "dunkel", "figuren": [{"wer": "pimm", "ort": [3.2, 2.2], "dreh": 20, "tut": "erschrickt"}, {"wer": "moewe", "ort": [5.4, 2.4], "dreh": -30, "tut": "zittert"}, {"wer": "fiete", "ort": [1, 2.4], "dreh": 40, "tut": "steht"}]}],
+   "nach": [
+    {"text": ["Bumm! Diesmal platzt ein bunter Stern am Himmel, und dann noch einer.", "„Wir sind doch das Feuerwerk!“, rufen die drei Golems. „Der Staub war im Rohr.“"], "kamera": [160, 3.2, 12.5, 160, 1.6, 1], "klang": "froh", "figuren": [{"wer": "golem1", "ort": [157.4, 1.6], "dreh": 20, "tut": "jubelt"}, {"wer": "golem2", "ort": [160, 1.2], "dreh": 0, "tut": "jubelt"}, {"wer": "golem3", "ort": [162.6, 1.6], "dreh": -20, "tut": "jubelt"}, {"wer": "runa", "ort": [155.4, 2.6], "dreh": 45, "tut": "steht"}, {"wer": "finn", "ort": [164.6, 2.6], "dreh": -45, "tut": "jubelt"}]},
+    {"text": ["„Das meiste hat der Einsiedler abbekommen“, flüstert der kleinste Golem.", "„Sein Haus ist nur noch Staub. Jetzt nimmt er sich einfach fremde.“"], "kamera": [160, 2.8, 11, 160, 1.3, 0], "klang": "dunkel", "figuren": [{"wer": "golem3", "ort": [161.8, 2], "dreh": -30, "tut": "zittert"}, {"wer": "tamo", "ort": [159.6, 2.6], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [157.8, 2.4], "dreh": 50, "tut": "erschrickt"}]}]}
+}

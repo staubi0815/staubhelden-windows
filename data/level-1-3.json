@@ -1,0 +1,69 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. spiel tennis: drei wurfbaum am oberen Rand werfen nacheinander, Äpfel lassen sich zurückschlagen. baum: verstaubter Apfelbaum. Er wirft auf Helden in der Nähe, bis jemand vier Schläge Staub herausgeklopft hat. boss auf einem Kampfplatz: Name aus werte.json, dann ohne wellen.",
+  "nummer": "1-3", "name": "Apfelregen", "musik": "apfel",
+  "sammeln": "baeume",
+  "start": [0, 2], "ziel": [170, 5],
+  "boden": [
+    {"x": [-9, 12], "z": [-3, 7]},
+    {"x": [10, 30], "z": [-2, 6]},
+    {"x": [28, 54], "z": [-8, 10]},
+    {"x": [44, 51], "z": [-22, -6]},
+    {"x": [22, 46], "z": [-25, -17]},
+    {"x": [42, 66], "z": [-28, -17]},
+    {"x": [64, 84], "z": [-26, -15]},
+    {"x": [82, 110], "z": [-32, -13]},
+    {"x": [94, 101], "z": [-15, 2]},
+    {"x": [90, 112], "z": [0, 11]},
+    {"x": [110, 128], "z": [2, 8]},
+    {"x": [126, 156], "z": [-6, 15]},
+    {"x": [153, 174], "z": [1, 9]}
+  ],
+  "kampf": [
+    {"x": [28, 54], "z": [-8, 10], "neu": "topfling", "wellen": [{"knochling": 3, "topfling": 1}, {"knochling": 4, "topfling": 1, "zauberer": 1}]},
+    {"x": [64.5, 83.5], "z": [-26, -15], "spiel": "tennis"},
+    {"x": [82, 110], "z": [-32, -13], "wellen": [{"knochling": 4, "flatterling": 2, "zauberer": 1}, {"knochling": 3, "topfling": 1, "krieger": 1}]},
+    {"x": [126, 156], "z": [-6, 15], "boss": "schuettelbaum"}
+  ],
+  "weg": [[8, 2], [18, 3], [30, 2], [40, 1], [47.5, -8], [47.5, -18], [54, -22], [66, -22], [75, -22], [84, -22], [96, -22], [97.5, -14], [97.5, 0], [101, 5], [111, 5], [127, 5], [141, 5], [155, 5], [170, 5]],
+  "dinge": [
+    {"was": "schild", "ort": [9, -1.4], "text": "Roter Kreis? Schnell weg da!"},
+    {"was": "baum", "ort": [20, -0.4]},
+    {"was": "schild", "ort": [14.6, 5.4], "text": "Verstaubter Baum? A drücken, bis er blüht!"},
+    {"was": "haufen", "ort": [26, 4.6]},
+    {"was": "baum", "ort": [33.5, -4.6]}, {"was": "baum", "ort": [49, 6.8]},
+    {"was": "schild", "ort": [43, -16.2], "text": "Schnell sein lohnt sich!"},
+    {"was": "schild", "ort": [62.4, -26.8], "text": "Achtung, Bäume werfen! Schlagt zurück!"},
+    {"was": "baum", "ort": [40, -18.4]}, {"was": "baum", "ort": [34, -23.6]}, {"was": "baum", "ort": [29, -18.4]},
+    {"was": "klangkiste", "ort": [24.4, -21.4], "dreh": 90},
+    {"was": "saft", "ort": [57, -25.6]},
+    {"was": "truhe", "ort": [63, -26], "inhalt": "stern"},
+    {"was": "wurfbaum", "ort": [68, -28]}, {"was": "wurfbaum", "ort": [80, -28]}, {"was": "wurfbaum", "ort": [74, -29]},
+    {"was": "baum", "ort": [60.4, -18.8]}, {"was": "baum", "ort": [100, 9.6]},
+    {"was": "baum", "ort": [87, -28]}, {"was": "baum", "ort": [105, -28]}, {"was": "baum", "ort": [105.6, -17]},
+    {"was": "baum", "ort": [100.2, -7]},
+    {"was": "goldtruhe", "ort": [94, 2.8], "inhalt": "herz"},
+    {"was": "saft", "ort": [108, 9]},
+    {"was": "keks", "ort": [92.4, 8.6]},
+    {"was": "schild", "ort": [113.4, 1], "text": "Da vorne wackelt etwas …"},
+    {"was": "baum", "ort": [131, 11]}, {"was": "baum", "ort": [151, 11]}
+  ],
+  "kaputt": {"krug": [[4.7, -1.9], [10.9, 4.3], [14.7, -1.1], [28.9, 6.0], [53.0, 7.6], [52.6, 6.4], [30.9, -7.0], [44.1, -19.9], [44.0, -21.4], [23.8, -18.5], [55.4, -17.9], [48.4, -25.8], [109.0, -17.5], [95.0, -1.1], [111.0, 7.2], [92.2, 5.3], [165.5, 1.9]], "kiste": [[-8.1, 4.4], [50.0, -16.2], [59.3, -27.1], [47.3, -26.8]], "fass": [[3.5, -2.0], [83.8, -31.1], [120.7, 3.0], [165.5, 3.2]], "strauch": [[3.7, -0.8], [45.0, -20.7], [48.5, -27.1], [101.9, -13.9], [94.7, 0.1], [91.0, 5.1], [104.7, 0.9], [173.1, 6.1]]},
+  "podeste": [[51.2, -25.2, 2, "herz"], [107.3, 1.8, 1, "stern"]],
+  "ziele": ["Schüttelbaum befreit", "Klangkiste gefunden", "Alle Bäume entstaubt"],
+  "buch": {
+    "vor": [
+      {"text": ["Plopp! Plopp! Es regnet Äpfel.", "Hinter der Wiese steht Oma Hild unter einem Kochtopf."], "kamera": [4.4, 2.6, 9.4, 1.6, 1.2, 0.6], "klang": "froh",
+       "figuren": [{"wer": "oma", "ort": [4, 0.8], "dreh": -40, "tut": "steht"}, {"wer": "runa", "ort": [0.6, 1.2], "dreh": 50, "tut": "steht"}, {"wer": "pimm", "ort": [-1.2, 0.6], "dreh": 40, "tut": "erschrickt"}]},
+      {"text": ["„Meine Bäume haben Staub in der Krone“, sagt sie.", "„Seitdem werfen sie. Sie zielen erstaunlich gut.“"], "kamera": [5.4, 1.9, 5.2, 3.6, 1.0, 0.6], "klang": "niesen",
+       "figuren": [{"wer": "oma", "ort": [4, 0.8], "dreh": 10, "tut": "steht"}, {"wer": "finn", "ort": [2, 0.2], "dreh": 60, "tut": "steht"}]},
+      {"text": ["„Man muss sie abklopfen. Wie einen Teppich.“", "Runa hebt ihr Schwert: „Teppiche kann ich!“"], "kamera": [2.2, 1.7, 5.0, 0.9, 1.15, 0.8], "klang": "los",
+       "figuren": [{"wer": "runa", "ort": [0.6, 1.2], "dreh": 20, "tut": "jubelt"}, {"wer": "pimm", "ort": [2.2, 0.4], "dreh": -30, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der Schüttelbaum blüht wieder.", "„Mir war so schwindlig“, brummt er.", "„Hab ich jemanden getroffen?“ „Nur alle“, sagt Pimm."], "kamera": [145, 3.6, 13.6, 141.6, 1.3, 4], "klang": "froh",
+       "figuren": [{"wer": "schuettelbaum", "ort": [141, 3], "dreh": 10, "tut": "wippt"}, {"wer": "pimm", "ort": [144, 4.6], "dreh": -60, "tut": "steht"}, {"wer": "finn", "ort": [145.4, 3.4], "dreh": -70, "tut": "jubelt"}, {"wer": "runa", "ort": [138, 4.6], "dreh": 60, "tut": "steht"}]},
+      {"text": ["Oma Hild sammelt die Äpfel in ihren Karren.", "„Das gibt Kuchen!“, ruft sie. „Kommt ihr mit?“", "Im Gebüsch macht es: Blubb."], "kamera": [168, 2.6, 13, 168, 1.1, 5], "klang": "frage",
+       "figuren": [{"wer": "oma", "ort": [169.6, 5], "dreh": -30, "tut": "winkt"}, {"wer": "runa", "ort": [166.6, 5.4], "dreh": 50, "tut": "steht"}, {"wer": "finn", "ort": [165, 4.4], "dreh": 60, "tut": "steht"}]}
+    ]
+  }
+}

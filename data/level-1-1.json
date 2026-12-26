@@ -1,0 +1,73 @@
+{
+  "_hinweis": "Strecken in Metern, x nach rechts, z nach unten. boden: begehbare Rechtecke, müssen sich überlappen. nach: platten = erst wenn die Klangplatten gelöst sind.",
+  "nummer": "1-1", "name": "Der erste Staub", "musik": "weg",
+  "uhr": true, "start": [0, 2], "ziel": [170, 3],
+  "boden": [
+    {"x": [-9, 9], "z": [-2.6, 6]},
+    {"x": [7, 27], "z": [-1, 5]},
+    {"x": [24, 50], "z": [-7, 9]},
+    {"x": [40, 46.5], "z": [-20, -5]},
+    {"x": [36, 56], "z": [-29, -17]},
+    {"x": [21, 38], "z": [-26, -22]},
+    {"x": [53, 67], "z": [-25, -19]},
+    {"x": [64, 82], "z": [-29, -15]},
+    {"x": [80, 93], "z": [-25, -19], "nach": "platten"},
+    {"x": [90, 118], "z": [-31, -14]},
+    {"x": [100, 106.5], "z": [-16, 0]},
+    {"x": [94, 114], "z": [-2, 8]},
+    {"x": [111, 127], "z": [0, 6]},
+    {"x": [124, 155], "z": [-6, 12]},
+    {"x": [152, 174], "z": [-1, 7]}
+  ],
+  "kampf": [
+    {"x": [24, 50], "z": [-7, 9], "wellen": [{"knochling": 3}, {"knochling": 5}]},
+    {"x": [90, 118], "z": [-31, -14], "spiel": "fussball"},
+    {"x": [124, 155], "z": [-6, 12], "wellen": [{"knochling": 6, "zauberer": 1}, {"knochling": 6, "krieger": 1, "zauberer": 1}, {"knochling": 7, "zauberer": 1}],
+     "parade": {"welle": 3, "ort": [139.5, 3], "berge": [[130, -1.5], [149, 7.5], [149, -1.5], [130, 7.5], [139.5, -2.8], [139.5, 9.2], [152, 3]]}}
+  ],
+  "weg": [[8, 2], [16, 2], [27, 2], [37, 0], [43, -8], [43, -18], [48, -22], [58, -22], [70, -22], [81, -22], [92, -22], [102, -22], [103, -14], [103, -2], [106, 3], [118, 3], [127, 3], [140, 3], [154, 3], [170, 3]],
+  "dinge": [
+    {"was": "schild", "ort": [5.6, -1.2], "text": "Springen: B drücken! In der Luft noch einmal: höher!"},
+    {"was": "schild", "ort": [12, -0.4], "text": "Staub im Weg? A drücken!"},
+    {"was": "schild", "ort": [22.6, 5.6], "text": "Krug, Kiste, Fass: Y hebt auf, A wirft!"},
+    {"was": "haufen", "ort": [18.5, -0.4]}, {"was": "haufen", "ort": [18.5, 1.1]}, {"was": "haufen", "ort": [18.5, 2.7]}, {"was": "haufen", "ort": [18.5, 4.3]},
+    {"was": "haufen", "ort": [-7.5, 4.6]},
+    {"was": "schild", "ort": [39.4, -18.2], "text": "Truhe: hingehen und Y halten!"},
+    {"was": "truhe", "ort": [47, -26.5], "inhalt": "stern"},
+    {"was": "schild", "ort": [58, -24.2], "text": "Der Stern leuchtet? X drücken!"},
+    {"was": "saft", "ort": [54, -19]},
+    {"was": "haufen", "ort": [35.2, -23]}, {"was": "haufen", "ort": [35.2, -24.9]},
+    {"was": "klangkiste", "ort": [23.5, -24.2], "dreh": 90},
+    {"was": "schild", "ort": [67, -26.8], "text": "Jeder auf eine Platte, alle zusammen!"},
+    {"was": "platte", "ort": [73, -22]}, {"was": "platte", "ort": [70, -26]}, {"was": "platte", "ort": [76, -18]}, {"was": "platte", "ort": [77, -26]},
+    {"was": "tor", "ort": [81.5, -22]},
+    {"was": "haufen", "ort": [65.6, -16.4]},
+    {"was": "schild", "ort": [86, -24.2], "text": "Schild hoch! Das schützt auch deine Freunde."},
+    {"was": "haufen", "ort": [101, -10]}, {"was": "haufen", "ort": [102.7, -10]}, {"was": "haufen", "ort": [104.4, -10]},
+    {"was": "haufen", "ort": [106, -10]},
+    {"was": "saft", "ort": [96.5, 5.5]},
+    {"was": "haufen", "ort": [112.5, -0.8]},
+    {"was": "schild", "ort": [109.5, 0.2], "text": "A lange halten: ein großer Schlag!"},
+    {"was": "goldtruhe", "ort": [160, 0.4], "inhalt": "herz"},
+    {"was": "haufen", "ort": [172.4, 6]}
+  ],
+  "kaputt": {"krug": [[4.5, 4.9, "stern"], [23.4, 3.9], [49.0, 4.8], [41.0, -11.8], [31.4, -25.1], [66.0, -24.0], [64.9, -24.4], [80.4, -28.1], [105.5, -2.7], [95.4, 3.0], [125.9, -3.5], [132.2, -5.0]], "kiste": [[-0.2, -1.7], [-2.2, 5.2], [44.7, -28.1], [37.0, -27.7], [111.4, 7.0], [125.0, -2.7], [170.4, -0.1], [164.4, 6.0]], "fass": [[-3.5, 5.0], [21.4, 4.4], [15.7, -0.1], [26.5, -6.0], [54.3, -26.8], [79.9, -17.6], [91.0, -25.1], [154.1, -1.4], [131.0, -4.8]], "strauch": [[-1.3, -1.1], [24.2, 0.2], [54.1, -28.1], [81.0, -17.1], [80.8, -26.9], [75.0, -27.8], [85.9, -19.9], [91.0, -17.8], [91.5, -26.3], [104.5, -30.1], [121.3, 5.0]]},
+  "podeste": [[2.9, -0.6, 1, "stern", "hand"], [39.4, -24.6, 2, "herz", "hand"]],
+  "ziele": ["Den Weg geschafft", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {
+    "vor": [
+      {"text": ["In Lichtental schläft niemand ohne Musik ein.", "Dafür sorgt die alte Spieluhr auf dem Hügel."], "kamera": [3.5, 3.4, 8.6, 0, 1.9, -4.8], "nacht": 0.7, "klang": "uhr"},
+      {"text": ["Doch heute Nacht ist es still.", "Viel zu still."], "kamera": [-2.8, 1.8, 4.4, 0.2, 2.1, -4.8], "nacht": 0.95, "staub": true, "klang": "still"},
+      {"text": ["„Hatschi!“, macht Pimm.", "Überall liegt lila Staub."], "kamera": [1.2, 1.9, 5.6, 0.2, 1.0, 0.2], "nacht": 0.85, "staub": true, "klang": "niesen",
+       "figuren": [{"wer": "pimm", "ort": [0, 0.4], "dreh": 15, "tut": "niest"}, {"wer": "finn", "ort": [2, -0.6], "dreh": -25, "tut": "steht"}, {"wer": "runa", "ort": [-2, -0.8], "dreh": 30, "tut": "steht"}]},
+      {"text": ["Runa klappt ihr Visier hoch.", "„Da war jemand an der Spieluhr. Kommt mit!“"], "kamera": [-1.8, 1.7, 4.8, 0.4, 1.2, -0.2], "nacht": 0.45, "staub": true, "klang": "los",
+       "figuren": [{"wer": "runa", "ort": [0, 0.6], "dreh": -10, "tut": "jubelt"}, {"wer": "pimm", "ort": [1.9, -0.6], "dreh": -40, "tut": "steht"}, {"wer": "finn", "ort": [-1.8, -0.9], "dreh": 25, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der lila Staub fliegt davon, und die Wiese leuchtet wieder.", "Die Knochlinge winken und laufen fröhlich nach Hause."], "kamera": [139, 4.2, 14.5, 139, 1.0, 1.5], "nacht": 0, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [141.5, 4], "dreh": -150, "tut": "jubelt"}, {"wer": "pimm", "ort": [143.4, 3], "dreh": -135, "tut": "jubelt"}, {"wer": "finn", "ort": [144.8, 5], "dreh": -140, "tut": "jubelt"}, {"wer": "knochling", "ort": [136.4, 1.4], "dreh": 20, "tut": "winkt"}, {"wer": "knochling", "ort": [134.2, 0.2], "dreh": 35, "tut": "winkt"}, {"wer": "knochling", "ort": [138, -1], "dreh": 5, "tut": "läuft"}]},
+      {"text": ["Finn zeigt auf den Boden. „Seht mal, lauter kleine Spuren!“", "„Viel zu klein für einen Riesen“, murmelt Pimm.", "Hinter dem Hügel klappert etwas …"], "kamera": [166.5, 2.6, 9.2, 168.6, 0.7, 2.6], "nacht": 0.35, "klang": "frage",
+       "figuren": [{"wer": "finn", "ort": [168.2, 3.2], "dreh": 40, "tut": "hockt"}, {"wer": "pimm", "ort": [166.6, 2.4], "dreh": 50, "tut": "steht"}, {"wer": "runa", "ort": [170.2, 1.6], "dreh": 95, "tut": "steht"}]}
+    ]
+  }
+}

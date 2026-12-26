@@ -1,0 +1,796 @@
+// Bosse und Gefahren am Boden. Aufbau und Zahlen: docs/BOSSE.md
+#include "sim.h"
+#include <algorithm>
+#include <cmath>
+#include <utility>
+namespace sim {
+// ---------- Gefahren ----------
+// Rechteck von a nach b, wie es gezeichnet wird. laengs: Meter ab a
+static bool imStreifen(V2 a, V2 b, V2 p, float breit, float rand, float& laengs) {
+    V2 e = norm(b - a), d = p - a;
+    laengs = punkt(d, e);
+    return laengs > -rand && laengs < laenge(b - a) + rand && std::fabs(d.x * e.z - d.z * e.x) < breit + rand;
+}
+bool Gefahr::drin(V2 p, float rand) const {
+    float laengs;
+    switch (form) {
+        case GF::Kreis:
+        case GF::Ring:
+            return laenge(p - pos) < r + rand;
+        case GF::Bahn:
+            return imStreifen(pos, nach, p, breit, rand, laengs);
+        case GF::Faecher: {
+            V2 d = p - pos;
+            float l = laenge(d);
+            return l < r + rand && (l < .8f || punkt(d * (1 / l), nach) > breit - rand / std::max(1.f, l));
+        }
+        case GF::Zeiger: {
+            float a = winkel(t);
+            V2 e{std::sin(a), std::cos(a)}, d = p - pos;
+            float l = punkt(d, e);
+            return l > 0 && l < r && std::fabs(d.x * e.z - d.z * e.x) < breit + rand &&
+                   std::fabs(l - loch) > LOCH - rand;
+        }
+    }
+    return false;
+}
+float Gefahr::winkel(int wann) const {
+    float f = std::clamp(float(wann - ansage) / dauer, 0.f, 1.f);
+    if (wechselt) f = f < .5f ? f * 1.3f : f < .65f ? .65f - (f - .5f) * 2 : .35f + (f - .65f) * 1.858f;
+    return nach.x + (nach.z - nach.x) * std::min(f, 1.f);
+}
+bool Gefahr::trifft(V2 p) const {
+    if (!lebt || !wirkt()) return false;
+    if (form == GF::Ring && luecke > 0 && punkt(norm(p - pos), nach) > std::cos(luecke)) return false;
+    if (form == GF::Ring) return drin(p) && std::fabs(laenge(p - pos) - ring()) < .55f;
+    float laengs;
+    if (form == GF::Bahn && dauer > 1)  // der Läufer ist gerade hier
+        return imStreifen(pos, nach, p, breit, 0, laengs) &&
+               std::fabs(laengs - laenge(nach - pos) * std::min(1.f, float(t - ansage) / dauer)) < breit + .25f;
+    return drin(p);
+}
+int Welt::ansagezeit(int grund) const {
+    return std::max(1, int(grund * w.stufe[int(stufe)].ansage * (helfer ? 1.35f : 1.f)));
+}
+Gefahr* Welt::gefahr(GF form, V2 pos, V2 nach, float r, float breit, int ansage, int dauer, int schaden, int von) {
+    for (auto& f : gf)
+        if (!f.lebt) {
+            f = Gefahr{};
+            f.lebt = true, f.form = form, f.pos = pos, f.nach = nach, f.r = r, f.breit = breit;
+            f.ansage = ansage, f.dauer = dauer, f.schaden = schaden, f.von = von, f.nr = ++gefahrNr;
+            return &f;
+        }
+    return nullptr;
+}
+void Welt::gefahrenTakt() {
+    for (auto& f : gf) {
+        if (!f.lebt) continue;
+        f.t++;
+        const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
+        if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Schatz)) {  // getroffen: fällt aus
+            auto& g = ge[f.von];
+            if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
+            if (!g.lebt || g.z != GZ::Ansage) {
+                f.lebt = false;
+                continue;
+            }
+        }
+        if (f.von >= 0 && ge[f.von].art == Art::Wurzel && (!ge[f.von].lebt || ge[f.von].z != GZ::Ansage)) {
+            f.lebt = false;
+            continue;
+        }
+        if (f.zeigt && f.t >= f.ansage + f.dauer) f.lebt = false;
+        if (f.freund || f.zeigt || !f.wirkt()) continue;
+        if (f.t == f.ansage && f.form == GF::Kreis && !f.haelt) melde(f.nass ? EA::Platsch : EA::Einschlag, f.pos, f.r);
+        for (int i = 0; i < MAX_SPIELER; i++) {
+            auto& p = sp[i];
+            if (!p.aktiv || p.z == SZ::Blase || (f.getroffen >> i & 1) || !f.trifft(p.pos)) continue;
+            if (f.form == GF::Faecher && drSchutz(p.pos)) continue;  // hinter einem Felsen weht das Niesen vorbei
+            if (p.y > .45f && (f.form == GF::Ring || f.form == GF::Zeiger || f.nass || f.haelt)) continue;  // darüber gesprungen
+            f.getroffen |= 1 << i;
+            if (f.haelt) {
+                if (p.schutz > 0 || p.z == SZ::Rolle) continue;
+                if (p.z == SZ::Schild) {
+                    p.geblockt++;
+                    melde(EA::Block, p.pos + p.blick * .7f);
+                    continue;
+                }
+                p.fest = 180, p.ladung = 0, p.rennt = false;
+                melde(EA::Fest, p.pos, float(i));
+                continue;
+            }
+            // Was von oben kommt, hält ein erhobener Schild immer. Sonst zählt die Seite, von der es kommt.
+            V2 von = f.apfel ? p.pos + p.blick : f.von >= 0 ? ge[f.von].pos : f.pos;
+            if (laenge(von - p.pos) < .1f) von = p.pos + p.blick;
+            schadeSpieler(i, f.schaden, von, f.von);
+        }
+        if (f.apfel && f.t == f.ansage) {
+            for (int g = 0; g < MAX_GEGNER; g++)  // Äpfel machen keinen Unterschied
+                if (ge[g].lebt && int(ge[g].art) < ARTEN && laenge(ge[g].pos - f.pos) < f.r + .2f) {
+                    schadeGegner(g, 3, ge[g].pos - f.pos, 4, -1, Ha::Neben);
+                    betaeube(g, 70);
+                }
+            if (f.gold) {
+                if (ballLegen(BS::Gold, f.pos) >= 0) melde(EA::GoldDa, f.pos);
+            } else if (f.nr % 3 == 0)
+                lege(f.pos);
+        }
+        if (f.t >= f.ansage + f.dauer) f.lebt = false;
+    }
+    for (auto& h : ha) {
+        if (!h.lebt) continue;
+        if (++h.t > (h.saft ? 60 : 15) * TAKT) h.lebt = false;
+        for (int i = 0; i < MAX_SPIELER && h.lebt && h.t > 20; i++) {
+            auto& p = sp[i];
+            if (!p.aktiv || p.z == SZ::Blase || laenge(p.pos - h.pos) > (h.fund == Fund::Nichts ? 1.f : 1.4f)) continue;
+            if (h.saft) {
+                float r = w.k.saft_radius + .7f * (spielerzahl() - 1);
+                bool noetig = false;
+                for (auto& q : sp) noetig |= q.aktiv && q.leben < q.maxLeben && laenge(q.pos - h.pos) < r;
+                if (!noetig) continue;
+                melde(EA::Saft, h.pos, r);
+                for (int k = 0; k < MAX_SPIELER; k++)
+                    if (sp[k].aktiv && laenge(sp[k].pos - h.pos) < r) heile(k, int(w.k.saft_heilt), -1);
+            } else if (h.fund == Fund::Stern) {
+                if (p.energie >= 100) continue;
+                p.energie = std::min(100, p.energie + int(w.k.bruch_kraft));
+                melde(EA::Sternchen, p.pos, float(i));
+            } else if (h.fund == Fund::Item) {  // wer keinen Platz hat, lässt es liegen
+                if (!itemGeben(i, h.item)) continue;
+            } else {
+                if (p.leben >= p.maxLeben) continue;
+                melde(EA::Imbiss, h.pos, float(i));
+                heile(i, 2, -1);
+            }
+            h.lebt = false;
+        }
+    }
+}
+void Welt::lege(V2 pos, bool saft, Fund fund, It item) {
+    Happen* n = nullptr;
+    for (auto& h : ha)
+        if (!h.lebt || (saft && !h.saft && !n)) {
+            n = &h;
+            if (!h.lebt) break;
+        }
+    if (!n) return;
+    *n = Happen{true, saft, pos, 0, fund, item};
+    imFeld(n->pos, .5f), bachRand(n->pos, .6f);
+}
+
+// ---------- Verstaubte Apfelbäume: werfen, bis jemand den Staub herausklopft ----------
+void Welt::baeumeTakt() {
+    if (gewonnen || (kampf >= 0 && (wellenPause > 0 || boss.z == BZ::Befreit))) return;
+    const int takte[STUFEN] = {260, 200, 160, 130};
+    for (auto& d : dinge) {
+        if (d.art != DA::Baum || d.fertig) continue;
+        d.nr++;
+        if (bossKampf() && boss.phase == 0) continue;  // erst zeigt der Boss allein, was er kann
+        if (kampf >= 0 && !plan.kampf[kampf].f.drin(d.pos, -1)) continue;
+        int wen = -1;
+        float nah = kampf >= 0 ? 13.f : 8.5f;
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[i].aktiv && sp[i].z != SZ::Blase && laenge(sp[i].pos - d.pos) < nah)
+                nah = laenge(sp[i].pos - d.pos), wen = i;
+        if (wen < 0) {
+            d.t = std::min(d.t, takte[int(stufe)] - 60);
+            continue;
+        }
+        if (++d.t < takte[int(stufe)]) continue;
+        d.t = int(zufall.n() % 50);
+        d.nr = 0;
+        V2 z = sp[wen].pos + V2{zufall.f(-.8f, .8f), zufall.f(-.8f, .8f)};
+        imFeld(z, .6f);
+        if (auto* f = gefahr(GF::Kreis, z, d.pos, 1.15f, 0, ansagezeit(w.br.gross), 1, 1, -1)) f->apfel = true;
+    }
+}
+
+// ---------- Bosse: gemeinsamer Teil ----------
+int Welt::teil(V2 pos, float dick) {
+    int g = erzeuge(Art::Teil, pos);
+    for (int i = 0; i < MAX_GEGNER && g < 0; i++)  // kein Platz mehr in der Liste: der Boss geht vor
+        if (ge[i].lebt && ge[i].art != Art::Teil && !steht(ge[i].art)) ge[i].lebt = false, g = erzeuge(Art::Teil, pos);
+    if (g >= 0) ge[g].dick = dick, ge[g].blick = {0, 1};
+    return g;
+}
+V2 Welt::rand(V2 von, V2 r, float rand) const {
+    V2 m = feldMitte(), h = feldHalb() - V2{rand, rand};
+    float s = 60;
+    if (std::fabs(r.x) > 1e-3f) s = std::min(s, ((r.x > 0 ? m.x + h.x : m.x - h.x) - von.x) / r.x);
+    if (std::fabs(r.z) > 1e-3f) s = std::min(s, ((r.z > 0 ? m.z + h.z : m.z - h.z) - von.z) / r.z);
+    return von + r * std::max(0.f, s);
+}
+void Welt::bossStarten(BA a) {
+    boss = Boss{};
+    boss.art = a;
+    const auto& b = bossWerte();
+    int n = std::max(0, spielerzahl() - 1);
+    float magier = 1;  // allein braucht Pimm am längsten, also hält der Boss bei ihm weniger aus
+    for (auto& p : sp)
+        if (p.aktiv && p.held == Held::Magier && spielerzahl() == 1) magier = w.br.magierAllein;
+    boss.maxLeben = std::max(2, int(std::lround(b.leben * w.stufe[int(stufe)].leben * w.br.stufe[int(stufe)] *
+                                                (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
+                                                (helfer ? .75f : 1.f) * magier * arenaStark(1) *
+                                                (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
+    boss.leben = a == BA::Einsiedler ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;
+    boss.phase = haltepunkt;
+    tau = Tau{}, krone = Krone{};
+    V2 wo = feldMitte() + V2{0, -feldHalb().z * .3f};
+    if (a == BA::Anklopfer) wo = feldMitte() + V2{feldHalb().x - 5, 0};
+    if (a == BA::Baumriese) wo = feldMitte() + V2{0, 2.4f - feldHalb().z};
+    boss.teil[0] = teil(wo, b.dick);
+    warteschlange.clear();
+    wellenPause = 0;
+    if (a == BA::Schleimkoenig && haltepunkt) koenigTeilen();
+    if (a == BA::Wichtelturm) {
+        turm = Wichtelturm{};
+        rollNeu(feldMitte() + V2{-feldHalb().x * .55f, feldHalb().z * .4f}, RO_KLEIN);
+        if (haltepunkt) turmTeilen();
+    }
+    if (a == BA::Brummelyeti) yetiStarten();
+    if (a == BA::Knochenritter) ritterStarten();
+    if (a == BA::Kanonengolems) golemStarten();
+    if (a == BA::Einsiedler) einsiedlerStarten();
+    if (a == BA::Drache) dracheStarten();
+    if (a == BA::Staubkoenig) koenigStarten();
+    if (arenaDa()) {  // sein Gefolge kommt nach und nach
+        for (int k = 0; k < ARTEN; k++) {
+            const int m = wellen()[size_t(welle)][size_t(k)];
+            warteschlange.insert(warteschlange.end(), size_t(m ? std::max(1, int(std::lround(m * w.mehrAnzahl[size_t(n)] * .7f))) : 0), Art(k));
+        }
+    }
+    if (istMeister(a)) meisterStarten();
+    melde(EA::BossDa, ge[boss.teil[0]].pos, float(int(a)));
+}
+void Welt::bossZustand(BZ z, int dauer) {
+    boss.z = z;
+    boss.t = 0;
+    boss.dauer = dauer;
+    boss.luft = boss.offen = false;
+    if (z != BZ::Wanken) boss.lohn = false;
+    for (int g : boss.teil)
+        if (g >= 0) ge[g].z = z == BZ::Wanken ? GZ::Betaeubt : GZ::Pause, ge[g].t = 0, ge[g].dauer = std::max(1, dauer);
+}
+void Welt::bossWanken(float um) {
+    if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
+        boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
+        return;
+    boss.wanken += um;
+    if (boss.wanken < 1) return;
+    boss.wanken = 0;
+    boss.folge = -1;
+    for (auto& f : gf)
+        if (f.von >= 0) f.lebt = false;
+    wurzelnWeg();
+    melde(EA::BossWankt, ge[boss.vorn()].pos);
+    bossZustand(BZ::Wanken, w.br.wanken);
+}
+void Welt::bossTreffer(int schaden) {
+    if (boss.art == BA::Schleimkoenig && boss.phase && !krone.gejagt &&
+        boss.teil[1] >= 0) {  // erst die Kronenjagd, dann der Rest
+        schaden = std::clamp(boss.leben - boss.maxLeben / 4, 0, schaden);
+        if (!schaden && krone.z == KZ::Sitzt) boss.wankRuhe = 0, bossWanken(1);
+    }
+    boss.leben -= schaden;
+    const int haelften = boss.art == BA::Einsiedler ? 3 : 2, halb = boss.maxLeben * (haelften - 1 - std::min(boss.phase, haelften - 1)) / haelften;  // er zieht zweimal um
+    if (boss.phase < haelften - 1 && boss.leben <= halb) {  // was darüber hinausgeht, verfällt
+        boss.leben = halb;
+        boss.phase = haltepunkt = boss.phase + 1;
+        boss.zahl = 0, boss.folge = -1;
+        boss.beutel.clear();
+        boss.wanken = 0;
+        ruhe();
+        melde(EA::BossWandel, ge[boss.vorn()].pos);
+        bossZustand(BZ::Wandel, 180);
+        return;
+    }
+    if (boss.leben <= 0 && boss.art == BA::Drache && !drache.geputzt) return drTuch();  // zum Schluss wird geschnäuzt
+    if (boss.leben <= 0 && boss.art == BA::Staubkoenig && !koenig.frei) return stkSturm();  // übrig bleibt ein kleiner Junge
+    if (boss.leben > 0) return bossWanken(schaden * w.br.wankSchaden / boss.maxLeben);
+    boss.leben = 0;
+    besiegt++;
+    teamPunkte += bossWerte().punkte;
+    ruhe();
+    boss.von = ge[boss.vorn()].pos;
+    boss.nach = ge[boss.vorn()].blick;
+    for (auto& g : ge)  // mit dem Boss zerfällt auch sein Gefolge
+        if (g.lebt && !steht(g.art)) {
+            if (g.art != Art::Teil) melde(EA::Staub, g.pos, 1);
+            g.lebt = false;
+        }
+    warteschlange.clear();
+    melde(EA::BossFrei, boss.von, float(int(boss.art)));
+    bossZustand(BZ::Befreit);
+    itemFuerAlle();
+}
+// Reihum, damit niemand die ganze Zeit gejagt wird. Wer rettet oder in der Blase steckt, hat Ruhe.
+int Welt::bossZiel() {
+    for (int i = 0; i < MAX_SPIELER; i++)  // wer klappert, lockt auch ihn
+        if (sp[i].aktiv && boss.teil[0] >= 0 && laenge(sp[i].pos - ge[boss.teil[0]].pos) < lockt(i)) return boss.ziel = i;
+    for (int runde = 0; runde < 2; runde++)
+        for (int k = 1; k <= MAX_SPIELER; k++) {
+            int i = (boss.ziel + k + MAX_SPIELER) % MAX_SPIELER;
+            if (!sp[i].aktiv || sp[i].z == SZ::Blase || (runde == 0 && (sp[i].rettet >= 0 || versteckt(i)))) continue;
+            return boss.ziel = i;
+        }
+    return boss.ziel = -1;
+}
+int Welt::kennenlernen() const { return std::max(0, 2 - int(stufe)); }
+void Welt::bossAnsage(int angriff, int grund) {
+    boss.angriff = angriff;
+    boss.zahl++;
+    boss.schritt = 0;
+    // Zum Kennenlernen kommt jeder Angriff erst so langsam wie auf Leicht
+    boss.ansage = boss.gezeigt[angriff]++ < kennenlernen() ? std::max(ansagezeit(grund), int(grund * w.stufe[0].ansage))
+                                                           : ansagezeit(grund);
+    bossZustand(BZ::Angriff);
+    melde(EA::BossAnsage, ge[boss.vorn()].pos, float(angriff));
+}
+void Welt::bossTakt() {
+    auto& b = boss;
+    b.t++;
+    if (b.wankRuhe > 0) b.wankRuhe--;
+    kroneTakt();
+    if (b.art == BA::Wichtelturm) turmTakt();
+    if (b.art == BA::Brummelyeti) yetiTakt();
+    if (b.art == BA::Knochenritter) ritterTakt();
+    if (b.art == BA::Kanonengolems) {
+        const auto vorher = b.z;
+        golemTakt();
+        if (b.z != vorher) return;  // eine Kugel hat gerade etwas verändert
+    }
+    if (b.art == BA::Einsiedler) {
+        const auto vorher = b.z;
+        einsiedlerTakt();
+        if (b.z != vorher) return;  // jemand ist auf dem Dach gelandet
+    }
+    if (b.art == BA::Drache) {
+        const auto vorher = b.z;
+        dracheTakt();
+        if (b.z != vorher) return;
+    }
+    if (b.art == BA::Staubkoenig) {
+        const auto vorher = b.z;
+        koenigTakt();
+        if (b.z != vorher) return;
+    }
+    if (istMeister(b.art)) {
+        meisterTakt();
+        if (b.z == BZ::Wanken && b.t == 0) return;  // sein eigener Bumerang hat ihn gerade getroffen
+    }
+    if (kampf >= 0 && b.z != BZ::Befreit && b.phase && b.zahl >= 2 && !kugelKam && !arenaDa() && plan.kampf[kampf].kraft != Kr::Keine)
+        kugelLegen(plan.kampf[kampf].kraft, plan.kampf[kampf].kraftOrt, false);
+    auto& g = ge[b.vorn()];
+    const int pause = w.br.pause[int(stufe)] * (b.phase ? 3 : 4) / 4, luecke = w.br.luecke[int(stufe)];
+    switch (b.z) {
+        case BZ::Auftritt:
+            if (b.t > 110) bossZustand(BZ::Laeuft, 60);
+            break;
+        case BZ::Laeuft: {
+            if (b.ziel < 0 || !sp[b.ziel].aktiv || sp[b.ziel].z == SZ::Blase) bossZiel();
+            if (b.ziel < 0) break;
+            V2 d = sp[b.ziel].pos - g.pos;
+            g.blick = norm(g.blick + norm(d) * (b.art == BA::Knochenritter ? .045f : .12f));  // der Ritter ist steif
+            if (laenge(d) > b.phase + 2.6f + g.dick && !(b.art == BA::Staubkoenig && b.phase))
+                g.pos =
+                    g.pos + g.blick * (bossWerte().tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 ? .5f : 1.f) * DT);
+            imFeld(g.pos, .5f + g.dick);
+            if (b.t >= b.dauer) {  // stehen alle im Nebel, sucht er eine Weile
+                bossZiel();
+                if (b.ziel < 0 || !versteckt(b.ziel) || b.t > b.dauer + 150) bossWeg();
+            }
+            break;
+        }
+        case BZ::Angriff: {
+            bool fertig = true;
+            switch (b.art) {
+                case BA::Schuettelbaum:
+                    fertig = schuettelbaum();
+                    break;
+                case BA::Schleimkoenig:
+                    fertig = schleimkoenig();
+                    break;
+                case BA::Anklopfer:
+                    fertig = anklopfer();
+                    break;
+                case BA::Baumriese:
+                    fertig = baumriese();
+                    break;
+                case BA::Wichtelturm:
+                    fertig = wichtelturm();
+                    break;
+                case BA::Brummelyeti:
+                    fertig = brummelyeti();
+                    break;
+                case BA::Knochenritter:
+                    fertig = knochenritter();
+                    break;
+                case BA::Kanonengolems:
+                    fertig = kanonengolems();
+                    break;
+                case BA::Einsiedler:
+                    fertig = einsiedler();
+                    break;
+                case BA::Drache:
+                    fertig = dracheAngriff();
+                    break;
+                case BA::Staubkoenig:
+                    fertig = koenigAngriff();
+                    break;
+                case BA::Kettenkarl:
+                case BA::Hammerhans:
+                case BA::BumerangBert:
+                case BA::Goldritter:
+                    fertig = meisterAngriff();
+                    break;
+                default:
+                    break;
+            }
+            if (fertig && b.z == BZ::Angriff)
+                bossZustand(BZ::Luecke, b.folge >= 0 ? 24 : b.schritt != -1 ? 24 : b.kette ? luecke * 13 / 10 : luecke);
+            break;
+        }
+        case BZ::Luecke:
+            if (b.t < b.dauer) break;
+            if (b.folge >= 0) {  // zweiter Teil der Kette kommt sofort
+                bossZiel(), bossWeg();
+                break;
+            }
+            bossZustand(BZ::Laeuft, pause);
+            break;
+        case BZ::Wanken:
+            if (b.t < b.dauer) break;
+            b.wankRuhe = b.art == BA::Knochenritter && std::exchange(ritter.luecke, false) ? 30 : w.br.wankRuhe;  // nur sein Schwert steckte: Danach zählt der Rücken gleich wieder
+            if (krone.z != KZ::Sitzt)  // jetzt wollen sie ihre Krone zurück
+                bossZustand(BZ::Klau);
+            else
+                bossZustand(BZ::Laeuft, pause / 2);
+            break;
+        case BZ::Klau:
+            kroneJagd();
+            break;
+        case BZ::Wandel:
+            if (b.t == 90 && b.art == BA::Schleimkoenig) koenigTeilen();
+            if (b.t == 90 && b.art == BA::Wichtelturm) turmTeilen();
+            if (b.t == 90 && b.art == BA::Brummelyeti) yetiPustet();
+            if (b.t == 90 && b.art == BA::Knochenritter) ritterKopfAb();
+            if (b.t == 130) lege(feldMitte() + V2{-3, 2}, true), lege(feldMitte() + V2{3, 2}, true);
+            if (b.t < b.dauer) break;
+            if (b.art == BA::Baumriese)
+                tauStarten();
+            else if (b.art == BA::Schleimkoenig)  // vom Teilen ganz schwindlig, gleich kullert die Krone
+                melde(EA::BossWankt, ge[b.vorn()].pos), bossZustand(BZ::Wanken, w.br.wanken * 3 / 4);
+            else
+                bossZustand(BZ::Laeuft, 40);
+            break;
+        case BZ::Zieht:
+            if (b.art != BA::Drache && b.art != BA::Staubkoenig) tauSpiel();  // sonst: drTuchTakt
+            break;
+        case BZ::Befreit:
+            break;
+    }
+    if (b.art == BA::Baumriese && b.z != BZ::Luecke && !(b.z == BZ::Angriff && b.angriff == 1))
+        for (int k : {1, 2})  // die Arme gehen wieder hoch
+            if (b.teil[k] >= 0) ge[b.teil[k]].lebt = false, b.teil[k] = -1;
+    if ((b.art == BA::Schleimkoenig || b.art == BA::Wichtelturm) && b.teil[1] >= 0 && b.z != BZ::Befreit &&
+        b.schritt < 2 && !turm.laeuft) {  // zwei Körper stehen nie ineinander
+        auto &x = ge[b.teil[0]], &y = ge[b.teil[1]];
+        V2 d = y.pos - x.pos;
+        float l = laenge(d), r = 1.8f + x.dick + y.dick;
+        if (l < r && x.z != GZ::Entsteht && y.z != GZ::Entsteht) {
+            V2 n = l > 1e-3f ? norm(d) : V2{1, 0};
+            x.pos = x.pos - n * ((r - l) * .15f), y.pos = y.pos + n * ((r - l) * .15f);
+            imFeld(x.pos, .5f + x.dick), imFeld(y.pos, .5f + y.dick);
+        }
+    }
+}
+// Was jeder Boss je Hälfte kann, was davon aus der Nähe kommt und welche zwei er verbindet
+struct Repertoire {
+    std::vector<int> kann[2];
+    int nah;
+    int erst, dann;
+};
+static const Repertoire& repertoire(BA a) {
+    static const Repertoire r[BOSSE] = {{{{0, 1}, {2, 1}}, 1, 1, 2},
+                                        {{{0, 1, 2}, {0, 2, 3, 1}}, 2, 1, 2},
+                                        {{{0, 1, 2}, {0, 2, 1}}, 1, 2, 1},
+                                        {{{0, 1, 2}, {3, 1, 0, 2}}, -1, 2, 1},
+                                        {{{1, 0, 2}, {3, 1, 2, 0}}, 1, 0, 1},
+                                        {{{2, 0, 1}, {3, 0, 2, 1}}, 2, 1, 2},
+                                        {{{0, 1, 2}, {3, 0, 2, 1}}, 0, 2, 0},
+                                        {{{0, 1}, {2, 0, 1}}, 1, 1, 0},
+                                        {{{0, 1}, {2, 3, 1}}, 1, 3, 1},  // Einsiedler: siehe bossZieht
+                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, 2, 4, 0},  // Drache
+                                        {{{1, 0, 2}, {3, 4, 5, 4}}, 2, 4, 3},  // Staubkönig: zuletzt die Hand, dann bleibt sie lange liegen
+                                        {{{1, 0}, {2, 1, 0}}, 0, 0, 1},
+                                        {{{1, 0}, {2, 0, 1}}, 1, 1, 0},
+                                        {{{0, 1}, {0, 1}}, 1, 1, 0},
+                                        {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2}};
+    return r[int(a) - 1];
+}
+// Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
+int Welt::bossZieht(bool nah) {
+    auto& b = boss;
+    const auto& r = repertoire(b.art);
+    static const std::vector<int> schiff{4, 5, 1};  // das dritte Haus des Einsiedlers
+    const auto& kann = b.art == BA::Einsiedler && b.phase > 1 ? schiff : r.kann[b.phase ? 1 : 0];
+    if (b.zahl < int(kann.size())) return kann[b.zahl];
+    if (b.beutel.empty()) {
+        b.beutel = kann;
+        if (kann.size() < 3)
+            b.beutel.insert(b.beutel.end(), kann.begin(), kann.end());  // sonst wäre es ein Hin und Her
+    }
+    int wahl = -1, lose = 0;
+    for (size_t k = 0; k < b.beutel.size(); k++) {
+        if ((kann.size() > 2 || b.doppelt) && b.beutel[k] == b.zuletzt) continue;  // bei zweien höchstens doppelt
+        int los = nah && b.beutel[k] == r.nah ? 2 : 1;
+        lose += los;
+        if (int(zufall.n() % uint32_t(lose)) < los) wahl = int(k);
+    }
+    if (wahl < 0) {  // nur noch derselbe drin: neu füllen
+        b.beutel = kann;
+        std::erase(b.beutel, b.zuletzt);
+        wahl = int(zufall.n() % uint32_t(b.beutel.size()));
+    }
+    int a = b.beutel[wahl];
+    b.doppelt = a == b.zuletzt;
+    b.beutel.erase(b.beutel.begin() + wahl);
+    return a;
+}
+void Welt::bossWeg() {
+    auto& b = boss;
+    const auto& r = repertoire(b.art);
+    const bool nah = b.ziel >= 0 && abstand(ge[b.vorn()], sp[b.ziel].pos) < 2.6f;
+    const bool zweiter = b.folge >= 0;
+    const int a = zweiter ? b.folge : bossZieht(nah);
+    b.folge = -1;
+    b.kette = zweiter;
+    // Kette: zwei bekannte Angriffe gleich hintereinander. Nicht auf Leicht und erst in der zweiten Hälfte
+    if (!zweiter && a == r.erst && b.phase && stufe != Stufe::Leicht && b.gezeigt[r.erst] > 0 &&
+        b.gezeigt[r.dann] > 0 && zufall.n() % 100 < (stufe == Stufe::Mittel ? 50u : 70u))
+        b.folge = r.dann;
+    if (b.art == BA::Schleimkoenig && b.phase && a != 3 && b.zahl && !zweiter && b.teil[1] >= 0 &&
+        krone.z == KZ::Sitzt) {  // die Krone springt zum anderen
+        V2 alt = ge[b.vorn()].pos;
+        b.krone ^= 1;
+        melde(EA::Krone, alt, 0, El::Kein, ge[b.vorn()].pos);
+    }
+    b.zuletzt = a;
+    bossAnsage(a, w.br.gross);
+    b.treffer = 0;
+}
+
+// ---------- 1-3 Der Schüttelbaum ----------
+// 0 Apfelwurf, 1 Rundschütteln, 2 Kreisel (erst ohne Äpfel). schritt -1: danach kommt eine große Lücke.
+bool Welt::schuettelbaum() {
+    auto& b = boss;
+    int nr = b.teil[0], schaden = bossWerte().schaden;
+    auto& g = ge[nr];
+    if (b.angriff == 0) {
+        if (b.t == 1)
+            for (int n = 0; n < zugleich(); n++) {
+                int z = n ? bossZiel() : b.ziel;
+                if (z < 0) break;
+                if (!n) g.blick = norm(sp[z].pos - g.pos);
+                float dreh = zufall.f(0, 6.28f);
+                for (int k = 0; k < (zugleich() > 1 ? 2 : 3); k++) {  // einer genau, die anderen daneben
+                    V2 q = sp[z].pos;
+                    if (k) q = q + V2{std::sin(dreh + k * 2.6f), std::cos(dreh + k * 2.6f)} * 2.3f;
+                    imFeld(q, .6f);
+                    if (auto* f = gefahr(GF::Kreis, q, g.pos, 1.2f, 0, b.ansage + k * 12, 1, schaden, -1))
+                        f->apfel = true, f->gold = k == 1 && n < (spielerzahl() > 2 ? 2 : 1) && baelle(BS::Gold) < 2;
+                }
+            }
+        return b.t > b.ansage + 30;
+    }
+    if (b.angriff == 1) {
+        float r = g.dick + (b.phase ? 3.4f : 3.f);
+        if (b.t == 1) gefahr(GF::Kreis, g.pos, g.pos, r, 0, b.ansage, 1, schaden + 1, nr);
+        if (b.t == b.ansage) melde(EA::BossWirkt, g.pos, r);
+        if (b.t < b.ansage + 10) return false;
+        b.schritt = -1;
+        return true;
+    }
+    // Kreisel: Bahn bis zum Zaun, dort prallt er ab und nimmt sich den Nächsten vor. Danach ist ihm schwindlig.
+    if (b.t == 1) {
+        int z = b.schritt ? bossZiel() : b.ziel;
+        V2 r = z >= 0 ? norm(sp[z].pos - g.pos) : V2{0, 1};
+        b.von = g.pos;
+        b.nach = rand(g.pos, r, .5f + g.dick);
+        if (laenge(b.nach - b.von) < 2) b.nach = rand(g.pos, norm(feldMitte() - g.pos), .5f + g.dick);
+        b.baum = -1;  // steht ein Baum in der Bahn, kracht er hinein
+        for (size_t k = 0; k < dinge.size(); k++) {
+            auto& d = dinge[k];
+            const V2 e = norm(b.nach - b.von), q = d.pos - b.von;
+            const float l = punkt(q, e), quer = std::fabs(q.x * e.z - q.z * e.x);
+            if (d.art != DA::Baum || takt < d.prall || !begehbar(d.pos, 1) || quer > .9f + g.dick || l < 2.5f ||
+                l > laenge(b.nach - b.von) + 1.5f)
+                continue;
+            b.nach = b.von + e * std::max(1.f, l - .7f - g.dick), b.baum = int(k);
+        }
+        g.blick = norm(b.nach - b.von);
+        b.dauer = std::max(12, int(laenge(b.nach - b.von) / (9.f * DT)));
+        if (b.schritt) b.ansage = std::max(ansagezeit(w.br.klein), 32);
+        gefahr(GF::Bahn, b.von, b.nach, 1, .75f + g.dick, b.ansage, b.dauer, schaden + 1, nr);
+    }
+    if (b.t <= b.ansage) return false;
+    float f = std::min(1.f, float(b.t - b.ansage) / b.dauer);
+    g.pos = b.von + (b.nach - b.von) * f;
+    if (f < 1) return false;
+    if (b.baum >= 0) {
+        auto& d = dinge[b.baum];
+        d.prall = takt + 20 * TAKT;
+        if (!d.fertig && d.wer >= 0 && ge[d.wer].lebt) {  // der Staub fliegt gleich mit heraus
+            ge[d.wer].lebt = false, d.fertig = true, d.t = 0;
+            gesammelt += plan.sammeln == DA::Baum;
+        }
+        lege(d.pos + V2{-1, 1.3f}), lege(d.pos + V2{1, 1.3f});
+        melde(EA::BaumKracht, d.pos, 1.5f);
+        b.baum = -1, b.wanken = 0, b.lohn = true;
+        melde(EA::BossWankt, g.pos);
+        bossZustand(BZ::Wanken, 240);
+        return true;
+    }
+    melde(EA::BossPrallt, g.pos, 1.5f);
+    if (++b.schritt < (stufe >= Stufe::Schwer ? 4 : 3)) {
+        b.t = 0;
+        return false;
+    }
+    bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);
+    return true;
+}
+
+// ---------- 1-5 Der Schleimkönig ----------
+void Welt::koenigTeilen() {
+    auto& b = boss;
+    auto& g = ge[b.teil[0]];
+    V2 m = g.pos;
+    g.dick = .45f;
+    b.teil[1] = teil(m + V2{1.6f, 0}, g.dick);
+    b.krone = 0;
+    if (b.teil[1] < 0) return;
+    ge[b.teil[1]].z = g.z, ge[b.teil[1]].dauer = g.dauer;
+    g.pos = m - V2{1.6f, 0};
+    imFeld(g.pos, .5f + g.dick), imFeld(ge[b.teil[1]].pos, .5f + g.dick);
+}
+// Ein Hüpfer: rote Fläche am Landeplatz, mit den letzten Takten der Ansage springt er. t zählt ab 1.
+bool Welt::koenigHuepft(int nr, int t, V2 ziel, float weit, int ansage) {
+    auto& g = ge[nr];
+    if (t == 1) {
+        V2 d = ziel - g.pos;
+        g.von = g.pos;
+        g.nach = g.pos + norm(d) * std::min(weit, laenge(d));
+        imFeld(g.nach, .5f + g.dick);
+        g.blick = norm(d);
+        if (auto* f = gefahr(GF::Kreis, g.nach, g.nach, 1.2f + g.dick, 0, ansage, 1, bossWerte().schaden, nr))
+            f->nass = true;
+    }
+    const int flug = std::min(24, ansage - 4);
+    if (t > ansage - flug) g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(t - ansage + flug) / flug);
+    return t >= ansage;
+}
+// 0 Großer Hüpfer, 1 Dreierhüpfer, 2 Pfannkuchen, 3 Zusammenrollen (erst zu zweit)
+bool Welt::schleimkoenig() {
+    auto& b = boss;
+    int nr = b.vorn(), schaden = bossWerte().schaden, klein = std::max(ansagezeit(w.br.klein), 32);
+    if (b.gezeigt[b.angriff] <= kennenlernen())
+        klein = std::max(klein, int(w.br.klein * w.stufe[0].ansage));  // zum Kennenlernen
+    auto& g = ge[nr];
+    auto anvisiert = [&](int wer) { return wer >= 0 ? sp[wer].pos : feldMitte(); };
+    // Zu mehreren hüpft auch der ohne Krone, versetzt zum anderen. Allein döst er.
+    const bool zuZweit = b.phase && spielerzahl() > 1;
+    if (zuZweit && b.angriff != 3) {
+        int o = b.teil[b.krone ^ 1], ab = 12, je = klein + 24, t = b.t - ab;
+        int ende = b.angriff == 1 ? (b.schritt == 2 ? klein * 21 / 10 + 28 : klein + 13)
+                   : b.angriff    ? b.ansage
+                                  : b.ansage * 45 / 100 + 60 + std::max(b.ansage / 2, 36),
+            k = (t - 1) / je;
+        if (o >= 0 && t > 0 && k < spielerzahl() - 1 && ab + k * je + klein < ende && (t - 1) % je < klein) {
+            if ((t - 1) % je == 0) bossZiel();
+            koenigHuepft(o, (t - 1) % je + 1, anvisiert(b.ziel), 4, klein);
+        }
+    }
+    if (b.angriff == 0) {  // hoch hinauf, der Schatten folgt, bleibt stehen, dann rumst es
+        const int ab = b.ansage * 45 / 100, fest = ab + 60, tief = std::max(b.ansage / 2, 36);
+        if (b.t == 1) b.nach = {float(b.ziel), 0};
+        int z = int(b.nach.x);
+        if (b.t == ab) b.luft = true, g.z = GZ::Entsteht, melde(EA::Rolle, g.pos, float(nr));
+        if (b.t > ab && b.t < fest && z >= 0 && sp[z].aktiv) {
+            V2 d = sp[z].pos - g.pos;
+            g.pos = g.pos + norm(d) * std::min(laenge(d), 7.f * DT);
+            imFeld(g.pos, .5f + g.dick);
+            if (laenge(d) > .3f) g.blick = norm(d);
+        }
+        if (b.t == fest) {
+            if (auto* f = gefahr(GF::Kreis, g.pos, g.pos, 1.4f + g.dick, 0, tief + 1, 1, schaden, nr)) f->nass = true;
+            gefahr(GF::Ring, g.pos, g.pos, 3.f + g.dick, 1.4f + g.dick, tief + 2, 26, schaden, nr);
+        }
+        if (b.t == fest + tief) {
+            b.luft = false, g.z = GZ::Pause;
+            melde(EA::BossWirkt, g.pos, 3.f + g.dick);
+        }
+        if (b.t < fest + tief + 30) return false;
+        b.schritt = -1;
+        return true;
+    }
+    if (b.angriff == 1) {
+        if (b.t == 1 && b.schritt) bossZiel();
+        const bool lang = b.schritt == 2;  // kurz, kurz, laaang, und der letzte schlägt Wellen
+        const int je = lang ? klein * 21 / 10 : klein;
+        const bool da = koenigHuepft(nr, b.t, anvisiert(b.ziel), lang ? 6.f : 3.6f, je);
+        if (b.t == 1 && lang) gefahr(GF::Ring, g.nach, g.nach, 2.4f + g.dick, 1.2f + g.dick, je + 1, 26, schaden, nr);
+        if (!da) return false;
+        if (b.t == je && lang) melde(EA::BossWirkt, g.pos, 2.4f + g.dick);
+        if (b.t < je + (lang ? 28 : zuZweit ? 12 : 8)) return false;  // der zweite landet noch
+        if (++b.schritt < 3) {
+            b.t = 0;
+            return false;
+        }
+        b.schritt = -1;
+        return true;
+    }
+    if (b.angriff == 2) {  // macht sich platt und klebt danach fest
+        float r = g.dick + 2.9f;
+        if (b.t == 1) {
+            if (auto* f = gefahr(GF::Kreis, g.pos, g.pos, r, 0, b.ansage, 1, schaden, nr)) f->nass = true;
+        }
+        if (b.t < b.ansage) return false;
+        melde(EA::BossWirkt, g.pos, r);
+        lege(g.pos + V2{0, g.dick + 1.6f});  // dabei plumpst ein Stück Kuchen heraus
+        if (stufe >= Stufe::Schwer && gegnerzahl() < 6)
+            for (float x : {-1.f, 1.f})
+                if (int k =
+                        x > 0 && spielerzahl() < 2 ? -1 : erzeuge(Art::Schleim, g.pos + V2{x * (g.dick + 1.6f), .8f});
+                    k >= 0)
+                    ge[k].matt = true;
+        {  // aus der Pfütze ploppen Pustepilze. Wer sie in den König schießt, bringt ihn ins Wanken
+            const int wie[4] = {1, 1, 2, 3};
+            int da = 0;
+            for (auto& o : ge) da += o.lebt && o.art == Art::Pustepilz;
+            for (int k = da; k < wie[std::max(0, spielerzahl() - 1)]; k++) {
+                const float a = zufall.f(0, 6.283f);
+                if (int n = erzeuge(Art::Pustepilz, g.pos + V2{std::sin(a), std::cos(a)} * (g.dick + 3.2f)); n >= 0)
+                    ge[n].matt = true;
+            }
+        }
+        b.lohn = false;
+        bossZustand(BZ::Wanken, w.br.luecke[int(stufe)] * 6 / 5);
+        return true;
+    }
+    // Zusammenrollen: beide nehmen einen Helden in die Mitte, dann rollen sie aufeinander zu
+    auto &x = ge[b.teil[0]], &y = ge[b.teil[1]];
+    if (b.schritt < 2) {
+        b.schritt = 2;
+        V2 m = anvisiert(b.ziel), h = feldHalb();
+        V2 c = feldMitte();
+        m.x = std::clamp(m.x, c.x - h.x + 6.5f, c.x + h.x - 6.5f);
+        bool links = x.pos.x <= y.pos.x;
+        x.von = x.pos, y.von = y.pos;
+        x.nach = m + V2{links ? -5.f : 5.f, 0}, y.nach = m + V2{links ? 5.f : -5.f, 0};
+        imFeld(x.nach, .5f + x.dick), imFeld(y.nach, .5f + y.dick);
+        x.blick = norm(y.nach - x.nach), y.blick = norm(x.nach - y.nach);
+    }
+    if (b.schritt == 2) {  // Anlauf nehmen, tut niemandem weh
+        float f = std::min(1.f, b.t / 44.f);
+        x.pos = x.von + (x.nach - x.von) * f, y.pos = y.von + (y.nach - y.von) * f;
+        if (b.t < 50) return false;
+        b.schritt = 3, b.t = 0;
+        V2 m = (x.pos + y.pos) * .5f;
+        for (auto* k : {&x, &y}) {
+            k->von = k->pos, k->nach = m + norm(k->pos - m) * (.75f + k->dick);
+            gefahr(GF::Bahn, k->von, m + norm(m - k->von) * .4f, 1, .7f + k->dick, b.ansage, 34, schaden + 1,
+                   int(k - ge.data()));
+        }
+        return false;
+    }
+    if (b.t <= b.ansage) return false;
+    float f = std::min(1.f, float(b.t - b.ansage) / 34);
+    x.pos = x.von + (x.nach - x.von) * f, y.pos = y.von + (y.nach - y.von) * f;
+    if (f < 1) return false;
+    melde(EA::BossPrallt, (x.pos + y.pos) * .5f, 2.f);
+    b.schritt = 0;
+    bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);
+    return true;
+}
+}  // namespace sim

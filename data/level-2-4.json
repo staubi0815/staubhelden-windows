@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. tor: Burgtor am linken Rand eines Kampfplatzes, Kobolde und Krieger wollen es einschlagen. Zwei Kampfplätze mit denselben Maßen gehen ineinander über. brett: im Vorbeigehen sammeln, jedes macht das Tor stärker.",
+  "nummer": "2-4", "name": "Das Tor hält", "musik": "tor",
+  "wald": true, "nacht": 0.24, "sammeln": "bretter",
+  "start": [0, 2], "ziel": [74, 1.5],
+  "boden": [
+    {"x": [-9, 13], "z": [-3, 7]},
+    {"x": [11, 33], "z": [-2, 6]},
+    {"x": [17, 24], "z": [4, 14]},
+    {"x": [31, 56], "z": [-9, 10]},
+    {"x": [54, 66.9], "z": [-2, 5]}, {"x": [65, 71], "z": [-0.3, 3.3]},
+    {"x": [57, 64], "z": [-13, 0]},
+    {"x": [69, 97], "z": [-8, 11]}
+  ],
+  "kampf": [
+    {"x": [31, 56], "z": [-9, 10], "wellen": [{"kobold": 3, "socken": 1}, {"knochling": 3, "topfling": 1, "schleim": 2}]},
+    {"x": [69, 97], "z": [-8, 11], "tor": [69, 1.5], "wellen": [{"kobold": 7, "pustepilz": 2}]},
+    {"x": [69, 97], "z": [-8, 11], "tor": [69, 1.5], "spiel": "katapult"},
+    {"x": [69, 97], "z": [-8, 11], "tor": [69, 1.5], "kraft": {"was": "stern", "welle": 1, "ort": [74, 1.5]}, "wellen": [{"kobold": 7, "krieger": 2, "flatterling": 1, "zauberer": 1, "trommelmaus": 1}]},
+    {"x": [69, 97], "z": [-8, 11], "tor": [69, 1.5], "boss": "anklopfer"}
+  ],
+  "weg": [[8, 2], [20, 2], [32, 1.5], [43, 1], [55, 1.5], [62, 1.5], [74, 1.5]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Bretter sammeln! Das Tor braucht sie."}, {"was": "brett", "ort": [11.6, 4.8]},
+    {"was": "busch", "ort": [17, -0.8], "schar": {"kobold": 2}}, {"was": "brett", "ort": [19, 8]},
+    {"was": "truhe", "ort": [20.5, 12.4], "dreh": 180, "inhalt": "stern"}, {"was": "brett", "ort": [28.6, -0.6]}, {"was": "brett", "ort": [52, -6.6]},
+    {"was": "saft", "ort": [57, 3.6]}, {"was": "haufen", "ort": [60.5, -5]}, {"was": "haufen", "ort": [59, -5.6]}, {"was": "haufen", "ort": [62, -5.6]},
+    {"was": "brett", "ort": [58.6, -9]}, {"was": "klangkiste", "ort": [60.5, -11.4]}, {"was": "brett", "ort": [62.6, -8]},
+    {"was": "goldtruhe", "ort": [45, -6.8], "dreh": 0, "inhalt": "herz"},
+    {"was": "schild", "ort": [65.6, -1.5], "text": "Am Tor Y halten: So wird es wieder heil."}, {"was": "keks", "ort": [66, 3.6]},
+    {"was": "schild", "ort": [67.4, 4.6], "text": "Zieht am Seil, wenn der Große anrennt!"},
+    {"was": "katapult", "ort": [74.6, -5.8]}, {"was": "steine", "ort": [79.4, -6.8]}, {"was": "katapult", "ort": [74.6, 9.2]}, {"was": "steine", "ort": [80.4, 9.4]},
+    {"was": "seil", "ort": [70.7, -3.4]}
+  ],
+  "kaputt": {"krug": [[-8.1, -0.2], [13.3, -1.1], [12.2, -1.6], [32.5, -6.5], [63.0, -12.1]], "fass": [[42.1, 7.8], [53.8, 6.9], [56.8, -1.1]], "strauch": [[-8.0, 1.1], [5.0, 6.0], [31.4, 4.1], [22.9, 5.0], [42.1, 9.1], [55.0, 6.6], [54.4, 5.5], [31.9, -7.6]]},
+  "podeste": [[27.3, 4.2, 2, "herz"], [-5.4, -1.2, 1, "stern"]],
+  "ziele": ["Das Tor hat gehalten", "Klangkiste gefunden", "Alle Bretter gefunden"],
+  "buch": {
+    "vor": [
+      {"text": ["Am alten Tor klopft es.", "Bumm! Bumm! Der Staub rieselt von den Balken."], "kamera": [74, 3.0, 10.4, 69.4, 1.4, 1.4], "nacht": 0.24, "klang": "klopfen",
+       "figuren": [{"wer": "runa", "ort": [71.4, 2.6], "dreh": -60, "tut": "steht"}, {"wer": "finn", "ort": [72.6, 0.6], "dreh": -70, "tut": "zittert"}]},
+      {"text": ["Eine Wolke Staub ist durch den Wald gezogen.", "Nun sind die Kobolde wieder wild und wollen zu uns herein."], "kamera": [92, 2.4, 9.4, 90.6, 1.0, 2], "nacht": 0.24, "klang": "dunkel",
+       "figuren": [{"wer": "kobold", "ort": [89, 2.4], "dreh": -30, "tut": "wippt"}, {"wer": "kobold", "ort": [91, 1.4], "dreh": -20, "tut": "wippt"}, {"wer": "kobold", "ort": [93, 2.8], "dreh": -40, "tut": "wippt"}]},
+      {"text": ["„Hinter dem Tor sind Oma Hild und die Kinder“, sagt Runa.", "„Wir passen auf. Und Bretter brauchen wir!“"], "kamera": [2.4, 1.9, 8.2, 1.4, 1.0, 2.4], "nacht": 0.24, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [0, 2.6], "dreh": 30, "tut": "jubelt"}, {"wer": "pimm", "ort": [1.6, 2], "dreh": 10, "tut": "steht"}, {"wer": "finn", "ort": [3.2, 2.6], "dreh": -20, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der große Anklopfer nimmt den Eimer vom Kopf.", "Ganz leise klopft er noch einmal."], "kamera": [76.6, 2.6, 8.6, 71.6, 1.4, 1.6], "nacht": 0.2, "klang": "glocke",
+       "figuren": [{"wer": "anklopfer", "ort": [72, 1.8], "dreh": -28, "tut": "klopft"}, {"wer": "runa", "ort": [75.4, 3.2], "dreh": -60, "tut": "steht"}, {"wer": "pimm", "ort": [76.4, 1], "dreh": -70, "tut": "steht"}]},
+      {"text": ["„Darf ich herein?“, fragt er. „Ich wollte nur nicht allein sein.“", "„Du musst doch nicht so laut klopfen!“, lacht Finn."], "kamera": [75.6, 1.9, 7.2, 73.6, 1.2, 1.8], "nacht": 0.2, "klang": "froh",
+       "figuren": [{"wer": "anklopfer", "ort": [72.2, 1.6], "dreh": 50, "tut": "steht"}, {"wer": "finn", "ort": [75, 2.2], "dreh": -60, "tut": "jubelt"}, {"wer": "runa", "ort": [76.4, 1.2], "dreh": -60, "tut": "winkt"}]},
+      {"text": ["Da brummt es tief im Wald.", "„Das ist der alte Baumriese“, flüstert der Anklopfer. „Er träumt schlecht.“"], "kamera": [76, 2.0, 7.6, 74, 1.2, 1.6], "nacht": 0.34, "klang": "dunkel",
+       "figuren": [{"wer": "anklopfer", "ort": [72.4, 1.4], "dreh": 30, "tut": "steht"}, {"wer": "pimm", "ort": [75, 2.2], "dreh": -30, "tut": "erschrickt"}, {"wer": "finn", "ort": [76.4, 1.6], "dreh": -30, "tut": "zittert"}]}
+    ]
+  }
+}

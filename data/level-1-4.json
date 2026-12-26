@@ -1,0 +1,73 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. karren: Oma Hild zieht ihren Karren den Weg entlang, solange Helden in der Nähe sind. In der Mitte jedes Kampfplatzes hält er, dort beginnt der Kampf. Haufen auf dem Weg halten ihn auf. busch: schar springt heraus, wenn Karren oder Helden näher kommen. Drittes Ziel: alle fünf Kuchen heil ans Ziel.",
+  "nummer": "1-4", "name": "Omas Karren", "musik": "karren",
+  "karren": true,
+  "start": [0, 3], "ziel": [510, 4],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 34], "z": [-2, 6]},
+    {"x": [20, 27], "z": [-10, 0]},
+    {"x": [32, 58], "z": [-8, 10]},
+    {"x": [56, 80], "z": [-3, 5]},
+    {"x": [73, 80], "z": [-20, 4]},
+    {"x": [73, 98], "z": [-24, -16]},
+    {"x": [84, 91], "z": [-31, -22]},
+    {"x": [96, 122], "z": [-29, -11]},
+    {"x": [105, 113], "z": [-13, 6]},
+    {"x": [105, 134], "z": [0, 8]},
+    {"x": [118, 126], "z": [6, 15]},
+    {"x": [132, 158], "z": [-5, 13]},
+    {"x": [156, 494], "z": [-1, 9]},
+    {"x": [490, 520], "z": [0, 8]}
+  ],
+  "kampf": [
+    {"x": [32, 58], "z": [-8, 10], "neu": "pustepilz", "wellen": [{"schleim": 4}, {"schleim": 4, "pustepilz": 2}]},
+    {"x": [132, 158], "z": [-5, 13], "wellen": [{"schleim": 4, "flatterling": 2}, {"schleim": 4, "pustepilz": 2, "krieger": 1}]},
+    {"x": [160, 492], "z": [-1, 9], "spiel": "talfahrt"}
+  ],
+  "weg": [[8, 2], [18, 2], [33, 1], [45, 1], [57, 1], [68, 1], [76.5, -2], [76.5, -12], [78, -20], [88, -20], [97, -20], [109, -20], [109, -12], [109, -2], [112, 4], [124, 4], [133, 4], [145, 4], [157, 4], [166, 4], [488, 4], [500, 4], [510, 4]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Bleibt beim Karren. Wer nah dran ist, schiebt mit!"},
+    {"was": "schild", "ort": [17.6, -2.6], "text": "Staub im Weg? Wegfegen!"},
+    {"was": "haufen", "ort": [21, 1.6]}, {"was": "haufen", "ort": [22.2, 2.9]},
+    {"was": "truhe", "ort": [23.5, -8.4], "inhalt": "stern"},
+    {"was": "schild", "ort": [30.6, 5.2], "text": "Ein Schleim mit Kuchen? Hinterher!"},
+    {"was": "busch", "ort": [66, -1.8], "schar": {"schleim": 2}},
+    {"was": "haufen", "ort": [72, 0.2]}, {"was": "haufen", "ort": [73.4, -0.6]},
+    {"was": "saft", "ort": [60, 3.6]},
+    {"was": "haufen", "ort": [76.6, -9]},
+    {"was": "busch", "ort": [89, -17.4], "schar": {"schleim": 2, "knochling": 1}},
+    {"was": "klangkiste", "ort": [87.5, -29.4]},
+    {"was": "haufen", "ort": [93, -20]}, {"was": "haufen", "ort": [94, -21.4]},
+    {"was": "saft", "ort": [98, -27]},
+    {"was": "busch", "ort": [104, -25.4], "schar": {"schleim": 3}}, {"was": "busch", "ort": [115.6, -17], "schar": {"schleim": 3, "topfling": 1}},
+    {"was": "haufen", "ort": [103, -20.4]}, {"was": "haufen", "ort": [104.2, -18.9]}, {"was": "haufen", "ort": [108.4, -15.4]}, {"was": "haufen", "ort": [110, -14.4]},
+    {"was": "saft", "ort": [118.4, -26]},
+    {"was": "busch", "ort": [111.6, -5], "schar": {"schleim": 3}},
+    {"was": "haufen", "ort": [117.4, 3.8]}, {"was": "haufen", "ort": [118.6, 5]}, {"was": "haufen", "ort": [118.8, 2.8]},
+    {"was": "goldtruhe", "ort": [122, 13.2], "inhalt": "herz"},
+    {"was": "keks", "ort": [130, 6.4]},
+    {"was": "schild", "ort": [158.6, 0.4], "text": "Achtung, steil!"},
+    {"was": "busch", "ort": [502, 1.6], "schar": {"schleim": 2}},
+    {"was": "saft", "ort": [496, 6.6]}
+  ],
+  "kaputt": {"krug": [[31.7, -1.1], [32.8, -1.6], [47.9, -7.0], [79.0, 1.1], [77.9, 0.5], [74.0, -19.0], [80.0, -23.1], [91.8, -23.1], [85.0, -23.6], [97.0, -12.3], [98.2, -12.1], [112.0, -0.8], [106.0, 6.9], [123.8, 7.0], [133.1, 6.0], [134.0, -3.3], [146.2, -2.9], [132.9, 11.4], [156.1, 2.0], [506.4, 0.9], [500.3, 7.0], [501.1, 6.1], [515.0, 0.9]], "kiste": [[57.0, -3.1], [57.0, 2.9], [74.0, -5.2], [85.3, -24.8], [105.9, -10.8], [119.3, 12.3], [133.0, -4.0], [145.8, -4.0]], "fass": [[-8.1, 3.2], [12.6, 4.4], [20.4, 5.0], [22.2, -1.4], [56.6, 4.1], [70.0, 4.0], [106.1, -12.1], [119.0, 13.5], [505.8, 2.0]], "strauch": [[-0.8, 6.0], [20.9, -1.5], [100.7, -28.1], [121.0, -21.9], [156.9, 7.6], [507.2, 1.9]]},
+  "podeste": [[25.9, 4.0, 2, "herz"], [106.8, -7.8, 1, "stern"]],
+  "ziele": ["Karren im Dorf", "Klangkiste gefunden", "Alle 5 Kuchen gerettet"],
+  "buch": {
+    "vor": [
+      {"text": ["Oma Hild hat gebacken.", "Fünf Kuchen, frisch und warm, für das ganze Dorf."], "kamera": [4.6, 2.6, 8.6, 1.4, 1.0, 0.8], "klang": "froh",
+       "figuren": [{"wer": "karren", "ort": [1.6, 0.8], "dreh": 90, "tut": "steht"}, {"wer": "oma", "ort": [3.8, 1.2], "dreh": 20, "tut": "winkt"}, {"wer": "runa", "ort": [-1, 1.6], "dreh": 50, "tut": "steht"}]},
+      {"text": ["Finn schnuppert. „Den hier teste ich lieber mal.“", "„Finger weg!“, sagt Oma Hild. „Hört ihr das?“"], "kamera": [3.8, 1.9, 5.2, 1.8, 1.0, 0.8], "klang": "frage",
+       "figuren": [{"wer": "karren", "ort": [1.6, 0.8], "dreh": 90, "tut": "steht"}, {"wer": "finn", "ort": [0.4, 2], "dreh": 120, "tut": "steht"}, {"wer": "oma", "ort": [3.8, 1.2], "dreh": -60, "tut": "steht"}]},
+      {"text": ["Blubb. Blubb. Blubb.", "„Schleime!“, ruft Pimm. „Und sie haben Hunger!“"], "kamera": [11.4, 1.7, 5.4, 9, 0.6, 0.6], "klang": "niesen",
+       "figuren": [{"wer": "schleim", "ort": [9, 0.6], "dreh": 0, "tut": "wippt"}, {"wer": "schleim", "ort": [7.4, -0.4], "dreh": 20, "tut": "wippt"}, {"wer": "schleim", "ort": [10.8, -0.6], "dreh": -20, "tut": "wippt"}, {"wer": "pimm", "ort": [6.4, 1.4], "dreh": 70, "tut": "erschrickt"}]}
+    ],
+    "nach": [
+      {"text": ["Geschafft! Auch ohne Bremse steht der Karren im Dorf.", "„Kuchen für alle!“, ruft Oma Hild."], "kamera": [513, 3.0, 12.4, 510, 1.0, 4], "klang": "froh",
+       "figuren": [{"wer": "karren", "ort": [510, 3.4], "dreh": 90, "tut": "steht"}, {"wer": "oma", "ort": [512.4, 4], "dreh": 10, "tut": "winkt"}, {"wer": "runa", "ort": [507.4, 4.6], "dreh": 60, "tut": "jubelt"}, {"wer": "finn", "ort": [508.8, 5.4], "dreh": 40, "tut": "jubelt"}]},
+      {"text": ["Da wackelt der Boden. Bumm. Bumm.", "Etwas sehr Großes hüpft über die Wiese.", "„Das war kein Schleim“, flüstert Pimm. „Das war DER Schleim.“"], "kamera": [512.4, 1.9, 8.6, 510.4, 1.2, 3], "klang": "niesen",
+       "figuren": [{"wer": "pimm", "ort": [510.6, 4.6], "dreh": 20, "tut": "erschrickt"}, {"wer": "runa", "ort": [508.6, 4], "dreh": 40, "tut": "steht"}, {"wer": "karren", "ort": [510, 1.6], "dreh": 90, "tut": "steht"}]}
+    ]
+  }
+}

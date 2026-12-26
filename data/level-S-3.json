@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Nur für die Minispiele im Menü. tief: So weit liegt das Land unter dem Spielplatz. burg: Steinboden und Mauern.",
+  "nummer": "S-3", "name": "Kobolde im Loch", "musik": "schleim", "tief": 1.7, "nacht": 0,
+  "start": [-6, 2.2], "ziel": [6, 2.2],
+  "boden": [{"x": [-9, 9], "z": [-9, 9]}],
+  "kampf": [{"x": [-9, 9], "z": [-9, 9], "spiel": "loecher"}],
+  "weg": [[-6, 2.2], [6, 2.2]],
+  "dinge": [],
+  "ziele": ["Alle Kobolde entstaubt", "", ""],
+  "buch": {"vor": [], "nach": []}
+}

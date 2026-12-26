@@ -1,0 +1,61 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. fahnen: so viele stehen im Lager der Kobolde (lager), sie müssen zum Mast (heim). Zahl nach Spielern, allein zwei. raub: Kobolde holen sie sich auch vom Mast zurück. Drittes Ziel: Wimpel am Weg.",
+  "nummer": "2-2", "name": "Fahnenklau", "musik": "fahnen",
+  "wald": true, "nacht": 0.2, "sammeln": "wimpel",
+  "start": [0, 2], "ziel": [186, 2],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 34], "z": [-2, 6]},
+    {"x": [19, 26], "z": [4, 14]},
+    {"x": [32, 62], "z": [-8, 11]},
+    {"x": [60, 86], "z": [-2, 6]},
+    {"x": [68, 76], "z": [-13, 0]},
+    {"x": [84, 116], "z": [-8, 12]},
+    {"x": [114, 142], "z": [-2, 6]},
+    {"x": [122, 129], "z": [4, 14]},
+    {"x": [140, 172], "z": [-7, 11]},
+    {"x": [170, 194], "z": [-3, 7]}
+  ],
+  "kampf": [
+    {"x": [32, 62], "z": [-8, 11], "fahnen": 4, "heim": [36, 1.5], "lager": [57.5, 1.5], "wellen": [{"kobold": 7, "pustepilz": 2}]},
+    {"x": [84, 116], "z": [-8, 12], "fahnen": 4, "heim": [88, 2], "lager": [111.5, 2], "raub": true, "wellen": [{"kobold": 7, "topfling": 1, "krieger": 1, "pustepilz": 1}]},
+    {"x": [140, 172], "z": [-7, 11], "spiel": "ritt"}
+  ],
+  "weg": [[8, 2], [22, 2], [33, 1.5], [47, 1.5], [61, 2], [73, 2], [85, 2], [100, 2], [115, 2], [127, 2], [141, 2], [156, 2], [171, 2], [186, 2]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Kobolde haben unsere Fahnen!"},
+    {"was": "wimpel", "ort": [12.4, 4.6]},
+    {"was": "busch", "ort": [18, -0.8], "schar": {"kobold": 2}},
+    {"was": "wimpel", "ort": [20.6, 9]}, {"was": "truhe", "ort": [22.5, 12.4], "dreh": 180, "inhalt": "stern"},
+    {"was": "schild", "ort": [29.4, -1.4], "text": "Holt die Fahnen und bringt sie zum Mast!"},
+    {"was": "saft", "ort": [63.6, 4.6]},
+    {"was": "busch", "ort": [69, 4.6], "schar": {"kobold": 2, "knochling": 1}},
+    {"was": "wimpel", "ort": [70, -5.4]}, {"was": "klangkiste", "ort": [72, -11.4]}, {"was": "haufen", "ort": [72, -8.4]}, {"was": "haufen", "ort": [70.6, -9]}, {"was": "haufen", "ort": [73.4, -9]},
+    {"was": "schild", "ort": [81.4, -1.4], "text": "Einer bleibt am besten beim Mast."},
+    {"was": "keks", "ort": [80.6, 4.4]},
+    {"was": "saft", "ort": [117.6, 4.6]},
+    {"was": "busch", "ort": [124, -0.8], "schar": {"kobold": 3}},
+    {"was": "wimpel", "ort": [123.6, 8.6]}, {"was": "goldtruhe", "ort": [125.5, 12.4], "dreh": 180, "inhalt": "herz"},
+    {"was": "schild", "ort": [136.6, -1.4], "text": "Der Hauptmann hat noch Fahnen! Die Schleime tragen euch."},
+    {"was": "wimpel", "ort": [178, -1.4]}
+  ],
+  "kaputt": {"krug": [[13.1, 0.2], [-5.4, -2.0], [0.5, 6.0], [1.8, 6.1], [23.4, 4.3], [21.0, -0.6], [25.1, 10.1], [34.1, -0.3], [51.6, -5.9], [123.0, 13.0], [192.6, 2.6]], "fass": [[24.4, 5.0], [33.0, 9.1], [64.5, -1.1], [72.6, -0.9], [115.0, -3.3], [115.2, -2.0], [111.0, -7.0], [109.8, -7.2], [115.0, 4.3], [128.9, 5.0]], "strauch": [[32.8, 7.8], [33.0, -0.8], [52.1, -7.0], [50.9, -7.2], [61.0, 3.8], [110.5, -5.9], [85.0, 6.6], [113.7, 4.4], [193.1, 1.5], [187.9, 6.0], [183.7, -2.0]]},
+  "podeste": [[73.7, -4.9, 2, "herz"], [29.1, 4.2, 1, "stern"]],
+  "ziele": ["Alle Fahnen geholt", "Klangkiste gefunden", "Alle Wimpel gefunden"],
+  "buch": {
+    "vor": [
+      {"text": ["Die Kobolde haben ein Lager gebaut.", "Aus Zweigen, Moos und unseren Fahnen."], "kamera": [58, 3.4, 11.6, 57.4, 1.2, 1.6], "nacht": 0.2, "klang": "froh",
+       "figuren": [{"wer": "lager", "ort": [57.5, 0], "dreh": 0, "tut": "steht"}, {"wer": "koboldfahne", "ort": [55, 3], "dreh": 30, "tut": "wippt"}, {"wer": "kobold", "ort": [60, 2.6], "dreh": -30, "tut": "wippt"}]},
+      {"text": ["„Warum klaut ihr denn Fahnen?“, ruft Runa.", "„Weil sie flattern!“, ruft ein Kobold. „Bei uns flattert sonst nichts.“"], "kamera": [37.6, 2.0, 8.2, 38, 1.0, 1.4], "nacht": 0.2, "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [36, 1.8], "dreh": 70, "tut": "steht"}, {"wer": "finn", "ort": [34.8, 1], "dreh": 80, "tut": "steht"}, {"wer": "kobold", "ort": [39.6, 1.6], "dreh": -60, "tut": "wippt"}]}
+    ],
+    "nach": [
+      {"text": ["Alle Fahnen sind wieder da.", "Die Kobolde lassen die Ohren hängen."], "kamera": [189.4, 2.8, 9.8, 186, 1.0, 1.6], "nacht": 0.2, "klang": "froh",
+       "figuren": [{"wer": "fahne", "ort": [185, 0.4], "dreh": 0, "tut": "weht"}, {"wer": "runa", "ort": [183.6, 2], "dreh": 40, "tut": "jubelt"}, {"wer": "kobold", "ort": [187, 2.2], "dreh": -20, "tut": "steht"}, {"wer": "kobold", "ort": [188.6, 1.2], "dreh": -30, "tut": "steht"}]},
+      {"text": ["„Wisst ihr was?“, sagt Pimm. „Die Wimpel könnt ihr behalten.“", "Seitdem flattert es auch bei den Kobolden."], "kamera": [187.6, 1.9, 7.4, 186.4, 1.0, 1.4], "nacht": 0.2, "klang": "froh",
+       "figuren": [{"wer": "pimm", "ort": [185, 2], "dreh": 60, "tut": "winkt"}, {"wer": "wimpel", "ort": [186.4, 0.6], "dreh": 0, "tut": "weht"}, {"wer": "kobold", "ort": [187.4, 2], "dreh": -40, "tut": "jubelt"}, {"wer": "kobold", "ort": [188.8, 1], "dreh": -30, "tut": "jubelt"}]},
+      {"text": ["Ein Kobold zupft an Finns Umhang.", "„Im Wald rufen Leute. Sie laufen immer im Kreis.“"], "kamera": [188.2, 1.7, 5.8, 186.6, 0.9, 1.6], "nacht": 0.2, "klang": "frage",
+       "figuren": [{"wer": "finn", "ort": [185.8, 1.8], "dreh": 70, "tut": "steht"}, {"wer": "kobold", "ort": [187.2, 2], "dreh": -60, "tut": "freut"}]}
+    ]
+  }
+}

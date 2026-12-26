@@ -1,0 +1,61 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. wurzel: Hier wandert eine Wurzel los, sobald jemand in die Nähe kommt. Drei Treffer lösen sie. Drittes Ziel: alle Wurzeln am Weg. spiel bruecke: genau 96 m lang, drei Bäche, je mindestens ein Haufen steine davor (src/sim/bruecke.cpp).",
+  "nummer": "2-5", "name": "Der alte Baumriese", "musik": "riese",
+  "wald": true, "nacht": 0.4, "sammeln": "wurzeln",
+  "start": [0, 2], "ziel": [202, 4],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 34], "z": [-2, 6]},
+    {"x": [20, 27], "z": [-13, 0]},
+    {"x": [32, 58], "z": [-8, 11]},
+    {"x": [56, 72], "z": [-2, 6]},
+    {"x": [60, 67], "z": [4, 14]},
+    {"x": [70, 166], "z": [-6, 8]}, {"x": [164, 180], "z": [-2, 6]},
+    {"x": [178, 204], "z": [-8, 10]}
+  ],
+  "kampf": [
+    {"x": [32, 58], "z": [-8, 11], "wellen": [{"knochling": 3, "socken": 1, "flatterling": 1}, {"knochling": 3, "topfling": 1, "trommelmaus": 1, "zauberer": 1}]},
+    {"x": [70, 166], "z": [-6, 8], "spiel": "bruecke"},
+    {"x": [178, 204], "z": [-8, 10], "boss": "baumriese"}
+  ],
+  "weg": [[8, 2], [23, 2], [33, 1.5], [45, 1.5], [57, 2], [64, 2], [72, 1.5], [82, 1], [92, 1], [104, 1], [115, 1], [134, 1], [147, 1], [160, 1], [172, 2], [180, 2], [191, 3], [202, 4]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Psst. Seine Wurzeln wandern im Schlaf."}, {"was": "wurzel", "ort": [18, 2]},
+    {"was": "schild", "ort": [13.6, -1.5], "text": "Drei Schläge, und die Wurzel schläft ein."}, {"was": "wurzel", "ort": [23.5, -6]},
+    {"was": "truhe", "ort": [23.5, -11.4], "inhalt": "stern"}, {"was": "wurzel", "ort": [30, 3.6]}, {"was": "saft", "ort": [59.4, 4.6]},
+    {"was": "wurzel", "ort": [63.5, 8]}, {"was": "klangkiste", "ort": [63.5, 12.4], "dreh": 180},
+    {"was": "goldtruhe", "ort": [55, 8.6], "dreh": 180, "inhalt": "herz"}, {"was": "wurzel", "ort": [66.4, 0.4]}, {"was": "saft", "ort": [68, 4.6]},
+    {"was": "schild", "ort": [69, -1.5], "text": "Die Brücke ist weg! Hier liegen aber Steine."},
+    {"was": "steine", "ort": [76, 5.4]},
+    {"was": "steine", "ort": [103.5, -3.8]}, {"was": "steine", "ort": [103.5, 5.8]},
+    {"was": "steine", "ort": [133.5, -3.8]}, {"was": "steine", "ort": [133.5, 5.8]},
+    {"was": "keks", "ort": [171, 4.6]},
+    {"was": "schild", "ort": [177, -1.5], "text": "Pass auf den Boden auf!"}
+  ],
+  "kaputt": {"krug": [[-2.9, -2.0], [57.0, -2.2]], "fass": [[25.1, -1.1], [62.8, 5.0], [61.0, 9.8], [174.8, -0.1]], "strauch": [[7.7, 6.0], [-8.1, 5.7], [33.0, 3.3], [34.0, 4.1], [24.6, 0.1], [26.1, -7.2], [33.9, -7.0], [55.9, 6.1], [56.2, -1.2], [174.0, -1.1]]},
+  "podeste": [[26.2, 4.2, 2, "herz"], [-4.5, 2.7, 1, "stern"]],
+  "ziele": ["Der Baumriese ist wach", "Klangkiste gefunden", "Alle Wurzeln beruhigt"],
+  "buch": {
+    "vor": [
+      {"text": ["Mitten im Wald steht der älteste Baum.", "Er ist so alt, dass er schon ein Gesicht hat."], "kamera": [191, 4.0, 11.5, 191, 3.0, -5.6], "nacht": 0.4, "klang": "dunkel",
+       "figuren": [{"wer": "riese", "ort": [191, -5.6], "dreh": 0, "tut": "schlaeft"}]},
+      {"text": ["Staub kitzelt ihn in der Nase. Darum schläft er schlecht.", "Und wenn er träumt, dann wandern seine Wurzeln."], "kamera": [20.4, 2.0, 8.4, 18, 0.6, 2], "nacht": 0.4, "klang": "frage",
+       "figuren": [{"wer": "wurzel", "ort": [18, 2], "dreh": 0, "tut": "wippt"}, {"wer": "wurzel", "ort": [20.6, 1], "dreh": 0, "tut": "wippt"}, {"wer": "finn", "ort": [15.4, 2.6], "dreh": 70, "tut": "erschrickt"}]},
+      {"text": ["„Wir wecken ihn auf“, sagt Runa.", "„Ganz vorsichtig?“, fragt Pimm. „Ganz vorsichtig.“"], "kamera": [1.8, 1.8, 7.4, 1, 1.0, 2.2], "nacht": 0.4, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [0.2, 2.4], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [2.2, 2], "dreh": -40, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der Baumriese reckt sich und gähnt.", "Überall auf seiner Krone gehen Blüten auf."], "kamera": [191, 3.6, 10.5, 191, 3.2, -5.6], "nacht": 0.1, "klang": "froh",
+       "figuren": [{"wer": "riese", "ort": [191, -5.6], "dreh": 0, "tut": "freut"}, {"wer": "runa", "ort": [188, 2.4], "dreh": 170, "tut": "jubelt"}, {"wer": "finn", "ort": [194, 2.6], "dreh": 190, "tut": "jubelt"}]},
+      {"text": ["„War ich laut?“, brummt er. „Ich hatte Albträume.“", "„Ein bisschen“, sagt Pimm."], "kamera": [192.6, 2.6, 6.4, 191.2, 2.4, -4], "nacht": 0.1, "klang": "frage",
+       "figuren": [{"wer": "riese", "ort": [191, -5.6], "dreh": 0, "tut": "freut"}, {"wer": "pimm", "ort": [192.6, 0.6], "dreh": 190, "tut": "winkt"}]},
+      {"text": ["In einem Astloch liegt eine kleine Trommel.", "Bumm-ba-bumm! Die Spieluhr hat wieder ein Lied mehr."], "kamera": [192.4, 1.9, 8.4, 191, 0.9, 3], "nacht": 0.1, "klang": "trommel",
+       "figuren": [{"wer": "trommel", "ort": [191, 3], "dreh": 0, "tut": "steht"}, {"wer": "runa", "ort": [189.2, 3.2], "dreh": 60, "tut": "jubelt"}, {"wer": "finn", "ort": [192.8, 3.2], "dreh": -60, "tut": "jubelt"}]},
+      {"text": ["„Meine Trommel!“, ruft jemand mit einer Bärenmütze.", "Das ist Tamo. Mit seinen Pfählen und der Trommel", "macht er allen Mut. Er kommt mit!"], "kamera": [194.4, 2.2, 9.6, 194.2, 1.0, 2], "nacht": 0.1, "klang": "trommel",
+       "figuren": [{"wer": "tamo", "ort": [194.2, 3], "dreh": 0, "tut": "winkt"}, {"wer": "pfahl", "ort": [195.7, 2.2], "dreh": -15, "tut": "steht"}, {"wer": "pfahl", "ort": [192.7, 2.2], "dreh": 15, "tut": "steht"}, {"wer": "pimm", "ort": [191.4, 3], "dreh": 60, "tut": "jubelt"}, {"wer": "runa", "ort": [197, 3], "dreh": -60, "tut": "jubelt"}]},
+      {"text": ["Da weht es plötzlich kalt. Nanu, Schnee mitten im Wald?", "„Der kommt vom Schellenberg“, brummt der Baumriese.", "„Dort oben klingelt es seit Tagen nicht mehr.“"], "kamera": [200.6, 2.4, 9.4, 199.6, 1.4, 2], "nacht": 0.5, "klang": "dunkel",
+       "figuren": [{"wer": "runa", "ort": [198, 3], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [199.4, 3.6], "dreh": 50, "tut": "steht"}, {"wer": "finn", "ort": [200.8, 3], "dreh": 40, "tut": "zittert"},
+                   {"wer": "schneehaufen", "ort": [203, 1.6], "dreh": 20, "tut": "steht"}]}
+    ]
+  }
+}

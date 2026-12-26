@@ -1,0 +1,864 @@
+{
+  "_hinweis": "Eigene Melodien. Note.Länge in Achteln, ohne Zahl ein Achtel (c5..5 ist ein Sechzehntel), - ist Pause, ~ hält den Ton weiter, | Taktende. takt = Achtel je Takt, tonart = Halbtöne höher. folge: A+2 spielt den Teil zwei Halbtöne höher, C* ohne die volle Band. stimme, kampfstimme und gegenstimme sind Instrumente, -12 setzt sie eine Oktave tiefer. eile = so viel schneller im Kampf, pegel = Lautstärke des ganzen Liedes. stile: je Spur Instrument, Lage (immer, weg, kampf, hitze, kraft, im Finale o1 bis o6 für die sechs Klangsteine), Lautstärke, Seite und Muster in Sechzehnteln, erklärt in src/ton/ton.cpp bei Spur. Welches Level welches Lied spielt, steht in data/level-*.json bei musik. Das Lichtental-Motiv c e g c steckt in vielen Liedern.",
+  "stile": {
+    "still": {"takt": 6, "becken": false, "spuren": [
+      ["zupf", "immer", 0.42, -0.2, "0...........|......2.....|0.......1...|............", {"ab": 45}],
+      ["marimba", "immer", 0.26, 0.3, "....1.......|..........2.|............|......0.....", {"ab": 57}],
+      ["geigenl", "immer", 0.15, 0.1, "x___________", {"ab": 57, "teile": "B"}],
+      ["kick", "kampf", 0.5, 0, "x.....x.....|x.....x...x."],
+      ["pauke", "kampf", 0.46, 0.1, "0.....0.....|0.....2.2...", {"ab": 38}],
+      ["celli", "kampf", 0.42, 0.25, "0.0.1.0.0.2.|0.0.1.2.1.0.", {"ab": 45}],
+      ["rand", "kampf", 0.4, 0.35, "..x.x...x.x."],
+      ["snare", "kampf", 0.34, 0.05, "......x.....", {"f4": "......x.x.xx"}],
+      ["bass", "kampf", 0.52, -0.04, "0.....0...5.|0.....5...n.", {"ab": 28, "bass": true}],
+      ["geigen", "hitze", 0.46, -0.3, "0.1.2.1.2.1.", {"ab": 57}],
+      ["horn", "hitze", 0.44, 0.25, "x_____x_____", {"ab": 50}],
+      ["hut", "hitze", 0.36, 0.35, "x.o.o.x.o.o."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxx"], ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]]},
+    "orchester": {"takt": 6, "becken": false, "spuren": [
+      ["spieluhr", "immer", 0.22, -0.25, "0...1...2...", {"ab": 55}],
+      ["floete", "o1", 0.2, -0.35, "......2.3.4.", {"ab": 67, "teile": "A"}],
+      ["kick", "o2", 0.6, 0, "x.....x.....|x.....x...x."],
+      ["snare", "o2", 0.36, 0.05, "....x.....x.|....x...x.x.", {"f8": "....x.x.xxxx"}],
+      ["marsch", "o2", 0.24, 0.2, "x.o.o.x.o.o."],
+      ["bass", "o2", 0.6, -0.04, "0.....5.....|0.....5...n.", {"ab": 28, "bass": true}],
+      ["glockspl", "o3", 0.22, 0.4, "3.1.2.4.2.1.", {"ab": 67}],
+      ["horn", "o4", 0.44, 0.25, "x_____x_____", {"ab": 50}],
+      ["tromp", "o4", 0.31, -0.2, "x...x.x.....|x...x.x...x.", {"ab": 60}],
+      ["akkord", "o5", 0.4, 0.3, "..x.x...x.x.", {"ab": 55}],
+      ["geigen", "o6", 0.3, -0.3, "0.1.2.1.2.1.", {"ab": 57}],
+      ["celli", "o6", 0.32, 0.2, "0_____2_____", {"ab": 43}],
+      ["pauke", "o6", 0.36, 0, "0...........|0.....2.2.2.", {"ab": 38}],
+      ["hut", "o6", 0.2, 0.35, "x.o.o.x.o.o."]]},
+    "glockenwiege": {"takt": 8, "spuren": [
+      ["spieluhr", "immer", 0.25, -0.25, "0.......2.......", {"ab": 48}],
+      ["spieluhr", "immer", 0.2, 0, "....1.......1...", {"ab": 55}]
+    ]},
+    "wiege": {"takt": 6, "spuren": [
+      ["spieluhr", "immer", 0.25, -0.25, "0...........", {"ab": 48}],
+      ["spieluhr", "immer", 0.22, 0, "....1...2...", {"ab": 55}]
+    ]},
+    "dorf": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.5, 0, "x......xx.......|x......x..x....."],
+      ["rand", "immer", 0.37, 0.1, "....x.......x...", {"f8": "....x.......x.xo", "still": true}],
+      ["rassel", "immer", 0.22, 0.4, "o.xoo.xoo.xoo.xo", {"still": true}],
+      ["bass", "immer", 0.62, -0.05, "0..0..5.0...6.n.|0..0..5.8..5..n.", {"ab": 31, "bass": true}],
+      ["gitarre", "immer", 0.62, 0.3, "..x..x....x..x..", {"ab": 57, "still": true}],
+      ["banjo", "immer", 0.44, -0.35, "0.1.2.1.3.2.1.2.", {"ab": 57}]
+    ]},
+    "pop": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.64, 0, "x.....x.x.x.....|x.....x...x..x..", {"f8": "x.......x.......", "still": true}],
+      ["snare", "immer", 0.62, 0.04, "....x..o....x..o|....x..o.o..x...", {"f4": "....x..o....x.xx", "f8": "x.xxx.xx........"}],
+      ["snare", "kampf", 0.24, 0.04, "................", {"f8": "........hhmmtttt"}],
+      ["hut", "weg", 0.24, 0.35, "x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.O."],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."],
+      ["rassel", "immer", 0.18, -0.4, "o.xoo.xoo.xoo.xo", {"still": true}],
+      ["klatsch", "immer", 0.33, -0.1, "....x.......x...", {"teile": "D", "still": true}],
+      ["bass", "immer", 0.7, -0.04, "0..0..0.5..5..6n|0..0..0.0..5.8.n", {"ab": 28, "bass": true, "still": true}],
+      ["gitarre", "immer", 0.39, 0.35, "x..x..x...x.x...|x..x..x.x..x..x.", {"ab": 55}],
+      ["geigen", "weg", 0.3, -0.35, "0.2.1.2.0.2.1.2.", {"ab": 55, "teile": "BC"}],
+      ["chug", "kampf", 0.39, -0.3, "g.ggg.gg..g.g.g.", {"ab": 40}],
+      ["kraft", "kampf", 0.3, -0.25, "g_____g_______g_|g_____g___g_____", {"ab": 40}],
+      ["geigen", "kampf", 0.24, 0.3, "0120120123210120|0120120120123454", {"ab": 60}],
+      ["posaun", "kampf", 0.28, 0.2, "x..x............|......x...x.x...", {"ab": 50}],
+      ["tromp", "hitze", 0.4, -0.2, "x..x..x.........|......x..x..x.x.", {"ab": 60}],
+      ["tomt", "hitze", 0.52, -0.1, "x..x..x.x..x..x."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "krimi": {"takt": 8, "schwung8": 0.64, "spuren": [
+      ["kick", "immer", 0.58, 0, "x.......x.....x.|x.....o.x.......", {"still": true}],
+      ["rand", "weg", 0.4, 0.1, "....x.......x...", {"f8": "....x.......x.x."}],
+      ["snare", "kampf", 0.55, 0.05, "....x..o..o.x..o", {"f4": "....x..o..o.x.xx", "f8": "x.x...x.x...x.xx"}],
+      ["ride", "immer", 0.28, 0.35, "x...x.x.x...x.x."],
+      ["klatsch", "immer", 0.29, -0.25, "....x.......x...", {"still": true}],
+      ["zupf", "immer", 0.72, -0.04, "0...3...5...6...|8...5...3...n...", {"ab": 31, "bass": true, "still": true}],
+      ["gitarre", "immer", 0.6, -0.35, "......x.......x.|..x...........x.", {"ab": 57}],
+      ["xylo", "weg", 0.36, 0.35, "0...2.1...0.2...", {"ab": 67, "teile": "B"}],
+      ["bass", "kampf", 0.4, 0, "0...3...5...6...|8...5...3...n...", {"ab": 31, "bass": true}],
+      ["celli", "kampf", 0.31, -0.3, "0.0.1.0.2.0.1.0.", {"ab": 45}],
+      ["posaun", "kampf", 0.3, 0.25, "......x.......x.|x.....x.........", {"ab": 50}],
+      ["chug", "kampf", 0.28, 0.3, "..g.g.....g.g...", {"ab": 40}],
+      ["tromp", "hitze", 0.31, -0.2, "x.....x.......x.|......x...x.x...", {"ab": 60}],
+      ["tomt", "hitze", 0.37, -0.2, "..x...x...x.x.x."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "vulkan": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.58, 0, "x..x..x...x.x...|x..x..x...x..x..", {"f8": "x...x...x.x.x...", "still": true}],
+      ["djembe", "immer", 0.37, -0.25, "x.oxo.x.x.oxo.xo", {"f8": "x.oxx.xxx.xxxxxx"}],
+      ["conga", "weg", 0.29, 0.3, "..x..xx...x..xx.|..x..xx...x.x.x."],
+      ["stampf", "immer", 0.44, 0.1, "....x.......x...", {"still": true}],
+      ["rassel", "immer", 0.2, 0.4, "x.xox.xox.xox.xo", {"still": true}],
+      ["bass", "immer", 0.7, -0.04, "0..0..0.0..0..5.|0..0..0.5..8.5.n", {"ab": 28, "bass": true, "still": true}],
+      ["marimba", "immer", 0.39, 0.3, "0..1..2.0..1..2.|0..1..2.3..2..1.", {"ab": 52}],
+      ["gitarre", "weg", 0.36, -0.35, "..x..x....x..x..", {"ab": 57}],
+      ["snare", "kampf", 0.51, 0.05, "....x..o....x..o", {"f4": "....x..o..o.x.xx", "f8": "x.xxx.xx.xxxx.xx"}],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."],
+      ["chug", "kampf", 0.34, 0.3, "g..g..g.g..g..g.", {"ab": 40}],
+      ["celli", "kampf", 0.28, -0.3, "0.0.1.0.2.0.1.0.", {"ab": 45}],
+      ["posaun", "kampf", 0.3, 0.2, "x..x............|x..x..x...x.....", {"ab": 48}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x.........|......x..x..x.x.", {"ab": 60}],
+      ["tomt", "hitze", 0.4, -0.1, "x..x..x.x..x.xxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "uhrwerk": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.59, 0, "x.....x.x.......|x.....x.x...x...", {"still": true}],
+      ["snare", "immer", 0.51, 0.05, "....x..o....x.oo", {"f4": "....x..o..o.x.xx", "f8": "x.x.xxx.x.xxxxxx"}],
+      ["klave", "immer", 0.22, -0.4, "x...o...x...o...", {"still": true}],
+      ["hut", "weg", 0.21, 0.35, "..x...x...x...x."],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo"],
+      ["zupf", "immer", 0.72, -0.04, "0..0..5.0...3.5.|0..0..5.8..5..n.", {"ab": 31, "bass": true, "still": true}],
+      ["spieluhr", "immer", 0.21, 0.35, "0.1.2.3.2.1.0.1.", {"ab": 67, "teile": "A"}],
+      ["geigen", "weg", 0.26, -0.3, "0.2.1.2.0.2.1.2.", {"ab": 55, "teile": "BC"}],
+      ["bass", "kampf", 0.45, 0, "0..0..5.0...3.5.|0..0..5.8..5..n.", {"ab": 31, "bass": true}],
+      ["celli", "kampf", 0.31, -0.3, "0.0.1.0.2.0.1.0.", {"ab": 45}],
+      ["posaun", "kampf", 0.3, 0.25, "x.....x.x.......|x.....x...x.x...", {"ab": 50}],
+      ["chug", "kampf", 0.32, -0.3, "g.gg..g.g.gg..g.", {"ab": 40}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x.........|......x..x..x.x.", {"ab": 60}],
+      ["tomt", "hitze", 0.4, -0.1, "x..x..x.x..x..x."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "ska": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.62, 0, "x.......x.......|x.......x...x...", {"still": true}],
+      ["snare", "immer", 0.57, 0.05, "....x.......x..o", {"f4": "....x.......x.xx", "f8": "x.xxx.x.x.xx...."}],
+      ["snare", "immer", 0.44, 0.05, "................", {"f8": "............hmtt"}],
+      ["hut", "immer", 0.25, 0.35, "..x...x...x...x.|..x...x...x...O.", {"still": true}],
+      ["gitarre", "immer", 0.6, 0.3, "..x...x...x...x.", {"ab": 57, "still": true}],
+      ["akkord", "immer", 0.23, -0.3, "..x...x...x...x.", {"ab": 55, "teile": "BC"}],
+      ["bass", "immer", 0.68, -0.04, "0.0.3.3.5.5.6.5.|8.8.6.6.5.5.3.n.", {"ab": 28, "bass": true}],
+      ["tuba", "immer", 0.62, -0.04, "0.......5.......|0.......5...n...", {"ab": 34, "bass": true, "teile": "C", "still": true}],
+      ["glocke", "kampf", 0.26, -0.4, "x..x..x.x..x..x."],
+      ["hut", "kampf", 0.33, 0.35, "x.o.x.o.x.o.x.o."],
+      ["chug", "kampf", 0.42, -0.3, "g...g.g.g...g.g.", {"ab": 40}],
+      ["xylo", "kampf", 0.22, 0.35, "3.2.1.2.3.2.4.2.", {"ab": 67}],
+      ["posaun", "kampf", 0.42, 0.2, "x..x......x.....|..x...x.x.......", {"ab": 50}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x......x.x...|x.x.x.....x.x.x.", {"ab": 62}],
+      ["tomm", "hitze", 0.37, -0.2, "....x.xx....xxxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "galopp": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.58, 0, "x...x...x...x...", {"f8": "x.......x.x.x...", "still": true}],
+      ["snare", "immer", 0.37, 0.05, "ooxoooxoooxoooxo", {"f4": "ooxoooxoooxoxxxx", "f8": "xxoxxoxxoxxoxxxx", "still": true}],
+      ["snare", "kampf", 0.44, 0.05, "..x...x...x...x.", {"f8": "x..x..x..x..x.x."}],
+      ["klave", "weg", 0.14, 0.4, "x.oxx.oxx.oxx.ox"],
+      ["klave", "kampf", 0.2, 0.4, "x.xxx.xxx.xxx.xx"],
+      ["zupf", "immer", 0.72, -0.04, "0...5...0...5.6n|0...5...8...5.n.", {"ab": 31, "bass": true, "still": true}],
+      ["bass", "kampf", 0.42, 0, "0...5...0...5.6n|0...5...8...5.n.", {"ab": 31, "bass": true}],
+      ["banjo", "immer", 0.42, -0.35, "0120120301201203|0120120345420120", {"ab": 55}],
+      ["gitarre", "immer", 0.42, 0.35, "..x...x...x...x.", {"ab": 57}],
+      ["celli", "kampf", 0.3, -0.25, "0.000.000.000.00", {"ab": 43}],
+      ["posaun", "kampf", 0.29, 0.2, "x.......x.......|x.......x..xx...", {"ab": 50}],
+      ["tromp", "hitze", 0.32, -0.2, "x...x...x..xx...|....x.x.x...x.x.", {"ab": 62}],
+      ["tomt", "hitze", 0.37, -0.2, "x.....x.x..x.xxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "funk": {"takt": 8, "schwung16": 0.57, "spuren": [
+      ["kick", "immer", 0.66, 0, "x..x..x...x..x..|x..x..x...x...x.", {"f8": "x..x..x.........", "still": true}],
+      ["snare", "immer", 0.59, 0.05, "....x..o.o..x..o", {"f4": "....x..o.o..x.xo", "f8": "....x..x.x.xx.xx"}],
+      ["hut", "immer", 0.24, 0.35, "x.xxx.xOx.xxx.x.|x.xxx.xxx.xOx.x."],
+      ["bongo", "immer", 0.26, -0.4, "..x..x....x.xo..|..x..xo...x.x.o.", {"still": true}],
+      ["guiro", "immer", 0.2, 0.4, "x.......x..x....", {"still": true}],
+      ["funk", "immer", 0.66, -0.04, "0..8..7.0..05.7n|0..8..7.0.80..5n", {"ab": 24, "bass": true, "still": true}],
+      ["gitarre", "immer", 0.39, 0.3, "..x..x.x..x..x..|..x..x.x.x..x.x.", {"ab": 57}],
+      ["marimba", "weg", 0.32, -0.3, "0..1..2.3..2..1.", {"ab": 60, "teile": "AB"}],
+      ["klatsch", "kampf", 0.48, -0.1, "....x.......x..."],
+      ["chug", "kampf", 0.42, -0.3, "g..g..g...g..g..", {"ab": 40}],
+      ["posaun", "kampf", 0.4, 0.2, "x.....x.........|..........x..x..", {"ab": 50}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x...x.....|....x.xx..x..x..", {"ab": 62}],
+      ["tomm", "hitze", 0.37, -0.2, "......xx....xxxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "wander": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.56, 0, "x..x......x..x..|x..x......x.x...", {"still": true}],
+      ["rand", "weg", 0.37, 0.1, "....x.......x...", {"f8": "....x.......x.xx"}],
+      ["snare", "kampf", 0.57, 0.05, "....x..o....x..o", {"f4": "....x..o....x.xx", "f8": "x..xx.xx........"}],
+      ["snare", "kampf", 0.42, 0.05, "................", {"f8": "........hhmmtttt"}],
+      ["djembe", "immer", 0.44, -0.3, "x.oxo.x.o.xox.oo|x.oxo.x.oxxox.xo", {"still": true}],
+      ["rassel", "immer", 0.21, 0.4, "o.x.o.x.o.x.o.xx"],
+      ["zupf", "immer", 0.72, -0.04, "0..0..5.7..7..5.|0..0..8.5..5..n.", {"ab": 31, "bass": true, "still": true}],
+      ["bass", "kampf", 0.42, 0, "0..0..5.7..7..5.|0..0..8.5..5..n.", {"ab": 31, "bass": true}],
+      ["marimba", "immer", 0.46, 0.3, "0..2..3.2..1..2.|0..2..4.3..2..1.", {"ab": 57}],
+      ["gitarre", "immer", 0.32, -0.35, "....x..x....x...", {"ab": 57, "teile": "B"}],
+      ["geigen", "kampf", 0.28, -0.25, "0120120120123210|0120120121234543", {"ab": 57}],
+      ["celli", "kampf", 0.28, 0.25, "0..0..0.0..0..0.", {"ab": 43}],
+      ["chug", "kampf", 0.28, -0.35, "g..g..g...g.g...", {"ab": 40}],
+      ["posaun", "hitze", 0.44, 0.2, "x..x..x.........|........x..x..x.", {"ab": 50}],
+      ["tomt", "hitze", 0.55, -0.1, "x..x..x...x.x.x."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "marsch": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.62, 0, "x.....x.x.......|x.....x.x...x...", {"still": true}],
+      ["marsch", "immer", 0.37, 0.1, "x.oxo.xox.oxo.xo|x.oxo.xox.xxooxx", {"f4": "x.oxo.xoxxoxxoxx", "f8": "xxoxxoxxxxoxxoxx", "still": true}],
+      ["tuba", "immer", 0.7, -0.04, "0...5...0...5.4.|0..0..5.0...5.n.", {"ab": 34, "bass": true}],
+      ["horn", "immer", 0.42, 0.25, "..x...x...x...x.", {"ab": 52}],
+      ["klatsch", "immer", 0.31, -0.1, "....x.......x...", {"teile": "C", "still": true}],
+      ["snare", "kampf", 0.37, 0.05, "x..x..m...h.m.t.|x..x..m.x.hhmmtt"],
+      ["hut", "kampf", 0.31, 0.35, "..x...x...x...O."],
+      ["snare", "kampf", 0.48, 0.05, "....x.......x..."],
+      ["bass", "kampf", 0.44, 0, "0...5...0...5.4.|0..0..5.0...5.n.", {"ab": 28, "bass": true}],
+      ["chug", "kampf", 0.3, -0.3, "g.g.g.gg..g.g.gg", {"ab": 40}],
+      ["posaun", "kampf", 0.31, 0.2, "x..x..x.........|x..x..x.x...x...", {"ab": 50}],
+      ["celli", "kampf", 0.25, -0.25, "0.012.0120120120", {"ab": 45}],
+      ["tromp", "hitze", 0.35, -0.2, "x.xxx.x.........|x.xxx.x.x..x..x.", {"ab": 62}],
+      ["tomt", "hitze", 0.4, -0.1, "x...x.x.x...xxxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "jig": {"takt": 6, "spuren": [
+      ["kick", "immer", 0.59, 0, "x.....x...x.|x.....x.....", {"f8": "x.....x.x.x.", "still": true}],
+      ["rahmen", "immer", 0.4, -0.25, "x.oox.x.oox.", {"still": true}],
+      ["rassel", "immer", 0.21, 0.4, "x.o.o.x.o.o."],
+      ["klatsch", "immer", 0.29, 0.1, "......x.....", {"still": true}],
+      ["zupf", "immer", 0.72, -0.04, "0...0.5...7.|0...0.5.5.n.", {"ab": 31, "bass": true}],
+      ["bass", "kampf", 0.42, 0, "0...0.5...7.|0...0.5.5.n.", {"ab": 31, "bass": true}],
+      ["gitarre", "immer", 0.42, 0.35, "x...x.x...x.|x...x.x.x.x.", {"ab": 57, "still": true}],
+      ["banjo", "immer", 0.35, -0.35, "0.1.2.3.2.1.", {"ab": 57}],
+      ["akkord", "immer", 0.21, 0.2, "x_____x_____", {"ab": 55, "teile": "C"}],
+      ["snare", "kampf", 0.55, 0.05, "......x....o", {"f4": "......x..o.x", "f8": "x.xxx.x.xxxx"}],
+      ["hut", "kampf", 0.28, 0.35, "x.o.x.x.o.x."],
+      ["celli", "kampf", 0.3, -0.25, "0.0.1.2.0.1.", {"ab": 45}],
+      ["chug", "kampf", 0.28, 0.3, "g...g.g...g.", {"ab": 40}],
+      ["posaun", "hitze", 0.34, 0.2, "x.....x...x.|x...x.x.....", {"ab": 50}],
+      ["tomm", "hitze", 0.37, -0.2, "..x.x...x.xx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxxox"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]
+    ]},
+    "hymne": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.66, 0, "x.....x.x.....x.|x.....x.x..x..x.", {"f8": "x.......x...x...", "still": true}],
+      ["snare", "immer", 0.55, 0.05, "....x.......x...", {"f4": "....x.......x.xx", "f8": "....x.......xxxx"}],
+      ["snare", "immer", 0.46, 0.05, "................", {"f8": "hh.hh.hhmm.m...."}],
+      ["marsch", "immer", 0.26, 0.2, "xooxooxoxooxooxo", {"still": true}],
+      ["bass", "immer", 0.68, -0.04, "0.0.0.0.0.0.5.5.|0.0.0.0.0.0.5.n.", {"ab": 28, "bass": true}],
+      ["geigen", "immer", 0.35, -0.3, "0.0.1.1.2.2.1.1.", {"ab": 57}],
+      ["horn", "immer", 0.35, 0.25, "x_______x_______", {"ab": 50, "teile": "BC"}],
+      ["klatsch", "kampf", 0.35, -0.1, "....x.......x..."],
+      ["hut", "kampf", 0.28, 0.35, "x.o.x.o.x.o.x.O."],
+      ["pauke", "kampf", 0.48, 0, "0.......0.....0.|0.......2.2.2...", {"ab": 38}],
+      ["kraft", "kampf", 0.32, -0.25, "g_______g_______|g_____g___g_____", {"ab": 40}],
+      ["celli", "kampf", 0.31, 0.25, "0.012.012.012.01", {"ab": 45}],
+      ["posaun", "kampf", 0.3, 0.2, "x.......x..x....|x..x..x.x.......", {"ab": 50}],
+      ["tromp", "hitze", 0.34, -0.2, "x.xxx...x.......|x..x..x.x.xxx.x.", {"ab": 62}],
+      ["tomt", "hitze", 0.42, -0.1, "x..x..x.x.x.xxxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "stamm": {"takt": 8, "spuren": [
+      ["tomt", "immer", 0.51, -0.15, "t..t..m.t..t.mhh|t..t..m.t.tth.m.", {"f8": "t.tt.tm.mm.hhhtt", "still": true}],
+      ["kick", "immer", 0.61, 0, "x.....x.x.....x.", {"still": true}],
+      ["stampf", "immer", 0.51, 0.1, "....x.......x...", {"still": true}],
+      ["klatsch", "immer", 0.35, -0.1, "....x.......x..x", {"still": true}],
+      ["conga", "immer", 0.35, 0.35, "x.oxo.xox.oxo.xo"],
+      ["schlitz", "immer", 0.29, -0.4, "..x..o.x..x..o.x"],
+      ["marimba", "immer", 0.49, 0.3, "0..2..1.3..2.1..|0..2..3.4..3.2..", {"ab": 52}],
+      ["bass", "immer", 0.66, -0.04, "0..0..0.7..0..n.|0..0..0.5..7..n.", {"ab": 28, "bass": true}],
+      ["snare", "kampf", 0.55, 0.05, "....x..o....x..o", {"f4": "....x..o....x.xx", "f8": "x..xx.xxx.xxx.xx"}],
+      ["hut", "kampf", 0.25, 0.35, "x.xxx.xxx.xxx.xx"],
+      ["celli", "kampf", 0.32, -0.25, "0.0.1.0.0.2.1.0.", {"ab": 43}],
+      ["chug", "kampf", 0.32, 0.3, "g..g..g.g..g..g.", {"ab": 40}],
+      ["posaun", "kampf", 0.32, 0.2, "x..x............|x..x..x.........", {"ab": 48}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x.x..x..x.|........x.x.x.x.", {"ab": 62}],
+      ["djembe", "hitze", 0.48, -0.3, "x.xxx.xxx.xxxxxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "rock": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.66, 0, "x..x..x.x.x..x..|x.....x.x.x...x.", {"f8": "x..x..x.x.x.x...", "still": true}],
+      ["snare", "immer", 0.62, 0.05, "....x.......x..o", {"f4": "....x.......x.xx", "f8": "x..x..x.x.x.xxxx", "still": true}],
+      ["snare", "kampf", 0.44, 0.05, "................", {"f8": "..hh..m.mm.t...."}],
+      ["hut", "weg", 0.24, 0.35, "x.x.x.x.x.x.x.x."],
+      ["hut", "kampf", 0.34, 0.35, "O...O...O...O..."],
+      ["hut", "kampf", 0.25, 0.35, "..x...x...x...x."],
+      ["bass", "immer", 0.7, -0.04, "0.000.000.007.5n|0.000.000.005.8n", {"ab": 28, "bass": true, "still": true}],
+      ["chug", "weg", 0.44, -0.3, "g.ggg.ggg.ggg.g.", {"ab": 40}],
+      ["chug", "kampf", 0.46, -0.3, "g.ggg.ggg.ggg.g.", {"ab": 40}],
+      ["kraft", "kampf", 0.37, 0.28, "g_____g_____g_g_|g_____g_____g___", {"ab": 40}],
+      ["geigen", "immer", 0.3, 0.3, "0.2.3.2.0.2.3.2.", {"ab": 57, "teile": "BC"}],
+      ["celli", "kampf", 0.25, -0.2, "0120120120120123", {"ab": 45}],
+      ["posaun", "kampf", 0.28, 0.2, "x.....x.........|x.....x.....x...", {"ab": 50}],
+      ["tromp", "hitze", 0.35, -0.2, "x.....x.....x...|x..x..x...x.x.x.", {"ab": 62}],
+      ["tomm", "hitze", 0.37, -0.2, "..xx..x.xx.xx.xx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "boss": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.66, 0, "x.x...x.x.x...x.|x.x...x.x.x..xx.", {"f8": "x.....x.....x...", "still": true}],
+      ["snare", "immer", 0.59, 0.05, "....x..o....x.oo", {"f4": "....x..o....xxxx", "f8": "x.xxx.xxx.xxxxxx", "still": true}],
+      ["hut", "immer", 0.25, 0.35, "x.x.x.x.x.x.x.O."],
+      ["pauke", "immer", 0.51, 0, "0.....0.....0...|0.....0...2.2...", {"ab": 38}],
+      ["bass", "immer", 0.68, -0.04, "0.000.003.007.8n|0.000.003.005.8n", {"ab": 28, "bass": true, "still": true}],
+      ["celli", "immer", 0.39, -0.25, "0120120120120123|0120120123452010", {"ab": 45}],
+      ["chug", "kampf", 0.41, 0.3, "g.ggg.ggg.ggg.gg", {"ab": 40}],
+      ["kraft", "kampf", 0.32, -0.28, "g_____g___g_____|g_____g_____g_g_", {"ab": 40}],
+      ["geigen", "kampf", 0.24, 0.25, "0.0.1.1.2.2.3.3.", {"ab": 57}],
+      ["posaun", "kampf", 0.32, 0.2, "x..x..x.........|x.....x...x.x...", {"ab": 48}],
+      ["tuba", "kampf", 0.4, 0, "0.....0.....0...", {"ab": 34, "bass": true}],
+      ["tromp", "hitze", 0.36, -0.2, "x..x..x...x.x...|....x.x.x..x..x.", {"ab": 62}],
+      ["tomt", "hitze", 0.44, -0.1, "x..x..x.xx.xx.xx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
+    "seefahrt": {"takt": 6, "spuren": [
+      ["kick", "immer", 0.61, 0, "x.....x.....|x.....x...x.", {"f8": "x.....x.x.x.", "still": true}],
+      ["stampf", "immer", 0.44, -0.1, "x...........|x.....x.....", {"teile": "B"}],
+      ["klatsch", "immer", 0.33, 0.12, "......x.....|......x...x.", {"teile": "B", "still": true}],
+      ["rahmen", "immer", 0.37, -0.25, "x...o.x...o.|x...o.x.o.o.", {"still": true}],
+      ["schellen", "immer", 0.14, 0.4, "..x.x...x.x."],
+      ["snare", "immer", 0.33, 0.05, "......x...o.", {"f4": "......x.o.xx", "f8": "x.xxx.x.xxxx", "teile": "AB"}],
+      ["zupf", "immer", 0.72, -0.04, "0.....5.....|0.....5...n.", {"ab": 31, "bass": true}],
+      ["bass", "kampf", 0.42, 0, "0...0.5...5.|0...0.5...n.", {"ab": 31, "bass": true}],
+      ["gitarre", "immer", 0.42, 0.35, "....x.....x.|....x...x.x.", {"ab": 57, "still": true}],
+      ["banjo", "immer", 0.32, -0.35, "0.1.2.1.2.3.|0.2.1.3.2.1.", {"ab": 57, "teile": "AB"}],
+      ["marimba", "weg", 0.34, -0.3, "0...1.2...1.", {"ab": 60, "teile": "C"}],
+      ["snare", "kampf", 0.55, 0.05, "......x....o", {"f4": "......x..o.x", "f8": "x.xxx.x.xxxx"}],
+      ["hut", "kampf", 0.28, 0.35, "x.o.x.x.o.x."],
+      ["celli", "kampf", 0.31, -0.25, "0.0.1.2.0.1.", {"ab": 45}],
+      ["posaun", "kampf", 0.29, 0.2, "x.....x.....|x.....x...x.", {"ab": 50}],
+      ["chug", "kampf", 0.3, 0.3, "g...g.g...g.", {"ab": 40}],
+      ["tromp", "hitze", 0.34, -0.2, "x...x.x.....|x.....x.x.x.", {"ab": 62}],
+      ["tomt", "hitze", 0.4, -0.1, "x...x.x...x."],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxxox"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]
+    ]},
+    "schwer": {"takt": 6, "spuren": [
+      ["kick", "immer", 0.67, 0, "x...x.....x.|x...x.x.....", {"f8": "x...x...x...", "still": true}],
+      ["snare", "immer", 0.59, 0.05, "......x.....", {"f4": "......x...xx", "f8": "..xx..xx..xx", "still": true}],
+      ["tomt", "immer", 0.46, -0.2, "t.....t.h.t.|t.....t.m.tt", {"f8": "t...m...h.mt"}],
+      ["pauke", "immer", 0.51, 0, "0.....0.....|0.....0.2.2.", {"ab": 38}],
+      ["bass", "immer", 0.7, -0.04, "0...0.0.7.n.|0...0.0.5.n.", {"ab": 28, "bass": true, "still": true}],
+      ["celli", "immer", 0.38, -0.25, "012012012321|012012343210", {"ab": 45}],
+      ["hut", "kampf", 0.28, 0.35, "x.x.x.x.x.x."],
+      ["amboss", "kampf", 0.18, 0.4, "x...........|x.....x....."],
+      ["chug", "kampf", 0.41, 0.3, "g.ggg.g.ggg.", {"ab": 40}],
+      ["kraft", "kampf", 0.34, -0.28, "g_____g_____|g_____g___g_", {"ab": 40}],
+      ["tuba", "kampf", 0.42, 0, "0.....0.....", {"ab": 34, "bass": true}],
+      ["posaun", "kampf", 0.32, 0.2, "x...x.......|x...x.x.....", {"ab": 48}],
+      ["tromp", "hitze", 0.36, -0.2, "x...x.x.....|x.....x.x.x.", {"ab": 62}],
+      ["tomm", "hitze", 0.4, -0.1, "x..x..x..xxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxxox"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]
+    ]},
+    "schlitten": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.62, 0, "x...x...x...x.x.|x...x...x..x..x.", {"f8": "x.......x.x.....", "still": true}],
+      ["snare", "immer", 0.55, 0.05, "....x.......x..o", {"f4": "....x.......x.xx", "f8": "x.xxx.x.x.xx...."}],
+      ["snare", "immer", 0.44, 0.05, "................", {"f8": "............hmtt"}],
+      ["schellen", "immer", 0.46, 0.3, "x.o.x.o.x.o.x.o.|x.o.x.o.x.o.x.xx", {"still": true}],
+      ["hut", "kampf", 0.25, -0.35, "..x...x...x...O."],
+      ["bass", "immer", 0.68, -0.04, "0...5.0.3...5.n.|0...5.0.8.5...n.", {"ab": 28, "bass": true, "still": true}],
+      ["gitarre", "immer", 0.46, -0.3, "..x...x...x...x.|..x...x.x.x...x.", {"ab": 57, "still": true}],
+      ["glockspl", "weg", 0.26, 0.35, "0.2.1.2.3.2.1.2.|0.2.1.2.4.3.2.1.", {"ab": 79, "teile": "AB"}],
+      ["banjo", "weg", 0.36, -0.4, "0.1.2.1.0.1.2.1.", {"ab": 57, "teile": "B"}],
+      ["geigen", "kampf", 0.25, 0.3, "0120120123210120|0120120120123454", {"ab": 60}],
+      ["chug", "kampf", 0.37, -0.3, "g.g.g.ggg.g.g.gg", {"ab": 40}],
+      ["celli", "kampf", 0.28, 0.25, "0...0.0.0...0.0.", {"ab": 43}],
+      ["posaun", "kampf", 0.31, 0.2, "x.....x...x.....|x..x..x.........", {"ab": 50}],
+      ["glockspl", "kampf", 0.14, 0.4, "4.3.2.3.4.3.2.1.", {"ab": 79}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x...x.....|......x.x.x.x...", {"ab": 62}],
+      ["tomt", "hitze", 0.4, -0.1, "x..x..x.x..x.xxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]}
+  },
+  "still": {"tempo": 76, "takt": 6, "tonart": 0, "stil": "still", "stimme": "spieluhr", "kampfstimme": "fiedel", "folge": "A B A C", "eile": 0.22, "pegel": 1.1, "teile": {
+    "A": {"melodie": "a4.2 c5.2 e5.2 | -.6 | f5.2 e5.2 c5.2 | -.6 | d5.2 f5.2 a5.2 | g#5.4 e5.2 | a5.6 | -.6 |", "akkorde": "Am Am F F Dm E7 Am Am"},
+    "B": {"melodie": "e5.4 g5.2 | e5.6 | -.6 | c5.2 d5.2 e5.2 | f5.4 a5.2 | f5.2 -.4 | e5.2 d5.2 b4.2 | e5.6 |", "akkorde": "Am Em Em C F Dm E7 E7"},
+    "C": {"melodie": "a5.2 -.4 | g5.2 -.4 | f5.2 e5.2 d5.2 | e5.6 | c5.2 -.4 | d5.2 -.2 b4.2 | a4.6 | -.6 |", "akkorde": "Am G F C F E7 Am Am"}}},
+  "orchester": {"tempo": 98, "takt": 6, "tonart": 0, "stil": "orchester", "stimme": "spieluhr", "folge": "A A2 B A2", "schichten": [["floete", 1, 0, 0.62], ["glockspl", 3, 0, 0.36], ["tromp", 4, -12, 0.9], ["akkord", 5, -12, 0.4], ["fiedel", 6, 0, 0.6]], "eile": 0.05, "pegel": 0.92, "teile": {
+    "A": {"melodie": "c5.2 e5.2 g5.2 | c6.4 b5.2 | a5.2 g5.2 e5.2 | g5.6 | f5.2 a5.2 g5.2 | e5.4 c5.2 | d5.2 e5.2 f5.2 | d5.6 |", "akkorde": "C C Am C F C Dm G"},
+    "A2": {"melodie": "c5.2 e5.2 g5.2 | c6.4 d6.2 | e6.2 d6.2 c6.2 | a5.6 | f5.2 a5.2 c6.2 | b5.4 g5.2 | c6.6 | -.6 |", "akkorde": "C C C F F G C C"},
+    "B": {"melodie": "a5.2 c6.2 b5.2 | g5.4 e5.2 | f5.2 g5.2 a5.2 | g5.6 | f5.2 e5.2 d5.2 | e5.4 a5.2 | g5.2 f5.2 d5.2 | g5.6 |", "akkorde": "Am Em F C Dm Am G7 G"}}},
+  "schlaflied": {
+    "tempo": 84, "takt": 6, "folge": "A A2 B A2", "stil": "wiege", "stimme": "spieluhr", "pegel": 0.8,
+    "teile": {
+      "A": {
+        "melodie": "c5.2 e5.2 g5.2 | c6.4 b5.2 | a5.2 g5.2 e5.2 | g5.6 | f5.2 a5.2 g5.2 | e5.4 c5.2 | d5.2 e5.2 f5.2 | d5.6 |",
+        "akkorde": "C C Am C F C Dm G"
+      },
+      "A2": {
+        "melodie": "c5.2 e5.2 g5.2 | c6.4 d6.2 | e6.2 d6.2 c6.2 | a5.6 | f5.2 a5.2 c6.2 | b5.4 g5.2 | c6.6 | -.6 |",
+        "akkorde": "C C C F F G C C"
+      },
+      "B": {
+        "melodie": "a5.2 c6.2 b5.2 | g5.4 e5.2 | f5.2 g5.2 a5.2 | g5.6 | f5.2 e5.2 d5.2 | e5.4 a5.2 | g5.2 f5.2 d5.2 | g5.6 |",
+        "akkorde": "Am Em F C Dm Am G7 G"
+      }
+    }
+  },
+  "lied": {
+    "tempo": 132, "takt": 6, "folge": "1 2 3 4 5 6 7 8 9 10", "stil": "wiege", "stimme": "spieluhr", "pegel": 0.62,
+    "teile": {
+      "1": {
+        "melodie": "c5.2 e5.2 g5.2 | c6.4 g5.2 | a5.2 f5.2 a5.2 | g5.6 |",
+        "akkorde": "C C F C"
+      },
+      "2": {
+        "melodie": "e5.2 g5.2 e5.2 | d5.4 g4.2 | c5.2 d5.2 e5.2 | d5.6 |",
+        "akkorde": "C G C G"
+      },
+      "3": {
+        "melodie": "c5.2 e5.2 g5.2 | c6.4 e6.2 | d6.2 c6.2 a5.2 | c6.6 |",
+        "akkorde": "C C F F"
+      },
+      "4": {
+        "melodie": "b5.2 g5.2 a5.2 | b5.2 d6.2 b5.2 | c6.4 g5.2 | c6.6 |",
+        "akkorde": "G G C C"
+      },
+      "5": {
+        "melodie": "e6.4 d6.2 | c6.4 a5.2 | f5.2 a5.2 c6.2 | a5.6 |",
+        "akkorde": "C Am F F"
+      },
+      "6": {
+        "melodie": "d6.4 c6.2 | b5.4 g5.2 | e5.2 g5.2 b5.2 | g5.6 |",
+        "akkorde": "G G Em Em"
+      },
+      "7": {
+        "melodie": "a5 b5 c6.2 a5.2 | g5 a5 b5.2 g5.2 | f5 g5 a5.2 f5.2 | e5.6 |",
+        "akkorde": "Am Em F C"
+      },
+      "8": {
+        "melodie": "d5.2 f5.2 a5.2 | d6.4 c6.2 | b5.2 a5.2 b5.2 | g5.6 |",
+        "akkorde": "Dm Dm G G"
+      },
+      "9": {
+        "melodie": "c5.2 e5.2 g5.2 | c6.2 d6.2 e6.2 | f6.4 d6.2 | e6.6 |",
+        "akkorde": "C C Dm C"
+      },
+      "10": {
+        "melodie": "g5.2 e6.2 d6.2 | c6.2 b5.2 a5.2 | g5.2 b5.2 d6.2 | c6.6 |",
+        "akkorde": "C F G C"
+      }
+    }
+  },
+  "glockenlied": {
+    "tempo": 200, "takt": 8, "tonart": 0, "stil": "glockenwiege", "stimme": "spieluhr", "kampfstimme": "", "folge": "1 2 3 4 5 6 5 7 5 7", "pegel": 0.62,
+    "teile": {
+      "1": {
+        "melodie": "g4.2 e5.2 d5.2 c5.2 | g4.6 g4 g4 | g4.2 e5.2 d5.2 c5.2 | a4.8 |",
+        "akkorde": "C C C F"
+      },
+      "2": {
+        "melodie": "a4.2 f5.2 e5.2 d5.2 | b4.8 | g5.2 g5.2 f5.2 d5.2 | e5.8 |",
+        "akkorde": "F G G C"
+      },
+      "3": {
+        "melodie": "g4.2 e5.2 d5.2 c5.2 | g4.6 g4 g4 | g4.2 e5.2 d5.2 c5.2 | a4.8 |",
+        "akkorde": "C C C F"
+      },
+      "4": {
+        "melodie": "a4.2 f5.2 e5.2 d5.2 | g5.2 g5.2 g5.2 g5.2 | a5.2 g5.2 f5.2 d5.2 | c5.4 g5.4 |",
+        "akkorde": "F G G C"
+      },
+      "5": {
+        "melodie": "e5.2 e5.2 e5.4 | e5.2 e5.2 e5.4 | e5.2 g5.2 c5.3 d5 | e5.8 |",
+        "akkorde": "C C C C"
+      },
+      "6": {
+        "melodie": "f5.2 f5.2 f5.3 f5 | f5.2 e5.2 e5.2 e5 e5 | e5.2 d5.2 d5.2 e5.2 | d5.4 g5.4 |",
+        "akkorde": "F C G G"
+      },
+      "7": {
+        "melodie": "f5.2 f5.2 f5.3 f5 | f5.2 e5.2 e5.2 e5 e5 | g5.2 g5.2 f5.2 d5.2 | c5.8 |",
+        "akkorde": "F C G C"
+      }
+    }
+  },
+  "dorf": {
+    "tempo": 104, "takt": 8, "tonart": 0, "stil": "dorf", "stimme": "marimba spieluhr", "kampfstimme": "", "folge": "A A B A C B A", "laut": 0.62, "pegel": 1.0,
+    "teile": {
+      "A": {
+        "melodie": "e5 g5 - g5 ~ a5 g5 e5 | ~.2 c5 e5 a5.2 g5 e5 | f5 a5 - a5 ~ c6 a5 f5 | g5.2 d5 g5 ~.2 -.2 | e5 g5 - c6 ~ b5 c6 g5 | a5.2 e5 c6.2 a5 g5 e5 | f5 a5 c6 a5 ~ g5 f5 d5 | c5.2 e5 c5 ~.2 -.2 |",
+        "akkorde": "C Am F G C Am F C"
+      },
+      "B": {
+        "melodie": "a5.3 c6.3 f5.2 | b5.3 d6.3 g5.2 | g5.2 b5 e6 ~ d6 b5 g5 | a5.6 -.2 | d5 f5 a5 d6 ~ c6 a5 f5 | g5 b5 d6 b5 ~ a5 g5.2 | e5 g5 c6 e6 ~ d6 c6.2 | g5.2 e5 g5 ~.2 -.2 |",
+        "akkorde": "F G Em Am Dm G C C"
+      },
+      "C": {
+        "melodie": "c6.2 b5 a5.2 e5.2 - | b5.2 a5 g5.2 e5.2 - | a5.2 g5 f5.2 c5.2 - | e5.2 g5 c6 ~.2 -.2 | d6.2 c6 a5.2 f5.2 - | c6.2 b5 a5.2 e5.2 - | f5 a5 c6 f6 ~ e6 d6 c6 | b5.2 d6 g5 ~.2 -.2 |",
+        "akkorde": "Am Em F C Dm Am F G"
+      }
+    }
+  },
+  "weg": {
+    "tempo": 138, "takt": 8, "tonart": 0, "stil": "pop", "stimme": "fiedel xylo", "kampfstimme": "trompl-12", "folge": "A A B A C D* A+2 B+2", "pegel": 0.93,
+    "teile": {
+      "A": {
+        "melodie": "c5 e5 g5 c6.3 b5 g5 | ~.2 d5 g5 b5.2 a5 g5 | a5.3 g5.3 e5.2 | f5.2 g5 a5.3 -.2 | c5 e5 g5 c6.3 e6 d6 | ~.2 b5 g5 b5.2 d6.2 | c6.3 a5.3 f5.2 | g5 a5 b5 d6.3 -.2 |",
+        "akkorde": "C G Am F C G F G"
+      },
+      "B": {
+        "melodie": "a5.2 a5 c6.2 a5 g5 f5 | g5.2 g5 b5.2 g5 f5 d5 | e5.3 g5.3 b5.2 | a5.4 -.2 e5 g5 | a5.2 a5 c6.2 a5 c6 d6 | b5.2 b5 d6.2 b5 d6 e6 | ~.2 d6 c6 ~.2 g5.2 | c6.2 g5 e5 g5.2 -.2 |",
+        "akkorde": "F G Em Am F G C C"
+      },
+      "C": {
+        "melodie": "e6.3 d6.3 c6.2 | a5.3 c6.5 | g5.3 c6.3 e6.2 | d6.5 b5 c6 d6 | f6.3 e6.3 d6.2 | c6.3 a5.3 e5.2 | f5 a5 c6 f6.3 e6 d6 | ~.4 b5.2 g5.2 |",
+        "akkorde": "Am F C G Dm Am F G"
+      },
+      "D": {
+        "melodie": "g5 - g5 g5 - g5 a5 g5 | e5 - e5 e5 - e5 g5 e5 | f5 - f5 f5 - f5 a5 c6 | g5.2 a5 b5.2 d6.2 - |",
+        "akkorde": "C Am F G"
+      }
+    }
+  },
+  "nacht": {
+    "tempo": 132, "takt": 8, "tonart": 0, "stil": "krimi", "stimme": "sax xylo", "kampfstimme": "posaun-12", "folge": "A A B A C B A", "gegenstimme": "posaun-12", "eile": 0.06, "pegel": 1.12,
+    "teile": {
+      "A": {
+        "melodie": "a4 c5 e5 - - a5 g5 e5 | -.2 d#5 e5 -.4 | d5 f5 a5 - - c6 b5 a5 | g#5.2 e5 b4 ~.2 -.2 | a4 c5 e5 - - a5 g5 e5 | f5 a5 c6 f5 ~ e5 d5 c5 | b4 - d5 - g#4 - b4 a4 | ~.2 - a5 - a5 -.2 |",
+        "akkorde": "Am Am Dm E7 Am F E7 Am"
+      },
+      "B": {
+        "melodie": "d5 - - f5 - a5 - d6 | c6.2 a5 e5 ~.2 -.2 | d5 - - f5 - a5 - d6 | c6.3 a5.5 | a5 c6 f6 c6 ~ a5 f5 a5 | g#5 b5 e6 b5 ~ g#5 e5 g#5 | a5.3 e5.3 c5.2 | b4 - e5 - g#5.2 -.2 |",
+        "akkorde": "Dm Am Dm Am F E7 Am E7"
+      },
+      "C": {
+        "melodie": "a5 - - - - e5 a5 - | b5 a5 -.6 | c6 - - - - a5 c6 - | b5 g#5 -.6 | d6 - - - - a5 d6 - | c6 a5 -.6 | b5 d6 b5 g#5 e5 g#5 b5 d6 | c6 a5 e5 c5 a4.2 -.2 |",
+        "akkorde": "Am Am F E7 Dm Am E7 Am",
+        "gegen": "-.8 | -.2 e5 g5 a5 g5 e5 - | -.8 | -.2 b4 d5 e5 d5 b4 - | -.8 | -.2 e5 g5 a5 g5 e5 - | -.8 | -.8 |"
+      }
+    }
+  },
+  "apfel": {
+    "tempo": 150, "takt": 8, "tonart": -5, "stil": "ska", "stimme": "akkord xylo", "kampfstimme": "tromp-12", "folge": "A A B A C B A", "eile": 0.06, "pegel": 0.98,
+    "teile": {
+      "A": {
+        "melodie": "g5.2 e5 g5.2 c6 - g5 | a5.2 f5 a5.2 c6.2 - | b5 - b5 a5 - g5 f5 d5 | e5.2 g5 e5 ~.2 -.2 | g5.2 e5 g5.2 c6 - f6 | ~ d6 c6 a5.2 f5 a5 c6 | b5 d6 - b5 - g5 a5 b5 | c6.2 g5 c6 ~.2 -.2 |",
+        "akkorde": "C F G C C F G C"
+      },
+      "B": {
+        "melodie": "a5 a5 - a5 - c6 b5 a5 | g5 g5 - g5 - b5 a5 g5 | f5 f5 - f5 - a5 g5 f5 | e5.3 g5.3 c5.2 | d5 f5 a5 d6 ~ c6 a5 f5 | g5 b5 d6 f6 ~ e6 d6 b5 | c6 - g5 - e5 g5 c6 - | b5.2 a5 b5 ~ g5 -.2 |",
+        "akkorde": "Am Em F C Dm G C G"
+      },
+      "C": {
+        "melodie": "c6.3 a5.3 f5.2 | a5.3 c6.3 f6.2 | e6.3 c6.3 g5.2 | c6.6 -.2 | f6.3 d6.3 a5.2 | d6.3 b5.3 g5.2 | c6 e6 g5 c6 e5 g5 c5 e5 | g5 - b5 - d6.2 -.2 |",
+        "akkorde": "F F C C Dm G C G"
+      }
+    }
+  },
+  "karren": {
+    "tempo": 158, "takt": 8, "tonart": -5, "stil": "galopp", "stimme": "fiedel", "kampfstimme": "pikkolo tromp-12", "folge": "A A B A C B A A+2", "eile": 0.05, "pegel": 0.85,
+    "teile": {
+      "A": {
+        "melodie": "c5 d5 e5 g5 ~ a5 g5 e5 | g5 e5 d5 c5 ~.2 -.2 | f5 g5 a5 c6 ~ d6 c6 a5 | g5.3 e5.3 g5.2 | c6 c6 - a5 g5 a5 c6 d6 | e6 d6 c6 a5 ~.2 c6.2 | b5 a5 g5 d5 ~ g5 a5 b5 | c6 - g5 - c6.2 -.2 |",
+        "akkorde": "C C F C C Am G C"
+      },
+      "B": {
+        "melodie": "a5.2 a5 c6 ~ a5 f5 a5 | c6.2 c6 d6 ~ c6 a5 f5 | g5.2 g5 c6 ~ g5 e5 g5 | e6.2 d6 c6 ~.2 -.2 | d6.2 d6 b5 ~ g5 b5 d6 | f6.2 e6 d6 ~ b5 g5 b5 | c6 d6 e6 c6 ~ a5 g5 e5 | c5.2 e5.2 g5.2 -.2 |",
+        "akkorde": "F F C C G G C C"
+      },
+      "C": {
+        "melodie": "e6.4 c6.2 a5.2 | c6.6 b5 c6 | f6.4 c6.2 a5.2 | f5.6 a5 c6 | e6.3 d6.3 c6.2 | b5.3 a5.3 g5.2 | a5 c6 f6 e6 ~ d6 c6 a5 | b5 g5 b5 d6.3 -.2 |",
+        "akkorde": "Am Am F F C G F G"
+      }
+    }
+  },
+  "schleim": {
+    "tempo": 112, "takt": 8, "tonart": 2, "stil": "funk", "stimme": "sax marimba", "kampfstimme": "tromp-12", "folge": "A A B A C* B A+2 A+2", "eile": 0.07, "pegel": 1.0,
+    "teile": {
+      "A": {
+        "melodie": "c5 - eb5..5 e5..5 g5 - bb5..5 g5..5 e5 - | - c6 - bb5..5 g5..5 ~ e5..5 g5..5 c5 - | f5 - g#5..5 a5..5 c6 - eb6..5 c6..5 a5 - | - g5 - e5..5 g5..5 ~ bb5..5 g5..5 c5 - | c5 - eb5..5 e5..5 g5 - bb5..5 g5..5 e5 - | - c6 - d6..5 eb6..5 ~ c6..5 bb5..5 g5 - | a5..5 c6..5 - a5..5 c6..5 - f6 eb6 c6..5 a5..5 f5 | g5 b5 - d6..5 f6..5 ~ d6..5 b5..5 g5 - |",
+        "akkorde": "C7 C7 F7 C7 C7 C7 F7 G7"
+      },
+      "B": {
+        "melodie": "e5.1.5 c5..5 a4 c5 e5.2 -.2 | f#5.1.5 d5..5 a4 d5 f#5.2 -.2 | e5.1.5 c5..5 a4 c5 e5 g5 a5 - | f#5 a5 - c6 ~.2 -.2 | a5..5 a5..5 - c6 a5 ~ f5 a5 - | b5..5 b5..5 - d6 b5 ~ g5 b5 - | c6 - bb5..5 g5..5 e5 ~ c5 e5 g5 | ~.2 -.2 c6..5 bb5..5 g5..5 e5..5 c5 - |",
+        "akkorde": "Am D7 Am D7 F G C7 C7"
+      },
+      "C": {
+        "melodie": "c5 - -.2 c5..5 d#5..5 e5 - - | g5 - -.2 g5..5 a5..5 bb5 - - | c6 - bb5 - g5 - e5 - | g5 a5 b5 d6 ~.2 -.2 |",
+        "akkorde": "C7 C7 C7 G7"
+      }
+    }
+  },
+  "wald": {
+    "tempo": 116, "takt": 8, "tonart": 0, "stil": "wander", "stimme": "floete", "kampfstimme": "geigenl", "folge": "A A B A C B A", "eile": 0.1, "pegel": 1.02,
+    "teile": {
+      "A": {
+        "melodie": "d5 f5 a5 d5 ~ f5 a5 - | g5 e5 c5 g5 ~ e5 c5 - | d5 f5 a5 d6 ~ c6 a5 f5 | e5.3 c5.3 a4.2 | d5 f5 a5 d5 ~ f5 a5 - | g5 a5 c6 g5 ~ e5 g5 - | a5 c6 e6 c6 ~ a5 g5 e5 | d5.2 f5 d5 ~.2 -.2 |",
+        "akkorde": "Dm C Dm Am Dm C Am Dm"
+      },
+      "B": {
+        "melodie": "bb5.3 a5.3 f5.2 | g5.3 e5.3 c5.2 | f5.3 a5.3 d6.2 | a5.6 -.2 | bb5.3 d6.3 f6.2 | e6.3 c6.3 g5.2 | a5 c6 f6 c6 ~ a5 c6 a5 | c#6.3 e6.3 -.2 |",
+        "akkorde": "Bb C Dm Dm Bb C F A7"
+      },
+      "C": {
+        "melodie": "d5 - - d5 - - f5 - | a5 - - a5 - - f5 - | g5 - - g5 - - bb5 - | a5 - e5 - c#5.2 -.2 | d5 - - d5 - f5 a5 d6 | ~.2 a5 f5 ~.2 d5.2 | g5 bb5 d6 bb5 ~ g5 bb5 d6 | c#6 - a5 - e5.2 -.2 |",
+        "akkorde": "Dm Dm Gm A7 Dm Dm Gm A7"
+      }
+    }
+  },
+  "fahnen": {
+    "tempo": 128, "takt": 8, "tonart": -2, "stil": "marsch", "stimme": "pikkolo floete", "kampfstimme": "trompl-12", "folge": "A A B A C B A+2", "pegel": 1.05,
+    "teile": {
+      "A": {
+        "melodie": "g5 c6 - c6 ~ b5 c6 d6 | e6 c6 - g5 ~.2 e5 g5 | a5 c6 - f6 ~ e6 d6 c6 | d6.3 b5.3 g5.2 | e6 e6 - d6 ~ c6 b5 c6 | a5 c6 - e6 ~.2 c6 a5 | b5 g5 b5 d6 ~ f6 d6 b5 | c6.2 g5 c6 ~.2 -.2 |",
+        "akkorde": "C C F G C Am G C"
+      },
+      "B": {
+        "melodie": "a5.2 a5 f5 ~ a5 c6.2 | g5.2 g5 e5 ~ g5 c6.2 | b5.2 b5 g5 ~ b5 d6.2 | e6.3 c6.3 g5.2 | a5.2 a5 f5 ~ a5 c6.2 | c6 e6 g5 c6 ~ e6 c6.2 | d6 c6 a5 f#5 ~ a5 d6 c6 | b5.2 d6.2 g5.2 -.2 |",
+        "akkorde": "F C G C F C D7 G"
+      },
+      "C": {
+        "melodie": "c6.3 e6.3 a5.2 | b5.3 e6.3 g5.2 | a5.3 c6.3 f5.2 | e5.2 g5 c6 ~.2 -.2 | d6.3 f6.3 a5.2 | d6.3 b5.3 g5.2 | c6 b5 c6 e6 ~ d6 c6 g5 | b5 - d6 - g5.2 -.2 |",
+        "akkorde": "Am Em F C Dm G C G"
+      }
+    }
+  },
+  "suche": {
+    "tempo": 186, "takt": 6, "tonart": 2, "stil": "jig", "stimme": "fiedel floete", "kampfstimme": "akkord", "folge": "A A B B C C A A B B A+2 B+2", "eile": 0.05, "pegel": 0.78,
+    "teile": {
+      "A": {
+        "melodie": "a5 e5 a5 c6.2 a5 | b5 a5 g5 a5.2 e5 | g5 d5 g5 b5.2 g5 | e5 g5 b5 g5.2 e5 | a5 e5 a5 c6.2 a5 | c6 d6 e6 a5.2 c6 | b5 g5 b5 d6 b5 g5 | a5.3 a5.2 - |",
+        "akkorde": "Am Am G Em Am Am G Am"
+      },
+      "B": {
+        "melodie": "c6.2 g5 e6.2 c6 | d6.2 b5 g5.2 b5 | c6.2 a5 e6 d6 c6 | a5.3 c6.3 | c6.2 g5 e6.2 c6 | d6 e6 d6 b5.2 g5 | e5 g#5 b5 d6 b5 g#5 | a5.3 -.3 |",
+        "akkorde": "C G Am F C G E7 Am"
+      },
+      "C": {
+        "melodie": "a5.2 a5.2 a5.2 | b5 g5 d5 g5.3 | f5.2 a5.2 c6.2 | b5 g#5 e5 g#5.3 | a5.2 c6.2 e6.2 | d6 b5 g5 b5.3 | b5 g#5 e5 d6 b5 g#5 | a5.3 a5.2 - |",
+        "akkorde": "Am G F E7 Am G E7 Am"
+      }
+    }
+  },
+  "tor": {
+    "tempo": 130, "takt": 8, "tonart": 0, "stil": "hymne", "stimme": "horn trompl-12", "kampfstimme": "geigenl", "folge": "A A B A C B A+2", "pegel": 0.87,
+    "teile": {
+      "A": {
+        "melodie": "d5.3 a5.3 g5 f5 | ~.2 d5 f5 bb5.2 a5 g5 | a5.3 f5.3 c5.2 | e5.2 f5 g5.3 -.2 | d5.3 a5.3 d6.2 | bb5.3 d6.3 f6.2 | e6.3 c6.3 g5.2 | a5.2 f5 d5 ~.2 -.2 |",
+        "akkorde": "Dm Bb F C Dm Bb C Dm"
+      },
+      "B": {
+        "melodie": "f5 f5 a5 c6 ~ a5 c6.2 | g5 g5 e5 g5 ~ e5 c5.2 | bb5 bb5 g5 d5 ~ g5 bb5.2 | a5.3 f5.3 d5.2 | c6 c6 a5 f6 ~ e6 c6.2 | e6 d6 c6 g5 ~ c6 e6.2 | d6 bb5 g5 d6 ~ bb5 g5 bb5 | a5.2 c#6.2 e6.2 -.2 |",
+        "akkorde": "F C Gm Dm F C Gm A7"
+      },
+      "C": {
+        "melodie": "f6.4 d6.3 bb5 | e6.4 c6.3 g5 | f6.3 e6.3 d6.2 | a5.6 -.2 | d6.4 f6.3 d6 | e6.4 g5.3 c6 | c#6.3 a5.3 e5.2 | a5 b5 c#6 e6.3 -.2 |",
+        "akkorde": "Bb C Dm Dm Bb C A7 A7"
+      }
+    }
+  },
+  "riese": {
+    "tempo": 120, "takt": 8, "tonart": -2, "stil": "stamm", "stimme": "floete marimba", "kampfstimme": "posaun-12 geigenl", "folge": "A A B A C* C B A", "eile": 0.12, "pegel": 0.88,
+    "teile": {
+      "A": {
+        "melodie": "a4 a4 c5 a4 ~ d5 e5 - | d5 c5 a4 g4 ~ a4 - - | a4 a4 c5 d5 ~ e5 g5 - | a5 g5 e5 d5 ~ e5.2 - | f5 a5 - c6 ~ a5 f5 - | g5 b5 - d6 ~ b5 g5 - | a5.2 e5 g5 ~ e5 d5 c5 | a4.2 c5 a4 ~.2 -.2 |",
+        "akkorde": "Am Am Am Am F G Am Am"
+      },
+      "B": {
+        "melodie": "d5.3 f5.3 a5.2 | c6.3 a5.3 e5.2 | d6.3 a5.3 f5.2 | e5.6 -.2 | f5.3 a5.3 c6.2 | b5.3 d6.3 g5.2 | g#5 b5 e6 b5 ~ g#5 b5.2 | e5 - e5 - e5.2 -.2 |",
+        "akkorde": "Dm Am Dm Am F G E7 E7"
+      },
+      "C": {
+        "melodie": "a5 - a5 g5 - e5 - - | a5 - a5 g5 - e5 - - | c6 - c6 a5 - g5 - - | e5 g5 a5 - - e5 a5 - |",
+        "akkorde": "Am Am F Am"
+      }
+    }
+  },
+  "schnee": {
+    "tempo": 144, "takt": 8, "tonart": -3, "stil": "schlitten", "stimme": "glockspl floete", "kampfstimme": "trompl-12 fiedel", "folge": "A A B A C* B A+2 B+2", "eile": 0.06, "pegel": 0.95,
+    "teile": {
+      "A": {
+        "melodie": "g5 - e5 g5 c6.2 g5 - | a5 - c6 a5 e5.2 - - | f5 a5 c6 a5 ~ f5 a5 c6 | b5.2 d6 g5 ~.2 -.2 | c5 e5 g5 c6 ~ b5 c6 d6 | e6.2 b5 g5.2 e5 g5 - | a5 c6 f6 e6 ~ d6 b5 d6 | c6.2 g5 c6 ~.2 -.2 |",
+        "akkorde": "C Am F G C Em F C"
+      },
+      "B": {
+        "melodie": "a5.3 c6.3 f6.2 | d6.3 b5.3 g5.2 | e5 g5 b5 e6 ~ d6 b5 g5 | a5.4 -.2 c6 d6 | f6 f6 - d6 ~ a5 f5.2 | g5 b5 - d6 ~ f6 d6 b5 | c6 g5 e5 g5 c6 e6 g6 e6 | d6.2 b5 g5 ~.2 -.2 |",
+        "akkorde": "F G Em Am Dm G C G"
+      },
+      "C": {
+        "melodie": "e6 - c6 - a5 - c6 - | f6 - c6 - a5 - c6 - | e6 - c6 - g5 - c6 - | d6 b5 g5 b5 d6.2 -.2 | a5 c6 e6 a6.3 g6 e6 | f6 c6 a5 f5.3 a5 c6 | d6 - f6 - d6 a5 f5 a5 | b5 d6 g6 d6 ~ b5 g5.2 |",
+        "akkorde": "Am F C G Am F Dm G"
+      }
+    }
+  },
+  "burg": {
+    "tempo": 136, "takt": 8, "tonart": 0, "stil": "uhrwerk", "stimme": "horn xylo", "kampfstimme": "tromp-12 geigenl", "folge": "A A B A C B A+2", "eile": 0.07, "pegel": 0.95,
+    "teile": {
+      "A": {
+        "melodie": "d5 - f5 a5 - f5 d5 - | g5 - bb5 d6 - bb5 g5 - | a5 - c#6 e6 ~ c#6 a5 g5 | f5.2 a5 d5 ~.2 -.2 | d5 - f5 a5 - d6 a5 - | bb5 - d6 f6 - d6 bb5 - | e6 c#6 a5 g5 ~ e5 g5 a5 | d5.2 a5 d6 ~.2 -.2 |",
+        "akkorde": "Dm Gm A7 Dm Dm Bb A7 Dm"
+      },
+      "B": {
+        "melodie": "a5.3 c6.3 f6.2 | e6.3 c6.3 g5.2 | bb5.3 d6.3 g5.2 | a5.6 -.2 | d6.3 f6.3 bb5.2 | c6.3 a5.3 f5.2 | g5 bb5 d6 bb5 ~ g5 bb5 d6 | c#6.2 e6 a5 ~.2 -.2 |",
+        "akkorde": "F C Gm Dm Bb F Gm A7"
+      },
+      "C": {
+        "melodie": "d6 d6 d6 - a5 - f5 - | c6 c6 c6 - g5 - e5 - | bb5 bb5 bb5 - f5 - d5 - | a5 c#6 e6 c#6 a5.2 -.2 | f6.2 d6 a5 ~ d6 f6 d6 | e6.2 c6 g5 ~ c6 e6 c6 | d6.2 bb5 f5 ~ bb5 d6 f6 | e6 - c#6 - a5.2 -.2 |",
+        "akkorde": "Dm C Bb A7 Dm C Bb A7"
+      }
+    }
+  },
+  "arena": {
+    "tempo": 146, "takt": 8, "tonart": -3, "stil": "rock", "stimme": "trompl-12 geigenl", "kampfstimme": "fiedel", "folge": "A A B A C B A+2 B+2", "eile": 0.07, "pegel": 0.87,
+    "teile": {
+      "A": {
+        "melodie": "a5 a5 - a5 ~ c6 a5 g5 | f5 a5 - c6 ~ a5 f5 a5 | g5 g5 - c6 ~ e6 d6 c6 | d6.2 b5 g5 ~.2 -.2 | a5 a5 - a5 ~ c6 d6 e6 | f6 e6 - c6 ~ a5 c6 a5 | b5 b5 - d6 ~ b5 g5 b5 | g#5.2 b5 e6 ~.2 -.2 |",
+        "akkorde": "Am F C G Am F G E7"
+      },
+      "B": {
+        "melodie": "c6.3 a5.3 f5.2 | d6.3 b5.3 g5.2 | e6.3 d6.3 c6.2 | a5.4 -.2 e5 g5 | a5 c6 f6 c6 ~ a5 c6.2 | b5 d6 g5 d6 ~ b5 d6.2 | e6 d6 c6 g5 ~ c6 e6.2 | d6.2 b5.2 g#5.2 -.2 |",
+        "akkorde": "F G Am Am F G C E7"
+      },
+      "C": {
+        "melodie": "d6 a5 f5 a5 d6 a5 f5 a5 | c6 a5 e5 a5 c6 a5 e5 a5 | b5 g#5 e5 g#5 b5 g#5 d6 b5 | c6 b5 a5 e5 ~.2 -.2 | f6 d6 a5 d6 f6 d6 a5 d6 | e6 c6 a5 c6 e6 c6 a5 c6 | d6 b5 g#5 b5 d6 b5 e6 d6 | c6 - a5 - a5.2 -.2 |",
+        "akkorde": "Dm Am E7 Am Dm Am E7 Am"
+      }
+    }
+  },
+  "boss": {
+    "tempo": 166, "takt": 8, "tonart": 0, "stil": "boss", "stimme": "tromp-12 geigen", "kampfstimme": "trompl-12", "folge": "A A B A C B A+2 B+2", "eile": 0.04, "pegel": 0.84,
+    "teile": {
+      "A": {
+        "melodie": "a4 a4 e5 a4 f5 a4 e5 d5 | c5 d5 e5 c5 a4.2 -.2 | a4 a4 e5 a4 g5 a4 f5 e5 | d5 b4 g#4 b4 ~.2 -.2 | a5 a5 e6 a5 f6 a5 e6 d6 | c6 d6 e6 c6 a5.2 -.2 | f5 a5 d6 f6 ~ e6 d6 a5 | b5 g#5 e5 b4 ~.2 -.2 |",
+        "akkorde": "Am Am Am E7 Am Am Dm E7"
+      },
+      "B": {
+        "melodie": "c6.3 a5.3 f5.2 | d6.3 b5.3 g5.2 | e6.3 c6.3 a5.2 | g5.2 c6 e6 ~.2 -.2 | f6.3 c6.3 a5.2 | d6.3 g5.3 b5.2 | g#5 b5 d6 e6 ~ d6 b5 g#5 | e5 e5 - e5 - g#5 b5 - |",
+        "akkorde": "F G Am C F G E7 E7"
+      },
+      "C": {
+        "melodie": "a5.6 b5 c6 | c6.6 a5.2 | d6.6 c6 a5 | b5.4 g#5.4 | a5.6 b5 c6 | f6.6 e6 d6 | d6.3 f6.3 a5.2 | g#5.3 b5.3 e6.2 |",
+        "akkorde": "Am F Dm E7 Am F Dm E7"
+      }
+    }
+  },
+  "bosskoenig": {
+    "tempo": 148, "takt": 8, "tonart": -2, "stil": "ska", "stimme": "akkord sax-12", "kampfstimme": "posaun-12", "folge": "A A B A C* A+1 B+1 A+1", "eile": 0.05, "pegel": 1.02,
+    "teile": {
+      "A": {
+        "melodie": "a5.2 e5 a5.2 c6 b5 a5 | d6.2 a5 d6.2 f6 e6 d6 | e6 - b5 - g#5 b5 d6 b5 | c6.2 a5 e5 ~.2 -.2 | a5.2 e5 a5.2 c6 b5 a5 | d6.2 a5 f5.2 a5 d6 f6 | e6 d6 b5 g#5 ~ e5 g#5 b5 | a5 - e5 - a4.2 -.2 |",
+        "akkorde": "Am Dm E7 Am Am Dm E7 Am"
+      },
+      "B": {
+        "melodie": "e6 e6 - c6 ~ g5 c6.2 | d6 d6 - b5 ~ g5 b5.2 | f5 a5 - d6 ~ a5 f5.2 | e5.2 a5 c6 ~.2 -.2 | f6 f6 - c6 ~ a5 c6.2 | e6 e6 - c6 ~ g5 c6.2 | b5 g#5 b5 d6 ~ b5 g#5 e5 | e6 - e6 - e6.2 -.2 |",
+        "akkorde": "C G Dm Am F C E7 E7"
+      },
+      "C": {
+        "melodie": "a4 - - c5 - - e5 - | d5 - - f5 - - a5 - | e5 - - g#5 - - b5 - | a5 g5 f5 e5 d5 c5 b4 g#4 |",
+        "akkorde": "Am Dm E7 Am"
+      }
+    }
+  },
+  "bossriese": {
+    "tempo": 164, "takt": 6, "tonart": 0, "stil": "schwer", "stimme": "horn posaun-12", "kampfstimme": "trompl-12", "folge": "A A B A C B A+1 C+1 B+1", "eile": 0.08, "pegel": 0.88,
+    "teile": {
+      "A": {
+        "melodie": "d5.2 d5 f5.2 a5 | g5.2 f5 d5.3 | d5.2 d5 f5.2 bb5 | a5.3 e5.3 | d5.2 d5 f5.2 a5 | c6.2 g5 e6.3 | d6.2 bb5 f5.2 d5 | e5.3 c#5.3 |",
+        "akkorde": "Dm Dm Bb A7 Dm C Bb A7"
+      },
+      "B": {
+        "melodie": "bb5.4 d6.2 | a5.4 f5.2 | g5.2 a5 c#6.2 e6 | d6.3 a5.3 | bb5.4 d6.2 | c6.2 e6 g5.3 | a5.2 c6 f6.2 c6 | c#6.3 e6.3 |",
+        "akkorde": "Gm Dm A7 Dm Gm C F A7"
+      },
+      "C": {
+        "melodie": "d6 a5 d5 d6 a5 d5 | c6 a5 d5 bb5 a5 d5 | bb5 g5 d5 bb5 g5 d5 | a5 g5 d5 g5.3 | f6 d6 bb5 f6 d6 bb5 | e6 c6 g5 e6 c6 g5 | e6 c#6 a5 g5 a5 c#6 | e6.2 c#6 a5.3 |",
+        "akkorde": "Dm Dm Gm Gm Bb C A7 A7"
+      }
+    }
+  },
+  "bossyeti": {
+    "tempo": 156, "takt": 8, "tonart": -1, "stil": "stamm", "stimme": "tuba posaun-12", "kampfstimme": "horn", "folge": "A A B A C B A+2 C+2 B+2", "eile": 0.08, "pegel": 0.95,
+    "teile": {
+      "A": {
+        "melodie": "a4.2 a4 c5 ~ a4 e5 - | d5.2 c5 a4 ~ g4 a4 - | a4.2 a4 c5 ~ e5 g5 - | f5 e5 c5 d5 ~ e5.2 - | f5.2 f5 a5 ~ f5 c6 - | b5.2 g5 d5 ~ g5 b5 - | c6 b5 a5 e5 ~ g5 e5 c5 | a4.2 e5 a4 ~.2 -.2 |",
+        "akkorde": "Am Am Am Am F G Am Am"
+      },
+      "B": {
+        "melodie": "c6.3 g5.3 e5.2 | b5.3 g5.3 d5.2 | a5.3 c6.3 f5.2 | e5.2 g5 c6 ~.2 -.2 | d6.3 a5.3 f5.2 | c6.3 a5.3 e5.2 | b5 g#5 e5 g#5 b5 d6 b5 g#5 | e5 - e5 - e5.2 -.2 |",
+        "akkorde": "C G F C Dm Am E7 E7"
+      },
+      "C": {
+        "melodie": "a4 - e5 - a4 - e5 - | a4 a4 e5 - d5 c5 a4 - | f4 - c5 - f4 - c5 - | g4 g4 d5 - c5 b4 g4 - |",
+        "akkorde": "Am Am F G"
+      }
+    }
+  },
+  "turnier": {
+    "tempo": 150, "takt": 8, "tonart": -2, "stil": "galopp", "stimme": "trompl-12 xylo", "kampfstimme": "pikkolo tromp-12", "folge": "A A B A C B A A+2", "eile": 0.05, "pegel": 0.85,
+    "teile": {
+      "A": {
+        "melodie": "g5 c6 - g5 e5 g5 c6.2 | e6 c6 - g5 ~ e5 g5 - | f5 a5 - c6 ~ a5 f5 a5 | g5.2 b5 d6 ~.2 -.2 | g5 c6 - g5 e5 g5 c6.2 | e6 e6 - d6 ~ c6 a5 - | f5 a5 c6 f6 ~ d6 b5 g5 | c6.2 e6 c6 ~.2 -.2 |",
+        "akkorde": "C C F G C Am F C"
+      },
+      "B": {
+        "melodie": "a5 a5 c6 a5 ~ f5 a5.2 | b5 b5 d6 b5 ~ g5 b5.2 | c6 c6 e6 c6 ~ b5 a5 e5 | a5.3 c6.3 -.2 | f6 f6 - d6 ~ a5 d6.2 | e6 e6 - c6 ~ g5 c6.2 | d6 c6 b5 a5 g5 b5 d6 f6 | e6.2 c6.2 g5.2 -.2 |",
+        "akkorde": "F G Am F Dm C G C"
+      },
+      "C": {
+        "melodie": "a5 e5 a5 c6 a5 c6 e6.2 | d6.3 b5.3 g5.2 | c6 a5 f5 a5 c6 a5 f6.2 | e6.3 c6.3 g5.2 | a5 e5 a5 c6 a5 c6 e6.2 | f6.3 d6.3 a5.2 | b5 d6 g5 b5 d6 f6 d6 b5 | g5 - b5 - d6.2 -.2 |",
+        "akkorde": "Am G F C Am Dm G G"
+      }
+    }
+  },
+  "bossritter": {
+    "tempo": 160, "takt": 8, "tonart": 0, "stil": "boss", "stimme": "xylo posaun-12", "kampfstimme": "trompl-12", "folge": "A A B A C B A+2 B+2", "eile": 0.06, "pegel": 0.88,
+    "teile": {
+      "A": {
+        "melodie": "d5 f5 a5 d5 f5 a5 d6 a5 | bb5 a5 g5 f5 ~ d5 -.2 | g5 bb5 d6 g5 bb5 d6 g6 d6 | c#6 a5 e5 g5 ~.2 -.2 | d6 a5 f5 d6 a5 f5 d5 f5 | bb5 d6 f6 d6 ~ bb5 f5.2 | e5 a5 c#6 e6 ~ c#6 a5 g5 | f5 - d5 - d6.2 -.2 |",
+        "akkorde": "Dm Bb Gm A7 Dm Bb A7 Dm"
+      },
+      "B": {
+        "melodie": "f6.3 c6.3 a5.2 | e6.3 c6.3 g5.2 | d6.3 bb5.3 g5.2 | a5.2 d6 f6 ~.2 -.2 | bb5 bb5 - d6 ~ f6 d6.2 | c6 c6 - e6 ~ g6 e6.2 | c#6 e6 g6 e6 c#6 a5 g5 e5 | a5 a5 - a5 - c#6 e6 - |",
+        "akkorde": "F C Gm Dm Bb C A7 A7"
+      },
+      "C": {
+        "melodie": "d5 - f5 - a5 - f5 - | d5 d5 f5 - a5 f5 d5 - | e5 - g5 - c#6 - a5 - | a5 a5 c#6 - e6 c#6 a5 - | bb5 - d6 - f6 - d6 - | g5 g5 bb5 - d6 bb5 g5 - | a5 c#6 e6 c#6 a5 g5 e5 c#5 | d5 - a5 - d6.2 -.2 |",
+        "akkorde": "Dm Dm A7 A7 Bb Gm A7 Dm"
+      }
+    }
+  },
+  "strand": {
+    "tempo": 172, "takt": 6, "tonart": 0, "stil": "seefahrt", "stimme": "akkord floete", "kampfstimme": "fiedel trompl-12", "folge": "A A B B A C B A+2 B+2", "eile": 0.05, "pegel": 0.92,
+    "teile": {
+      "A": {
+        "melodie": "g5.2 e5 c6.2 g5 | e6.2 d6 c6.2 g5 | a5.2 g5 f5.2 a5 | g5.3 d5.2 - | g5.2 e5 c6.2 g5 | e6.2 d6 c6.2 a5 | b5 c6 b5 g5 a5 b5 | c6.3 c6.2 - |",
+        "akkorde": "C C F G C Am G C"
+      },
+      "B": {
+        "melodie": "c6.2 c6 a5.2 f5 | g5.2 a5 g5.2 - | d6.2 d6 b5.2 g5 | e6.3 c6.2 - | f6.2 e6 c6.2 a5 | e6.2 c6 g5.2 g5 | d6 e6 d6 b5 a5 g5 | c6.2 e6 c6.2 - |",
+        "akkorde": "F C G C F C G C"
+      },
+      "C": {
+        "melodie": "a5.3 c6.2 b5 | g5.3 b5.3 | a5.2 c6 f6.2 e6 | e6.3 g5.2 - | f6.2 e6 d6.2 a5 | c6.2 b5 a5.2 e5 | d5 f5 a5 d6 c6 a5 | b5.3 d6.2 - |",
+        "akkorde": "Am Em F C Dm Am Dm G"
+      }
+    }
+  },
+  "glut": {
+    "tempo": 160, "takt": 8, "tonart": 0, "stil": "vulkan", "stimme": "xylo akkord-12", "kampfstimme": "trompl-12 geigen", "folge": "A A B A C B A+2 B+2", "eile": 0.07, "pegel": 0.92,
+    "teile": {
+      "A": {
+        "melodie": "a5.2 a5 c6 ~ b5 a5 e5 | a5.2 a5 d6 ~ f6 d6 a5 | f5 a5 c6 f6 ~ e6 c6 a5 | b5.2 g#5 e5 ~.2 -.2 | a5.2 a5 c6 ~ e6 d6 c6 | d6.2 b5 g5 ~ b5 d6 b5 | c6 a5 f5 a5 ~ c6 f6 c6 | b5 d6 e6 g#5 ~.2 -.2 |",
+        "akkorde": "Am Dm F E7 Am G F E7"
+      },
+      "B": {
+        "melodie": "e6.3 c6.3 a5.2 | d6.3 b5.3 g5.2 | c6.3 a5.3 f5.2 | b5.2 e6 g#5 ~.2 -.2 | a5 c6 e6 a5 ~ c6 e6.2 | b5 d6 g5 b5 ~ d6 b5.2 | a5 c6 f6 c6 ~ a5 c6.2 | e6 d6 b5 g#5 e5.2 -.2 |",
+        "akkorde": "Am G F E7 Am G F E7"
+      },
+      "C": {
+        "melodie": "c6 g5 c6 e6 ~ d6 c6.2 | b5 g5 b5 d6 ~ c6 b5.2 | a5 f5 a5 d6 ~ c6 a5.2 | c6 a5 e5 a5 ~.2 -.2 | f6.2 c6 a5 ~ c6 f6 c6 | e6.2 c6 g5 ~ c6 e6 c6 | d6.2 a5 f5 ~ a5 d6 f6 | e6 d6 b5 g#5 ~ b5 e6.2 |",
+        "akkorde": "C G Dm Am F C Dm E7"
+      }
+    }
+  }
+}

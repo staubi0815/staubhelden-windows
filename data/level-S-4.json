@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Nur für die Minispiele im Menü. tief: So weit liegt das Land unter dem Spielplatz. burg: Steinboden und Mauern.",
+  "nummer": "S-4", "name": "Mauerball", "musik": "apfel", "burg": true, "nacht": 0,
+  "start": [-6, 4], "ziel": [6, 4],
+  "boden": [{"x": [-9, 9], "z": [-8.5, 8.5]}],
+  "kampf": [{"x": [-9, 9], "z": [-8.5, 8.5], "spiel": "mauer"}],
+  "weg": [[-6, 4], [6, 4]],
+  "dinge": [],
+  "ziele": ["Die Mauer ist weg", "", ""],
+  "buch": {"vor": [], "nach": []}
+}

@@ -1,0 +1,212 @@
+// Prüfung: Kann eine Gruppe festsitzen, wenn einer oder mehrere gar nichts tun? Aufruf: test_haenger <Teil> [Level]
+//   platz   jeder Kampfplatz einzeln, verschieden viele Untätige
+//   weg     das ganze Level von vorn, einer spielt, die anderen stehen herum
+//   blase   einer tut nichts und steckt spätestens 3 s nach jeder Rettung wieder in der Blase
+//   alle    niemand tut etwas, 6 Minuten je Platz: darf nicht abstürzen, soll neu beginnen
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include "../src/sim/sim.h"
+using namespace sim;
+static Werte w;
+static LevelPlan plan;
+static std::string lies(const std::string& p) {
+    std::ifstream f(p);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+static const char* SN[] = {"Kampf",    "Tennis", "Billard",   "Katapult", "Talfahrt", "Ritt",     "Krake",
+                           "Busch",    "Bruecke", "Schlitten", "Licht",    "Rollen",   "Schlacht", "Glocken",
+                           "Fussball", "Wuermchen", "Scheibe", "Kugel",
+                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug"};
+static std::string name(int k) {
+    auto& q = plan.kampf[k];
+    std::string s = q.boss != BA::Keiner ? "Boss " + std::to_string(int(q.boss)) : SN[int(q.spiel)];
+    if (q.boss == BA::Keiner && q.spiel == SA::Keins) {
+        if (q.fahnen) s += " Fahnen";
+        if (q.mitTor) s += " Tor";
+        for (auto& d : plan.dinge)
+            if (d.art == DA::Laterne && d.platz == k) {
+                s += " Laternen";
+                break;
+            }
+    }
+    return s;
+}
+// wie main.cpp --platz: kurz vor diesem Kampfplatz anfangen
+static void stelle(Welt& x, int k, Stufe st, int n, uint32_t saat) {
+    std::array<int, 4> h{-1, -1, -1, -1};
+    for (int i = 0; i < n; i++) h[i] = (i + saat) % HELDEN;
+    x.starteLevel(w, plan, st, h, 1000 + saat * 31);
+    for (auto& p : x.sp) p.gelernt = p.aktiv, p.wahl = saat % 3;
+    V2 o = plan.start;
+    for (V2 q : plan.weg) {
+        if (plan.kampf[k].f.drin(q)) break;
+        o = q, x.wegNr++;
+    }
+    x.kampfZahl = k;
+    if (x.karren.da) x.karren.pos = o, x.karren.nr = x.wegNr;
+    for (int i = 0; i < n; i++) x.sp[i].pos = o + V2{0, i * .8f - 1.2f}, x.imFeld(x.sp[i].pos, .5f);
+}
+// Der Computerspieler wartet unterwegs auf Nachzügler. Ein Mensch läuft los, deshalb sieht er hier die Untätigen neben sich
+static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis) {
+    static Welt c;
+    if (x.kampf >= 0 && x.spiel.art == SA::Kristalle) {  // dort warten Computerfreunde auf Menschen, dieser hier soll aber einer sein
+        c = x;
+        for (int q = 0; q < 4; q++) c.sp[q].computer = q < faulAb || q >= faulBis;
+        c.kristalle.t = std::max(c.kristalle.t, 6 * TAKT);
+        return computerspieler(c, i, k);
+    }
+    if (x.kampf >= 0) return computerspieler(x, i, k);
+    c = x;
+    for (int q = 0; q < 4; q++) {
+        c.sp[q].computer = true;
+        if (q >= faulAb && q < faulBis && q != i) c.sp[q].pos = x.sp[i].pos;
+    }
+    return computerspieler(c, i, k);
+}
+static bool heil(const Welt& x) {
+    for (auto& p : x.sp)
+        if (p.aktiv && (!std::isfinite(p.pos.x + p.pos.z) || !x.begehbar(p.pos, -.05f))) return false;
+    return true;
+}
+int main(int c, char** v) {
+    w = Werte::lade(lies("data/werte.json"));
+    const std::string teil = c > 1 ? v[1] : "platz", nur = c > 2 ? v[2] : "";
+    const int runden = c > 3 ? atoi(v[3]) : 2;
+    int schlimm = 0;
+    for (std::string nr :
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "A"}) {
+        if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
+        plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
+        if (teil == "weg") {
+            for (int n = 2; n <= 4; n++)
+                for (int wer = 0; wer < 2; wer++) {  // der Erste oder der Letzte spielt
+                    const int spielt = wer ? n - 1 : 0;
+                    Welt x;
+                    std::array<int, 4> h{-1, -1, -1, -1};
+                    for (int i = 0; i < n; i++) h[i] = (i + wer) % HELDEN;
+                    x.starteLevel(w, plan, Stufe::Leicht, h, 77 + n);
+                    std::map<int, int> dauer;
+                    int geholt = 0, neu = 0;
+                    while (!x.gewonnen && x.takt < 60 * 60 * (nr == "A" ? 90 : 25)) {
+                        std::array<Eingabe, 4> e;
+                        e[spielt] = vorwaerts(x, spielt, .6f, 0, 4);
+                        if (x.wahlZeit)  // die Auswahl trifft jeder, sonst nur Warten
+                            for (int i = 0; i < n; i++) e[i].ok = x.takt % 20 < 3;
+                        x.tick(e);
+                        if (getenv("SPUR") && x.spiel.art == SA::Bruecke && x.kampf >= 0 && x.takt % 900 == 0) {
+                            auto& b = x.bruecke;
+                            printf("  %4ds nr%d frist%4d fels%.1f a%.1f b%.1f liegt", x.takt / 60, b.nr, b.frist / 60, b.fels.x,
+                                   b.bach[b.nr].a, b.bach[b.nr].b);
+                            for (int q : b.bach[b.nr].liegt) printf("%d", q);
+                            for (auto& p : x.sp)
+                                if (p.aktiv) printf(" (%.1f %.1f z%d s%d)", p.pos.x, p.pos.z, int(p.z), p.stein);
+                            puts("");
+                        }
+                        dauer[x.kampf < 0 ? -1 - x.kampfZahl : x.kampf]++;
+                        for (auto& q : x.ereignisse) geholt += q.art == EA::Geholt, neu += q.art == EA::Neustart;
+                        if (x.pech >= 2) x.helfer = true;
+                        if (!heil(x)) {
+                            printf("  KAPUTT %s Takt %d\n", nr.c_str(), x.takt);
+                            break;
+                        }
+                    }
+                    printf("%s n%d spielt %d: %s %.1f min, %d Neustarts, %d geholt |", nr.c_str(), n, spielt,
+                           x.gewonnen ? "fertig" : "HÄNGT", x.takt / 3600., neu, geholt);
+                    for (auto& [k, d] : dauer)
+                        if (k >= 0) printf(" K%d %.1f", k + 1, d / 3600.);
+                    if (!x.gewonnen) {
+                        schlimm++;
+                        printf("  bei Kampf %d geschafft %d Weg %d", x.kampf + 1, x.kampfZahl, x.wegNr);
+                        for (auto& p : x.sp)
+                            if (p.aktiv) printf(" (%.1f %.1f z%d)", p.pos.x, p.pos.z, int(p.z));
+                    }
+                    puts("");
+                }
+            continue;
+        }
+        for (int k = 0; k < int(plan.kampf.size()); k++) {
+            printf("%s K%d %-16s", nr.c_str(), k + 1, name(k).c_str());
+            if (teil == "alle") {
+                for (int n = 1; n <= 4; n += 3)
+                    for (int s = 0; s < 2; s++) {
+                        Welt x;
+                        stelle(x, k, s ? Stufe::Schwer : Stufe::Leicht, n, 3 + n);
+                        for (auto& p : x.sp) x.imFeld(p.pos = plan.kampf[k].f.mitte() + V2{0, float(&p - &x.sp[0])}, .5f);
+                        if (x.karren.da) x.karren.pos = plan.kampf[k].f.mitte();
+                        int neu = 0, erst = 0, blase = 0;
+                        bool ok = true;
+                        for (int t = 0; t < 60 * 360 && ok && !x.gewonnen; t++) {
+                            x.tick({});
+                            ok = heil(x);
+                            for (auto& q : x.ereignisse)
+                                neu += q.art == EA::Neustart, blase += q.art == EA::Blase,
+                                    erst = erst || q.art != EA::Neustart ? erst : t;
+                        }
+                        printf(" | n%d %s %s Kampf %d fertig %d Neu %d(%ds) Bl %d", n, s ? "sch" : "lei",
+                               ok ? "ok" : "KAPUTT", x.kampf + 1, x.kampfZahl - k, neu, erst / 60, blase);
+                        schlimm += !ok;
+                    }
+                puts("");
+                continue;
+            }
+            for (int n = teil == "blase" ? 2 : 1; n <= 4; n++)
+                for (int faul = n == 1 ? 0 : teil == "blase" ? 1 : 0; faul < (teil == "blase" ? 2 : n); faul++) {
+                    double sek = 0, lang = 0;
+                    int fertig = 0, neu = 0;
+                    std::string wo;
+                    for (int r = 0; r < runden; r++) {
+                        Welt x;
+                        stelle(x, k, Stufe::Mittel, n, 7 * r + 1);
+                        for (int i = 0; i < n; i++) x.sp[i].computer = i >= faul && r % 2;  // auch lauter Menschen
+                        int seit = 0;
+                        while (x.kampfZahl <= k && !x.gewonnen && x.takt < 60 * 600) {
+                            if (getenv("SPUR") && x.takt % 1500 == 0) {
+                                printf("\n  %d/%d r%d %4ds boss z%d phase%d leben%d zahl%d tuch%d zieht%.2f |", n - faul, n, r, x.takt / 60, int(x.boss.z), x.boss.phase, x.boss.leben, x.boss.zahl, x.drache.tuch, double(x.drache.zieht));
+                                for (auto& p : x.sp)
+                                    if (p.aktiv) printf(" (%.1f %.1f z%d L%d)", double(p.pos.x), double(p.pos.z), int(p.z), p.leben);
+                            }
+                            std::array<Eingabe, 4> e;
+                            for (int i = faul; i < n; i++) e[i] = vorwaerts(x, i, .55f, 0, faul);
+                            if (x.wahlZeit)
+                                for (int i = 0; i < n; i++) e[i].ok = x.takt % 20 < 3;
+                            if (teil == "blase" && x.kampf >= 0 && x.wellenPause <= 0 && x.takt % 180 == 0)
+                                if (auto& p = x.sp[0]; p.z == SZ::Frei) p.z = SZ::Blase, p.leben = 0, p.rettung = 0, p.t = 0;
+                            x.tick(e);
+                            if (x.pech >= 2) x.helfer = true;
+                            seit += x.kampf == k;
+                            if (!heil(x)) {
+                                printf(" KAPUTT(%d) ", x.takt);
+                                break;
+                            }
+                        }
+                        if (getenv("SPUR") && !(x.kampfZahl > k || x.gewonnen)) {
+                            printf("\n   Runde %d: Kampf %d Weg %d Pause %d Boss %d/%d Gegner:", r, x.kampf + 1, x.wegNr, x.wellenPause,
+                                   int(x.boss.z), x.boss.leben);
+                            for (auto& g : x.ge)
+                                if (g.lebt) printf(" %d(%.1f %.1f z%d)", int(g.art), g.pos.x, g.pos.z, int(g.z));
+                            printf(" Helden:");
+                            for (auto& p : x.sp)
+                                if (p.aktiv) printf(" (%.1f %.1f z%d)", p.pos.x, p.pos.z, int(p.z));
+                        }
+                        fertig += x.kampfZahl > k || x.gewonnen, neu += x.versuche, sek += seit / 60.;
+                        lang = std::max(lang, seit / 60.);
+                    }
+                    printf(" | %d/%d %s%3.0fs/%d", n - faul, n, fertig < runden ? "HÄNGT " : "", sek / runden, neu);
+                    schlimm += fertig < runden;
+                }
+            puts("");
+            fflush(stdout);
+        }
+    }
+    printf("%d Auffälligkeiten\n", schlimm);
+    return schlimm != 0;
+}

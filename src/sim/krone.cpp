@@ -1,0 +1,181 @@
+// Kronenklau in 1-5: Wankt der Schleimkönig in seiner zweiten Hälfte, kullert die Krone davon. Wer sie trägt, wird von
+// beiden Schleimen gejagt und lockt sie ineinander
+#include <algorithm>
+#include <cmath>
+#include "sim.h"
+namespace sim {
+constexpr float SATZ = 4.6f;      // so weit hüpfen sie bei der Jagd
+constexpr int KRONE_LIEGT = 330;  // so lange wartet sie auf jemanden
+constexpr int PRALLT = 34;
+int Welt::kroneSoll() const { return stufe == Stufe::Leicht ? 2 : 3; }
+int Welt::kroneTraegt() const { return bossKampf() && krone.z == KZ::Kopf ? krone.wer : -1; }
+int Welt::kroneFreund(int i) const {  // wem könnte ich sie zuwerfen
+    int best = -1;
+    float nah = 10;
+    for (int k = 0; k < MAX_SPIELER; k++) {
+        auto& q = sp[k];
+        if (k == i || !q.aktiv || q.z != SZ::Frei || q.fest > 0 || q.kraft == Kr::Riese) continue;
+        if (const float l = laenge(q.pos - sp[i].pos); l < nah) nah = l, best = k;
+    }
+    return best;
+}
+void Welt::kroneFaellt(V2 wo) {
+    imFeld(wo, 1);
+    krone.von = krone.ort, krone.ort = wo, krone.z = KZ::Liegt, krone.t = 0, krone.wer = -1;
+}
+void Welt::kroneHeim() {
+    if (krone.z == KZ::Sitzt) return;
+    melde(EA::Krone, krone.ort, 0, El::Kein, ge[boss.vorn()].pos);
+    krone.z = KZ::Sitzt, krone.wer = -1, krone.ruhe = 1500, krone.gejagt = true;
+}
+void Welt::kroneWurf(int i) {
+    const int k = kroneFreund(i);
+    if (k < 0) return;
+    sp[i].blick = norm(sp[k].pos - sp[i].pos);
+    krone.z = KZ::Fliegt, krone.von = sp[i].pos, krone.ort = sp[k].pos, krone.wer = k, krone.t = 0;
+    gutschrift(i, 2);
+    melde(EA::KroneWurf, sp[i].pos, float(i));
+}
+void Welt::kroneTakt() {
+    auto& k = krone;
+    auto& b = boss;
+    if (b.art != BA::Schleimkoenig || b.z == BZ::Befreit) return;
+    if (k.ruhe > 0) k.ruhe--;
+    k.t++;
+    if (k.z == KZ::Sitzt) {
+        if (b.phase && b.z == BZ::Wanken && b.t == 14 && k.ruhe <= 0 && b.teil[1] >= 0) {
+            k.ort = ge[b.vorn()].pos;
+            const V2 weg = feldMitte() + V2{0, 1.5f} - k.ort;
+            kroneFaellt(k.ort + (laenge(weg) > .5f ? norm(weg) : V2{0, 1}) * 4.2f);
+            melde(EA::KroneKullert, k.ort);
+        }
+        return;
+    }
+    if (k.z == KZ::Liegt) {
+        for (int i = 0; i < MAX_SPIELER && k.t > 26; i++) {
+            auto& p = sp[i];
+            if (!p.aktiv || p.z != SZ::Frei || p.fest > 0 || p.kraft == Kr::Riese || laenge(p.pos - k.ort) > 1.2f)
+                continue;
+            k.z = KZ::Kopf, k.wer = i, k.t = 0;
+            melde(EA::KroneHat, p.pos, float(i));
+            break;
+        }
+        // Solange der König wankt, bleibt sie liegen. Danach holen sie sich die beiden selbst
+        if (k.z == KZ::Liegt && b.z != BZ::Wanken && b.z != BZ::Klau && k.t > KRONE_LIEGT) return kroneHeim();
+    } else if (k.z == KZ::Kopf) {
+        auto& p = sp[k.wer];
+        k.ort = p.pos;
+        if (!p.aktiv || laesstLos(p) || p.fest > 0 || p.kraft == Kr::Riese) {
+            melde(EA::KroneWeg, p.pos, float(k.wer));
+            kroneFaellt(p.pos + norm(feldMitte() - p.pos) * 2.2f);
+        }
+    } else if (k.z == KZ::Fliegt) {
+        if (k.t < 24) return;
+        auto& p = sp[k.wer];
+        if (p.aktiv && p.z != SZ::Blase && p.fest <= 0 && p.kraft != Kr::Riese) {
+            k.z = KZ::Kopf, k.t = 0, k.ort = p.pos, k.zeit = std::max(k.zeit, 300);
+            melde(EA::KroneHat, p.pos, float(k.wer));
+        } else
+            kroneFaellt(k.ort);
+    }
+}
+int Welt::kroneSprung() const {
+    return std::max(34, ansagezeit(w.br.klein + (spielerzahl() < 2 ? 12 : 4)) - 3 * krone.bonk);
+}
+int Welt::kroneRast() const { return 36 - 4 * int(stufe); }
+// Beide hüpfen im selben Takt dorthin, wo die Krone gerade ist. Landen sie auf einem Fleck, macht es Bonk, und sie
+// prallen weit auseinander. Ab Mittel springt der zweite dorthin, wohin der Held gerade läuft: Erst stehen, dann weg
+void Welt::kroneJagd() {
+    auto& k = krone;
+    auto& b = boss;
+    auto zurueck = [&] { kroneHeim(), bossZustand(BZ::Laeuft, 50); };
+    if (k.z == KZ::Sitzt || b.teil[1] < 0) return zurueck();
+    auto &x = ge[b.teil[0]], &y = ge[b.teil[1]];
+    auto auseinander = [&] {
+        const V2 m = (x.pos + y.pos) * .5f, d = norm(y.pos - x.pos);
+        const float a = std::atan2(d.x, d.z) + zufall.f(-.9f, .9f);
+        const V2 weg{std::sin(a) * 6, std::cos(a) * 6};
+        x.von = x.pos, y.von = y.pos, x.nach = m - weg, y.nach = m + weg;
+        imFeld(x.nach, .5f + x.dick), imFeld(y.nach, .5f + y.dick);
+        k.satz = -PRALLT;
+    };
+    if (b.t == 1) {
+        k.zeit = 1200, k.bonk = 0;
+        auseinander();
+    }
+    k.zeit--;
+    if (k.satz < 0) {
+        const float f = 1 + float(++k.satz) / PRALLT, g = f * (2 - f);
+        x.pos = x.von + (x.nach - x.von) * g, y.pos = y.von + (y.nach - y.von) * g;
+        return;
+    }
+    const int sprung = kroneSprung(), rast = kroneRast();
+    if (++k.satz > sprung + rast) k.satz = 1;
+    if (k.satz == 1) {
+        if (k.z == KZ::Liegt && k.t > KRONE_LIEGT) return zurueck();  // keiner will sie. Nie mitten im Hüpfer
+        if (k.zeit <= 0) {                                            // außer Puste. Die Krone springt von selbst heim
+            if (k.wer >= 0 && k.z == KZ::Kopf) gutschrift(k.wer, 6);
+            return zurueck();
+        }
+        k.vor = {};
+        if (k.z == KZ::Kopf && stufe != Stufe::Leicht && sp[k.wer].laeuft) {
+            k.vor = sp[k.wer].vorher.weg;
+            if (laenge(k.vor) > 1) k.vor = norm(k.vor);
+            k.vor = k.vor * 2.4f;
+        }
+    }
+    if (k.satz > sprung) return;
+    koenigHuepft(b.teil[0], k.satz, k.ort, SATZ, sprung);
+    if (!koenigHuepft(b.teil[1], k.satz, k.ort + k.vor, SATZ, sprung)) return;
+    melde(EA::Platsch, x.pos, 1.2f), melde(EA::Platsch, y.pos, 1.2f);
+    if (k.z == KZ::Liegt && k.t > 60 && std::min(laenge(x.pos - k.ort), laenge(y.pos - k.ort)) < 1.7f) return zurueck();
+    if (laenge(x.nach - y.nach) > 1.5f) return;
+    k.bonk++;
+    if (k.wer >= 0) gutschrift(k.wer, 7);
+    melde(EA::KroneBonk, (x.pos + y.pos) * .5f, float(kroneSoll() - k.bonk), El::Kein, {float(k.wer), 0});
+    for (auto& f : gf)
+        if (f.von >= 0) f.lebt = false;
+    if (k.bonk < kroneSoll()) return auseinander();
+    kroneHeim();
+    bossZustand(BZ::Wanken, w.br.wanken * 5 / 4);
+    b.angriff = -1, b.lohn = true;
+}
+bool Welt::kroneComputer(int i, float koennen, Eingabe& e) const {
+    const auto& p = sp[i];
+    const auto& k = krone;
+    if (!bossKampf() || k.z == KZ::Sitzt || p.z != SZ::Frei || p.fest > 0 || p.kraft == Kr::Riese) return false;
+    if (k.z == KZ::Liegt) {  // einer holt sie. Menschen lässt er den Vortritt
+        bool mensch = false, naeher = false;
+        for (int q = 0; q < MAX_SPIELER; q++) {
+            if (q == i || !sp[q].aktiv || sp[q].z == SZ::Blase || sp[q].kraft == Kr::Riese) continue;
+            if (!sp[q].computer && k.t > 160) continue;  // steht nur herum
+            mensch |= !sp[q].computer;
+            naeher |= laenge(sp[q].pos - k.ort) + (q < i ? 0.f : .01f) < laenge(p.pos - k.ort);
+        }
+        if (naeher || k.t < (mensch ? 160 : 40 + int(60 * (1 - koennen)))) return false;
+        e = Eingabe{};
+        e.weg = norm(k.ort - p.pos);
+        return true;
+    }
+    if (k.z != KZ::Kopf || k.wer != i) return false;
+    e = Eingabe{};
+    if (boss.z != BZ::Klau) {  // gleich geht es los: in die Mitte, und nichts drücken, sonst fliegt sie davon
+        if (laenge(feldMitte() - p.pos) > 1) e.weg = norm(feldMitte() - p.pos);
+        return true;
+    }
+    const auto &x = ge[boss.teil[0]], &y = ge[boss.teil[1]];
+    const V2 m = (x.pos + y.pos) * .5f, d = norm(y.pos - x.pos);
+    const int merkt = 3 + int(16 * (1 - koennen));
+    if (k.satz > 0 && k.satz <= kroneSprung()) {  // sie kommen: quer hinaus, dorthin, wo mehr Platz ist, und warten
+        const float weit = std::min(laenge(p.pos - x.nach), laenge(p.pos - y.nach));
+        V2 quer{-d.z, d.x};
+        if (punkt(feldMitte() - p.pos, quer) < 0) quer = quer * -1;
+        if (k.satz > merkt && weit < 2.5f) e.weg = quer;
+        return true;
+    }
+    // zurück in die Mitte, aber zum Absprung hin stehen bleiben
+    if (laenge(m - p.pos) > .5f && (k.satz < 0 || kroneSprung() + kroneRast() - k.satz > 7 * koennen))
+        e.weg = norm(m - p.pos);
+    return true;
+}
+}  // namespace sim

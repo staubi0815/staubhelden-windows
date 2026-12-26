@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Aufbau wie level-6-1.json, Bauplan in docs/LEVEL-6-5.md. grau: Farbe und Musik kommen erst mit den Klangsteinen zurück. zwillinge: die Gegner sehen aus wie die Helden. boss staubkoenig braucht 30 mal 20 m.",
+  "nummer": "6-5",
+  "name": "Der Staubkönig",
+  "musik": "still",
+  "burg": true,
+  "grau": true,
+  "start": [0, 3],
+  "ziel": [120, 2],
+  "boden": [
+    {"x": [-9, 18], "z": [-6, 10]},
+    {"x": [16, 36], "z": [-4, 8]},
+    {"x": [22, 31], "z": [-12, -2.4]},
+    {"x": [34, 60], "z": [-8, 12]},
+    {"x": [58, 76], "z": [-4, 8]},
+    {"x": [62, 71], "z": [6.4, 14]},
+    {"x": [74, 108], "z": [-11, 13]},
+    {"x": [106, 128], "z": [-6, 10]}
+  ],
+  "kampf": [
+    {"x": [34, 60], "z": [-8, 12], "zwillinge": true, "wellen": [{"krieger": 1, "knochling": 3}, {"zauberer": 2, "knochling": 3}, {"krieger": 2, "zauberer": 1, "knochling": 2}]},
+    {"x": [76, 106], "z": [-9, 11], "boss": "staubkoenig"}
+  ],
+  "weg": [[8, 3], [17, 2], [27, 2], [35, 2], [47, 2], [59, 2], [67, 2], [75, 2], [77, 2], [91, 5], [105, 2], [112, 2], [120, 2]],
+  "dinge": [
+    {"was": "haufen", "ort": [-6.4, -4]},
+    {"was": "haufen", "ort": [13.6, 8]},
+    {"was": "schild", "ort": [12, -4.6], "text": "Pssst! Hier darf niemand lachen, singen oder klatschen. Der König."},
+    {"was": "truhe", "ort": [28.6, -10], "inhalt": "stern"},
+    {"was": "haufen", "ort": [24.2, -9.8]},
+    {"was": "saft", "ort": [32.6, 6.4]},
+    {"was": "saft", "ort": [61.6, -2.4]},
+    {"was": "klangkiste", "ort": [68.4, 12.4]},
+    {"was": "haufen", "ort": [64, 12]},
+    {"was": "schild", "ort": [70, -2.6], "text": "Er kann Lärm nicht leiden. Also seid laut! Hustet er, haut drauf."},
+    {"was": "saft", "ort": [73.4, 6.4]},
+    {"was": "haufen", "ort": [110, -4.2]},
+    {"was": "goldtruhe", "ort": [115, -3.6], "inhalt": "herz"},
+    {"was": "haufen", "ort": [111.6, 8.2]}
+  ],
+  "podeste": [[65.5, -2.0, 2, "herz"], [24.4, 6.1, 1, "stern"]],
+  "kaputt": {"krug": [[17.1, -0.5], [-8.1, 8.6], [35.8, -0.4], [20.4, 7.0], [25.0, -3.6], [36.2, 7.4], [73.9, -0.9], [127.0, 5.5]], "kiste": [[35.0, -1.4], [34.3, -0.4], [21.7, 7.2], [26.1, -3.0], [36.5, -7.0], [59.0, -4.4], [61.9, 7.0], [108.0, 7.8], [127.0, -0.3]], "fass": [[-8.1, 1.6], [30.1, -7.7], [35.4, -6.5], [70.7, 7.0], [123.7, -5.0]]},
+  "ziele": ["Dem Staubkönig ein Lied gespielt", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [
+    {"text": ["Im Staubschloss ist alles grau. Kein Lachen, kein Lied, nicht mal ein Echo.", "„Sogar meine Knochen klappern hier leise“, flüstert Klapper."], "kamera": [2, 3.6, 11, 2, 0.9, 1], "nacht": 0.35, "klang": "still", "figuren": [{"wer": "klapper", "ort": [2, 2.4], "dreh": 0, "tut": "zittert"}, {"wer": "runa", "ort": [-0.4, 3], "dreh": 25, "tut": "steht"}, {"wer": "finn", "ort": [4.4, 3], "dreh": -25, "tut": "steht"}, {"wer": "pimm", "ort": [0.6, 0.6], "dreh": 10, "tut": "steht"}, {"wer": "tamo", "ort": [3.6, 0.6], "dreh": -10, "tut": "steht"}], "grau": 0.85},
+    {"text": ["Ganz hinten schwebt jemand in einem viel zu großen Mantel.", "„Geht weg!“, ruft der Staubkönig. „Musik tut mir in den Ohren weh!“"], "kamera": [91, 4.4, 12, 91, 1.5, 0], "nacht": 0.3, "klang": "schreck", "figuren": [{"wer": "staubkoenig", "ort": [91, -1.4], "dreh": 0, "tut": "steht"}, {"wer": "staubfluse", "ort": [87.6, 0.6], "dreh": 0, "tut": "steht"}, {"wer": "staubfluse", "ort": [94.2, -0.2], "dreh": 0, "tut": "steht"}, {"wer": "staubfluse", "ort": [95.4, 1.6], "dreh": 0, "tut": "steht"}], "grau": 0.85},
+    {"text": ["Runa fühlt nach den sechs Klangsteinen. Sie sind noch ganz warm.", "„Das klingt gar nicht böse“, sagt sie. „Das klingt traurig.“"], "kamera": [1.6, 2.4, 7.6, 1.6, 0.95, 1.4], "nacht": 0.25, "klang": "frage", "figuren": [{"wer": "runa", "ort": [1.6, 2.4], "dreh": 0, "tut": "steht"}, {"wer": "tamo", "ort": [-0.4, 1.6], "dreh": 35, "tut": "steht"}, {"wer": "pimm", "ort": [3.8, 1.6], "dreh": -35, "tut": "steht"}], "grau": 0.85}],
+   "nach": [
+    {"text": ["„Alle hatten jemanden zum Tanzen“, schluchzt er. „Nur ich nicht.“", "„Da habe ich die Musik angehalten. Und mir Freunde aus Staub gemacht.“"], "kamera": [91, 2.6, 8.4, 91, 0.9, 2], "nacht": 0.25, "klang": "still", "figuren": [{"wer": "flaumtraurig", "ort": [91, 2.4], "dreh": 0, "tut": "zittert"}, {"wer": "staubfluse", "ort": [88.6, 0.6], "dreh": 25, "tut": "steht"}, {"wer": "staubfluse", "ort": [93.4, 0.4], "dreh": -25, "tut": "steht"}, {"wer": "runa", "ort": [89.1, 3], "dreh": 50, "tut": "hockt"}, {"wer": "finn", "ort": [93, 3.1], "dreh": -50, "tut": "steht"}], "grau": 0.35},
+    {"text": ["„Wie heißt du denn wirklich?“, fragt Finn und reicht ihm ein Taschentuch.", "„Flaum“, sagt er ganz leise. Dann muss er lachen. Zum allerersten Mal."], "kamera": [91.3, 2.3, 8, 91.3, 1.0, 2], "nacht": 0.12, "klang": "froh", "figuren": [{"wer": "flaum", "ort": [90.6, 2.4], "dreh": 15, "tut": "steht"}, {"wer": "finn", "ort": [92.6, 2.7], "dreh": -50, "tut": "jubelt"}, {"wer": "pimm", "ort": [88.8, 2.4], "dreh": 45, "tut": "steht"}]},
+    {"text": ["Da fliegt die Schlosstür auf, und alle, alle kommen herein!", "„Wir haben Kuchen!“, ruft Oma. „Und einen Stuhl für dich haben wir auch.“"], "kamera": [91, 4.6, 13.4, 91, 1.2, 0], "nacht": 0, "klang": "froh", "figuren": [{"wer": "schuettelbaum", "ort": [85.8, -2.2], "dreh": 20, "tut": "steht"}, {"wer": "schleimkoenig", "ort": [96.2, -2.2], "dreh": -15, "tut": "steht"}, {"wer": "oma", "ort": [89.1, 2.2], "dreh": 30, "tut": "jubelt"}, {"wer": "fiete", "ort": [92.9, 2.4], "dreh": -30, "tut": "winkt"}, {"wer": "flaum", "ort": [91, 3.6], "dreh": 0, "tut": "jubelt"}, {"wer": "kobold", "ort": [87.3, 2.6], "dreh": 30, "tut": "jubelt"}, {"wer": "knochling", "ort": [94.6, 2.8], "dreh": -30, "tut": "winkt"}, {"wer": "yeti", "ort": [91.2, -1.6], "dreh": 0, "tut": "jubelt"}]},
+    {"text": ["Der Drache fiedelt, Tamo trommelt, und die Golems knallen Konfetti.", "Der Einsiedler tanzt. Mit so vielen Beinen dauert das eine Weile."], "kamera": [91, 5, 15, 91, 1.3, -1], "nacht": 0.15, "klang": "froh", "figuren": [{"wer": "drache", "ort": [91, -4.4], "dreh": 0, "tut": "jubelt"}, {"wer": "geige", "ort": [87.9, -0.2], "dreh": 0, "tut": "steht"}, {"wer": "golem1", "ort": [85.4, -0.6], "dreh": 25, "tut": "jubelt"}, {"wer": "golem2", "ort": [84, 1.6], "dreh": 35, "tut": "jubelt"}, {"wer": "einsiedler", "ort": [96.8, -0.4], "dreh": -20, "tut": "jubelt"}, {"wer": "flaum", "ort": [91.2, 3], "dreh": 0, "tut": "jubelt"}, {"wer": "tamo", "ort": [88.8, 3], "dreh": 20, "tut": "jubelt"}, {"wer": "klapper", "ort": [93.6, 3.2], "dreh": -20, "tut": "jubelt"}]},
+    {"text": ["Der Knochenritter tanzt mit seinem eigenen Kopf, die Wichtel stapeln sich.", "Nur der Baumriese passt nicht durch die Tür. Er klatscht eben draußen."], "kamera": [91, 4.4, 12.6, 91, 1.2, 0], "nacht": 0.15, "klang": "froh", "figuren": [{"wer": "knochenritter", "ort": [89.6, -1.2], "dreh": 10, "tut": "jubelt"}, {"wer": "wichtturm", "ort": [93, -0.6], "dreh": -10, "tut": "jubelt"}, {"wer": "anklopfer", "ort": [95.6, -1.4], "dreh": -25, "tut": "jubelt"}, {"wer": "grubenmaus", "ort": [86.4, 1.6], "dreh": 30, "tut": "jubelt"}, {"wer": "grubenmaus", "ort": [87.7, 2.4], "dreh": 20, "tut": "jubelt"}, {"wer": "krebskind", "ort": [94.6, 2.4], "dreh": -20, "tut": "jubelt"}, {"wer": "finn", "ort": [90.1, 3], "dreh": 15, "tut": "jubelt"}, {"wer": "pimm", "ort": [92.2, 3.2], "dreh": -15, "tut": "jubelt"}]},
+    {"text": ["Spät am Abend darf Flaum die alte Spieluhr aufziehen. Ganz vorsichtig.", "Kling, klang, klong. In Lichtental schläft einer nach dem anderen ein."], "kamera": [91, 2.8, 8.8, 91, 0.95, 1.6], "nacht": 0.62, "klang": "uhr", "figuren": [{"wer": "spieluhr", "ort": [91, 1.2], "dreh": 0, "tut": "klingt"}, {"wer": "flaum", "ort": [89.2, 2.2], "dreh": 35, "tut": "steht"}, {"wer": "runa", "ort": [92.9, 2.6], "dreh": -40, "tut": "hockt"}, {"wer": "pimm", "ort": [94.2, 1.2], "dreh": -50, "tut": "hockt"}, {"wer": "finn", "ort": [87.6, 1.4], "dreh": 45, "tut": "hockt"}]},
+    {"text": ["Und wenn es heute Nacht bei dir ganz leise klingelt,", "dann weißt du ja jetzt, wer die Spieluhr aufgezogen hat.", "Ende"], "kamera": [91.1, 2.2, 6.6, 91.1, 0.95, 1.4], "nacht": 0.75, "klang": "uhr", "figuren": [{"wer": "spieluhr", "ort": [91.9, 1.4], "dreh": -10, "tut": "klingt"}, {"wer": "flaum", "ort": [90.2, 1.8], "dreh": 20, "tut": "winkt"}]}]}
+}

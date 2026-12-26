@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. spiel billard: kugelrunde Schleime in die brunnen schießen, an bande (Federpilz) prallen sie ab. Kurzer Weg, ein Kampf gegen Schleime, dann der Schleimkönig.",
+  "nummer": "1-5", "name": "Der Schleimkönig", "musik": "schleim",
+  "start": [0, 2], "ziel": [122, 4],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 32], "z": [-2, 6]},
+    {"x": [18, 26], "z": [4, 13]},
+    {"x": [30, 56], "z": [-8, 10]},
+    {"x": [54, 78], "z": [-2, 6]},
+    {"x": [58, 65], "z": [-11, 0]},
+    {"x": [66, 73], "z": [4, 13]},
+    {"x": [76, 104], "z": [-8, 11]},
+    {"x": [102, 130], "z": [0, 8]}
+  ],
+  "kampf": [
+    {"x": [30, 56], "z": [-8, 10], "wellen": [{"schleim": 4, "pustepilz": 2, "topfling": 1}, {"schleim": 4, "zauberer": 2, "pustepilz": 1}]},
+    {"x": [30, 56], "z": [-8, 10], "spiel": "billard"},
+    {"x": [76, 104], "z": [-8, 11], "boss": "schleimkoenig", "kraft": {"was": "riese", "ort": [90, 6]}}
+  ],
+  "weg": [[8, 2], [20, 2], [31, 1], [43, 1], [55, 2], [66, 2], [77, 2], [90, 2], [103, 4], [112, 4], [122, 4]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Folgt der Schleimspur!"},
+    {"was": "haufen", "ort": [11, 4.4]}, {"was": "haufen", "ort": [16, 0]},
+    {"was": "busch", "ort": [22, -0.8], "schar": {"schleim": 2}},
+    {"was": "haufen", "ort": [20.4, 11]}, {"was": "haufen", "ort": [24, 9.4]},
+    {"was": "klangkiste", "ort": [22, 11.6], "dreh": 180},
+    {"was": "brunnen", "ort": [35, -4.6]}, {"was": "brunnen", "ort": [51, -4.6]}, {"was": "brunnen", "ort": [43, 7.2]},
+    {"was": "bande", "ort": [43, -5.4]}, {"was": "bande", "ort": [34.6, 5]}, {"was": "bande", "ort": [51.4, 5]},
+    {"was": "saft", "ort": [57, 4.4]},
+    {"was": "haufen", "ort": [60, -8.4]}, {"was": "truhe", "ort": [61.5, -9.6], "inhalt": "stern"},
+    {"was": "goldtruhe", "ort": [69.5, 11.4], "dreh": 180, "inhalt": "herz"}, {"was": "haufen", "ort": [71.4, 9]},
+    {"was": "haufen", "ort": [66, 0]}, {"was": "keks", "ort": [74, 4.4]},
+    {"was": "schild", "ort": [27.6, -1.4], "text": "Zutritt nur für runde Schleime"},
+    {"was": "schild", "ort": [73, -1.4], "text": "Ein großer Schatten? Lauf!"}
+  ],
+  "kaputt": {"krug": [[20.3, 5.0], [25.1, 7.0], [61.7, 3.8], [64.0, -7.4], [115.2, 0.9], [105.7, 0.9]], "kiste": [[-1.3, 5.0], [8.4, 6.0], [57.6, -1.1]], "fass": [[-8.1, -0.4], [19.2, 4.6], [61.6, 5.0], [115.6, 2.1]], "strauch": [[-0.7, 6.0], [24.8, -1.1], [67.0, 10.3]]},
+  "podeste": [[-3.3, 3.2, 1, "stern"], [125.3, 4.6, 2, "herz"]],
+  "ziele": ["Schleimkönig befreit", "Klangkiste gefunden", "Alle Staubhaufen weggefegt"],
+  "buch": {
+    "vor": [
+      {"text": ["Eine breite Schleimspur führt über die Wiese.", "„Wer da langläuft, trägt mindestens Schuhgröße hundert.“"], "kamera": [4.4, 2.6, 8.4, 1.4, 1.0, 0.6], "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [0.4, 1], "dreh": 50, "tut": "steht"}, {"wer": "pimm", "ort": [2.4, 0.6], "dreh": 20, "tut": "steht"}, {"wer": "finn", "ort": [-1.4, 0.6], "dreh": 50, "tut": "steht"}]},
+      {"text": ["„Schleime haben keine Füße“, sagt Finn.", "„Eben“, sagt Pimm. „Das macht mir ja Sorgen.“"], "kamera": [3.6, 1.7, 4.8, 1.2, 1.0, 0.6], "klang": "niesen",
+       "figuren": [{"wer": "finn", "ort": [0, 0.8], "dreh": 70, "tut": "steht"}, {"wer": "pimm", "ort": [2.2, 0.6], "dreh": -50, "tut": "erschrickt"}]}
+    ],
+    "nach": [
+      {"text": ["Aus lauter kleinen Schleimkindern wird ein König.", "„Der Staub hat mich so mürrisch gemacht!“, blubbert er.", "„Und Kuchen esse ich nur, wenn man mich einlädt.“"], "kamera": [96, 3.4, 13.4, 90.6, 1.4, 3], "klang": "froh",
+       "figuren": [{"wer": "schleimkoenig", "ort": [90, 1.6], "dreh": 10, "tut": "wippt"}, {"wer": "schleim", "ort": [87, 3.4], "dreh": 20, "tut": "wippt"}, {"wer": "schleim", "ort": [86, 1.4], "dreh": 40, "tut": "wippt"}, {"wer": "runa", "ort": [93.4, 3.6], "dreh": -60, "tut": "steht"}, {"wer": "finn", "ort": [94.8, 2.6], "dreh": -70, "tut": "steht"}]},
+      {"text": ["Er zieht in den Dorfbrunnen. Dort ist es schön nass.", "Von nun an planscht jeden Morgen jemand sehr vergnügt."], "kamera": [126, 3.2, 12.6, 122.4, 1.2, 3.4], "klang": "froh",
+       "figuren": [{"wer": "brunnen", "ort": [122, 3], "dreh": 0, "tut": "wippt"}, {"wer": "oma", "ort": [119, 4], "dreh": 50, "tut": "winkt"}, {"wer": "pimm", "ort": [125, 4.2], "dreh": -40, "tut": "jubelt"}]},
+      {"text": ["Unter dem Brunnen lag der erste Klangstein: die Flöte!", "Doch aus dem Wald kommt kein Ton. Kein Vogel. Kein Blatt.", "„Pssst“, macht Runa. „Morgen gehen wir nachsehen.“"], "kamera": [125, 1.9, 9.6, 122.4, 1.2, 4], "nacht": 0.35, "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [122.6, 5], "dreh": 20, "tut": "steht"}, {"wer": "pimm", "ort": [124.2, 4.4], "dreh": -10, "tut": "steht"}, {"wer": "finn", "ort": [121, 4.4], "dreh": 40, "tut": "steht"}]}
+    ]
+  }
+}

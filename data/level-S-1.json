@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Nur für die Minispiele im Menü. rund: Statt der Wiese steht hier die Drehscheibe, kein Gras, keine Bäume.",
+  "nummer": "S-1", "name": "Die Drehscheibe", "musik": "glockenlied", "rund": true, "nacht": 0.3,
+  "start": [-6, 0], "ziel": [6, 0],
+  "boden": [{"x": [-10, 10], "z": [-10, 10]}],
+  "kampf": [{"x": [-10, 10], "z": [-10, 10], "spiel": "scheibe"}],
+  "weg": [[-6, 0], [6, 0]],
+  "dinge": [],
+  "ziele": ["Alle Töne gespielt", "", ""],
+  "buch": {"vor": [], "nach": []}
+}

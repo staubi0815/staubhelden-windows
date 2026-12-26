@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-5.md. spiel lanze braucht 84 mal 17 m.",
+  "nummer": "4-5", "name": "Der Knochenritter", "musik": "tor",
+  "burg": true, "nacht": 0.3,
+  "start": [0, 2], "ziel": [188, 2],
+  "boden": [
+    {"x": [-9, 14], "z": [-5, 9]},
+    {"x": [12, 26], "z": [-2, 6]},
+    {"x": [24, 50], "z": [-8, 12]},
+    {"x": [48, 64], "z": [-2, 6]},
+    {"x": [52, 60], "z": [-13, 0]},
+    {"x": [62, 146], "z": [-7.5, 9.5]},
+    {"x": [144, 162], "z": [-2, 6]},
+    {"x": [149, 157], "z": [4, 13]},
+    {"x": [160, 192], "z": [-8, 11]}
+  ],
+  "kampf": [
+    {"x": [24, 50], "z": [-8, 12], "wellen": [{"guckguck": 2, "knochling": 3}, {"trommelmaus": 1, "krieger": 2, "guckguck": 2}, {"zauberer": 1, "topfling": 2, "krieger": 1, "knochling": 2}]},
+    {"x": [62, 146], "z": [-7.5, 9.5], "spiel": "lanze"},
+    {"x": [160, 192], "z": [-8, 11], "boss": "knochenritter"}
+  ],
+  "weg": [[8, 2], [20, 2], [25, 2], [37, 2], [49, 2], [56, 2], [63, 2], [104, 3], [145, 2], [153, 2], [161, 2], [176, 4], [188, 2]],
+  "dinge": [
+    {"was": "haufen", "ort": [-6.5, 6.5]},
+    {"was": "schild", "ort": [6, -2.4], "text": "Heute großes Turnier! Gegner gesucht. Bitte mit Kopf erscheinen."},
+    {"was": "haufen", "ort": [47, 10]},
+    {"was": "saft", "ort": [53, 4.6]},
+    {"was": "klangkiste", "ort": [56, -11.4], "dreh": 0},
+    {"was": "haufen", "ort": [58.4, -8]},
+    {"was": "schild", "ort": [60, -1.2], "text": "B springt über Hürden. A, wenn sich der Ring schließt!"},
+    {"was": "truhe", "ort": [150, -0.8], "inhalt": "stern"},
+    {"was": "saft", "ort": [146.6, 4.4]},
+    {"was": "goldtruhe", "ort": [154.4, 11.4], "inhalt": "herz"},
+    {"was": "schild", "ort": [158, -1.2], "text": "Seine Rüstung ist dick. Von hinten ist sie offen!"}
+  ],
+  "kaputt": {"krug": [[12.4, -3.6], [-7.6, -3.2], [13.0, 7.6], [25.4, -6.8], [25.4, 10.8], [48.8, -6.8], [53.2, -11.8], [58.8, -11.6], [61.0, 5.2], [156.0, 5.4], [156.0, 12.0], [150.0, 12.0]],
+    "kiste": [[27.0, 10.9], [47.2, -7.0], [160.4, 5.0]], "fass": [[-7.8, 0.4], [59.0, -3.4]]},
+  "podeste": [[10.8, 7.2, 1, "stern"], [150.4, 8.6, 2, "herz"]],
+  "ziele": ["Der Knochenritter hat seinen Kopf wieder", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {
+    "vor": [
+      {"text": ["Hoch oben im Turm klappert es. Klipp, klapp, klipp!", "„Halt!“, ruft eine blecherne Stimme. „Wer hier durchwill, muss mich beim Turnier schlagen!“"], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.3, "klang": "frage",
+       "figuren": [{"wer": "finn", "ort": [-0.6, 3], "dreh": 60, "tut": "erschrickt"}, {"wer": "runa", "ort": [1, 2.4], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [2.6, 3], "dreh": 40, "tut": "steht"}]},
+      {"text": ["Es ist der Knochenritter. Früher hat er jeden Morgen die Burg geweckt.", "Dann kam der Staub. Seitdem sitzt sein Kopf nicht mehr richtig fest."], "kamera": [176, 2.7, 11, 176, 1.7, 0], "nacht": 0.3, "klang": "dunkel",
+       "figuren": [{"wer": "knochenritter", "ort": [176, 1], "dreh": 0, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Der Staub fliegt davon. Und der Kopf? Der sitzt wieder. Nur leider verkehrt herum.", "„Warum sehe ich meinen eigenen Rücken?“, wundert sich der Ritter."], "kamera": [176, 2.5, 10, 176, 1.6, 1], "nacht": 0.2, "klang": "still",
+       "figuren": [{"wer": "knochenritter", "ort": [176, 1.4], "dreh": 0, "tut": "verkehrt"}, {"wer": "tamo", "ort": [173.4, 2.6], "dreh": 60, "tut": "jubelt"}, {"wer": "pimm", "ort": [178.6, 2.6], "dreh": -60, "tut": "steht"}]},
+      {"text": ["Runa dreht ihn richtig herum. Da verbeugt er sich tief. Plumps, ab ist er wieder!", "Der Ritter lacht und schenkt euch seine Trompete. Tätärätä!"], "kamera": [176, 2.4, 10, 176, 1.5, 1.4], "nacht": 0.1, "klang": "froh",
+       "figuren": [{"wer": "knochenritter", "ort": [176, 1.4], "dreh": 0, "tut": "kopflos"}, {"wer": "runa", "ort": [173.6, 2.6], "dreh": 50, "tut": "jubelt"}, {"wer": "finn", "ort": [178.4, 2.8], "dreh": -50, "tut": "jubelt"}, {"wer": "trompete", "ort": [177.2, 2.3], "dreh": 30, "tut": "steht"}]},
+      {"text": ["„Nehmt ihr mich mit?“, ruft einer von der Tribüne. Das ist Klapper.", "Seine Arme kann er werfen, und sein Kopf kegelt am liebsten alleine los!"], "kamera": [176.3, 2.1, 9.2, 176.1, 1.1, 2], "nacht": 0.1, "klang": "froh",
+       "figuren": [{"wer": "klapper", "ort": [176.1, 3], "dreh": 0, "tut": "winkt"}, {"wer": "knochenritter", "ort": [173.2, 0.6], "dreh": 40, "tut": "steht"}, {"wer": "runa", "ort": [178, 2.4], "dreh": -40, "tut": "jubelt"}, {"wer": "tamo", "ort": [179.4, 1.6], "dreh": -40, "tut": "steht"}]}
+    ]
+  }
+}

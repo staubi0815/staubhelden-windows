@@ -1,0 +1,166 @@
+// „Die Steinkugel" aus 4-1: Lenken, Abrutschen, Blase, Balken, Säulen, Zurückrollen, Computerspieler.
+// Aufruf: test_steinkugel [Runden]. Gibt die Dauer je Stufe und Spielerzahl aus
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include "../src/sim/sim.h"
+using namespace sim;
+static int fehler = 0, anzahl = 0;
+#define PRUEFE(b, ...) (anzahl++, (b) ? 0 : (fehler++, printf("  FEHLER Zeile %d: ", __LINE__), printf(__VA_ARGS__), puts(""), 0))
+static std::string lies(const std::string& p) {
+    std::ifstream f(p);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+static Werte werte;
+static LevelPlan plan;
+static const std::array<Eingabe, 4> NIX{};
+static Welt neu(int n, Stufe st, uint32_t saat = 5) {
+    Welt x;
+    const std::array<int, 4> alle{0, 1, 2, 3};
+    std::array<int, 4> h{-1, -1, -1, -1};
+    std::copy_n(alle.begin(), n, h.begin());
+    x.starteLevel(werte, plan, st, h, saat);
+    x.nurSpielen(2);
+    for (int t = 0; t < 10 * TAKT && (x.kampf < 0 || x.wellenPause > 0); t++) x.tick(NIX);
+    return x;
+}
+static bool war(const Welt& x, EA a) {
+    return std::any_of(x.ereignisse.begin(), x.ereignisse.end(), [&](auto& e) { return e.art == a; });
+}
+static Welt leer(int n, Stufe st) {  // freie Bahn
+    Welt x = neu(n, st);
+    x.steinkugel.dinge.clear();
+    return x;
+}
+int main(int c, char** v) {
+    const int runden = c > 1 ? atoi(v[1]) : 4;
+    werte = Werte::lade(lies("data/werte.json"));
+    plan = LevelPlan::lade(lies("data/level-4-1.json"), "4-1");
+    puts("Aufbau: Jede Strecke lässt sich schaffen");
+    PRUEFE(plan.kampf.size() == 3 && plan.kampf[2].spiel == SA::Kugel, "Leveldatei");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (uint32_t saat = 0; saat < 40; saat++) {
+            const int n = 1 + int(saat % 4);
+            Welt x = neu(n, st, saat);
+            const auto& s = x.steinkugel;
+            PRUEFE(x.kampf == 2 && x.spiel.art == SA::Kugel && s.da, "startet nicht: %d", x.kampf);
+            int kegel = 0, balken = 0;
+            float letzter = -99;
+            for (auto& d : s.dinge) {
+                kegel += d.art == SkArt::Kegel;
+                PRUEFE(std::fabs(d.pos.z - x.feldMitte().z) < SK_BREIT / 2, "ragt hinaus: %.1f", d.pos.z);
+                if (d.art == SkArt::Balken) {
+                    balken++;
+                    PRUEFE(d.pos.x - letzter > 4, "Balken zu dicht: %.1f", d.pos.x - letzter);
+                    letzter = d.pos.x;
+                }
+                if (d.art == SkArt::Saeule)  // auf der freien Seite passt die Kugel durch
+                    PRUEFE(std::fabs(d.pos.z - x.feldMitte().z) + SK_BREIT / 2 - s.r > s.r + SK_SAEULE + .5f, "zu eng bei %d", n);
+            }
+            PRUEFE(kegel == 10 && balken >= 2, "%d Kegel, %d Balken", kegel, balken);
+        }
+    puts("Vorn stehen rollt schneller, seitlich stehen lenkt");
+    {
+        float weit[3]{}, quer[3]{};
+        for (int wie = 0; wie < 3; wie++) {
+            Welt x = leer(2, Stufe::Mittel);
+            const V2 ab = x.steinkugel.pos;
+            for (int t = 0; t < 90; t++) {
+                for (auto& r : x.steinkugel.reiter) r.o = {wie == 1 ? 1.4f : 0.f, wie == 2 ? 1.4f : 0.f};
+                x.tick(NIX);
+            }
+            weit[wie] = x.steinkugel.pos.x - ab.x, quer[wie] = x.steinkugel.pos.z - ab.z;
+        }
+        PRUEFE(weit[1] > weit[0] + .8f && std::fabs(quer[0]) < .3f && quer[2] > .8f, "%.1f %.1f %.1f, %.1f %.1f", weit[0], weit[1], weit[2], quer[0], quer[2]);
+    }
+    puts("Der Stick gilt vom Bild aus: hoch geht den Gang entlang, rechts nach +z");
+    for (V2 stick : {V2{0, -1}, V2{1, 0}}) {
+        Welt x = leer(1, Stufe::Leicht);
+        std::array<Eingabe, 4> e{};
+        e[0].weg = stick;
+        const V2 o = x.steinkugel.reiter[0].o;
+        for (int t = 0; t < 14; t++) x.tick(e);
+        const V2 d = x.steinkugel.reiter[0].o - o;
+        PRUEFE(stick.x > 0 ? d.z > .4f && std::fabs(d.x) < .2f : d.x > .4f && std::fabs(d.z) < .2f, "%.2f %.2f", d.x, d.z);
+    }
+    puts("Wer nichts tut, rutscht ab, schwebt in der Blase und kommt von selbst zurück. Ohne Schaden");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
+        Welt x = leer(2, st);
+        const int l = x.sp[1].leben;
+        x.steinkugel.reiter[1].o = {0, 2.2f};
+        int gefallen = -1, zurueck = -1;
+        for (int t = 0; t < 900 && zurueck < 0; t++) {
+            x.steinkugel.reiter[0].o = {};
+            x.tick(NIX);
+            for (auto& e : x.ereignisse) {
+                if (e.art == EA::SkFaellt && e.wert > .5f && gefallen < 0) gefallen = t;
+                if (e.art == EA::SkZurueck && e.wert > .5f) zurueck = t;
+            }
+        }
+        PRUEFE(gefallen > 5 && zurueck > gefallen + 60 && zurueck < gefallen + 200, "%d, %d", gefallen, zurueck);
+        PRUEFE(x.sp[1].leben == l && !x.steinkugel.alle, "Leben %d", x.sp[1].leben);
+    }
+    puts("Balken: Stehen wirft herunter, Springen nicht");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (bool springt : {false, true}) {
+            Welt x = leer(1, st);
+            x.steinkugel.dinge.push_back({SkArt::Balken, x.steinkugel.pos + V2{9, 0}});
+            int bumm = 0;
+            for (int t = 0; t < 420; t++) {
+                std::array<Eingabe, 4> e{};
+                if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {};
+                e[0].hoch = springt && std::fabs(x.steinkugel.pos.x + x.steinkugel.v.x * .3f - x.steinkugel.dinge[0].pos.x) < .1f;
+                x.tick(e);
+                bumm += war(x, EA::SkBumm);
+            }
+            PRUEFE(bumm == !springt, "Stufe %d, Sprung %d: %d Treffer", int(st), springt, bumm);
+        }
+    puts("Fallen alle, rollt sie zum letzten Tor zurück. Auf Leicht bleibt sie liegen");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer}) {
+        Welt x = leer(2, st);
+        for (int t = 0; t < 420; t++) {
+            for (auto& r : x.steinkugel.reiter) r.o = {.8f, 0};
+            x.tick(NIX);
+        }
+        const float vorn = x.steinkugel.pos.x;
+        for (auto& r : x.steinkugel.reiter) r.o = {0, 9};
+        bool oben = false;
+        float ganz = vorn;
+        for (int t = 0; t < 700 && !oben; t++) x.tick(NIX), ganz = std::min(ganz, x.steinkugel.pos.x), oben = war(x, EA::SkZurueck);
+        PRUEFE(oben && (st == Stufe::Leicht ? ganz > vorn - 2 : ganz < x.feldMitte().x - SK_LANG / 2 + SK_AB + 2), "von %.1f bis %.1f", vorn, ganz);
+    }
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
+        printf("Stufe %d, Sekunden / gefallen / alle gefallen / Neustarts bei 1-4 Spielern:", int(st));
+        for (int n = 1; n <= 4; n++) {
+            int s = 0, fiel = 0, alle = 0, neu_ = 0;
+            for (int r = 0; r < runden; r++) {
+                Welt x = neu(n, st, uint32_t(r * 13 + n));
+                for (auto& q : x.sp) q.computer = q.aktiv;
+                int t = 0;
+                for (; t < 900 * TAKT && !x.gewonnen; t++) {
+                    std::array<Eingabe, 4> e;
+                    for (int i = 0; i < 4; i++) e[size_t(i)] = computerspieler(x, i, .7f);
+                    x.tick(e);
+                    if (x.verloren) {  // Hardcore: alles noch einmal
+                        neu_++, x = neu(n, st, uint32_t(r * 13 + n + t));
+                        for (auto& q : x.sp) q.computer = q.aktiv;
+                        continue;
+                    }
+                    for (auto& q : x.ereignisse) fiel += q.art == EA::SkFaellt, alle += q.art == EA::SkAlle, neu_ += q.art == EA::Neustart;
+                }
+                PRUEFE(x.gewonnen, "Stufe %d mit %d nicht geschafft: Runde %d, x %.0f", int(st), n, x.spiel.runde, x.steinkugel.pos.x);
+                s += t;
+            }
+            printf("  %3d/%.1f/%.1f/%.1f", s / runden / TAKT, double(fiel) / runden, double(alle) / runden, double(neu_) / runden);
+        }
+        puts("");
+    }
+    printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
+    return fehler ? 1 : 0;
+}

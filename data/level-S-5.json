@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Nur für die Minispiele im Menü. Das Labyrinth selbst steht in src/sim/garten.cpp, Felder von 2 m.",
+  "nummer": "S-5", "name": "Nachts im Heckengarten", "musik": "suche", "nacht": 0.95,
+  "start": [0, 4], "ziel": [6, 4],
+  "boden": [{"x": [-15, 15], "z": [-9, 9]}],
+  "kampf": [{"x": [-15, 15], "z": [-9, 9], "spiel": "garten"}],
+  "weg": [[-6, 4], [6, 4]],
+  "dinge": [],
+  "ziele": ["Das Lied ist wieder ganz", "", ""],
+  "buch": {"vor": [], "nach": []}
+}

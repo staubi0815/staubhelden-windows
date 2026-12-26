@@ -1,0 +1,36 @@
+{
+  "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-2.md. spiel strandgut braucht 28 mal 19 m und nassen Sand in der oberen Hälfte, spiel tauchen 30 mal 20 m.",
+  "nummer": "5-2",
+  "name": "Flaschenpost",
+  "musik": "strand",
+  "strand": true,
+  "start": [0, 3],
+  "ziel": [152, 3],
+  "boden": [{"x": [-9, 16], "z": [-7, 10]}, {"x": [14, 32], "z": [-6, 7]}, {"x": [30, 58], "z": [-10, 9]}, {"x": [56, 70], "z": [-2, 7]}, {"x": [59, 68], "z": [5, 14]}, {"x": [68, 92], "z": [-8, 11]}, {"x": [90, 104], "z": [-1, 5]}, {"x": [102, 132], "z": [-9, 11]}, {"x": [130, 158], "z": [-6, 10]}],
+  "watt": [{"x": [12, 30], "z": [-6, 1]}, {"x": [30, 58], "z": [-10, 1.5]}, {"x": [69, 91], "z": [-8, 2.4]}],
+  "meer": [],
+  "steg": [{"x": [90, 104], "z": [-1, 5]}, {"x": [18, 24], "z": [-3, 0.2]}],
+  "kampf": [
+    {"x": [30, 58], "z": [-10, 9], "spiel": "strandgut"},
+    {"x": [68, 92], "z": [-8, 11], "wellen": [{"schnappkrabbe": 2, "topfling": 1}, {"buddler": 2, "knochling": 3}, {"schnappkrabbe": 2, "buddler": 1, "topfling": 2}]},
+    {"x": [102, 132], "z": [-9, 11], "spiel": "tauchen"}
+  ],
+  "weg": [[8, 3], [22, 3], [31, 3], [44, 4], [57, 3], [63, 3], [69, 2], [80, 2], [91, 2], [103, 2], [117, 1], [131, 2], [141, 3], [152, 3]],
+  "dinge": [
+    {"was": "schild", "ort": [8, -1.6], "text": "Fiete sucht seine Sachen. Nehmt sie mit Y und bringt sie zum Karren!"},
+    {"was": "haufen", "ort": [-6, 7]},
+    {"was": "haufen", "ort": [26, 5.4]},
+    {"was": "saft", "ort": [61, 8]},
+    {"was": "klangkiste", "ort": [64, 12.4]},
+    {"was": "haufen", "ort": [67, 6]},
+    {"was": "truhe", "ort": [60, -0.6], "inhalt": "stern"},
+    {"was": "schild", "ort": [94, -0.2], "text": "Luft anhalten! Dicke Blasen geben euch neue Luft."},
+    {"was": "goldtruhe", "ort": [99, -0.2], "inhalt": "herz"},
+    {"was": "haufen", "ort": [137, -3.8]},
+    {"was": "haufen", "ort": [147, 8]}
+  ],
+  "kaputt": {"krug": [[1.5, -6.0], [14.9, -1.0], [60.5, 5.0], [133.6, 8.2]], "kiste": [[-8.1, -3.2], [15.8, -1.9], [26.9, -5.0], [20.8, -4.0], [68.6, 0.3], [96.5, 4.0], [156.2, -1.6]], "fass": [[14.3, 5.0], [16.1, -0.5], [20.1, -5.0], [84.5, -7.0], [91.0, -2.2], [76.5, -7.0], [95.3, 4.2], [150.9, -5.0], [157.1, -0.7], [155.9, -0.1]]},
+  "podeste": [[135.0, 5.7, 2, "herz"], [26.2, -0.5, 1, "stern"]],
+  "ziele": ["Trocken durch die Bucht", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [{"text": ["Der Zettel aus der Flasche ist ganz nass. „Mein Licht ist weg“, steht da.", "„Das ist vom Leuchtturm!“, sagt Fiete. „Die Linse liegt sicher am Meeresgrund.“"], "kamera": [2.4, 2.6, 11, 2, 1.2, 1], "nacht": 0, "klang": "frage", "figuren": [{"wer": "fiete", "ort": [3.6, 2.2], "dreh": -20, "tut": "steht"}, {"wer": "flaschenpost", "ort": [2, 3.4], "dreh": 20, "tut": "steht"}, {"wer": "runa", "ort": [0.2, 2.6], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [-1.6, 2], "dreh": 50, "tut": "steht"}]}, {"text": ["„Zum Tauchen brauche ich meine Sachen“, brummt Fiete. „Aber die Welle hat alles geholt!“", "Runa krempelt die Ärmel hoch. „Dann holen wir es zurück!“"], "kamera": [5.4, 2.5, 10.5, 5.2, 1.2, 0], "nacht": 0, "klang": "froh", "figuren": [{"wer": "fiete", "ort": [5.6, 2], "dreh": 0, "tut": "steht"}, {"wer": "moewe", "ort": [7.2, 2.6], "dreh": -30, "tut": "steht"}, {"wer": "tamo", "ort": [3.2, 3], "dreh": 50, "tut": "steht"}, {"wer": "runa", "ort": [2, 2.4], "dreh": 50, "tut": "jubelt"}]}], "nach": [{"text": ["Pitschnass stehen alle am Strand. In der großen Truhe blitzt etwas.", "Eine Linse, so groß wie ein Wagenrad! Die Sonne macht daraus einen Regenbogen."], "kamera": [146, 2.6, 10.5, 146, 1.1, 1], "nacht": 0, "klang": "froh", "figuren": [{"wer": "linse", "ort": [146, 3], "dreh": 0, "tut": "steht"}, {"wer": "finn", "ort": [144, 2.4], "dreh": 40, "tut": "jubelt"}, {"wer": "runa", "ort": [148.2, 2.6], "dreh": -40, "tut": "steht"}, {"wer": "tamo", "ort": [142.6, 2.8], "dreh": 50, "tut": "steht"}]}, {"text": ["„Die gehört nach oben auf den Leuchtturm“, sagt Fiete.", "Weit draußen tutet ein Boot. Es findet den Weg nicht."], "kamera": [146, 2.4, 10, 146, 1.2, 0], "nacht": 0.45, "klang": "frage", "figuren": [{"wer": "fiete", "ort": [146.4, 2.2], "dreh": 0, "tut": "steht"}, {"wer": "moewe", "ort": [148, 2.8], "dreh": -30, "tut": "zittert"}, {"wer": "pimm", "ort": [144.2, 2.6], "dreh": 30, "tut": "steht"}, {"wer": "runa", "ort": [142.8, 2.4], "dreh": 40, "tut": "steht"}]}]}
+}

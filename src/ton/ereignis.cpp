@@ -1,0 +1,2724 @@
+// Verbindet das Spielgeschehen mit den Klängen.
+#include "ereignis.h"
+#include <algorithm>
+#include <cmath>
+#include "ton.h"
+using namespace sim;
+using ton::K;
+static float zufall() {  // gleiche Klänge kommen in leicht verschiedener Höhe
+    static uint32_t s = 9;
+    return s = s * 1664525u + 1013904223u, .95f + float(s >> 8) / 16777216.f * .10f;
+}
+void tonEreignisse(const Welt& w, float mitteX) {
+    for (auto& e : w.ereignisse) {
+        float x = (e.pos.x - mitteX) / 14;
+        auto s = [&](K k, float laut = 1, float hoehe = 1) { ton::spiel(k, laut, x, hoehe); };
+        // Fallen laufen im ganzen Level im Takt: nur die in der Nähe sind zu hören
+        const float nah = std::clamp(1.6f - std::fabs(e.pos.x - mitteX) / 11, 0.f, 1.f);
+        const float z = zufall();
+        const float klang[4] = {1, 1.2599f, 1.4983f, 2};  // c e g c
+        const bool schleimig = w.boss.art == BA::Schleimkoenig;
+        switch (e.art) {
+            case EA::BallTritt:  // jeder Pass klingt ein bisschen höher
+                s(K::Kick, .7f, .8f * std::pow(1.06f, std::min(e.nach.x, 12.f)));
+                if (e.nach.x > 0 && int(e.nach.x) % 5 == 0) s(K::Bluete, .9f);
+                break;
+            case EA::BallTippt:
+                s(K::Plopp, std::min(.5f, e.wert * .09f), .7f);
+                break;
+            case EA::Treffer:
+                s(K::Treffer, std::min(1.f, .55f + e.wert * .03f), z);
+                break;
+            case EA::Staub:
+                s(K::Staub, .8f, z);
+                break;
+            case EA::Schwung:
+                s(K::Schwung, .7f, z);
+                break;
+            case EA::Wirbel:
+                s(K::SchwungGross, .9f, z);
+                break;
+            case EA::Block:
+                s(K::Block, .8f, z);
+                break;
+            case EA::GoldKugel:
+                s(K::Bereit, .6f, .8f);
+                break;
+            case EA::GoldZurueck:
+                s(K::Kick, 1, 1.1f), s(K::PerfekterBlock, .8f, 1.2f);
+                break;
+            case EA::Haken:
+                s(K::Rolle, .6f, 1.4f), s(K::Klappern, .5f, 1.4f);
+                break;
+            case EA::PerfekterBlock:
+                s(K::PerfekterBlock);
+                break;
+            case EA::Schmerz:
+                s(K::Schmerz, .9f, z);
+                break;
+            case EA::Blase:
+                s(K::Blase);
+                break;
+            case EA::Befreit:
+                s(K::Befreit);
+                break;
+            case EA::Heilung:
+                s(K::Heilung, .45f);
+                break;
+            case EA::Schuss:
+                s(K::Schuss, .75f, z);
+                break;
+            case EA::Zauber:
+                s(K::Zauber, .7f, z);
+                break;
+            case EA::Entsteht:
+                s(K::Entsteht, .5f, z);
+                break;
+            case EA::Welle:
+                ton::spiel(K::Welle, .9f);
+                break;
+            case EA::Sieg:
+                ton::spiel(K::Sieg);
+                break;
+            case EA::Neustart:
+                ton::spiel(K::Neustart);
+                break;
+            case EA::Teleport:
+                s(K::Teleport, .9f, z);
+                break;
+            case EA::Wucht:
+                s(K::Wucht, .9f, z);
+                break;
+            case EA::Bereit:
+                s(K::Bereit, .7f);
+                break;
+            case EA::Leer:
+                s(K::Leer);
+                break;
+            case EA::Wechsel:
+                s(K::Wechsel);
+                break;
+            case EA::Kette:
+                s(K::Kette, .8f, z);
+                break;
+            case EA::Explosion:
+                s(K::Explosion, .95f, z);
+                break;
+            case EA::Gefroren:
+                s(K::Gefroren, .7f, z);
+                break;
+            case EA::Splittern:
+                s(K::Splittern, 1, z);
+                break;
+            case EA::Brand:
+                s(K::Brand, .6f, z);
+                break;
+            case EA::Falle:
+            case EA::Netz:
+                s(K::Netz, .9f, z);
+                break;
+            case EA::Stoss:
+                s(K::Stoss, .9f, z);
+                break;
+            case EA::Welle2:
+                s(K::Ring, .8f, z);
+                break;
+            case EA::Sprung:
+                s(K::Hopp, .8f, (e.nach.x > 0 ? 1.35f : 1.f) * z);
+                break;
+            case EA::Landet:
+                s(K::Tapp, .55f, z);
+                break;
+            case EA::Sprungschlag:
+                s(K::Rums, .7f, 1.25f);
+                break;
+            case EA::Sturzhieb:
+                s(K::Wucht, 1.f, .7f), s(K::Explosion, .45f + .12f * std::min(3.f, e.nach.x), .8f);
+                break;
+            case EA::Hagel:
+                s(K::Schuss, .8f, 1.f + .1f * e.nach.x);
+                break;
+            case EA::Huepfkopf:  // jeder Hüpfer klingt etwas höher
+                s(K::Block, .6f, .9f + .12f * e.nach.x), s(K::Rolle, .5f, 1.2f);
+                break;
+            case EA::Kraftschlag:  // der eigene Klang des Schlags kommt dazu
+                s(K::Wucht, .7f, .75f);
+                if (e.el != El::Kein || w.sp[int(e.wert)].held == Held::Magier) s(K::Zauber, .9f, .6f);
+                break;
+            case EA::Luftsprint:
+                s(K::Schwung, .9f, z * 1.2f);
+                break;
+            case EA::Rolle:
+                s(K::Rolle, .9f, z);
+                break;
+            case EA::Aufstieg:
+                ton::spiel(K::Aufstieg);
+                break;
+            case EA::Auswahl:
+                break;
+            case EA::Gewaehlt:
+                ton::spiel(K::Gewaehlt, 1, 0, 1 + .12f * e.wert);
+                break;
+            case EA::Kombi:
+                s(K::Kombi, .9f);
+                break;
+            case EA::Voll:
+                s(K::Voll, .8f);
+                break;
+            case EA::Trommelschlag:
+                s(e.nach.x > 0 ? K::FellGross : K::Fell, e.nach.x > 0 ? .85f : .6f, z);
+                break;
+            case EA::PfahlSteht:
+                s(K::Pfahl, e.nach.x > 0 ? 1.f : .8f, e.nach.x > 0 ? .7f : z);
+                if (e.nach.x > 0) s(K::FellGross, .9f, .8f);
+                break;
+            case EA::PfahlWelle:
+                s(e.nach.x == DONNER   ? K::Donner
+                  : e.nach.x == WIRBEL ? K::Sog
+                  : e.nach.x == MUT    ? K::Mut
+                                       : K::FellGross,
+                  .75f, z);
+                break;
+            case EA::Kuppel:
+                s(K::Kuppel, .8f);
+                break;
+            case EA::Anvisiert:
+                s(K::Anvisiert);
+                break;
+            case EA::Bruch:
+                s(e.wert == 0   ? K::KrugBricht
+                  : e.wert == 3 ? K::Rascheln
+                                : K::HolzBricht,
+                  .9f, z);
+                if (e.nach.x > 0) s(K::Plopp, .7f, 1.2f);
+                break;
+            case EA::Gehoben:
+                s(K::Plopp, .7f, .8f * z), s(K::Schwung, .4f, 1.2f);
+                break;
+            case EA::Abgestellt:
+                s(K::Klonk, .5f, 1.1f * z);
+                break;
+            case EA::Geworfen:
+                s(K::Schwung, .8f, .85f * z);
+                break;
+            case EA::PiekserKlickt:
+                if (nah > 0) s(K::Tick, .5f * nah, .7f);
+                break;
+            case EA::PiekserHoch:
+                if (nah > 0) s(K::Knack, .7f * nah, 1.25f);
+                break;
+            case EA::Gepiekst:
+                s(e.wert < 0 ? K::Plopp : K::Hopp, .8f, 1.2f);
+                break;
+            case EA::MaulKnurrt:
+                if (nah > 0) s(K::Brummen, .45f * nah, 1.3f);
+                break;
+            case EA::SteinRollt:
+                if (nah > 0) s(K::Rums, .5f * nah, 1.1f);
+                break;
+            case EA::GuckStarr:
+                s(K::Klonk, .55f, 1.5f);
+                break;
+            case EA::GuckLos:
+                s(K::Tick, .6f, 1.3f);
+                break;
+            case EA::SteinBricht:
+                s(K::KrugBricht, .9f, .6f);
+                break;
+            case EA::LastKracht:
+                s(K::Klonk, .8f, e.nach.x == float(int(BR::Fass)) ? .6f : .9f);
+                break;
+            case EA::Podest:
+                s(K::Sternchen, .9f, .85f);
+                s(K::Sternchen, .7f, 1.27f);
+                break;
+            case EA::Item: {
+                static const K WAS[ITEMS] = {K::Saft, K::Puff, K::Puff, K::Schwung, K::Plopp, K::Mut};
+                const int it = std::clamp(int(e.nach.x), 0, ITEMS - 1);
+                s(WAS[it], .9f, it == int(It::Heilwolke) ? 1.25f : it == int(It::Nebelkugel) ? .85f : 1.f);
+                if (it == int(It::Helfertier)) s(K::Hopp, .7f, 1.3f);
+                break;
+            }
+            case EA::ItemDa:
+                s(K::Stueck, .8f, 1.12f);
+                break;
+            case EA::ItemWahl:
+                s(K::Tick, .8f);
+                break;
+            case EA::ItemNein:
+                s(K::Leer);
+                break;
+            case EA::Stinkt:
+                s(K::Puff, .8f, .75f);
+                s(K::Pfft, .9f, .7f);
+                break;
+            case EA::HelferStupst:
+                s(K::Kick, .7f, 1.3f);
+                break;
+            case EA::HelferWeg:
+                s(K::Plopp, .6f, .8f);
+                break;
+            case EA::Sternchen:
+                s(K::Sternchen, .8f);
+                break;
+            case EA::Haufen:
+                s(K::Haufen, 1, z);
+                break;
+            case EA::Platz:
+                ton::spiel(K::Platz);
+                break;
+            case EA::PlatzFrei:
+                ton::spiel(K::PlatzFrei);
+                break;
+            case EA::Truhe:
+                s(K::Truhe);
+                break;
+            case EA::Stueck:
+                s(e.nach.x > .5f ? K::Herz : K::Stueck);
+                break;
+            case EA::Klang:
+                ton::spiel(K::Klangkiste);
+                break;
+            case EA::Saft:
+                s(K::Saft);
+                break;
+            case EA::Keks:
+                s(K::Bereit);
+                s(K::Stueck, .8f);
+                break;
+            case EA::Laterne:
+                s(K::Laterne, e.wert > 0 ? 1.f : .8f, e.wert > 0 ? 1.f : 1.12f);
+                break;
+            case EA::AlleHell:
+                ton::spiel(K::Motiv, .9f);
+                break;
+            case EA::Wind:
+                ton::spiel(K::Wind);
+                break;
+            case EA::Platte:
+                s(K::Platte, 1, klang[int(e.wert) & 3]);
+                break;
+            case EA::Tor:
+                s(K::Tor);
+                break;
+            case EA::Geholt:
+                s(K::Geholt);
+                break;
+            case EA::Zusammen:
+                s(K::Anvisiert, .8f, .7f);
+                break;
+            case EA::BossDa:
+                ton::spiel(K::Brummen);
+                break;
+            case EA::BossAnsage:
+                s(schleimig ? K::Blubber : w.boss.art == BA::Anklopfer ? K::Eimer : K::Knarren, .9f, z - .08f * e.wert);
+                break;
+            case EA::BossWirkt:
+            case EA::BossPrallt:
+                s(K::Rums, 1, z);
+                if (schleimig) s(K::Platsch, 1, .7f);
+                break;
+            case EA::BossWankt:
+                break;  // klingt mit dem Hinsetzen, siehe tonTakt
+            case EA::BossWandel:
+                ton::spiel(K::Wandel);
+                break;
+            case EA::BossFrei:
+                ton::spiel(K::Erloest);
+                break;
+            case EA::Einschlag:
+                s(K::Plopp, .8f, z);
+                break;
+            case EA::Abprall:
+                s(K::Klonk, .7f, z);
+                break;
+            case EA::Trommel:
+                s(K::Trommeln, .6f, z);
+                break;
+            case EA::Kick:
+                s(K::Kick, .9f, z);
+                break;
+            case EA::Puff:
+                s(K::Puff, .9f, z);
+                break;
+            case EA::SockeFaellt:
+                s(K::Plopp, .8f, .8f);
+                break;
+            case EA::SockeHoch:
+                s(K::Los, .8f, 1.15f);
+                break;
+            case EA::BaumFrei:
+                s(K::Bluete);
+                break;
+            case EA::Imbiss:
+                s(K::Mampf);
+                break;
+            case EA::Platsch:
+                s(K::Platsch, e.wert > 1.5f ? 1.f : .55f, e.wert > 1.5f ? .72f * z : 1.15f * z);
+                break;
+            case EA::Busch:
+                s(K::Rascheln, 1, z);
+                break;
+            case EA::Geklaut:
+                s(K::Geklaut);
+                break;
+            case EA::KuchenHeim:
+                s(K::Gerettet);
+                break;
+            case EA::KuchenWeg:
+                s(K::Mampf, .9f, .8f);
+                break;
+            case EA::Krone:
+                s(K::Krone);
+                break;
+            case EA::Glocke:
+                s(K::Glocke);
+                break;
+            case EA::Wach:
+                s(K::Anvisiert, .7f, 1.3f * z);
+                break;
+            case EA::TorTreffer:
+                if (e.wert <= 0) {
+                    s(K::Klonk, .5f, 1.6f * z);
+                    break;
+                }
+                s(K::TorSchlag, e.wert > 3 ? 1.f : .75f, e.wert > 3 ? .72f : z);
+                if (e.wert > 3) s(K::Rums, 1, .85f);
+                break;
+            case EA::TorHeil:
+                s(K::TorHeil);
+                break;
+            case EA::TorBricht:
+                ton::spiel(K::TorBricht);
+                break;
+            case EA::WurzelBricht:
+                s(K::Wurzel, .9f, z);
+                break;
+            case EA::WurzelWeg:
+                s(K::Bluete, .9f, e.wert > 0 ? 1.12f : 1);
+                break;
+            case EA::Fest:
+                s(K::Fest);
+                break;
+            case EA::Los:
+                s(K::Los);
+                break;
+            case EA::Gefunden:
+                s(K::Gefunden, .9f, int(e.wert) == int(DA::Wimpel) ? 1.12f : 1);
+                break;
+            case EA::Fehlt:
+                s(K::Frage);
+                break;
+            case EA::FahneHoch:
+                s(K::FahneHoch);
+                break;
+            case EA::FahneFaellt:
+                s(K::Klonk, .8f, .8f);
+                break;
+            case EA::FahneRaub:
+                s(K::Geklaut);
+                break;
+            case EA::FahneWeg:
+                s(K::Geklaut, .7f, .8f);
+                break;
+            case EA::FahneHeim:
+                s(K::Daheim);
+                break;
+            case EA::KugelDa:
+                ton::spiel(K::Bereit);
+                s(K::Gefunden, .8f, .8f);
+                break;
+            case EA::Kraft:
+                if (e.nach.z > 0)
+                    s(K::Bereit, .9f, 1.25f);
+                else
+                    s(K::Mut), ton::spiel(K::Aufstieg, .8f, 0, 1.12f);
+                break;
+            case EA::KraftBald:
+                s(K::Anvisiert, .9f, .8f);
+                break;
+            case EA::KraftAus:
+                s(K::Geholt, .6f, .8f);
+                break;
+            case EA::Stampf:
+                s(K::Rums, 1, .9f * z);
+                break;
+            case EA::Erdbeben:
+                ton::spiel(K::Rums, 1, 0, .65f);
+                ton::spiel(K::Donner, .9f, 0, .7f);
+                break;
+            case EA::Platt:
+                s(K::Plopp, .9f, 1.3f * z);
+                break;
+            case EA::Fliegt:
+                s(K::Kick, .9f, 1.2f * z);
+                break;
+            case EA::SpielRunde:
+                if (e.wert > 1) ton::spiel(K::Welle, .8f, 0, 1.12f);
+                break;
+            case EA::BallSchuss: {  // je länger der Riesenapfel fliegt, desto höher
+                const BS b = BS(int(e.nach.x));
+                s(K::Kick, 1, b == BS::Dick ? .7f : b == BS::Riesig ? .8f + .06f * std::min(8.f, e.nach.z) : z);
+                if (b == BS::Riesig || b == BS::Gold) s(K::Wucht, .7f, 1.1f);
+                break;
+            }
+            case EA::BallPrallt:
+                s(K::Plopp, .7f, 1.25f * z);
+                break;
+            case EA::BallKlackt:
+                s(K::Klonk, .8f, 1.35f * z);
+                break;
+            case EA::BallPlatzt:
+                s(K::Platsch, 1, .8f), s(K::Puff, .8f, 1.2f);
+                break;
+            case EA::Eingelocht:
+                s(K::Platsch, .9f, z), s(K::Gefunden, .9f, .9f + .12f * std::min(4.f, e.nach.x));
+                break;
+            case EA::ApfelWurf:
+                s(K::Rascheln, e.wert > 0 ? 1.f : .7f, e.wert > 0 ? .8f : 1.1f * z);
+                break;
+            case EA::BaumTreffer:
+                s(K::Haufen, .9f, z), s(K::Knarren, .7f, 1.2f);
+                break;
+            case EA::GoldDa:
+                s(K::Bereit, .8f, 1.12f);
+                break;
+            case EA::GoldTrifft:
+                s(K::Rums, .9f, 1.15f), s(K::Kombi, .9f);
+                break;
+            case EA::BaumKracht:
+                s(K::Rums, 1, .75f), s(K::Rascheln, 1, .8f), s(K::Bluete, .8f);
+                break;
+            case EA::Knoten:
+                s(K::Wurzel, 1, .8f), s(K::Kombi, .9f, 1.12f);
+                break;
+            case EA::KarrenHuepft:
+                s(K::Kick, .9f, e.wert < 0 ? .8f : 1.2f);
+                if (e.wert < 0) s(K::SchwungGross, 1, .6f), s(K::Kombi, 1);
+                break;
+            case EA::KarrenLandet:
+                s(K::Klonk, .9f, e.wert > 0 ? .6f : .9f * z);
+                if (e.wert > 0) s(K::Rums, 1, .8f), s(K::Gefunden, 1);
+                break;
+            case EA::KarrenRumst:
+                s(K::Rums, 1, .95f), s(K::Knarren, .8f, 1.3f);
+                break;
+            case EA::KarrenKratzt:
+                s(K::Knarren, .5f, 1.5f * z);
+                break;
+            case EA::KarrenKippt:
+                s(K::Rums, 1, .7f), s(K::TorBricht, .8f), s(K::Schwindel, .8f);
+                break;
+            case EA::KarrenPlatsch:
+                s(K::Platsch, .9f, 1 + .1f * e.wert);
+                break;
+            case EA::SternDa:  // jeder klingt ein bisschen höher als der letzte
+                s(K::Stueck, .6f, .9f + .05f * float(int(e.wert) % 9));
+                break;
+            case EA::KuchenFang:
+                s(K::Gefunden, .9f, 1.1f);
+                break;
+            case EA::RittHops:
+                s(K::Plopp,
+                  e.wert < 0     ? .4f
+                  : e.nach.x > 0 ? .9f
+                                 : .5f,
+                  (e.wert < -1    ? .5f
+                   : e.nach.x > 0 ? .8f
+                                  : 1.25f) *
+                      z);
+                if (e.nach.x > 0) s(K::SchwungGross, .5f, .9f);
+                if (e.nach.x > 1) s(K::Sieg, .9f);
+                break;
+            case EA::RittLandet:
+                s(K::Platsch, e.nach.x > 0 ? .7f : .28f, (e.nach.x > 0 ? .9f : 1.4f) * z);
+                break;
+            case EA::RittFang:
+                s(K::Platsch, .8f, 1.1f), s(K::FahneHoch, 1);
+                break;
+            case EA::RittFeder:
+                s(K::Kick, 1, 1.3f), s(K::Kombi, .7f);
+                break;
+            case EA::RittSchreck:
+                s(K::Anvisiert, .6f, 1.4f * z);
+                break;
+            case EA::RittMuede:
+                s(K::Puff, .6f, e.wert > 0 ? .6f : 1.3f * z);
+                break;
+            case EA::RittAnsage:
+                s(K::Brummen, .7f, 1.2f);
+                break;
+            case EA::RittBums:
+                s(K::Rums, 1, .8f), s(K::Platsch, 1, .7f);
+                break;
+            case EA::RittChef:
+                if (e.wert < 0)
+                    s(K::Kick, .9f, .9f);
+                else
+                    s(K::Puff, 1, .8f), s(K::Blubber, .9f), s(K::Kombi, .9f);
+                break;
+            case EA::RittUmgeworfen:
+                s(K::Schwindel, .7f, 1.2f);
+                break;
+            case EA::RittGeschafft:
+                s(K::Daheim, 1);
+                break;
+            case EA::GsTakt: {  // Die Band: große Trommel und Bass auf 1 und 3, kleine Trommel auf 2 und 4
+                const int k = int(e.wert) - 4;
+                if (k < 0) {
+                    ton::spiel(K::Fell, .8f, 0, k == -4 ? 1.3f : 1.05f);
+                    break;
+                }
+                const int takt = k / 4 % 8;
+                const bool ganz = e.nach.x > 2.5f ? k >= 32 : e.nach.x > 1.5f;
+                const int grund = takt == 4 ? 5 : takt == 6 || (takt == 7 && !ganz) ? 7 : 0;
+                if (k % 2)
+                    ton::spiel(K::Fell, .5f, 0, 1);
+                else
+                    ton::spiel(K::FellGross, .7f, 0, .9f),
+                        ton::spiel(K::Klangstab, .55f, 0, std::pow(2.f, float(grund - (k % 4 ? 17 : 24)) / 12));
+                ton::spiel(K::Schelle, .16f, .3f, 1.1f);
+                break;
+            }
+            case EA::GsTon: {
+                static const int HALBTON[] = {0, 2, 4, 5, 7, 9, 11, 12};
+                const float h = std::pow(2.f, float(HALBTON[std::clamp(int(e.wert), 0, 7)]) / 12);
+                s(K::Klangstab, e.nach.x > 3.5f ? .45f : 1.f, h);
+                if (e.nach.x > 1.5f && e.nach.x < 3) s(K::Klangstab, .3f, h * 2);
+                if (e.nach.z > 0 && int(e.nach.z) % 10 == 0) s(K::Bluete, .7f);
+                break;
+            }
+            case EA::GsKlonk:
+                s(K::Klonk, .35f, .8f);
+                break;
+            case EA::GsVerpasst:
+                s(K::Klonk, .3f, .6f);
+                break;
+            case EA::GsSchmilzt:
+                ton::spiel(K::Splittern, .9f, 0, .8f), ton::spiel(K::Tauen, .9f), ton::spiel(K::Kombi, .8f);
+                if (e.wert < .5f) ton::spiel(K::Bimm, 1);
+                break;
+            case EA::FussAnstoss:
+                ton::spiel(K::Pfiff, .7f);
+                break;
+            case EA::FussTritt:
+                if (e.nach.x > 8)
+                    s(e.nach.z > .5f ? K::SchwungGross : K::Kick, .9f, e.nach.z > .5f ? 1.f : z), s(K::Kick, .7f, .8f);
+                else
+                    s(K::Plopp, .28f, z);
+                break;
+            case EA::FussPurzelt:
+                s(K::Klappern, .6f, 1.2f * z), s(K::Treffer, .5f, z);
+                break;
+            case EA::FussGehalten:
+                s(K::Klonk, .6f), s(K::Kichern, .5f);
+                break;
+            case EA::FussTor:
+                ton::spiel(K::Pfiff, .6f);
+                if (e.wert > .5f)
+                    ton::spiel(K::Kombi, .9f), ton::spiel(K::Troete, .6f);
+                else
+                    ton::spiel(K::Kichern, .7f);
+                break;
+            case EA::FussNochmal:
+                ton::spiel(K::Frage, .8f);
+                break;
+            case EA::DsTon: {  // zehn Töne, zusammen ein kleines Lied
+                static const int LIED[10] = {0, 4, 7, 9, 7, 12, 7, 9, 11, 12};
+                const float h = std::pow(2.f, float(LIED[std::clamp(int(e.wert) - 1, 0, 9)]) / 12);
+                ton::spiel(K::Klangstab, .9f, h), ton::spiel(K::Bimm, .5f, h);
+                break;
+            }
+            case EA::DsLicht:
+                ton::spiel(K::Sternchen, .5f);
+                break;
+            case EA::DsRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Knirsch, .5f, .7f);
+                break;
+            case EA::DsWechsel:
+                ton::spiel(K::Knarren, .9f), ton::spiel(K::Tick, .8f);
+                break;
+            case EA::DsFass:
+                s(K::Rums, .4f, 1.5f);
+                break;
+            case EA::DsBums:
+                s(K::Pluff, .9f), s(K::Treffer, .5f, z);
+                break;
+            case EA::DsKrach:
+                s(K::HolzBricht, .9f);
+                break;
+            case EA::DsKnapp:
+                ton::spiel(K::Tick, .9f);
+                break;
+            case EA::DsNochmal:
+                ton::spiel(K::Frage, .8f), ton::spiel(K::Knarren, .8f);
+                break;
+            case EA::DsFertig:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .7f);
+                break;
+            case EA::Winzig:
+                s(K::Plopp, .7f, 1.5f), s(K::Pfiff, .35f, 1.4f);
+                if (e.nach.x > .5f) ton::spiel(K::Schwindel, .8f);
+                break;
+            case EA::SuNimmt:
+            case EA::SuFaengt:
+                s(K::Hopp, .5f, 1.1f * z);
+                break;
+            case EA::SuWirft:
+            case EA::TeWirft:
+                s(K::Schwung, .55f, (e.art == EA::TeWirft ? .8f : 1.1f) * z);
+                break;
+            case EA::SuLegt:
+                s(K::Tapp, .5f, .8f * z);
+                break;
+            case EA::SuPlatsch:  // je weniger fehlt, desto höher
+                s(K::Platsch, .8f, z), s(K::Klangstab, .7f, std::pow(2.f, float(9 - 2 * std::clamp(int(e.nach.z), 0, 5)) / 12));
+                break;
+            case EA::SuFalsch:
+                s(K::Blubber, 1, .6f), s(K::Brummen, .5f, 1.3f);
+                break;
+            case EA::SuRuehrt:
+                s(K::Blubber, .4f, 1.2f * z), s(K::Knarren, .25f, 1.4f * z);
+                break;
+            case EA::SuUeber:
+                ton::spiel(K::Pfft, .9f), ton::spiel(K::Blubber, .9f, 0, .8f);
+                break;
+            case EA::SuMausKommt:
+                s(K::Rascheln, .6f, 1.4f), s(K::Quak, .3f, 2.2f);
+                break;
+            case EA::SuMausHat:
+                s(K::Geklaut, .8f);
+                break;
+            case EA::SuMausFort:
+                s(K::Kichern, .5f, 1.4f);
+                break;
+            case EA::SuGerettet:
+                s(K::Gerettet, .8f);
+                break;
+            case EA::SuAlles:
+            case EA::SuRunde:
+            case EA::TeRunde:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::SuRegale:
+                s(K::Rolle, .8f, .8f), s(K::Klappern, .5f);
+                break;
+            case EA::SuKnapp:
+                ton::spiel(K::Tick, .9f), ton::spiel(K::Troete, .4f);
+                break;
+            case EA::SuNochmal:
+            case EA::TeNochmal:
+                ton::spiel(K::Frage, .8f);
+                break;
+            case EA::SuGekocht:
+            case EA::TeLacht:
+                ton::spiel(K::Glocke, .7f), ton::spiel(K::Mampf, .6f);
+                break;
+            case EA::SuFertig:
+            case EA::TeFertig:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .7f);
+                if (e.art == EA::TeFertig) ton::spiel(K::Niesen, 1, 0, .6f);
+                break;
+            case EA::TeFaengt:
+                s(K::Klonk, .5f, 1.5f * z);
+                if (e.nach.x > .5f) ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::TeStapelt:  // der Stapel wächst, der Ton steigt mit
+                s(K::Klangstab, .6f, std::pow(2.f, float(int(e.nach.x) % 13) / 12)), s(K::Klonk, .25f, 1.8f);
+                break;
+            case EA::TeScherben:
+                s(K::KrugBricht, .8f, 1.3f * z);
+                break;
+            case EA::TeHeiss:
+                s(K::Pfft, .7f), s(K::Hopp, e.wert > .5f ? .9f : .3f, 1.3f);
+                break;
+            case EA::TeVoll:
+                s(K::Leer, .6f);
+                break;
+            case EA::TeTorte:
+                ton::spiel(K::Gefunden, .9f), ton::spiel(K::Trommeln, .6f);
+                break;
+            // ----- Welt 5: Strand, Planken, Floß
+            case EA::FlutWarnt:  // das Wasser zieht sich zurück
+                ton::spiel(K::Sog, .5f, 0, .7f), ton::spiel(K::Glocke, .5f, 0, 1.3f);
+                break;
+            case EA::FlutKommt:
+                ton::spiel(K::Welle, .9f, 0, .7f), ton::spiel(K::Platsch, .6f, 0, .6f);
+                break;
+            case EA::FlutTrifft:
+                s(K::Platsch, .8f, .8f * z);
+                break;
+            case EA::FlutGehuepft:
+                s(K::Klangstab, .5f, 1.25f * z);
+                break;
+            case EA::KrabbeHebt:
+                s(K::Knarren, .5f, 1.6f * z);
+                break;
+            case EA::KrabbeSchnappt:
+                s(K::Klappern, .7f, 1.4f * z), s(K::Leer, .4f);
+                break;
+            case EA::KrabbePackt:
+                s(K::Klonk, .8f, 1.3f * z), s(K::Kichern, .5f, .8f);
+                break;
+            case EA::BuddlerWarnt:
+                s(K::Rascheln, .8f, .7f * z), s(K::Knirsch, .6f, .8f);
+                break;
+            case EA::BuddlerHoch:
+                s(e.wert > 0 ? K::Plopp : K::Haufen, .9f, (e.wert > 0 ? .8f : 1.3f) * z);
+                if (e.wert > 0) s(K::Schwindel, .5f);
+                break;
+            case EA::BuddlerBums:
+                s(K::Klonk, .9f, .8f * z), s(K::Schwindel, .6f);
+                break;
+            case EA::PlPlatsch:
+                s(K::Platsch, .9f, z);
+                break;
+            case EA::PlDa:
+                s(K::Plopp, .7f, 1.2f * z);
+                break;
+            case EA::PlMuschel:  // je mehr, desto höher
+                s(K::Klangstab, .8f, std::pow(2.f, std::min(12.f, e.nach.x) / 12));
+                break;
+            case EA::PlKnarrt:
+                s(K::Knarren, .45f, 1.3f * z);
+                break;
+            case EA::PlSinkt:
+                s(K::Blubber, .6f, .9f * z);
+                break;
+            case EA::PlAuf:
+                s(K::Plopp, .35f, .7f * z);
+                break;
+            case EA::PlBlubbert:
+                s(K::Blubber, .8f, 1.3f);
+                break;
+            case EA::PlFisch:
+                s(K::Platsch, .6f, 1.4f), s(K::Hopp, .6f, 1.2f);
+                break;
+            case EA::PlFischTrifft:
+                s(K::Klonk, .6f, 1.2f), s(K::Platsch, .5f, 1.3f);
+                break;
+            case EA::PlRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Motiv, .6f);
+                break;
+            case EA::PlKnapp:
+                ton::spiel(K::Tick, 1), ton::spiel(K::Glocke, .6f);
+                break;
+            case EA::PlNochmal:
+            case EA::FlNochmal:
+                ton::spiel(K::Blubber, .8f, 0, .7f), ton::spiel(K::Pfeife, .6f, 0, .8f);
+                break;
+            case EA::PlFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.2f);
+                break;
+            case EA::FlRumst:
+                s(K::Rums, .8f, 1.1f * z), s(K::Knarren, .7f, .8f);
+                break;
+            case EA::FlGlocke:  // je mehr, desto höher
+                s(K::Glocke, .8f, std::min(1.8f, 1 + .08f * e.wert)), s(K::Sternchen, .4f);
+                break;
+            case EA::FlStrudel:
+                s(K::Sog, .8f, .8f), s(K::Schwindel, .5f);
+                break;
+            case EA::FlKrabbe:
+                s(K::Platsch, .7f, 1.2f), s(K::Klappern, .7f, 1.4f);
+                break;
+            case EA::FlKrabbeWeg:
+                s(K::Stoss, .7f, 1.2f * z), s(K::Platsch, .7f, z);
+                break;
+            case EA::FlSinkt:
+                s(K::Blubber, 1, .6f), s(K::Knarren, .8f, .6f);
+                break;
+            case EA::FlRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Pfeife, .5f);
+                break;
+            case EA::FlWelle:
+                ton::spiel(K::Welle, 1, 0, .6f), ton::spiel(K::Kombi, 1);
+                break;
+            case EA::FlLandet:
+                s(K::Rutsch, .9f, .7f), ton::spiel(K::Troete, .8f, 0, 1.1f);
+                break;
+            // ----- 5-2: Strandgut und Tauchen
+            case EA::SgNimmt:
+            case EA::SgFaengt:
+                s(K::Hopp, .5f, (e.nach.x >= 3 ? .75f : 1.1f) * z);
+                break;
+            case EA::SgWirft:
+                s(K::Schwung, .55f, 1.05f * z);
+                break;
+            case EA::SgLegt:
+                s(K::Tapp, .5f, .8f * z);
+                break;
+            case EA::SgDrin:  // je weniger fehlt, desto höher
+                s(K::Klonk, .6f, (e.nach.x >= 3 ? .7f : 1.1f) * z), s(K::Klangstab, .7f, std::pow(2.f, float(9 - std::clamp(int(e.nach.z), 0, 9)) / 12));
+                break;
+            case EA::SgSpuelt:
+                s(K::Platsch, .5f, .8f * z);
+                break;
+            case EA::SgAnspuelt:
+                s(K::Platsch, .35f, 1.3f * z);
+                break;
+            case EA::SgKrabbe:
+                s(K::Klappern, .7f, 1.4f);
+                break;
+            case EA::SgKrabbeHat:
+                s(K::Geklaut, .7f);
+                break;
+            case EA::SgKrabbeWeg:
+                s(K::Stoss, .7f, 1.2f * z), s(K::Kichern, .4f, 1.3f);
+                break;
+            case EA::SgRunde:
+            case EA::TaRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Pfeife, .5f);
+                break;
+            case EA::SgKnapp:
+            case EA::TaEile:
+                ton::spiel(K::Tick, 1), ton::spiel(K::Glocke, .6f);
+                break;
+            case EA::SgNochmal:
+            case EA::TaNochmal:
+                ton::spiel(K::Blubber, .8f, 0, .7f), ton::spiel(K::Frage, .7f);
+                break;
+            case EA::SgFertig:
+            case EA::TaFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.2f);
+                break;
+            case EA::TaStoss:
+                s(K::Blubber, .45f, 1.5f * z), s(K::Schwung, .25f, .7f);
+                break;
+            case EA::TaStupst:
+                s(K::Plopp, .6f, .9f * z);
+                break;
+            case EA::TaBlase:
+                s(K::Blubber, .3f, 1.1f * z);
+                break;
+            case EA::TaAtmet:
+                s(K::Plopp, .8f, 1.4f * z), s(K::Klangstab, .5f, 1.2f);
+                break;
+            case EA::TaGerettet:
+                s(K::Gerettet, .9f), s(K::Plopp, .7f, 1.2f);
+                break;
+            case EA::TaKnapp:
+                s(K::Tick, .8f, 1.2f);
+                break;
+            case EA::TaSchlapp:
+                s(K::Blubber, 1, .6f);
+                break;
+            case EA::TaAuf:
+                s(K::Knarren, .22f, 1.6f * z);
+                break;
+            case EA::TaSchnapp:
+                s(K::Klappern, .7f, .8f), s(K::Klonk, .4f, .8f);
+                break;
+            case EA::TaNimmt:
+                s(K::Sternchen, .7f, z), s(K::Klangstab, .6f, e.nach.x >= 3 ? .8f : 1.3f);
+                break;
+            case EA::TaFaellt:
+                s(K::Tapp, .6f, .7f);
+                break;
+            case EA::TaKitzelt:
+                s(K::Kichern, .8f, 1.2f * z);
+                break;
+            case EA::TaDrin:  // je weniger fehlt, desto höher
+                s(K::Klonk, .5f, 1.5f * z), s(K::Klangstab, .8f, std::pow(2.f, float(9 - std::clamp(int(e.nach.z), 0, 9)) / 12));
+                break;
+            case EA::TaGeschafft:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .6f);
+                break;
+            // ----- 5-4: Schiffsfahrt und Kanonengolems
+            case EA::SfNimmt:
+                s(K::Klonk, .45f, 1.2f * z);
+                break;
+            case EA::SfLaedt:
+                s(K::Klonk, .6f, .8f * z), s(K::Tick, .5f, .8f);
+                break;
+            case EA::SfLeer:
+                s(K::Leer, .5f, 1);
+                break;
+            case EA::SfSchuss:
+                s(K::Explosion, .5f, 1.35f * z), s(K::Stoss, .5f, .7f);
+                break;
+            case EA::SfTrifft:
+                s(K::Rums, .6f, 1.2f * z), s(K::Staub, .5f, 1);
+                break;
+            case EA::SfTurmWeg:
+                s(K::Haufen, .8f, .9f * z), s(K::Platsch, .5f, .8f), s(K::Kombi, .4f, 1.2f);
+                break;
+            case EA::SfFestungWeg:
+                ton::spiel(K::Haufen, .9f, 0, .7f), ton::spiel(K::Platsch, .7f, 0, .6f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::SfZielt:
+                s(K::Brummen, .4f, 1.4f * z);
+                break;
+            case EA::SfEinschlag:
+                s(K::Explosion, .45f, .9f * z), s(K::Platsch, .5f, 1);
+                break;
+            case EA::SfPurzelt:
+                s(K::Schwindel, .5f, 1.1f * z);
+                break;
+            case EA::SfLeck:
+                s(K::Splittern, .3f, .7f * z), s(K::Blubber, .7f, .9f);
+                break;
+            case EA::SfFlickt:
+                s(K::Klonk, .6f, 1.5f * z);
+                break;
+            case EA::SfDicht:
+                s(K::Klangstab, .7f, 1.2f), s(K::Sternchen, .4f, 1);
+                break;
+            case EA::SfRumst:
+                ton::spiel(K::Rums, .8f, 0, .7f), ton::spiel(K::Platsch, .6f, 0, .8f), ton::spiel(K::Knarren, .4f, 0, .6f);
+                break;
+            case EA::SfSchatz:
+                s(K::Platsch, .4f, 1.2f), s(K::Stueck, .8f, 1);
+                break;
+            case EA::SfFestung:
+                ton::spiel(K::Troete, .6f, 0, .7f), ton::spiel(K::Brummen, .5f, 0, .7f);
+                break;
+            case EA::SfKnapp:
+                ton::spiel(K::Blubber, .8f, 0, .6f), ton::spiel(K::Glocke, .5f, 0, .9f);
+                break;
+            case EA::SfVoll:
+                ton::spiel(K::Blubber, .9f, 0, .5f), ton::spiel(K::Platsch, .7f, 0, .6f);
+                break;
+            case EA::SfNochmal:
+                ton::spiel(K::Frage, .7f);
+                break;
+            case EA::SfRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .5f, 0, 1.2f);
+                break;
+            case EA::SfGeschafft:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .6f);
+                break;
+            case EA::SfFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::GoZielt:
+                s(K::Brand, .4f, 1.3f * z), s(K::Knarren, .3f, 1.2f);
+                break;
+            case EA::GoSchuss:
+                s(K::Explosion, .6f, 1.2f * z), s(K::Plopp, .5f, .6f);
+                break;
+            case EA::GoBleibt:
+                s(K::Klonk, .5f, .7f * z), s(K::Brand, .5f, 1.6f);
+                break;
+            case EA::GoKnall:
+                s(K::Explosion, .8f, .9f * z);
+                break;
+            case EA::GoZurueck:
+                s(K::Klonk, .8f, 1.4f), s(K::SchwungGross, .6f, 1.2f * z);
+                break;
+            case EA::GoTrifft:
+                s(K::Rums, .8f, 1), s(K::Klangstab, .5f, .8f);
+                break;
+            case EA::GoFaellt:
+                s(K::Rums, .6f, 1.2f * z), s(K::Schwindel, .5f, 1);
+                break;
+            case EA::GoAuf:
+                s(K::Klonk, .4f, .8f * z);
+                break;
+            case EA::GoKling:
+                s(K::Block, .5f, 1.4f * z);
+                break;
+            case EA::GoRumst:
+                s(K::Rums, .7f, .9f * z);
+                break;
+            case EA::GoTurm:
+                ton::spiel(K::Troete, .6f, 0, .8f), ton::spiel(K::Kichern, .5f);
+                break;
+            case EA::GoRing:
+                s(K::Rums, .6f, .7f), s(K::Welle, .5f, 1);
+                break;
+            case EA::GoKippt:
+                ton::spiel(K::Haufen, .9f, 0, .8f), ton::spiel(K::Rums, .8f, 0, .8f), ton::spiel(K::Schwindel, .6f);
+                break;
+            case EA::GoWuetend:
+                s(K::Brummen, .8f, .8f);
+                break;
+            // ----- 6-2: Eimerkette und Kalte Füße
+            case EA::EiBruecke:
+            case EA::FrKalt:
+                ton::spiel(K::Tor, .7f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::EiFertig:
+            case EA::FrFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::KrHeiss:
+                s(K::Brand, .7f, 1.4f * z), s(K::Welle, .5f, 1.6f);
+                break;
+            case EA::KrLandet:
+                s(K::Staub, .6f, .9f * z);
+                break;
+            case EA::EiNimmt:
+                s(K::Klonk, .35f, 1.5f * z);
+                break;
+            case EA::EiSteht:
+                s(K::Klonk, .4f, 1.1f * z);
+                break;
+            case EA::EiVoll:
+                s(K::Blubber, .6f, 1.5f), s(K::Klangstab, .5f, 1.2f);
+                break;
+            case EA::EiWirft:
+                s(K::Welle, .5f, 1.2f * z);
+                break;
+            case EA::EiFaengt:  // in der Kette klingt jeder Fang höher
+                s(K::Block, .4f, 1.3f * z), s(K::Klangstab, .5f, 1 + .12f * float(w.eimer.kette % 8));
+                break;
+            case EA::EiLandet:
+                s(K::Haufen, .6f, 1.1f * z);
+                break;
+            case EA::EiPlatsch:
+                s(K::Platsch, .8f, z);
+                break;
+            case EA::EiWeg:
+                s(K::Brand, .6f, 1.1f * z), s(K::Blubber, .5f, .7f);
+                break;
+            case EA::EiGiesst:
+                s(K::Platsch, .6f, 1.1f * z), s(K::Pfft, .9f, .7f * z), s(K::Knirsch, .4f, .7f);
+                break;
+            case EA::EiSchwer:
+                s(K::Block, .3f, .6f);
+                break;
+            case EA::EiBlase:
+                s(K::Blubber, .8f, .6f);
+                break;
+            case EA::EiBlasePlatzt:
+                s(K::Plopp, .8f, .6f), s(K::Explosion, .4f, 1.2f * z);
+                break;
+            case EA::EiBlaseFest:
+                s(K::Pfft, .9f, .9f), s(K::Klangstab, .6f, 1.5f);
+                break;
+            case EA::EiRunde:
+            case EA::FrRunde:
+                ton::spiel(K::Brummen, .8f, 0, .7f), ton::spiel(K::Rums, .6f, 0, .7f);
+                break;
+            case EA::FrKuehlt:
+                s(K::Pfft, .8f, 1.2f - .5f * std::min(1.f, e.nach.x / 160)), s(K::Klangstab, .5f, .8f + .7f * std::min(1.f, e.nach.x / 160)), s(K::Knirsch, .3f, 1.4f * z);
+                break;
+            case EA::FrFang:
+                s(K::Klangstab, .7f, 1.6f), s(K::Kichern, .4f, .8f);
+                break;
+            case EA::FrSchmilzt:
+                s(K::Brand, .6f, 1.3f * z);
+                break;
+            case EA::FrWarm:
+                s(K::Pfft, .8f, 1.4f);
+                break;
+            case EA::FrPustet:
+                s(K::Puff, .5f, 1.3f * z), s(K::Welle, .4f, .8f * z);
+                break;
+            case EA::FrStarr:
+                s(K::Klangstab, .5f, 2.f * z), s(K::Knirsch, .4f, 1.6f);
+                break;
+            case EA::FrKnabbert:
+                s(K::Knirsch, .3f, .8f * z);
+                break;
+            // ----- 6-3: Feuerwerk und Alles auf einmal
+            case EA::FwNiest:
+                s(K::Niesen, .8f, .55f), s(K::Wind, .4f, .8f);
+                break;
+            case EA::FwRiese:
+                ton::spiel(K::Brummen, .8f, 0, .6f), s(K::Niesen, .8f, .45f);
+                break;
+            case EA::FwSchuss:
+                s(K::Puff, .6f, 1.2f * z), s(K::Welle, .5f, 1.7f * z);
+                break;
+            case EA::FwLeer:
+                s(K::Leer, .5f);
+                break;
+            case EA::FwGoldLos:
+                s(K::Puff, .8f, .8f), s(K::Welle, .7f, 1.3f);
+                break;
+            case EA::FwKnall:  // in der Kette klingt jeder Knall höher
+                s(K::Plopp, .7f, (.8f + .1f * std::min(8.f, e.nach.z)) * z), s(K::Klangstab, .5f, .9f + .14f * std::min(8.f, e.nach.z));
+                break;
+            case EA::FwGold:
+                s(K::Explosion, .6f, 1.2f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::FwTeilt:
+                s(K::Knirsch, .7f, 1.1f * z), s(K::Plopp, .5f, .7f);
+                break;
+            case EA::FwTrifft:
+                s(K::Wucht, .7f, .8f * z);
+                break;
+            case EA::FwHaus:
+                s(K::Splittern, .5f, .8f), s(K::Kichern, .3f, 1.8f), s(K::Brand, .6f, .8f);
+                break;
+            case EA::FwDaneben:
+                s(K::Pfft, .4f, .9f * z);
+                break;
+            case EA::FwLicht:
+                s(K::Laterne, .8f);
+                break;
+            case EA::FwTopf:
+                ton::spiel(K::Bereit, .9f);
+                break;
+            case EA::FwDunkel:
+                ton::spiel(K::Schwindel, .7f);
+                break;
+            case EA::FwNochmal:
+                ton::spiel(K::Laterne, .9f);
+                break;
+            case EA::FwRunde:
+            case EA::ZgRunde:
+                ton::spiel(K::Brummen, .8f, 0, .7f), ton::spiel(K::Wind, .5f, 0, .8f);
+                break;
+            case EA::FwFreund:
+                ton::spiel(K::Troete, .7f, 0, 1.2f);
+                break;
+            case EA::FwFertig:
+            case EA::ZgFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::ZgNimmt:
+                s(K::Klonk, .35f, (e.nach.x > 2.5f ? .9f : 1.5f) * z);
+                break;
+            case EA::ZgLegt:
+            case EA::ZgLandet:
+                s(K::Haufen, .4f, 1.3f * z);
+                break;
+            case EA::ZgWirft:
+                s(K::Welle, .5f, 1.2f * z);
+                break;
+            case EA::ZgFaengt:
+                s(K::Block, .4f, 1.3f * z), s(K::Klangstab, .5f, 1.3f);
+                break;
+            case EA::ZgSpuckt:
+                s(K::Blubber, .6f, .8f * z);
+                break;
+            case EA::ZgSchmilzt:
+                s(K::Platsch, .5f, 1.3f * z);
+                break;
+            case EA::ZgAutsch:
+                s(K::Brand, .6f, 1.4f * z);
+                break;
+            case EA::ZgAuf:
+                s(K::Plopp, .5f, 1.2f);
+                break;
+            case EA::ZgHuepft:  // im Takt klingt es heller
+                s(K::Blubber, .6f, .8f * z), s(K::Plopp, .6f, e.nach.x > 1.5f ? 1.5f : 1.f);
+                if (e.nach.x > 1.5f) s(K::Klangstab, .4f, 1.1f + .04f * float(w.zg.freund[ZG_SCHLEIM].hat % 16));
+                break;
+            case EA::ZgGibt:
+                if (e.nach.x < .5f) break;
+                s(e.nach.x > 2.5f ? K::Klappern : e.nach.x > 1.5f ? K::Mampf : K::Gefroren, .7f, z), s(K::Klangstab, .5f, 1.f + .15f * e.nach.z);
+                break;
+            case EA::ZgBereit:
+                ton::spiel(K::Bereit, .9f), s(K::Klangstab, .6f, 1.6f);
+                break;
+            case EA::ZgMuede:
+                s(K::Schwindel, .6f);
+                break;
+            case EA::ZgKopfAb:
+                s(K::Plopp, .8f, .8f), s(K::Klappern, .6f);
+                break;
+            case EA::ZgHa:
+                ton::spiel(K::Wind, .9f, 0, .6f), ton::spiel(K::Brummen, .5f, 0, .9f);
+                break;
+            case EA::ZgHatschi:
+                ton::spiel(K::Niesen, 1, 0, .45f), ton::spiel(K::Wind, .9f, 0, 1.2f);
+                break;
+            case EA::ZgPurzelt:
+                s(K::Rolle, .7f, z);
+                break;
+            case EA::ZgTat:
+                ton::spiel(K::Troete, .8f, 0, .9f);
+                break;
+            case EA::ZgKnall:
+                ton::spiel(K::Explosion, .8f, 0, .8f), ton::spiel(K::Rums, .9f, 0, .7f), ton::spiel(K::Splittern, .6f, 0, .6f);
+                break;
+            // ----- 6-1: Glutberg, Flucht und Lorenfahrt
+            case EA::SchlotBlubbert:
+                s(K::Blubber, .5f, .8f * z);
+                break;
+            case EA::SchlotPufft:
+                s(K::Puff, .8f, .7f * z), s(K::Pfft, .6f, .8f);
+                break;
+            case EA::SchlotHebt:
+                if (e.wert >= 0) s(K::Welle, .5f, 1.5f * z);
+                break;
+            case EA::MurmelTeilt:
+                s(K::Plopp, .8f, (e.wert > 1.5f ? .6f : .9f) * z), s(K::Platsch, .4f, .7f);
+                break;
+            case EA::MurmelKlebt:
+                s(K::Blubber, .6f, .6f), s(K::Plopp, .4f, .5f);
+                break;
+            case EA::KaeferGlueht:
+                s(K::Brand, .6f, 1.2f * z);
+                break;
+            case EA::KaeferKalt:
+                s(K::Pfft, .6f, 1.1f * z);
+                break;
+            case EA::KaeferHeiss:
+                s(K::Brand, .5f, 1.7f), s(K::Block, .4f, .8f);
+                break;
+            case EA::KaeferWelle:
+                s(K::Explosion, .5f, 1.1f * z), s(K::Welle, .5f, .7f);
+                break;
+            case EA::FuLos:
+                ton::spiel(K::Brummen, .9f, 0, .6f), ton::spiel(K::Rums, .8f, 0, .6f);
+                break;
+            case EA::FuHaut:
+                s(K::Klonk, .6f, .8f * z);
+                break;
+            case EA::FuBricht:
+                s(K::Haufen, .8f, .9f * z), s(K::Knack, .5f, .8f);
+                break;
+            case EA::FuMaus:
+                s(K::Klangstab, .7f, 1.4f), s(K::Kichern, .4f, 1.7f * z);
+                break;
+            case EA::FuFaellt:
+            case EA::FuHeiss:
+                s(K::Brand, .7f, 1.4f * z), s(K::Welle, .5f, 1.6f);
+                break;
+            case EA::FuLandet:
+                s(K::Staub, .6f, .9f * z);
+                break;
+            case EA::FuStein:
+                s(K::Knirsch, .3f, .8f * z);
+                break;
+            case EA::FuTrifft:
+                s(K::Rums, e.wert < 0 ? .5f : .3f, 1.2f * z);
+                break;
+            case EA::FuKnapp:
+                ton::spiel(K::Brummen, .7f, 0, .8f), ton::spiel(K::Glocke, .5f, 0, .9f);
+                break;
+            case EA::FuRunde:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .5f, 0, 1.2f);
+                break;
+            case EA::FuNochmal:
+            case EA::LrNochmal:
+                ton::spiel(K::Frage, .7f);
+                break;
+            case EA::FuFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::LrWechselt:
+                s(K::Klonk, .35f, 1.5f * z);
+                break;
+            case EA::LrHuepft:
+                s(K::SchwungGross, .5f, 1.3f * z);
+                break;
+            case EA::LrLandet:
+                s(K::Klonk, .5f, .9f * z);
+                break;
+            case EA::LrSchlag:
+                s(K::Schwung, .5f, z);
+                break;
+            case EA::LrBricht:
+                s(K::Haufen, .6f, 1.1f * z);
+                break;
+            case EA::LrStein:  // bis zum Tor klingt jeder höher
+                s(K::Klangstab, .7f, 1 + std::min(1.f, e.nach.x / std::max(1.f, e.nach.z)));
+                if (int(e.nach.x) == int(e.nach.z)) ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::LrRumst:
+                s(K::Rums, .8f, .9f * z), s(K::Klonk, .6f, .6f);
+                break;
+            case EA::LrZerfaellt:
+                s(K::HolzBricht, .9f, .8f), s(K::Schwindel, .5f, 1);
+                break;
+            case EA::LrNeu:
+                s(K::Gefunden, .7f, 1.1f);
+                break;
+            case EA::LrFledermaus:
+                s(K::Kichern, .6f, 1.5f * z);
+                break;
+            case EA::LrKlaut:
+                s(K::Geklaut, .8f, 1);
+                break;
+            case EA::LrMausWeg:
+                s(K::Treffer, .6f, 1.3f * z);
+                break;
+            case EA::LrSchleife:
+                ton::spiel(K::Tor, .7f, 0, .7f), ton::spiel(K::Frage, .6f);
+                break;
+            case EA::LrRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::LrSprung:
+                ton::spiel(K::Tor, .8f), ton::spiel(K::Welle, .8f, 0, .8f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::LrFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Welle, .8f, 0, .7f), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            // ----- 6-5: der Staubkönig
+            case EA::StkSog:
+                ton::spiel(K::Wind, .9f, 0, .6f);
+                break;
+            case EA::StkHustet:
+                s(K::Niesen, .7f, .8f), s(K::Staub, .8f, .8f);
+                break;
+            case EA::StkHaende:
+                s(K::SchwungGross, .5f, .8f * z);
+                break;
+            case EA::StkKlatscht:
+                s(K::Block, .8f, .8f * z), s(K::Staub, .6f, 1.1f);
+                break;
+            case EA::StkSinkt:
+                s(K::Teleport, .8f, .6f);
+                break;
+            case EA::StkTaucht:
+                s(K::Teleport, .8f, .9f), s(K::Rums, .7f, .8f);
+                break;
+            case EA::StkWaechst:
+                ton::spiel(K::Rums, 1, 0, .5f), ton::spiel(K::Wind, 1, 0, .5f), ton::spiel(K::Haufen, 1, 0, .5f);
+                break;
+            case EA::StkZielt:
+                s(K::Bereit, .4f, .6f);
+                break;
+            case EA::StkPatscht:
+                ton::spiel(K::Rums, 1, 0, .6f), s(K::Haufen, .7f, .7f);
+                break;
+            case EA::StkErinnert:
+                s(K::Entsteht, .9f, .6f), s(K::Haufen, .7f, .8f);
+                break;
+            case EA::StkPlumpst:
+                s(K::Plopp, .9f, .5f), s(K::Rums, .6f, .9f);
+                break;
+            case EA::StkLaedt:
+                s(K::Knirsch, .5f, .7f);
+                break;
+            case EA::StkSchuss:
+                s(K::Explosion, .7f, .8f);
+                break;
+            case EA::StkLuft:
+                ton::spiel(K::Wind, .9f, 0, 1.1f), ton::spiel(K::Bereit, .7f);
+                break;
+            case EA::StkDecke:
+                ton::spiel(K::Haufen, 1, 0, .5f), ton::spiel(K::Wind, .9f, 0, .6f);
+                break;
+            case EA::StkSturm:
+                ton::spiel(K::Haufen, 1, 0, .45f), ton::spiel(K::Wind, 1, 0, .8f);
+                break;
+            case EA::StkSpielt:  // jeder Stein hat seinen eigenen Ton
+                s(K::Klangstab, .7f, .75f + .15f * e.wert);
+                break;
+            case EA::StkKlingt:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Klangstab, 1, 0, .75f + .15f * e.wert), ton::spiel(K::Klangstab, .8f, 0, 1.5f * (.75f + .15f * e.wert));
+                break;
+            case EA::StkRing:
+                ton::spiel(K::Welle, .4f, 0, .7f);
+                break;
+            case EA::StkUmarmt:
+                ton::spiel(K::Klangstab, .6f, 0, .6f);
+                break;
+            case EA::Portal:
+                ton::spiel(K::Teleport, 1, 0, .7f), ton::spiel(K::Klangstab, .8f, 0, 1.3f);
+                break;
+            case EA::LunteZischt: s(K::Brand, .35f, 1.8f); break;
+            case EA::KippHopst: s(K::Rums, .3f, 1.5f * z); break;
+            case EA::KippFaellt: s(K::Rums, 1, .8f * z), s(K::Plopp, .5f, .6f); break;
+            case EA::KippTritt: s(K::Hopp, .8f), s(K::Kick, .8f, 1.2f), s(K::Kombi, .7f, 1.2f); break;
+            case EA::KippBricht: s(K::KrugBricht, 1, .6f), s(K::Rums, .7f, 1.2f); break;
+            case EA::KippKlonk: s(K::Klonk, .8f, 1.2f * z); break;
+            case EA::KippHoch: s(K::Plopp, .7f, .7f); break;
+            case EA::GolemTritt: s(K::Rums, .22f, .8f * z); break;
+            case EA::GolemHebt: s(K::Brummen, .7f, .8f); break;
+            case EA::GolemStampft:
+            case EA::GolemFels: s(K::Rums, 1, .6f * z), s(K::Klappern, .5f, .6f); break;
+            case EA::TrollHaut: s(K::SchwungGross, .9f, .7f), s(K::Rums, e.wert ? .5f : 1.f, .7f * z); break;
+            case EA::TrollNascht: s(K::Mampf, .9f, .7f); break;
+            case EA::TrollSatt: s(K::Heilung, .7f, .7f); break;
+            case EA::TrollKeks: s(K::Knack, .9f), s(K::Brummen, .7f, 1.2f), s(K::Kombi, .6f, .9f); break;
+            case EA::MagusWeg: s(K::Pluff, .8f, 1.2f); break;
+            case EA::MagusDa: s(K::Plopp, .5f, 1.4f * z); break;
+            case EA::MagusZaubert: s(K::Bereit, .6f, .7f); break;
+            case EA::MagusWirkt: s(K::Zauber, .9f, .7f); break;
+            case EA::MagusKonfetti: s(K::Plopp, .5f, 1.8f * z); break;
+            case EA::TrugPlatzt: s(K::Pluff, .8f, 1.5f * z), s(K::Kichern, e.wert ? .7f : 0.f, 1.1f); break;
+            case EA::SchuetzSpannt: s(K::Knarren, .7f, 1.2f); break;
+            case EA::SchuetzSchuss: s(K::Schuss, 1, .6f), s(K::Kick, .8f, .7f); break;
+            case EA::SchuetzOha: s(K::Kombi, .8f, 1.1f); break;
+            case EA::SchuetzRegen: s(K::Schwung, .4f, 1.5f * z); break;
+            case EA::HexeStellt: s(K::Kichern, .8f, .8f); break;
+            case EA::HexeWirft: s(K::Schwung, .7f, .8f); break;
+            case EA::KesselDa: s(K::Klonk, .8f, .6f); break;
+            case EA::KesselBrodelt: s(K::Blubber, .9f, .8f * z); break;
+            case EA::KesselSpuckt: s(K::Plopp, .9f, .6f), s(K::Pluff, .6f, 1.2f); break;
+            case EA::KesselUm: s(K::Klonk, 1, .5f), s(K::Platsch, .9f), s(K::Rums, .8f, .9f), s(K::Kombi, .6f, 1); break;
+            case EA::SchatzGraebt: s(K::Rolle, .7f, .8f); break;
+            case EA::SchatzPuste: s(K::Pluff, .4f, 1.7f); break;
+            case EA::SchatzVerliert: s(K::Sternchen, .8f, z); break;
+            case EA::SchatzWeg: s(K::Pluff, .8f, .8f), s(K::Kichern, .8f, 1.2f); break;
+            case EA::SchatzGefangen: s(K::Bluete, 1), s(K::Kombi, .9f, 1.3f); break;
+            case EA::Starker:
+                s(K::Rums, .9f, .6f * z), ton::spiel(K::Welle, .7f, 0, .7f);
+                break;
+            case EA::StkGeschafft:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Aufstieg, .9f), ton::spiel(K::Heilung, .8f);
+                break;
+            // ----- 6-4: der Drache und der Flug auf seinem Rücken
+            case EA::DrFelsLiegt:
+                s(K::Rums, .6f, 1.1f * z);
+                break;
+            case EA::DrFelsKnackt:
+                s(K::Knirsch, .6f, .9f * z);
+                break;
+            case EA::DrFelsWeg:
+                s(K::Splittern, .6f, .7f * z);
+                break;
+            case EA::DrHa:  // jedes Mal lauter und höher
+                ton::spiel(K::Wind, .5f + .2f * e.wert, 0, .6f + .16f * e.wert), ton::spiel(K::Brummen, .6f, 0, .8f + .2f * e.wert);
+                break;
+            case EA::DrHatschi:
+                ton::spiel(K::Niesen, 1, 0, .42f), ton::spiel(K::Wind, .9f, 0, 1.2f), ton::spiel(K::Explosion, .5f, 0, .7f);
+                break;
+            case EA::DrPlumps:
+                s(K::Rums, .8f, .7f), s(K::Schwindel, .5f);
+                break;
+            case EA::DrKling:
+                s(K::Block, .45f, 1.5f * z);
+                break;
+            case EA::DrRichtet:
+                ton::spiel(K::Brummen, .8f, 0, .7f);
+                break;
+            case EA::DrWind:
+                ton::spiel(K::Wind, 1, 0, .8f);
+                break;
+            case EA::DrKlopft:
+                s(K::Rums, .5f, 1.2f), s(K::Klonk, .5f, .7f);
+                break;
+            case EA::DrFegt:
+                ton::spiel(K::Welle, .9f, 0, .7f), ton::spiel(K::SchwungGross, .8f, 0, .6f);
+                break;
+            case EA::DrHebt:
+                ton::spiel(K::Wind, .8f, 0, .7f), ton::spiel(K::SchwungGross, .7f, 0, .5f);
+                break;
+            case EA::DrFliegt:
+                ton::spiel(K::Welle, 1, 0, .6f);
+                break;
+            case EA::DrLandet:
+                ton::spiel(K::Rums, 1, 0, .6f), ton::spiel(K::Haufen, .8f, 0, .7f);
+                break;
+            case EA::DrHicks:
+                s(K::Plopp, .9f, .6f), s(K::Blubber, .6f, 1.4f);
+                break;
+            case EA::DrTuch:
+                ton::spiel(K::Bereit, .8f), ton::spiel(K::Niesen, .5f, 0, .7f);
+                break;
+            case EA::DrPackt:
+            case EA::DfPackt:
+                s(K::Klonk, .35f, 1.2f * z);
+                break;
+            case EA::DrZieht:  // je näher, desto höher
+                s(K::Knirsch, .4f, .8f + .6f * e.wert), s(K::Klangstab, .4f, .8f + .7f * e.wert);
+                break;
+            case EA::DrTroet:
+                ton::spiel(K::Troete, 1, 0, .5f), ton::spiel(K::Niesen, .8f, 0, .4f), ton::spiel(K::Troete, .6f, 0, .7f);
+                break;
+            case EA::DfLos:
+                ton::spiel(K::Welle, .7f, 0, .7f), ton::spiel(K::Wind, .7f, 0, .9f);
+                break;
+            case EA::DfAnsage:
+                ton::spiel(e.wert < 1.5f ? K::Blubber : K::Wind, .7f, 0, e.wert < 1.5f ? 1.3f : .9f), ton::spiel(K::Bereit, .5f);
+                break;
+            case EA::DfHicks:
+                ton::spiel(K::Plopp, 1, 0, .6f), ton::spiel(K::Blubber, .7f, 0, 1.4f);
+                break;
+            case EA::DfDrueber:
+                s(K::Klangstab, .5f, 1.4f);
+                break;
+            case EA::DfKurve:
+                ton::spiel(K::Wind, .8f, 0, 1.f);
+                break;
+            case EA::DfSturz:
+                ton::spiel(K::Welle, .8f, 0, .8f), ton::spiel(K::Wind, 1, 0, 1.3f);
+                break;
+            case EA::DfSetzt:
+                s(K::Haufen, .25f, 1.6f * z);
+                break;
+            case EA::DfKlopft:
+                s(K::Staub, .6f, 1.2f * z);
+                break;
+            case EA::DfFluse:
+                if (e.wert >= 0) s(K::Plopp, .6f, 1.2f * z), s(K::Staub, .5f, z);
+                break;
+            case EA::DfWirbelt:
+                s(K::SchwungGross, .6f, 1.2f);
+                break;
+            case EA::DfFaellt:
+                s(K::Welle, .6f, 1.3f * z);
+                break;
+            case EA::DfZurueck:
+                s(K::Plopp, .5f, 1.3f);
+                break;
+            case EA::DfHa:
+                ton::spiel(K::Wind, .8f, 0, .6f), ton::spiel(K::Brummen, .6f, 0, 1.f);
+                break;
+            case EA::DfHatschi:
+                ton::spiel(K::Niesen, 1, 0, e.wert > .5f ? .36f : .5f), ton::spiel(K::Wind, 1, 0, 1.1f);
+                if (e.wert > .5f) ton::spiel(K::Explosion, .8f, 0, .7f);
+                break;
+            case EA::DfWand:
+                ton::spiel(K::Brummen, .8f, 0, .6f), ton::spiel(K::Bereit, .7f);
+                break;
+            case EA::DfKitzelt:  // er kichert immer höher
+                s(K::Kichern, .5f, .5f + .35f * e.nach.x), s(K::Klangstab, .35f, .8f + .9f * e.nach.x);
+                break;
+            case EA::DfRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::DfFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            // ----- 5-5: Sandburg und Einsiedler
+            case EA::WlKommt:
+                ton::spiel(K::Welle, .5f, 0, .8f);
+                break;
+            case EA::WlSchaufelt:
+                s(K::Staub, .7f, (.9f + .12f * e.nach.x) * z);
+                break;
+            case EA::WlVoll:
+                s(K::Klonk, .5f, 1.3f * z);
+                break;
+            case EA::WlBaut:  // jede Schicht klingt höher
+                s(K::Plopp, .6f, .8f * z), s(K::Klangstab, .5f, .8f + .2f * e.nach.x);
+                break;
+            case EA::WlReicht:
+                s(K::Leer, .4f, 1.1f);
+                break;
+            case EA::WlKlopft:
+                s(K::Klonk, .5f, (.8f + .1f * e.nach.x) * z);
+                break;
+            case EA::WlFest:
+                s(K::Klangstab, .7f, 1.3f), s(K::Sternchen, .4f, 1);
+                break;
+            case EA::WlGleich:
+                ton::spiel(K::Welle, .6f, 0, .6f), ton::spiel(K::Glocke, .5f, 0, .9f);
+                break;
+            case EA::WlRollt:
+                ton::spiel(K::Welle, .9f, 0, .7f);
+                break;
+            case EA::WlHaelt:
+                s(K::Platsch, .5f, 1.1f * z);
+                if (e.nach.x > .5f) s(K::Stueck, .6f, 1.2f);
+                break;
+            case EA::WlBricht:
+                s(K::Haufen, .7f, .9f * z), s(K::Platsch, .8f, .7f);
+                break;
+            case EA::WlPurzelt:
+                s(K::Schwindel, .5f, 1.2f * z);
+                break;
+            case EA::WlSpuelt:
+                s(K::Kichern, .5f, 1.5f * z), s(K::Blubber, .5f, 1.2f);
+                break;
+            case EA::WlDa:
+                if (e.wert < .5f) ton::spiel(K::Kombi, .6f, 0, 1.1f);
+                break;
+            case EA::WlNimmt:
+                s(K::Kichern, .5f, 1.7f * z);
+                break;
+            case EA::WlDaheim:
+                s(K::Klangstab, .8f, 1.5f), s(K::Kichern, .4f, 1.6f * z);
+                break;
+            case EA::WlNochmal:
+                ton::spiel(K::Frage, .7f);
+                break;
+            case EA::WlGeschafft:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .6f);
+                break;
+            case EA::WlFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::EsTee:
+                s(K::Blubber, .6f, 1.4f * z), s(K::Brand, .3f, 1.6f);
+                break;
+            case EA::EsHolt:
+                s(K::Knarren, .4f, 1.5f * z);
+                break;
+            case EA::EsSchnapp:
+                s(K::Klonk, .8f, .9f * z), s(K::SchwungGross, .6f, 1.1f);
+                break;
+            case EA::EsZu:
+            case EA::EsKlappe:
+                s(K::Rums, .7f, 1.1f * z), s(K::Klonk, .6f, .6f);
+                break;
+            case EA::EsRutscht:
+                s(K::SchwungGross, .7f, .7f * z), s(K::Knarren, .4f, .7f);
+                break;
+            case EA::EsPrallt:
+                s(K::Rums, .8f, .8f * z);
+                break;
+            case EA::EsSalve:
+                s(K::Explosion, .7f, 1.1f * z), s(K::Plopp, .5f, .6f);
+                break;
+            case EA::EsKette:
+                s(K::Klonk, .5f, 1.6f), s(K::Block, .4f, 1.8f * z);
+                break;
+            case EA::EsWirbel:
+                s(K::SchwungGross, .8f, .6f);
+                break;
+            case EA::EsKling:  // Porzellan, Holz oder Schiffsrumpf
+                if (e.nach.x < .5f) s(K::Klangstab, .6f, 1.7f * z);
+                else s(K::Klonk, .6f, (e.nach.x < 1.5f ? 1.f : .7f) * z);
+                break;
+            case EA::EsArm:
+                ton::spiel(K::Platsch, .6f, 0, .7f), ton::spiel(K::Blubber, .6f, 0, .8f);
+                break;
+            case EA::EsWurf:
+                s(K::Welle, .4f, 1.6f), s(K::SchwungGross, .7f, 1.2f * z);
+                break;
+            case EA::EsDach:
+                s(K::Rums, .8f, 1.1f), s(K::Klangstab, .6f, .8f + .15f * e.nach.x);
+                break;
+            case EA::EsKippt:
+                ton::spiel(K::Haufen, .8f, 0, .8f), ton::spiel(K::Rums, .8f, 0, .7f), ton::spiel(K::Schwindel, .6f);
+                break;
+            case EA::EsHausWeg:
+                ton::spiel(K::Splittern, .7f, 0, .8f), ton::spiel(K::Haufen, .7f);
+                break;
+            case EA::EsHausNeu:
+                ton::spiel(K::Rums, .7f, 0, .9f), ton::spiel(K::Plopp, .7f, 0, .7f);
+                break;
+            // ----- 5-3: Spiegel und Leuchtfeuer
+            case EA::SpDreht:
+                s(K::Tick, .6f, (e.nach.z > 0 ? 1.3f : 1.f) * z), s(K::Knarren, .16f, 1.8f);
+                break;
+            case EA::SpSchiebt:
+                s(K::Knarren, .6f, .8f * z), s(K::Klonk, .5f, .8f);
+                break;
+            case EA::SpPutzt:
+            case EA::LfBlank:
+                s(K::Sternchen, .7f, 1.2f * z), s(K::Klangstab, .5f, 1.5f);
+                break;
+            case EA::SpMotte:
+                s(K::Kichern, .35f, .8f * z);
+                break;
+            case EA::SpSetzt:
+                s(K::Tapp, .5f, 1.4f * z), s(K::Frage, .4f, .8f);
+                break;
+            case EA::SpMotteWeg:
+                s(K::Staub, .6f, 1.3f * z);
+                break;
+            case EA::SpGlas:
+                s(K::Klangstab, .8f, 1.f + .26f * e.wert), s(K::Sternchen, .5f, 1.2f);
+                break;
+            case EA::SpRunde:
+            case EA::LfRunde:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .5f, 0, 1.2f);
+                break;
+            case EA::SpGeschafft:
+            case EA::LfGeschafft:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .6f);
+                break;
+            case EA::SpFertig:
+            case EA::LfFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
+            case EA::LfBoot:
+                s(K::Glocke, .5f, 1.4f);
+                break;
+            case EA::LfSchiff:
+                s(K::Knarren, .3f, .6f * z);
+                break;
+            case EA::LfTrifft:
+                s(K::Staub, .9f, .8f * z), s(K::Sternchen, .4f, .9f);
+                break;
+            case EA::LfDaheim:  // je weniger fehlen, desto höher
+                s(K::Troete, .5f, 1.3f), s(K::Klangstab, .8f, std::pow(2.f, float(6 - std::clamp(int(e.wert), 0, 6)) / 12));
+                break;
+            case EA::LfPustet:
+                ton::spiel(K::Schwung, .9f, 0, .5f), ton::spiel(K::Staub, .9f, 0, .7f);
+                break;
+            case EA::LfWischt:
+                s(K::Schwung, .4f, 1.5f * z);
+                break;
+            case EA::LfNimmt:
+                s(K::Hopp, .5f, 1.2f * z);
+                break;
+            case EA::LfFutter:
+                s(K::Sternchen, .7f, z), s(K::Glocke, .5f, 1.1f);
+                break;
+            case EA::LfDunkel:
+                ton::spiel(K::Frage, .8f, 0, .8f);
+                break;
+            case EA::LfNochmal:
+                ton::spiel(K::Blubber, .6f, 0, .7f), ton::spiel(K::Frage, .7f);
+                break;
+            case EA::LzLos:
+                ton::spiel(K::Troete, .8f), ton::spiel(K::Trommeln, .6f);
+                break;
+            case EA::LzHuepft:
+                s(K::Hopp, .7f, .9f * z);
+                break;
+            case EA::LzLandet:
+                s(K::Tapp, .8f, .7f * z);
+                break;
+            case EA::LzSenkt:
+                s(K::Schwung, .6f, .8f * z);
+                break;
+            case EA::LzRing:  // je mehr Schwung, desto höher
+                s(K::Klangstab, .6f, std::pow(2.f, std::round(e.nach.x * 14) / 12));
+                break;
+            case EA::LzSpur:
+                ton::spiel(K::Tick, .9f, 0, e.wert > .5f ? 1.3f : 1.f), ton::spiel(K::Brummen, .4f, 0, 1.3f);
+                break;
+            case EA::LzRumpelt:
+                s(K::Klonk, .8f, .7f * z), s(K::Klappern, .5f);
+                break;
+            case EA::LzPlumps:
+                s(K::Plopp, .8f, .7f), s(K::Rums, .5f, 1.4f);
+                break;
+            case EA::LzTrifft:
+                s(e.nach.x > .5f ? K::Klonk : K::Leer, e.nach.x > .5f ? .7f : .4f, (e.nach.x > 1.5f ? 1.3f : 1.f) * z);
+                break;
+            case EA::LzKracht:
+                ton::spiel(K::Rums, .9f), ton::spiel(K::KrugBricht, .8f, 0, .7f), ton::spiel(K::Kombi, .8f), ton::spiel(K::Klappern, .8f);
+                break;
+            case EA::LzFast:
+                ton::spiel(K::Klonk, .8f, 0, .6f), ton::spiel(K::Kichern, .6f, 0, .7f);
+                break;
+            case EA::LzWende:
+                s(K::Rolle, .5f, .8f);
+                break;
+            case EA::LzFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.2f);
+                break;
+            case EA::KnWirft:
+                s(e.nach.x > .5f ? K::SchwungGross : K::Schwung, .6f, (e.nach.x > .5f ? 1.f : 1.35f) * z);
+                break;
+            case EA::KnWende:
+                s(K::Schwung, .3f, 1.7f * z);
+                break;
+            case EA::KnFaengt:
+                s(K::Klappern, .28f, 1.5f * z);
+                break;
+            case EA::KnHolt:
+                s(K::Plopp, .7f, .8f), s(K::Schwung, .6f, .8f);
+                break;
+            case EA::KnKegelt:
+                s(K::Plopp, .9f, .75f), s(K::Rolle, .7f, .8f);
+                break;
+            case EA::KnKegel:  // mit jedem Kegel ein Stück höher
+                s(K::Klonk, .8f, std::min(1.9f, .9f + .1f * e.nach.x));
+                break;
+            case EA::KnZusammen:
+                s(K::Klappern, .6f, 1.2f), s(K::Plopp, .7f, 1.2f);
+                break;
+            case EA::KnKlappert:
+                s(K::Klappern, e.nach.x > .5f ? .8f : .45f, (e.nach.x > .5f ? .9f : 1.25f) * z);
+                break;
+            case EA::KnSpringt:
+                s(K::Klappern, .6f, 1.3f), s(e.nach.x > 1.5f ? K::Befreit : K::Stoss, .7f, e.nach.x > .5f ? .8f : 1.1f);
+                if (e.nach.x > .5f && e.nach.x < 1.5f) s(K::Kichern, .6f, .8f);
+                break;
+            case EA::KnFaellt:
+                s(K::Klappern, 1, .75f), s(K::Plopp, .6f, .7f);
+                break;
+            case EA::RiHieb:
+                s(K::SchwungGross, .7f, e.wert > 1.5f ? .7f : 1.1f), s(e.wert > 1.5f ? K::Rums : K::Klonk, e.wert > 1.5f ? .9f : .4f, e.wert > 1.5f ? .9f : .7f);
+                break;
+            case EA::RiWache:
+                s(K::Klonk, .7f, .5f), s(K::Knarren, .4f);
+                break;
+            case EA::RiKling:
+                s(K::Block, e.nach.x > .5f ? .7f : .4f, 1.2f * z);
+                break;
+            case EA::RiStoss:
+                s(K::Stoss, .9f, .7f), s(K::Klonk, .6f, .6f);
+                break;
+            case EA::RiWirft:
+                s(K::SchwungGross, .8f, 1.2f * z);
+                break;
+            case EA::RiZurueck:
+                s(K::Schwung, .6f, .8f);
+                break;
+            case EA::RiFaengt:
+                s(K::Klonk, .5f, 1.4f * z);
+                break;
+            case EA::RiKopfAb:
+                s(K::Plopp, 1, .6f), s(K::Kombi, .7f);
+                break;
+            case EA::RiKopf:
+                s(K::Klonk, .8f, 1.1f * z), s(K::Plopp, .5f, 1.2f * z);
+                break;
+            case EA::RiStolpert:
+                s(K::Klappern, .9f), s(K::Rums, .8f, .9f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::RiRuft:
+                s(K::Frage, .7f, .75f + .06f * e.wert);
+                break;
+            case EA::RiWirbelt:
+                s(K::Wind, .8f, 1.3f), s(K::SchwungGross, .8f, .8f);
+                break;
+            case EA::GwSchuss:
+                s(K::Schuss, .3f, 1.15f * z);
+                break;
+            case EA::GwTrifft:
+                if (e.nach.x < .5f)
+                    s(K::Pluff, .55f, 1.2f * z);
+                else
+                    s(K::Treffer, .5f, .8f * z);
+                break;
+            case EA::GwPlatzt:
+                s(K::Haufen, .8f, .8f), s(K::Kichern, .5f);
+                if (e.nach.x > .5f) ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::GwWirft:
+                s(K::Pust, .3f, 1.3f * z);
+                break;
+            case EA::GwHatschi:
+                if (e.nach.x > .5f) s(K::Niesen, .9f, z);
+                break;
+            case EA::GwHeu:
+                s(K::Rascheln, e.nach.x > 0 ? .5f : .9f, z);
+                break;
+            case EA::GwDurch:
+            case EA::LoNochmal:
+            case EA::MbNochmal:
+                ton::spiel(K::Frage, .8f);
+                break;
+            case EA::GwNah:
+            case EA::LoKnapp:
+                ton::spiel(K::Tick, .9f), ton::spiel(K::Troete, .4f);
+                break;
+            case EA::GwGold:
+                ton::spiel(K::Gefunden, .9f);
+                break;
+            case EA::GwGoldKommt:
+                ton::spiel(K::Sternchen, .7f);
+                break;
+            case EA::GwRunde:
+            case EA::LoRunde:
+            case EA::MbRunde:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::GwFertig:
+            case EA::LoFertig:
+            case EA::MbFertig:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .7f);
+                break;
+            case EA::GaNote: {  // jede Note ein Ton, zusammen wird es ein Lied. Passt zur Musik in a-Moll
+                static const int LIED[] = {0, 3, 5, 7, 10, 7, 5, 3, 5, 7, 10, 12, 15, 12, 10, 7};
+                const float h = std::pow(2.f, float(LIED[size_t(std::max(0.f, e.nach.x)) % 16] - 3) / 12);
+                s(K::Klangstab, .75f, h), s(K::Klangstab, .25f, h * 2);
+                break;
+            }
+            case EA::GaGlocke:
+                ton::spiel(K::Glocke, 1), ton::spiel(K::Kombi, .5f);
+                break;
+            case EA::GaGlockeNeu:
+                s(K::Sternchen, .5f);
+                break;
+            case EA::GaMutig:
+                ton::spiel(K::Tick, .6f);
+                break;
+            case EA::GaKommt:
+                s(K::Kichern, .5f, .7f + .15f * e.wert);
+                break;
+            case EA::GaWirr:
+                s(K::Klonk, .6f, 1.2f * z), s(K::Pluff, .6f, z);
+                break;
+            case EA::GaPuff:
+                s(K::Pluff, 1, z), s(K::Sternchen, .7f);
+                break;
+            case EA::GaErwischt:
+                s(K::Kichern, .9f, .8f), ton::spiel(K::Frage, .5f);
+                break;
+            case EA::GaStrophe:
+            case EA::GaRunde:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::GaGeschafft:
+                ton::spiel(K::Gefunden, .9f), ton::spiel(K::Rascheln, .8f);
+                break;
+            case EA::GaFertig:
+                ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .7f);
+                break;
+            case EA::LoRaus:  // am Klang zu erkennen: Kobold, Huhn oder Dicker
+                if (int(e.nach.x) == 1)
+                    s(K::Quak, .5f, 1.6f * z);
+                else
+                    s(K::Plopp, .7f, e.nach.x > 1.5f ? .6f : z);
+                break;
+            case EA::LoTreffer:
+                s(K::Klonk, .7f, (e.nach.x > 1.5f ? .7f : 1.1f) * z), s(K::Pluff, .8f, z);
+                if (e.nach.z > .5f) ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::LoHalb:
+                s(K::Klonk, .8f, .7f * z);
+                break;
+            case EA::LoHuhn:
+                s(K::Quak, .9f, 1.5f), s(K::Rascheln, .7f), s(K::Quak, .7f, 1.8f);
+                break;
+            case EA::LoAetsch:
+                s(K::Kichern, .45f, 1.1f * z);
+                break;
+            case EA::MbSchlag:
+                s(K::Kick, e.nach.x > .5f ? .9f : .5f, e.nach.x > .5f ? 1 : 1.2f);
+                break;
+            case EA::MbPrallt:
+                s(K::Plopp, .35f, .8f * z);
+                break;
+            case EA::MbStein:  // jeder Stein ohne Bodenberührung klingt höher
+                s(K::KrugBricht, .5f, z), s(K::Klangstab, .7f, std::pow(2.f, std::min(12.f, 2 * e.nach.x) / 12));
+                break;
+            case EA::MbHart:
+                s(K::Klonk, .7f, 1.2f * z);
+                break;
+            case EA::MbKugelFrei:
+                ton::spiel(K::Gefunden, .9f);
+                break;
+            case EA::MbFaellt:
+                s(K::Rutsch, .6f, .8f), s(K::Pluff, .6f);
+                break;
+            case EA::MbNeu:
+                ton::spiel(K::Pfiff, .4f);
+                break;
+            case EA::KrTon: {  // d e f g
+                static const int HALBTON[] = {2, 4, 5, 7};
+                const float h = std::pow(2.f, float(HALBTON[std::clamp(int(e.wert), 0, 3)]) / 12);
+                s(K::Klangstab, 1, h), s(K::Klangstab, .35f, h * 2);
+                break;
+            }
+            case EA::KrKlonk:
+                s(K::Klonk, .35f, .8f);
+                break;
+            case EA::KrFalsch:
+                s(K::Klonk, .7f, .6f), ton::spiel(K::Frage, .7f);
+                break;
+            case EA::KrRichtig:
+                ton::spiel(K::Kombi, .9f);
+                break;
+            case EA::KrDran:
+                ton::spiel(K::Tick, .8f, 0, 1.3f);
+                break;
+            case EA::KrNochmal:
+                ton::spiel(K::Frage, .5f);
+                break;
+            case EA::OgTritt:
+                s(K::Klonk, .16f, 1.25f);
+                break;
+            case EA::OgTakt: {  // vier Schläge zählen ein, danach läuft die Trommel mit
+                const int k = int(e.wert);
+                if (k < 0)
+                    ton::spiel(K::Fell, k < -4 ? .3f : .7f, 0, k == -4 ? 1.3f : 1.05f);
+                else if (k % 2)
+                    ton::spiel(K::Fell, .4f), ton::spiel(K::Schelle, .16f, .3f, 1.1f);
+                else
+                    ton::spiel(K::FellGross, .6f, 0, .9f);
+                break;
+            }
+            case EA::OgTon: {  // g a h c d e f g
+                static const int HALBTON[] = {-5, -3, -1, 0, 2, 4, 5, 7};
+                const float h = std::pow(2.f, float(HALBTON[std::clamp(int(e.wert), 0, 7)]) / 12);
+                s(K::Pfeife, e.nach.x < 0 ? .5f : 1.f, h);
+                if (e.nach.x > .5f) s(K::Pfeife, .35f, h * 2);
+                if (e.nach.x > 1.5f && e.nach.x < 2.5f) s(K::Pfeife, .7f, h * 1.26f), s(K::Pluff, .6f);
+                if (e.nach.x >= 0) s(K::Puff, .3f, 1.2f);
+                if (e.nach.z > 0 && int(e.nach.z) % 10 == 0) s(K::Bluete, .6f);
+                break;
+            }
+            case EA::OgKlaut:
+                s(K::Kichern, .7f), s(K::Geklaut, .5f);
+                break;
+            case EA::OgTeil:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::OgFinale:
+                ton::spiel(K::Trommeln, .9f);
+                break;
+            case EA::OgFertig:
+                for (float h : {.5f, 1.f, 1.26f, 1.5f, 2.f}) ton::spiel(K::Pfeife, .8f, 0, h);
+                ton::spiel(K::Daheim, .8f);
+                break;
+            case EA::HofKarren:
+                s(K::Knarren, .8f), ton::spiel(K::Pfiff, .5f);
+                break;
+            case EA::HofNimmt:
+                s(K::Hopp, .7f);
+                break;
+            case EA::HofLegt:
+                s(K::Klonk, .5f, .8f);
+                break;
+            case EA::HofVoll:
+                s(K::Frage, .6f);
+                break;
+            case EA::HofBaut:
+                s(K::Pfahl, .9f), s(K::Kombi, .7f, e.nach.z > 1 ? 1.26f : 1.f);
+                break;
+            case EA::HofSchuss:
+                s(K::Schuss, .35f, 1.1f);
+                break;
+            case EA::HofPlatsch:
+                s(K::Platsch, .7f), s(K::Blubber, .4f);
+                break;
+            case EA::HofBumm:
+                s(K::FellGross, e.nach.z > 0 ? 1.f : .7f, .8f), s(K::Wucht, .3f);
+                break;
+            case EA::HofKlonk:
+                s(K::Klonk, .35f, 1.2f);
+                break;
+            case EA::HofKlaut:
+                s(K::Geklaut, .8f), s(K::Kichern, .5f);
+                break;
+            case EA::HofFort:
+                s(K::Kichern, .8f, .9f);
+                break;
+            case EA::HofHeim:
+                s(K::Gerettet, .8f);
+                break;
+            case EA::HofGlocke:
+                ton::spiel(K::Glocke, .5f, 0, 1.2f);
+                break;
+            case EA::HofLos:
+                ton::spiel(K::Troete, .7f), ton::spiel(K::Los, .7f);
+                break;
+            case EA::HofDicker:
+                s(K::Rums, .8f), s(K::Brummen, .6f);
+                break;
+            case EA::HofLeer:
+                ton::spiel(K::Frage, .8f, 0, .8f);
+                break;
+            case EA::HofGeschafft:
+                ton::spiel(K::Fest, .8f);
+                break;
+            case EA::AbSchuss:
+                s(K::Schuss, .7f, laenge(e.nach) > 1.5f ? .8f : 1.2f);
+                if (laenge(e.nach) > 1.5f) s(K::Wucht, .5f, 1.2f);
+                break;
+            case EA::AbVoll:
+                s(K::Bimm, .5f, 1.5f);
+                break;
+            case EA::AbTrifft:  // wie Kegel: jeder klingt etwas höher
+                s(K::Klappern, .6f, std::min(2.f, .9f + .12f * e.nach.x)), s(K::Klonk, .35f, std::min(2.f, .8f + .12f * e.nach.x));
+                break;
+            case EA::AbKlonk:
+                s(K::Klonk, .6f, .7f);
+                break;
+            case EA::AbFass:
+                s(K::Explosion, .7f, 1.1f), s(K::HolzBricht, .5f);
+                break;
+            case EA::AbStreich:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::AbStein:
+                s(K::Knack, .8f), s(K::Kichern, .6f);
+                break;
+            case EA::AbHeim:
+                s(K::Gerettet, .7f);
+                break;
+            case EA::AbFort:
+                s(K::Kichern, .5f, .9f);
+                break;
+            case EA::AbTurm:
+                ton::spiel(K::Rums, .8f), ton::spiel(K::Knarren, .8f, 0, .7f);
+                break;
+            case EA::AbSchloss:
+                s(K::Glocke, .7f, e.nach.x < 1 ? 1.5f : 1.f), s(K::Klonk, .4f);
+                break;
+            case EA::AbZu:
+                s(K::Klappern, .5f, .8f);
+                break;
+            case EA::AbEtage:
+                ton::spiel(K::HolzBricht, 1.f, 0, .7f), ton::spiel(K::Donner, .6f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::AbRammt:
+                ton::spiel(K::Rums, 1.f), ton::spiel(K::HolzBricht, .6f, 0, .8f);
+                break;
+            case EA::AbLeer:
+                ton::spiel(K::Frage, .8f, 0, .8f);
+                break;
+            case EA::AbTeil:
+                ton::spiel(K::Fest, .8f);
+                break;
+            case EA::SkHuepft:
+                s(K::Hopp, .6f, z);
+                break;
+            case EA::SkLandet:
+                s(K::Tapp, .6f, .9f);
+                break;
+            case EA::SkFaellt:
+                s(K::Blase, .8f), s(K::Rutsch, .5f, 1.2f);
+                break;
+            case EA::SkZurueck:
+                s(K::Plopp, .9f, 1.1f);
+                break;
+            case EA::SkAlle:
+                ton::spiel(K::Frage, .8f), ton::spiel(K::Rums, .6f, .7f);
+                break;
+            case EA::SkBalken:
+                ton::spiel(K::Klonk, .5f, 1.4f);
+                break;
+            case EA::SkBumm:
+                s(K::Klonk, .9f, .8f), s(K::Pluff, .6f);
+                break;
+            case EA::SkAlleDrueber:
+                ton::spiel(K::Sternchen, .7f, 1.1f);
+                break;
+            case EA::SkRums:
+                s(K::Rums, e.wert > .5f ? 1.f : .5f, e.wert > .5f ? .75f : 1.f);
+                if (e.wert > .5f) s(K::KrugBricht, .8f, .5f);
+                break;
+            case EA::SkPlatt:
+                s(K::Pfft, .7f, 1.1f), s(K::Kichern, .5f, z + .2f);
+                break;
+            case EA::SkNote: {  // eine Tonleiter, die mit jeder Note weiterläuft
+                static const int LEITER[8] = {0, 2, 4, 7, 9, 12, 14, 16};
+                ton::spiel(K::Klangstab, .8f, std::pow(2.f, float(LEITER[(int(e.wert) - 1) % 8]) / 12));
+                break;
+            }
+            case EA::SkZiel:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::SkKegel:
+                s(K::Klappern, .7f, .8f + .05f * std::min(e.wert, 10.f)), s(K::Klonk, .6f, .8f + .06f * std::min(e.wert, 10.f));
+                break;
+            case EA::SkPlatzt:
+                ton::spiel(K::Rums, 1, .6f), ton::spiel(K::KrugBricht, 1, .5f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::WuFang:  // jedes Würmchen im Schweif klingt ein bisschen höher
+                s(K::Sternchen, .6f, .8f * std::pow(1.12f, std::min(e.nach.x, 7.f)));
+                break;
+            case EA::WuLampe:
+                s(K::Klangstab, .7f, std::pow(2.f, float(int(e.wert) * 2 - 2) / 12));
+                break;
+            case EA::WuFalter:
+                s(K::Puff, .4f, 1.3f);
+                break;
+            case EA::WuKlau:
+                s(K::Geklaut, .8f);
+                break;
+            case EA::WuKlaps:
+                s(K::Pluff, .8f), s(K::Treffer, .5f, z);
+                break;
+            case EA::WuKnapp:
+                ton::spiel(K::Tick, .9f);
+                break;
+            case EA::WuNochmal:
+                ton::spiel(K::Frage, .8f);
+                break;
+            case EA::WuFertig:
+                ton::spiel(K::Kombi, .9f);
+                break;
+            case EA::GsNochmal:
+                ton::spiel(K::Frage, .8f);
+                break;
+            case EA::KetteSaust:
+                s(K::SchwungGross, e.wert == 2 ? 1.f : .35f + .35f * std::min(1.f, e.wert), e.wert == 2 ? .7f : .8f + .25f * std::min(1.f, e.wert));
+                if (e.wert == 2) s(K::Kette, .8f, .7f);
+                break;
+            case EA::MeisterWaffe:
+                s(K::Wechsel, 1), s(K::Klonk, .5f, 1.4f);
+                break;
+            case EA::MeisterStuermt:
+                s(K::SchwungGross, .9f, 1.2f);
+                break;
+            case EA::ErdRiss:
+                s(K::Donner, .7f, .8f), s(K::Knirsch, 1, .7f), s(K::Rums, 1, .7f);
+                break;
+            case EA::BumerangWirft:
+                s(K::Schwung, 1, .8f);
+                break;
+            case EA::BumerangFang:
+                s(K::Platte, .6f, 1.2f);
+                break;
+            case EA::BumerangZurueck:
+                s(K::PerfekterBlock, .9f), s(K::SchwungGross, .8f, 1.3f);
+                break;
+            case EA::BumerangBonk:
+                s(K::Klonk, 1, 1.1f), s(K::Kombi, .8f);
+                break;
+            case EA::YetiRollt:
+                s(K::Rums, .6f, 1.3f), s(K::Knirsch, 1, .8f);
+                break;
+            case EA::YetiSchmilzt:
+                s(K::Fauchen, .9f, .8f), s(K::Tauen, 1), s(K::Kombi, .9f);
+                break;
+            case EA::YetiFeuer:
+                s(K::Brand, .5f, .9f);
+                break;
+            case EA::YetiAus:
+                s(K::Pfft, .8f);
+                break;
+            case EA::YetiBrummt:
+                s(K::Brummen, 1, .7f), s(K::Sturm, .5f, 1.4f);
+                break;
+            case EA::YetiPatscht:
+                s(K::Rums, e.wert > 1.5f ? 1.f : .7f, e.wert > 1.5f ? .8f : 1.1f), s(K::Pluff, .8f, .8f);
+                break;
+            case EA::YetiStampft:
+                s(K::Rums, .9f, .7f), s(K::Donner, .3f + .1f * std::min(e.wert, 4.f), .8f);
+                break;
+            case EA::YetiLawine:
+                s(K::Donner, 1, .6f), s(K::Sturm, .9f, .7f);
+                break;
+            case EA::KrakeDa:
+                s(K::Blubber, 1, .6f), s(K::Brummen, 1, .7f), s(K::Platsch, .9f, .7f);
+                break;
+            case EA::KrakeHolt:
+                s(e.wert > 0 ? K::Schwindel : K::Brummen, .5f, e.wert > 0 ? .8f : 1.1f);
+                break;
+            case EA::KrakeKlatscht:
+                s(K::Rums, .9f, 1.1f), s(K::Platsch, .8f, .8f);
+                break;
+            case EA::KrakeZieht:
+                s(K::Klonk, .5f, .8f);
+                break;
+            case EA::KrakeHaelt:
+                s(K::Fest, 1, .9f);
+                break;
+            case EA::KrakeMaul:
+                s(K::Plopp, 1, .6f), s(K::Kombi, .9f), s(K::Blubber, .8f, 1.3f);
+                break;
+            case EA::KrakeSchnapp:
+                s(K::Puff, .7f, .8f);
+                break;
+            case EA::KrakeHappen:
+                s(K::Plopp, 1, .8f), s(K::Stueck, .9f, 1.f);
+                break;
+            case EA::KrakeZu:
+                s(K::Puff, .8f, 1.2f);
+                break;
+            case EA::KrakeKitzel:
+                s(K::Blubber, .7f, 1.6f * z);
+                break;
+            case EA::KrakeSpuckt:
+                s(K::Puff, .9f, .7f), s(K::Platsch, .5f, 1.4f);
+                break;
+            case EA::KrakeLuft:
+                s(K::SchwungGross, .9f, .5f);
+                break;
+            case EA::KrakeNiest:
+                s(K::Niesen, 1, .7f), s(K::Rums, .7f, .8f), s(K::Kombi, .9f);
+                break;
+            case EA::KrakeFrei:
+                s(K::Gefunden, 1);
+                break;
+            case EA::EuleDreht:
+                s(K::Eule, 1, 1);
+                break;
+            case EA::EuleSchaut:
+                s(K::Eule, .5f, .8f), ton::spiel(K::Anvisiert, .7f, 0, .7f);
+                break;
+            case EA::EuleFinte:
+                s(K::Geholt, .8f, 1.3f);
+                break;
+            case EA::EuleWeg:
+                s(K::Rascheln, .4f, 1.3f);
+                break;
+            case EA::ZweigKnackt:
+                s(K::Knack, 1, z);
+                break;
+            case EA::WaechterStutzt:
+                s(K::Frage, .7f, .8f);
+                break;
+            case EA::NaseKitzelt:
+                s(K::Frage, .8f, 1.3f);
+                break;
+            case EA::NaseZu:
+                s(K::Plopp, .7f, 1.3f);
+                break;
+            case EA::NaseNiest:
+                s(K::Niesen, 1);
+                break;
+            case EA::BuschErwischt:
+                s(K::Eule, 1, 1.5f), s(K::Rascheln, 1, .8f), ton::spiel(K::Geklaut, .8f);
+                break;
+            case EA::KroneKullert:
+                s(K::Krone, 1, 1.2f), s(K::Klonk, .8f, 1.3f);
+                break;
+            case EA::KroneHat:
+                s(K::Krone, 1, 1.f), s(K::Kombi, .7f);
+                break;
+            case EA::KroneWurf:
+                s(K::SchwungGross, .6f, 1.4f);
+                break;
+            case EA::KroneWeg:
+                s(K::Plopp, 1, .8f), s(K::Krone, .8f, .8f);
+                break;
+            case EA::KroneBonk:
+                s(K::Rums, 1, .8f), s(K::Klonk, 1, .6f), s(K::Plopp, .8f, .6f);
+                if (e.wert < 1) s(K::Gefunden, .9f);
+                break;
+            case EA::TauDa:
+                s(K::SchwungGross, 1, .6f), s(K::Rums, .7f, .8f);
+                break;
+            case EA::TauPackt:
+                s(K::Klonk, .6f, 1.1f * z);
+                break;
+            case EA::TauStemmt:
+                s(K::Donner, .6f, .7f);
+                break;
+            case EA::TauSchnauft:
+                s(K::Eule, .8f, .6f), s(K::Anvisiert, .8f, 1.2f);
+                break;
+            case EA::TauRuck:
+                s(K::Klonk, .7f, .8f * z), s(K::SchwungGross, .5f, 1.1f * z);
+                break;
+            case EA::TauGemeinsam:
+                s(K::Kombi, .9f), s(K::Trommel, .7f, 1.2f);
+                break;
+            case EA::TauRutscht:
+                s(K::Plopp, .9f, .7f);
+                break;
+            case EA::TauGewonnen:
+                s(K::Rums, 1, .6f), s(K::Gefunden, .9f);
+                break;
+            case EA::TauVerloren:
+                s(K::SchwungGross, 1, .7f), s(K::Leer, .8f, .7f);
+                break;
+            case EA::BrueckeLiegt:
+                s(K::Rums, .7f, 1.3f), s(K::Platsch, .8f, 1.1f), s(K::Klonk, .8f, .8f * z);
+                break;
+            case EA::BrueckeFang:
+                s(K::Plopp, 1, 1.2f), s(K::Block, .5f, 1.3f);
+                break;
+            case EA::BrueckePlatsch:
+                s(K::Platsch, .9f, .9f);
+                break;
+            case EA::BrueckeFertig:
+                s(K::Kombi, 1), s(K::Gefunden, 1);
+                if (e.wert > 2) s(K::Rums, 1, .7f), s(K::Platsch, 1, .6f);
+                break;
+            case EA::BrueckeRollt:
+                s(K::Rums, .45f, .7f * z);
+                break;
+            case EA::BrueckeBald:
+                ton::spiel(K::Platsch, .8f, 0, .5f), ton::spiel(K::Anvisiert, .7f, 0, .7f);
+                break;
+            case EA::BrueckeFlut:
+                s(K::Platsch, 1, .45f), s(K::SchwungGross, 1, .5f), s(K::Rums, .7f, .6f);
+                break;
+            case EA::FroschDa:
+                s(K::Platsch, .7f, 1.3f), s(K::Quak, 1, z);
+                break;
+            case EA::FroschWeg:
+                s(K::Quak, .8f, 1.25f), s(K::Platsch, .6f, 1.4f);
+                break;
+            case EA::BuschFertig:
+                s(K::Kombi, 1), s(K::Rascheln, 1);
+                break;
+            case EA::RittAus:
+                s(K::Geklaut, 1, .8f);
+                break;
+            case EA::SteinDa:
+                s(K::Klonk, .7f, .75f * z);
+                break;
+            case EA::SteinLiegt:
+                s(K::Klonk, .9f, .6f), s(K::Fest, .7f, .9f);
+                break;
+            case EA::SteinWurf:
+                s(K::Schwung, .8f, .8f);
+                break;
+            case EA::KatapultSpannt:
+                s(K::Knarren, .9f, 1.25f);
+                break;
+            case EA::KatapultSchuss:
+                s(K::SchwungGross, 1, .8f), s(K::Kick, 1, .65f);
+                break;
+            case EA::SteinTrifft:
+                s(K::Rums, e.nach.x > 2 ? 1.f : .6f, (e.nach.x > 2 ? .85f : 1.2f) * z);
+                if (e.wert > 0 && e.nach.x > 2) s(K::Kombi, .7f, .95f + .12f * std::min(3.f, e.wert));
+                break;
+            case EA::WagenRammt:
+                s(K::TorSchlag, 1, .8f * z);
+                break;
+            case EA::WagenBricht:
+                s(K::TorBricht, .7f, 1.3f * z), s(K::Haufen, 1, .85f);
+                break;
+            case EA::SeilZug:
+                s(K::Knarren, .9f, .8f), s(K::Glocke, .7f, 1.2f);
+                break;
+            case EA::InsHeu:
+                s(K::Rascheln, 1, .7f), s(K::Rums, 1, .8f);
+                break;
+            case EA::AusHeu:
+                s(K::Niesen, 1, .7f);
+                break;
+            case EA::BergTreffer:
+                s(K::Haufen, .7f, (1.15f - .3f * e.wert) * z);  // je kleiner der Berg, desto höher
+                break;
+            case EA::BergPlatt:
+                s(K::Haufen, 1, .7f), s(K::Rums, .9f, .8f);
+                break;
+            case EA::RieseDa:
+                ton::spiel(K::Brummen, 1, 0, .85f);
+                break;
+            case EA::RiesePlumpst:
+                s(K::Rums, 1, .7f), s(K::Schwindel, .9f);
+                break;
+            case EA::RobbeAnsage:
+                s(K::Robbe, .9f, z);
+                break;
+            case EA::RobbeLos:
+                s(K::Rutsch, 1, 1);
+                break;
+            case EA::RobbePrallt:
+                s(K::Plopp, .6f, 1.1f * z);
+                break;
+            case EA::RobbeBumm:
+                s(K::Klonk, 1, .8f), s(K::Splittern, .5f, 1.3f), s(K::Robbe, .7f, .7f);
+                break;
+            case EA::WichtHoch:
+                s(K::Plopp, .8f, .9f + .2f * std::min(3.f, e.wert));
+                break;
+            case EA::WichtPurzelt:
+                s(K::Pluff, .8f, 1.3f), s(K::Kombi, .6f, 1.1f);
+                break;
+            case EA::Schneeball:
+                s(K::Schwung, .7f, 1.2f * z);
+                break;
+            case EA::Plumps:
+                s(K::Pluff, 1, 1), s(K::Stueck, .8f, 1.1f);
+                break;
+            case EA::SchlTorJa:
+                s(K::Schelle, 1, 1);
+                if (e.wert > 0) s(K::Kombi, .9f);
+                break;
+            case EA::SchlTorNein:
+                s(K::Leer, .5f, 1);
+                break;
+            case EA::SchlHuepft:
+                s(e.nach.x > 0 ? K::SchwungGross : K::Schwung, .8f, 1.3f * z);
+                break;
+            case EA::SchlLandet:
+                s(K::Pluff, .5f, 1.4f * z);
+                break;
+            case EA::SchlRumst:
+                s(K::Rums, .8f, 1.2f), s(K::Pluff, .8f, 1);
+                break;
+            case EA::SchlRobbe:
+                s(K::Robbe, 1, 1.2f), s(K::Kick, .8f);
+                break;
+            case EA::SchlKugel:
+                s(K::Pluff, 1, .7f), s(K::Geklaut, .7f);
+                break;
+            case EA::SchlRaus:
+                s(K::Plopp, 1, .8f), s(K::Kombi, .6f);
+                break;
+            case EA::SchlBald:
+                ton::spiel(K::Donner, .8f, 0, .7f), ton::spiel(K::Anvisiert, .7f, 0, .7f);
+                break;
+            case EA::SchlAlle:
+                s(K::Pluff, 1, .5f), s(K::Rums, 1, .6f);
+                break;
+            case EA::SchlPlatzt:
+                s(K::Explosion, .8f, .8f), s(K::Pluff, 1, .6f), s(K::Gefunden, 1);
+                break;
+            case EA::LichtHat:
+                s(e.nach.x > 0 ? K::Plopp : K::Laterne, .8f, 1.25f);
+                break;
+            case EA::LichtWurf:
+                s(K::Schwung, .9f, 1.2f), s(K::Pust, .5f, 1.4f);
+                break;
+            case EA::LichtFaellt:
+                s(K::Plopp, .8f, .7f), s(K::Pfft, .5f, 1.4f);
+                break;
+            case EA::LichtStoss:
+                s(K::Fauchen, 1, z);
+                break;
+            case EA::LichtSchwach:
+                s(K::Leer, .8f, 1.3f);
+                break;
+            case EA::LichtAus:
+                s(K::Pfft, 1);
+                if (e.wert < 0) s(K::Leer, .8f, .7f);
+                break;
+            case EA::SchaleAn:
+                s(K::Laterne, 1, e.wert > 0 ? .84f : 1.f), s(K::Fauchen, e.wert > 0 ? .8f : .45f, 1.2f);
+                if (e.wert > 0) s(K::Kombi, .9f), s(K::Tauen, 1);
+                break;
+            case EA::WindKommt:
+                ton::spiel(K::Sog, .8f, 0, .7f);
+                break;
+            case EA::WindWeht:
+                ton::spiel(K::Sturm, 1, 0, z);
+                break;
+            case EA::WindAus:
+                break;
+            case EA::EisWeg:
+                s(K::Splittern, .9f, .8f);
+                break;
+            case EA::LichtPust:
+                s(K::Pust, .8f, 1 + .5f * w.licht.glut);
+                break;
+            case EA::LichtFertig:
+                s(K::Fauchen, 1, .7f), s(K::Gefunden, 1), s(K::Rums, .5f, .8f);
+                break;
+            case EA::Gloeckchen:
+                s(K::Schelle, 1, 1 + .06f * ((int(e.wert) - 1) % 5));
+                break;
+            case EA::RollSchiebt:
+                s(K::Knirsch, .8f, 1.2f - .2f * std::min(2.f, e.wert));
+                break;
+            case EA::RollHappen:
+                s(K::Plopp, .9f, z + .04f * float(w.roll.gefangen % 6)), s(K::Pluff, .5f, 1.4f);
+                break;
+            case EA::RollKlein:
+                s(K::Klonk, .8f, .8f), s(K::Kichern, 1, z);
+                break;
+            case EA::RollBricht:
+                s(K::Explosion, 1, .8f - .1f * e.wert), s(K::Pluff, 1, .6f), s(K::Gefunden, .9f);
+                break;
+            case EA::RollRumst:
+                s(K::Pluff, .9f, 1.2f), s(K::Klonk, .5f, .9f);
+                break;
+            case EA::RollHeld:
+                s(K::Pluff, 1, .8f), s(K::Geklaut, .6f);
+                break;
+            case EA::RollRaus:
+                s(K::Plopp, 1, .8f);
+                break;
+            case EA::RollPasst:
+                s(K::Kombi, 1);
+                break;
+            case EA::RollSonne:
+                s(K::Anvisiert, .8f, .8f), s(K::Tauen, .9f);
+                break;
+            case EA::RollWeg:
+                s(K::Platsch, 1, .9f), s(K::Leer, .7f, .8f);
+                break;
+            case EA::RollDanke:
+                s(K::Stueck, .7f, 1.2f);
+                break;
+            case EA::RollNeu:
+                if (w.takt > 5) s(K::Pluff, .6f, 1.3f);
+                break;
+            case EA::RollTurm:
+                s(K::Rums, 1, .8f), s(K::Pluff, 1, .7f), s(K::Kombi, .9f);
+                break;
+            case EA::SbTeilt:
+                s(K::Kombi, .8f, 1.1f);
+                break;
+            case EA::SbWurf:
+                s(K::Schwung, e.nach.x > 0 ? 1.f : .7f, e.nach.x > 0 ? .75f : z + .1f);
+                break;
+            case EA::SbVoll:
+                s(K::Anvisiert, .7f, 1.3f);
+                break;
+            case EA::SbPaff:
+                s(e.wert == 2 ? K::Klonk : K::Pluff, e.wert == 0 ? .5f : .8f, z + (e.wert == 3 ? .2f : 0));
+                if (e.wert == 4) s(K::Leer, .7f);
+                break;
+            case EA::SbWicht:
+                s(K::Pluff, .8f, 1.1f), s(K::Kichern, .9f, z);
+                break;
+            case EA::SbScheibe:
+                s(K::Klonk, .9f, 1.1f), s(K::Schelle, 1, .9f + .1f * e.wert);
+                break;
+            case EA::SbLeuchtet:
+                s(K::Klonk, .8f, 1.2f), s(K::Schelle, 1, 1.3f);
+                break;
+            case EA::SbZusammen:
+                s(K::Schelle, 1, 1.2f), s(K::Kombi, 1);
+                break;
+            case EA::SbTor:
+                s(K::Rums, .9f, .8f), s(K::Splittern, .8f, .8f), s(K::Gefunden, .8f);
+                break;
+            case EA::SbSchicht:
+                s(K::Pluff, 1, 1.f + .1f * e.nach.x);
+                break;
+            case EA::SbMann:
+                s(K::Pluff, 1, .6f), s(K::Geklaut, .6f, .9f);
+                break;
+            case EA::SbFrei:
+                s(K::Splittern, .8f, 1.2f), s(K::Plopp, 1, .9f);
+                break;
+            case EA::SbAlle:
+                s(K::Leer, .8f, .8f);
+                break;
+            case EA::SbFlocke:
+                s(K::Schelle, 1, 1 + .06f * ((int(e.wert) - 1) % 5));
+                break;
+            case EA::SbGeschafft:
+                s(K::Kombi, 1), s(K::Gefunden, .9f, .9f);
+                break;
+            case EA::TurmKippt:
+                s(K::Rums, 1, .9f), s(K::Pluff, .9f, .8f);
+                break;
+            case EA::TurmTanz:
+                s(K::Troete, 1);
+                break;
+            case EA::TurmTeilt:
+                s(K::Kichern, 1, .9f), s(K::Pluff, .9f, .9f);
+                break;
+            case EA::Halt:
+                if (int(e.wert) == int(KH::Staub) || int(e.wert) == int(KH::Allein)) s(K::Anvisiert, .7f, .6f);
+                break;
+        }
+    }
+}
+void tonTakt(const Welt& w, float mitteX) {
+    if (w.bossKampf() && w.boss.z == BZ::Wanken && w.boss.t == 1) ton::spiel(K::Schwindel);
+    if (w.bossKampf() && w.boss.art == BA::Anklopfer && w.boss.z == BZ::Auftritt && w.boss.t > 56 && w.boss.t % 15 == 0)
+        ton::spiel(K::Eimer, .8f, .3f);  // klopft sich auf den eigenen Eimer
+    if (w.steinkugel.da && !w.steinkugel.platzt && w.wellenPause <= 0 && laenge(w.steinkugel.v) > .8f && w.takt % 22 == 0)  // sie rumpelt
+        ton::spiel(K::Knirsch, std::min(.6f, .2f + .08f * laenge(w.steinkugel.v)), 0, .55f + .03f * laenge(w.steinkugel.v));
+    if (w.roll.da && !w.roll.weg && w.wellenPause <= 0 && laenge(w.roll.v) > .8f && w.takt % 18 == 0)  // sie knirscht
+        ton::spiel(K::Knirsch, .3f + .12f * w.roll.r, std::clamp((w.roll.pos.x - mitteX) / 14, -1.f, 1.f),
+                   1.35f - .25f * w.roll.r);
+    if (w.lzLaeuft() && w.lanze.tempo > 2 && w.takt % 24 % 5 == 0 && w.takt % 24 < 11)  // Hufgetrappel: tacka-dam, tacka-dam
+        ton::spiel(K::Tapp, .28f + .012f * w.lanze.tempo, w.takt % 24 == 10 ? .15f : -.15f, w.takt % 24 == 10 ? .62f : .8f);
+    if (w.lzLaeuft() && (w.lanze.z == 1 || w.lanze.fertig) && w.takt % 24 % 6 == 2 && w.takt % 24 < 15)  // der Knochengaul klappert
+        ton::spiel(K::Klonk, .12f, std::clamp((w.feldMitte().x + w.lanze.ritter - mitteX) / 14, -1.f, 1.f), 1.9f);
+    if (w.yeti.rollt && w.bossKampf() && w.takt % 16 == 0)
+        ton::spiel(K::Knirsch, .5f + .4f * w.yeti.masse,
+                   std::clamp((w.ge[size_t(w.boss.vorn())].pos.x - mitteX) / 14, -1.f, 1.f), 1.1f - .3f * w.yeti.masse);
+    if (w.spiel.art == SA::Glocken && w.glocken.pause == 0 && !w.glocken.fertig && w.glocken.t > 0 &&
+        w.glocken.t < w.glocken.lang * w.glocken.schlag) {  // Schlittenschellen zwischen den Schlägen
+        const auto& l = w.glocken;
+        if (int((l.t - 1) / l.schlag + .5f) != int(l.t / l.schlag + .5f)) ton::spiel(K::Schelle, .1f, -.3f, 1.35f);
+    }
+    if (w.turm.laeuft && w.takt % 25 == 0) ton::spiel(K::Trommel, .5f, 0, w.takt % 50 ? 1.2f : 1.f);  // Polonaise
+    if (w.bossKampf() && w.boss.art == BA::Wichtelturm && w.boss.z == BZ::Auftritt && w.boss.t % 9 == 6)
+        ton::spiel(K::Plopp, .7f, 0, .8f + w.boss.t * .006f);
+    // Je mehr Gegner, desto mehr Bläser und Trommeln. Bosse drehen ab der zweiten Phase auf
+    const int n = w.gegnerzahl();
+    const bool kampf = !w.gewonnen && (w.level ? w.kampf >= 0 || n > 0 : w.wellenPause <= 0 || n > 0);
+    bool kraft = false;
+    for (auto& p : w.sp) kraft |= p.aktiv && p.kraft != Kr::Keine;
+    ton::superkraft((kraft || (w.spiel.art >= SA::Talfahrt && w.spiel.art != SA::Busch && w.spiel.art != SA::Licht &&
+                               w.wellenPause <= 0)) &&
+                    !w.gewonnen);
+    ton::kampf(kampf && w.spiel.art != SA::Busch, w.bossKampf()                       ? .45f + .4f * w.boss.phase
+                                                  : w.spiel.art == SA::Licht && n < 5 ? .3f + .2f * w.licht.nr
+                                                                                      : (n - 2) / 5.f);
+    if (w.level && w.kampf < 0 && !w.gewonnen && w.takt % 170 == 0) {  // wer sich verlaufen hat, ruft
+        const Ding* wer = w.fehlender();                               // am Ende hört man den Nächsten überall
+        float nah = wer ? 1e9f : 30.f;
+        for (auto& d : w.dinge)
+            if (d.art == DA::Bewohner && !d.fertig)
+                for (auto& p : w.sp)
+                    if (p.aktiv && laenge(p.pos - d.pos) < nah) nah = laenge(p.pos - d.pos), wer = &d;
+        if (wer)
+            ton::spiel(K::Ruf, std::clamp(1.1f - nah / 40, .4f, .9f),
+                       std::clamp((wer->pos.x - mitteX) / 14, -1.f, 1.f));
+    }
+    // Truhe und Blase: es tickt immer höher, bis es so weit ist
+    if (w.takt % 7 == 0) {
+        for (auto& p : w.sp)
+            if (p.aktiv && p.hilfe > 0) ton::spiel(K::Tick, .9f, (p.pos.x - mitteX) / 14, .8f + p.rettung);
+        for (auto& d : w.dinge)
+            if (!d.fertig && d.auf > 0 && d.auf < 1) ton::spiel(K::Tick, .9f, (d.pos.x - mitteX) / 14, .8f + d.auf);
+    }
+    // Die Klangkiste summt das Lichtental-Motiv. Je näher, desto lauter, und die Musik nimmt sich zurück.
+    float nah = 0, x = 0;
+    if (w.level && w.kampf < 0)
+        for (auto& d : w.dinge)
+            if (d.art == DA::Klangkiste && !d.fertig)
+                for (auto& p : w.sp)
+                    if (p.aktiv && !p.computer) {
+                        float n = std::clamp(1.15f - laenge(p.pos - d.pos) / 17, 0.f, 1.f);
+                        if (n > nah) nah = n, x = (d.pos.x - mitteX) / 14;
+                    }
+    const float M[4] = {2, 2.5198f, 2.9966f, 4};
+    if (nah > 0 && w.takt % 24 == 0 && w.takt / 24 % 7 < 4)
+        ton::spiel(K::Platte, .75f * nah * nah + .06f, x, M[w.takt / 24 % 7]);
+    ton::leiser(w.gewonnen || w.wahlZeit ? .4f : 1 - .75f * nah);
+}
+void tonSeite(const std::string& klang) {
+    ton::kampf(false);
+    ton::leiser(1);
+    ton::spiel(K::Blatt);
+    if (klang == "uhr" || klang == "froh") ton::musik(ton::M::Schlaflied);
+    if (klang == "still") ton::musik(ton::M::Aus, true);
+    if (klang == "niesen" || klang == "los") ton::musik(ton::M::Aus);
+    if (klang == "klappern") ton::musik(ton::M::Aus), ton::spiel(K::Klappern, .9f, .5f);
+    if (klang == "glocke") ton::spiel(K::Glocke, .9f);
+    if (klang == "klopfen") ton::musik(ton::M::Aus), ton::spiel(K::TorSchlag, 1, 0, .72f), ton::spiel(K::Rums, .8f);
+    if (klang == "trommel") ton::musik(ton::M::Aus), ton::spiel(K::Trommel);
+    if (klang == "schreck") ton::musik(ton::M::Aus), ton::spiel(K::Brummen, 1, 0, .6f), ton::spiel(K::Rums, .7f, 0, .7f);
+    if (klang == "los") ton::spiel(K::Motiv);
+    if (klang == "frage") ton::musik(ton::M::Aus), ton::spiel(K::Frage), ton::spiel(K::Klappern, .8f, .6f);
+}

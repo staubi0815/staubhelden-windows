@@ -1,0 +1,200 @@
+// Prüft den Spielstand: hin und zurück, Beschädigung, Stromausfall beim Schreiben
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include "../src/stand/stand.h"
+using namespace stand;
+namespace fs = std::filesystem;
+static int fehler = 0, anzahl = 0;
+#define PRUEFE(b) (anzahl++, (b) ? 0 : (fehler++, printf("  FEHLER Zeile %d: %s\n", __LINE__, #b)))
+static std::string lies(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+static void schreibe(const fs::path& p, const std::string& t) { std::ofstream(p, std::ios::binary) << t; }
+static const char* const ALT_ =
+    R"({"fassung":1,"zaehler":7,"stufe":1,"musik":true,"zuletzt":"2-5","level":{"2-5":{"geschafft":true,"ziele":[true,false,false],"stufe":1}},"platz":[{"held":0,"wahl":[0,-1,-1],"engel":false},{"held":1,"wahl":[2,0,1],"engel":true},{"held":2,"wahl":[-1,-1,-1],"engel":false},{"held":2,"wahl":[-1,-1,-1],"engel":false}]}
+)";
+int main() {
+    char vorlage[] = "/tmp/standXXXXXX";
+    fs::path o = mkdtemp(vorlage);
+    const std::string ordner = o.string() + "/";
+    const fs::path a = o / "spielstand-a.txt", b = o / "spielstand-b.txt";
+    {  // leer anfangen
+        Ablage q(ordner);
+        auto s = q.lade();
+        PRUEFE(s.level.empty() && s.stufe == 1 && s.musik && s.zaehler == 0 && q.hinweis.empty());
+    }
+    {  // hin und zurück, Ziele sammeln sich über mehrere Versuche
+        Ablage q(ordner);
+        auto s = q.lade();
+        s.merke("1-1", {true, false, true}, 0);
+        s.merke("1-1", {true, true, false}, 2);
+        s.merke("1-1", {true, false, false}, 1);
+        s.platz[2] = {1, {-1, 2, 0}, true};
+        s.musik = false, s.zuletzt = "1-1", s.stufe = 2;
+        PRUEFE(q.sichere(s));
+        auto n = Ablage(ordner).lade();
+        PRUEFE(n.level == s.level && n.platz == s.platz && !n.musik && n.zuletzt == "1-1" && n.stufe == 2);
+        PRUEFE(n.level["1-1"].geschafft && n.level["1-1"].stufe == 2 && n.noten() == 1);
+        PRUEFE((n.level["1-1"].ziele == std::array<bool, 3>{true, true, true}));
+    }
+    {  // Arena: die meisten Wellen zählen, je Stufe
+        Ablage q(ordner);
+        auto s = q.lade();
+        auto vorher = s;
+        PRUEFE(s.arena(1) == 0 && s.arenaMerke(1, 10) && !s.arenaMerke(1, 5) && !s.arenaMerke(1, 10) && s.arenaMerke(1, 25) && s.arenaMerke(3, 99));
+        PRUEFE(q.sichere(s));
+        auto n = Ablage(ordner).lade();
+        PRUEFE(n.arena(0) == 0 && n.arena(1) == 25 && n.arena(2) == 0 && n.arena(3) == 99);
+        PRUEFE(n.arenaWeiter(1) == 0 && n.arenaHalt(1, 32) && !n.arenaHalt(1, 32) && n.arenaWeiter(1) == 32 && n.arenaWeiter(2) == 0 && n.arenaHalt(1, 0) && n.arenaWeiter(1) == 0);
+        PRUEFE(q.sichere(vorher));
+    }
+    {  // Optionen: hin und zurück, Unsinn wird begrenzt, Zurücksetzen lässt sie stehen, alte Stände haben die üblichen
+        stand::Stand s;
+        PRUEFE(s.wunsch.musik == 10 && s.wunsch.wackeln == 2 && s.wunsch.tafeln);
+        s.wunsch = {3, 0, 1, 1, true, false};
+        auto n = ausText(alsText(s));
+        PRUEFE(n && n->wunsch == s.wunsch);
+        s.wunsch.musik = 99, s.wunsch.wackeln = -4;
+        n = ausText(alsText(s));
+        PRUEFE(n && n->wunsch.musik == 10 && n->wunsch.wackeln == 0);
+        const fs::path o = fs::path(ordner) / "konto-eins";
+        fs::create_directories(o);
+        Ablage q(o.string() + "/");
+        s.wunsch = {4, 5, 0, 0, true, true}, s.merke("1-1", {true, true, true}, 1);
+        PRUEFE(q.sichere(s) && q.neuAnfangen(s) && s.level.empty() && s.wunsch.klang == 5);
+        PRUEFE(Ablage(o.string() + "/").lade().wunsch == s.wunsch && fs::exists(o / "spielstand-alt.txt"));
+        fs::remove_all(o);
+    }
+    {  // abwechselnd: immer bleibt der vorige Stand heil liegen
+        Ablage q(ordner);
+        auto s = q.lade();
+        s.merke("1-2", {true, false, false}, 1);
+        PRUEFE(q.sichere(s));
+        PRUEFE(fs::exists(a) && fs::exists(b));
+        int neu = s.zaehler;
+        // Strom weg mitten im Schreiben: jede abgeschnittene Länge fällt auf den vorigen Stand zurück
+        fs::path jung = ausText(lies(a))->zaehler == neu ? a : b;
+        std::string ganz = lies(jung);
+        for (size_t l = 0; l < ganz.size(); l += 7) {
+            schreibe(jung, ganz.substr(0, l));
+            Ablage r(ordner);
+            auto n = r.lade();
+            PRUEFE(n.zaehler == neu - 1 && n.level.count("1-1") && !n.level.count("1-2"));
+            PRUEFE(!r.hinweis.empty());
+        }
+        for (size_t l = 3; l < ganz.size(); l += 11) {  // ein gekipptes Zeichen
+            auto k = ganz;
+            k[l] ^= 1;
+            schreibe(jung, k);
+            PRUEFE(Ablage(ordner).lade().zaehler == neu - 1);
+        }
+        schreibe(jung, ganz.substr(0, 40));  // danach wird wieder normal gespeichert, der heile bleibt dabei liegen
+        Ablage r(ordner);
+        auto n = r.lade();
+        fs::path heil = jung == a ? b : a;
+        auto vorher = lies(heil);
+        n.merke("1-3", {true, false, false}, 0);
+        PRUEFE(r.sichere(n));
+        PRUEFE(lies(heil) == vorher);
+        PRUEFE(Ablage(ordner).lade().level.count("1-3") == 1);
+    }
+    {  // zwei kaputte Dateien: neuer Anfang, die alten bleiben als Kopie liegen
+        schreibe(a, "Quatsch"), schreibe(b, "");
+        Ablage q(ordner);
+        auto s = q.lade();
+        PRUEFE(s.level.empty() && !q.hinweis.empty());
+        PRUEFE(q.sichere(s));
+        PRUEFE(lies(o / "spielstand-a.txt.alt") == "Quatsch");
+    }
+    {  // unsinnige Werte werden begrenzt, Fremdes abgelehnt
+        Stand s;
+        s.stufe = 9, s.platz[0].held = 7, s.platz[1].wahl[0] = 12;
+        auto n = ausText(alsText(s));
+        PRUEFE(n && n->stufe == 3 && n->platz[0].held == 4 && n->platz[1].wahl[0] == 2);
+        PRUEFE(!ausText("") && !ausText("lichtental \n{}") && !ausText("{\"fassung\": 1}\n"));
+    }
+    {  // Tamo kommt nach dem alten Baumriesen dazu
+        Stand s;
+        PRUEFE(s.frei(0) && s.frei(1) && s.frei(2) && !s.frei(3));
+        s.merke("2-5", {false, true, false}, 1);
+        PRUEFE(!s.frei(3));
+        s.merke("2-5", {true, false, false}, 0);
+        s.platz[2].held = 3, s.platz[2].wahl = {0, 1, 2, 1};
+        auto n = ausText(alsText(s));
+        PRUEFE(n && n->frei(3) && n->platz[2].held == 3 && n->platz[2].wahl[3] == 1);
+    }
+    {  // ein Spielstand aus 0.12 mit nur drei Helden wird gelesen, für Tamo ist noch nichts gewählt
+        schreibe(a, std::string("lichtental 651e362d61c9b72e\n") + ALT_), schreibe(b, "");
+        fs::remove(b);
+        Ablage q(ordner);
+        auto s = q.lade();
+        PRUEFE(q.hinweis.empty() && s.zaehler == 7 && s.frei(3));
+        PRUEFE(s.gesehen == 0 && s.platz[0].kleid == (std::array<int, 5>{}));  // Kostüme gibt es erst seit 0.14
+        PRUEFE((s.platz[1].wahl == std::array<int, 5>{2, 0, 1, -1, -1}) && s.platz[1].held == 1 && s.platz[1].engel);
+        PRUEFE(q.sichere(s) && Ablage(ordner).lade().platz[1].wahl[2] == 1);
+    }
+    {  // Kostüme: Wiese, Flüsterwald, sechs Notenblätter, irgendein Level auf Hardcore
+        Stand s;
+        PRUEFE(s.kleidFrei(0) && s.kleider() == 0 && !s.kleidFrei(5) && !s.kleidFrei(-1));
+        s.merke("1-5", {false, true, false}, 3);  // nicht geschafft: zählt nicht
+        PRUEFE(s.kleider() == 0);
+        s.merke("1-5", {true, false, false}, 0);
+        PRUEFE(s.kleidFrei(1) && s.kleider() == 1);
+        s.merke("2-5", {true, false, false}, 2);
+        PRUEFE(s.kleidFrei(2) && !s.kleidFrei(3) && !s.kleidFrei(4));
+        s.merke("1-1", {true, false, false}, 3);
+        PRUEFE(s.kleidFrei(4) && s.kleider() == 3);
+        PRUEFE(s.noten() == 1);  // das Blatt aus 1-5, auch wenn der Versuch nicht geschafft war
+        for (const char* n : {"1-1", "1-2", "1-3", "1-4", "2-1"})
+            s.merke(n, {true, false, true}, 1), s.merke(n, {true, true, false}, 1);
+        PRUEFE(s.kleidFrei(3) && s.noten() == 6);
+        s.merke("2-2", {true, true, true}, 1);
+        PRUEFE(s.kleidFrei(3) && s.kleider() == 4 && s.noten() == 7);
+        s.platz[1].kleid = {1, 0, 4, 2}, s.gesehen = 3;
+        auto n = ausText(alsText(s));
+        PRUEFE(n && n->platz == s.platz && n->gesehen == 3 && n->kleider() == 4);
+        s.platz[1].kleid = {9, -3, 4, 2}, s.gesehen = 77;
+        n = ausText(alsText(s));
+        PRUEFE(n && (n->platz[1].kleid == std::array<int, 5>{4, 0, 4, 2, 0}) && n->gesehen == 4);
+    }
+    {  // Bestzeiten der Minispiele: nur schneller zählt, je Stufe getrennt, bleiben beim Speichern
+        Stand s;
+        PRUEFE(s.rekord("scheibe", 1, 3000) && !s.rekord("scheibe", 1, 3000) && !s.rekord("scheibe", 1, 3500));
+        PRUEFE(!s.rekord("scheibe", 1, 0) && s.rekord("scheibe", 1, 2900) && s.rekord("scheibe", 3, 9000) && s.rekord("tennis", 0, 100));
+        auto n = ausText(alsText(s));
+        PRUEFE(n && n->best == s.best && n->best.at("scheibe") == (std::array<int, 4>{0, 2900, 0, 9000}));
+    }
+    {  // Neu anfangen: alles leer, der alte Stand liegt daneben
+        Ablage q(ordner);
+        Stand s;
+        s.zaehler = 500, s.musik = false, s.stufe = 2;
+        s.merke("1-1", {true, true, false}, 1);
+        PRUEFE(q.sichere(s) && q.neuAnfangen(s));
+        PRUEFE(s.level.empty() && !s.musik && s.stufe == 2);
+        auto n = Ablage(ordner).lade();
+        PRUEFE(n.level.empty() && n.zaehler == s.zaehler);
+        std::ifstream f(ordner + "spielstand-alt.txt");
+        auto a = ausText({std::istreambuf_iterator<char>(f), {}});
+        PRUEFE(a && a->geschafft("1-1"));
+        PRUEFE(q.neuAnfangen(s));  // noch einmal: Der gute alte Stand bleibt aufgehoben
+        PRUEFE(s.platz[0].held == 0 && s.platz[1].held == 1 && s.platz[2].held == 2);
+        std::ifstream g(ordner + "spielstand-alt.txt");
+        auto b = ausText({std::istreambuf_iterator<char>(g), {}});
+        PRUEFE(b && b->geschafft("1-1"));
+    }
+    {  // Ordner fehlt oder ist gesperrt: meldet es, statt abzustürzen
+        Ablage q(ordner + "gibt/es/nicht/");
+        auto s = q.lade();
+        s.merke("1-1", {true, false, false}, 0);
+        PRUEFE(!q.sichere(s) && s.zaehler == 0 && s.level.count("1-1"));
+    }
+    fs::remove_all(o);
+    printf("Spielstand: %d Prüfungen, %d Fehler\n", anzahl, fehler);
+    return fehler ? 1 : 0;
+}

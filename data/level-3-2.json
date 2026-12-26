@@ -1,0 +1,80 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. spiel licht: braucht genau 130 m Weg, Schalen und Eiswände setzt es selbst (siehe licht.cpp). gloeckchen: tauen nur dort auf, wenn das Licht in die Nähe kommt.",
+  "nummer": "3-2", "name": "Trag das Licht", "musik": "schnee",
+  "schnee": true, "nacht": 0.95, "sammeln": "gloeckchen",
+  "start": [0, 2], "ziel": [302, 2],
+  "boden": [
+    {"x": [-9, 16], "z": [-3, 7]},
+    {"x": [14, 38], "z": [-2, 6]},
+    {"x": [22, 30], "z": [-13, 0]},
+    {"x": [36, 68], "z": [-8, 12]},
+    {"x": [66, 92], "z": [-2, 6]},
+    {"x": [76, 84], "z": [4, 15]},
+    {"x": [90, 122], "z": [-8, 12]},
+    {"x": [120, 146], "z": [-2, 6]},
+    {"x": [130, 137], "z": [-12, 0]},
+    {"x": [144, 160], "z": [-3, 7]},
+    {"x": [158, 288], "z": [-5, 9]},
+    {"x": [286, 312], "z": [-4, 8]}
+  ],
+  "eis": [
+    {"x": [96, 116], "z": [-4, 8]}
+  ],
+  "kampf": [
+    {"x": [36, 68], "z": [-8, 12], "wellen": [{"schneewicht": 5, "knochling": 2}, {"schneewicht": 6, "zauberer": 1, "kobold": 2}]},
+    {"x": [90, 122], "z": [-8, 12], "wellen": [{"rutschrobbe": 2, "knochling": 4}, {"rutschrobbe": 2, "schneewicht": 4, "krieger": 1}]},
+    {"x": [158, 288], "z": [-5, 9], "spiel": "licht"}
+  ],
+  "weg": [[8, 2], [26, 2], [37, 2], [52, 2], [67, 2], [80, 2], [91, 2], [106, 2], [121, 2], [134, 2], [146, 2], [159, 2], [222, 2], [287, 2], [302, 2]],
+  "dinge": [
+    {"was": "laterne", "ort": [4, -2]},
+    {"was": "schild", "ort": [9, -2], "text": "Es wird dunkel. Zündet die Laternen an, dann seht ihr mehr!"},
+    {"was": "laterne", "ort": [17, 5]},
+    {"was": "busch", "ort": [33, 5], "schar": {"schneewicht": 3}},
+    {"was": "laterne", "ort": [34, -1]},
+    {"was": "truhe", "ort": [26, -11], "inhalt": "stern"}, {"was": "haufen", "ort": [25, -7]}, {"was": "haufen", "ort": [27.4, -6.4]},
+    {"was": "schneehaufen", "ort": [39, -7.5]}, {"was": "schneehaufen", "ort": [65, 11.5]}, {"was": "schneehaufen", "ort": [52, -7.5]}, {"was": "schneehaufen", "ort": [39, 11.5]},
+    {"was": "saft", "ort": [70, 5]},
+    {"was": "laterne", "ort": [73, -1]},
+    {"was": "klangkiste", "ort": [80, 13]}, {"was": "haufen", "ort": [78.6, 9]}, {"was": "haufen", "ort": [81.4, 9.6]},
+    {"was": "laterne", "ort": [87, 5]},
+    {"was": "eisfels", "ort": [101, 5]}, {"was": "eisfels", "ort": [111, -1]},
+    {"was": "schneehaufen", "ort": [106, -7.5]}, {"was": "schneehaufen", "ort": [106, 11.5]},
+    {"was": "saft", "ort": [124, 5]},
+    {"was": "laterne", "ort": [127, -1]},
+    {"was": "goldtruhe", "ort": [133.5, -10], "inhalt": "herz"},
+    {"was": "keks", "ort": [139, 5]},
+    {"was": "laterne", "ort": [143, -1]},
+    {"was": "schild", "ort": [150, -2], "text": "Das ist Funkel, der letzte Rest vom Dorffeuer. Er mag keinen Wind!"},
+    {"was": "gloeckchen", "ort": [167, 6.4]}, {"was": "gloeckchen", "ort": [175.5, -3.4]},
+    {"was": "gloeckchen", "ort": [192, 6.2]}, {"was": "gloeckchen", "ort": [205, -3.4]},
+    {"was": "gloeckchen", "ort": [217, 6.4]}, {"was": "gloeckchen", "ort": [226, -3.4]},
+    {"was": "gloeckchen", "ort": [234, 6.4]}, {"was": "gloeckchen", "ort": [252, 6.6]},
+    {"was": "gloeckchen", "ort": [260, -3.4]}, {"was": "gloeckchen", "ort": [276, -3.2]},
+    {"was": "eisfels", "ort": [183.5, 2.8]}, {"was": "eisfels", "ort": [208.5, 3]},
+    {"was": "eisfels", "ort": [217.5, -0.4]}, {"was": "eisfels", "ort": [225, 4.8]},
+    {"was": "eisfels", "ort": [248, 0.2]}, {"was": "eisfels", "ort": [251, 4]},
+    {"was": "eisfels", "ort": [258.5, 1.6]}, {"was": "eisfels", "ort": [266.4, 3.2]},
+    {"was": "eisfels", "ort": [267.5, -0.8]}, {"was": "eisfels", "ort": [276, 2.2]},
+    {"was": "schild", "ort": [294, -3], "text": "Fehlt ein Glöckchen? Lauft zurück! Eure Hände sind jetzt warm."}
+  ],
+  "kaputt": {"krug": [[-8.0, 3.1], [61.7, -7.0], [60.5, -7.1], [89.5, -1.1], [122.2, -0.8], [144.6, 3.7], [152.8, 6.0], [309.9, 5.7], [289.8, -3.0]], "kiste": [[37.9, -1.1], [67.0, 6.3], [67.0, -1.1], [68.0, -0.3], [90.1, 5.1], [109.9, -7.0], [121.0, -1.3], [310.0, -3.0], [310.3, 7.1]], "fass": [[14.6, 6.0], [-0.7, -2.0], [20.6, -1.1], [26.0, -0.9], [135.1, -1.1], [131.2, -8.5], [311.1, 6.1]], "strauch": [[-8.1, 1.9], [36.7, -1.1], [91.0, 4.3], [90.7, -1.2], [83.0, 13.5], [121.0, 8.2], [136.3, -0.7], [154.7, -2.0]]},
+  "podeste": [[150.8, 4.8, 2, "herz"], [307.5, 1.7, 1, "stern"]],
+  "ziele": ["Das Dorffeuer brennt wieder", "Klangkiste gefunden", "Alle Glöckchen aufgetaut"],
+  "buch": {
+    "vor": [
+      {"text": ["Es wird Abend, und der Schnee fliegt allen um die Nase.", "„Da oben wohnen wir“, piepsen die Wichte. „Aber es ist so kalt!“"], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.5, "klang": "frage",
+       "figuren": [{"wer": "runa", "ort": [0.6, 2.4], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [2.2, 3], "dreh": 40, "tut": "zittert"}, {"wer": "wichtturm", "ort": [4.4, 1.8], "dreh": -40, "tut": "zittert"}]},
+      {"text": ["In einer kleinen Schale sitzt Funkel.", "Er ist alles, was vom großen Dorffeuer übrig ist.", "„Hatschi“, macht er. „Bitte keinen Wind.“"], "kamera": [20, 2.2, 9, 20, 1.1, 1.4], "nacht": 0.8, "klang": "frage",
+       "figuren": [{"wer": "funkel_schale", "ort": [20, 1.6], "dreh": 0, "tut": "zittert"}, {"wer": "tamo", "ort": [17.8, 2.4], "dreh": 70, "tut": "steht"}, {"wer": "finn", "ort": [22.4, 2.4], "dreh": -70, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Wusch! Das Dorffeuer brennt, so groß wie noch nie.", "„Das bin ich!“, ruft Funkel. „Alles ich!“"], "kamera": [294, 3.2, 12.4, 294, 1.5, 0.6], "nacht": 0.7, "klang": "froh",
+       "figuren": [{"wer": "dorffeuer", "ort": [294, 0.6], "dreh": 0, "tut": "steht"}, {"wer": "runa", "ort": [290.8, 2.6], "dreh": 60, "tut": "jubelt"}, {"wer": "pimm", "ort": [292, 3.2], "dreh": 150, "tut": "steht"}, {"wer": "finn", "ort": [297.4, 2.4], "dreh": -70, "tut": "jubelt"}, {"wer": "wichtturm", "ort": [296, 2.4], "dreh": -30, "tut": "wippt"}]},
+      {"text": ["Kling, kling! Die Glöckchen sind aufgetaut.", "Aus allen Häusern kommen Wichte und halten die Hände ans Feuer."], "kamera": [299, 2.8, 11, 299, 1.4, 0.6], "nacht": 0.6, "klang": "glocke",
+       "figuren": [{"wer": "gloeckchen", "ort": [296.6, 0.4], "dreh": 20, "tut": "wippt"}, {"wer": "gloeckchen", "ort": [301.6, 0.4], "dreh": -20, "tut": "wippt"}, {"wer": "wicht", "ort": [298, 0.9], "dreh": 20, "tut": "wippt"}, {"wer": "wicht", "ort": [300.1, 1.1], "dreh": -10, "tut": "wippt"}, {"wer": "funkel", "ort": [299.05, 0], "dreh": 0, "tut": "wippt"}]},
+      {"text": ["Da wackelt der Schnee von den Dächern. BRUMMM!", "„Das ist der vom Gipfel“, flüstert ein Wicht.", "„Der brummt schon den ganzen Winter.“"], "kamera": [303, 2.2, 9.4, 304, 1.8, 0], "nacht": 0.85, "klang": "dunkel",
+       "figuren": [{"wer": "runa", "ort": [302.6, 2], "dreh": 150, "tut": "steht"}, {"wer": "tamo", "ort": [301, 2.8], "dreh": 160, "tut": "steht"}, {"wer": "wichtturm", "ort": [305, 1.6], "dreh": 200, "tut": "zittert"}]}
+    ]
+  }
+}

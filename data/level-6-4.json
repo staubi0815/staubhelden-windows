@@ -1,0 +1,49 @@
+{
+  "_hinweis": "Aufbau wie level-6-1.json, Bauplan in docs/LEVEL-6-4.md. boss drache braucht 30 mal 20 m und ringsum Platz für seinen Körper, spiel drachenflug 36 mal 22 m.",
+  "nummer": "6-4",
+  "name": "Der Drache",
+  "musik": "glut",
+  "strand": true,
+  "glut": true,
+  "start": [0, 3],
+  "ziel": [182, 2],
+  "boden": [
+    {"x": [-9, 18], "z": [-7, 10]},
+    {"x": [16, 36], "z": [-5, 9]},
+    {"x": [20, 30], "z": [-12, -3.4]},
+    {"x": [34, 60], "z": [-8, 11]},
+    {"x": [58, 74], "z": [-4, 8]},
+    {"x": [68, 114], "z": [-20, 13]},
+    {"x": [110, 126], "z": [-4, 8]},
+    {"x": [116, 125], "z": [6.4, 14]},
+    {"x": [124, 160], "z": [-10, 12]},
+    {"x": [158, 190], "z": [-7, 10]}
+  ],
+  "schlote": [[11, -3.4], [31.4, 7], [41, 7.6], [54, -4], [119, -2.4], [172, -3.6]],
+  "kampf": [
+    {"x": [34, 60], "z": [-8, 11], "wellen": [{"glutkaefer": 3, "flatterling": 2}, {"magmurmel": 2, "knochling": 2}, {"krieger": 1, "glutkaefer": 2, "zauberer": 1, "magmurmel": 1}]},
+    {"x": [76, 106], "z": [-9, 11], "boss": "drache"},
+    {"x": [124, 160], "z": [-10, 12], "spiel": "drachenflug"}
+  ],
+  "weg": [[8, 3], [17, 2], [27, 2], [35, 2], [47, 2], [59, 2], [67, 2], [77, 2], [91, 4], [105, 2], [112, 2], [120, 2], [125, 2], [142, 5], [159, 2], [170, 2], [182, 2]],
+  "dinge": [
+    {"was": "haufen", "ort": [-6.4, -4.8]},
+    {"was": "haufen", "ort": [15, 7.8]},
+    {"was": "truhe", "ort": [27.6, -10], "inhalt": "stern"},
+    {"was": "haufen", "ort": [22.4, -9.6]},
+    {"was": "saft", "ort": [62.4, 6.4]},
+    {"was": "schild", "ort": [66, -2.6], "text": "Holt er tief Luft? Schnell hinter einen Felsen! Danach liegt seine Nase am Boden: drauf!"},
+    {"was": "saft", "ort": [70.6, 6.6]},
+    {"was": "klangkiste", "ort": [121.6, 12.4]},
+    {"was": "haufen", "ort": [118, 11.6]},
+    {"was": "saft", "ort": [114, 6.6]},
+    {"was": "schild", "ort": [122, -2.4], "text": "Aufsteigen! Klopft ihm die Staubflusen vom Rücken, sonst muss er wieder niesen."},
+    {"was": "haufen", "ort": [165, -5]},
+    {"was": "goldtruhe", "ort": [177, -4.4], "inhalt": "herz"},
+    {"was": "haufen", "ort": [174, 8.2]}
+  ],
+  "podeste": [[167.9, 6.0, 2, "herz"], [24.6, 5.0, 1, "stern"]],
+  "kaputt": {"krug": [[14.8, -6.0], [29.8, -3.0], [26.5, 7.8], [20.9, -7.4], [188.9, -5.2], [189.1, 6.6]], "kiste": [[-3.3, -6.0], [5.5, 9.1], [35.0, 6.6], [34.9, 7.9], [30.5, -4.0], [31.3, -3.1], [27.7, 8.1], [59.0, -6.7], [67.2, 6.3], [70.0, -3.0], [70.7, -2.0], [110.5, 12.1], [69.4, -8.9], [111.0, -1.8], [111.0, 5.4], [110.9, 4.1], [122.0, 7.8], [120.8, 8.6], [189.1, -4.0], [174.6, -6.0]], "fass": [[35.1, -7.0], [35.7, -0.7], [95.9, -19.1], [96.4, -17.9], [120.9, 7.4]]},
+  "ziele": ["Dem Drachen die Nase geputzt", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [{"text": ["Da sitzt er, der große Drache. Seine Nase leuchtet wie ein Apfel.", "„Kommt nicht näher!“, schnieft er. „Wenn ich niese, fliegt alles weg. Ha… ha…“"], "kamera": [3, 3.4, 15, 3, 2.0, -1], "nacht": 0.3, "klang": "schreck", "figuren": [{"wer": "drachekrank", "ort": [3.4, -2.2], "dreh": 0, "tut": "zittert"}, {"wer": "runa", "ort": [0.4, 3.2], "dreh": 150, "tut": "erschrickt"}, {"wer": "pimm", "ort": [6.4, 3.2], "dreh": -150, "tut": "steht"}]}, {"text": ["Pimm schaut ihm in die Nase. „Alles voller Staub! Der muss heraus.“", "„Wir klopfen ihn los“, ruft Runa. „Und wenn du niest, gehen wir in Deckung!“"], "kamera": [4.6, 3.0, 12, 4.5, 1.7, 0], "nacht": 0.2, "klang": "froh", "figuren": [{"wer": "drachekrank", "ort": [4.6, -3.6], "dreh": 0, "tut": "steht"}, {"wer": "pimm", "ort": [3.2, 2.6], "dreh": 30, "tut": "jubelt"}, {"wer": "runa", "ort": [5.6, 2.8], "dreh": -20, "tut": "jubelt"}, {"wer": "tamo", "ort": [1.4, 3.4], "dreh": 40, "tut": "steht"}, {"wer": "klapper", "ort": [7.6, 3.4], "dreh": -40, "tut": "steht"}]}], "nach": [{"text": ["Hui, war das ein Flug! Der Drache wackelt mit den Flügeln und lacht.", "„Ich kann wieder riechen“, freut er sich. „Ihr riecht nach Abenteuer!“"], "kamera": [174, 3.4, 15, 174, 2.0, -1], "nacht": 0.15, "klang": "froh", "figuren": [{"wer": "drache", "ort": [174, -2.4], "dreh": 0, "tut": "jubelt"}, {"wer": "finn", "ort": [170.6, 3.2], "dreh": 30, "tut": "jubelt"}, {"wer": "klapper", "ort": [177.6, 3.2], "dreh": -30, "tut": "jubelt"}, {"wer": "runa", "ort": [172.8, 4], "dreh": 10, "tut": "jubelt"}]}, {"text": ["Unter seinem Schal klimpert es. Der sechste Klangstein: die Geige!", "„Den hat mir der Staubkönig zugesteckt“, sagt er leise. „Er wollte ihn nicht mehr hören.“"], "kamera": [176, 2.4, 10, 176, 1.2, 0], "nacht": 0.3, "klang": "still", "figuren": [{"wer": "geige", "ort": [176, 2.6], "dreh": 0, "tut": "steht"}, {"wer": "pimm", "ort": [174, 2.6], "dreh": 40, "tut": "steht"}, {"wer": "tamo", "ort": [178, 2.6], "dreh": -40, "tut": "steht"}]}, {"text": ["Vor ihnen steht das Staubschloss, grau und ganz, ganz still.", "„Da oben wohnt er“, flüstert Finn. „Hört ihr? Man hört überhaupt nichts.“"], "kamera": [180, 3.0, 14, 180, 2.4, -2], "nacht": 0.62, "klang": "frage", "figuren": [{"wer": "staubschloss", "ort": [181, -9], "dreh": 0, "tut": "steht"}, {"wer": "finn", "ort": [178.4, 3.2], "dreh": 170, "tut": "steht"}, {"wer": "runa", "ort": [180.4, 3.6], "dreh": 180, "tut": "steht"}, {"wer": "klapper", "ort": [182.4, 3.2], "dreh": 190, "tut": "erschrickt"}]}]}
+}

@@ -1,0 +1,224 @@
+// Klapper, der Knochling: Arm, Kegeln, Haufen, Aufstehen, Computerspieler
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+#include "../src/sim/sim.h"
+using namespace sim;
+static int fehler = 0, anzahl = 0;
+#define PRUEFE(b)                                                            \
+    do {                                                                     \
+        anzahl++;                                                            \
+        if (!(b)) fehler++, printf("  FEHLER Zeile %d  %s\n", __LINE__, #b); \
+    } while (0)
+static Werte w;
+static std::string lies(const std::string& n) {
+    std::ifstream f(n);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+// Leere Arena, die Welle kommt nie
+static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}, Stufe st = Stufe::Mittel) {
+    Welt x;
+    x.starte(w, st, h, 7);
+    x.warteschlange.clear();
+    x.wellenPause = 1 << 28;
+    for (auto& p : x.sp) p.leben = p.maxLeben = 200;
+    return x;
+}
+static int setze(Welt& x, Art a, V2 p) {
+    int i = x.erzeuge(a, p);
+    for (auto& g : x.ge)
+        if (g.lebt && g.z == GZ::Entsteht) g.z = GZ::Laeuft, g.t = 0;
+    return i;
+}
+struct Zaehler {
+    int e[1024] = {};
+    int operator[](EA a) const { return e[int(a)]; }
+};
+template <class F>
+static Zaehler lauf(Welt& x, int takte, F ein) {
+    Zaehler z;
+    for (int t = 0; t < takte; t++) {
+        std::array<Eingabe, 4> e{};
+        ein(t, e);
+        x.tick(e);
+        for (auto& q : x.ereignisse) z.e[int(q.art)]++;
+    }
+    return z;
+}
+static Zaehler ruhig(Welt& x, int takte) {
+    return lauf(x, takte, [](int, auto&) {});
+}
+static void stelle(Welt& x, int i, V2 p, V2 blick) { x.sp[i].pos = p, x.sp[i].blick = norm(blick); }
+// Ein Schlag oder Schuss in Blickrichtung
+static Zaehler hau(Welt& x, int i, int takte = 30) {
+    return lauf(x, takte, [&](int t, auto& e) { e[i].angriff = t == 0, e[i].fix = true; });
+}
+static void lerne(Welt& x, int i, int wahl) { x.sp[i].gelernt = true, x.sp[i].wahl = wahl; }
+static int steif(Welt& x, V2 p, int leben = 60) {  // Knochling, der nur dasteht
+    int g = setze(x, Art::Knochling, p);
+    x.ge[g].leben = x.ge[g].maxLeben = leben, x.ge[g].z = GZ::Betaeubt, x.ge[g].dauer = 9999;
+    return g;
+}
+static void kugel(Welt& x, int i, int schaden) {  // Feindliche Kugel genau auf den Helden, trifft im nächsten Takt
+    for (auto& s : x.gs)
+        if (!s.lebt) {
+            s = {}, s.lebt = true, s.art = GA::Feind, s.pos = x.sp[i].pos + V2{.1f, 0}, s.v = {-.5f, 0}, s.ttl = 4, s.schaden = schaden, s.besitzer = -1;
+            return;
+        }
+}
+int main() {
+    w = Werte::lade(lies("data/werte.json"));
+    puts("Der Arm trifft auf dem Hinweg und auf dem Rückweg");
+    {
+        auto x = neu({4, -1, -1, -1});
+        stelle(x, 0, {0, 0}, {0, 1});
+        const int a = steif(x, {0, 3});
+        auto z = hau(x, 0, 90);
+        PRUEFE(z[EA::KnWirft] == 1 && z[EA::KnWende] == 1 && z[EA::KnFaengt] == 1);
+        PRUEFE(z[EA::Treffer] == 2 && x.ge[a].leben <= 60 - 2 * w.held[4].schaden);
+    }
+    puts("Zwei Arme, nicht mehr. Wer schnell drückt, wirft weiter, sobald einer zurück ist");
+    {
+        auto x = neu({4, -1, -1, -1});
+        stelle(x, 0, {0, 0}, {0, 1});
+        int meist = 0, wuerfe = 0;
+        for (int t = 0; t < 600; t++) {
+            std::array<Eingabe, 4> e{};
+            e[0].angriff = t % 8 < 3, e[0].fix = t > 0;
+            x.tick(e);
+            meist = std::max(meist, ARME - x.armeFrei(0));
+            for (auto& q : x.ereignisse) wuerfe += q.art == EA::KnWirft;
+        }
+        PRUEFE(meist == 2);
+        PRUEFE(wuerfe >= 16 && wuerfe <= 28);
+        printf("  %d Würfe in 10 s\n", wuerfe);
+        x.sp[0].z = SZ::Blase;
+        ruhig(x, 3);
+        PRUEFE(x.armeFrei(0) == 2);
+    }
+    puts("Voll geladen: Werfer mit beiden Armen, Schelm holt heran, Kegler rollt");
+    for (int wahl = 0; wahl < 3; wahl++) {
+        auto x = neu({4, -1, -1, -1});
+        lerne(x, 0, wahl), stelle(x, 0, {0, 0}, {0, 1});
+        const int a = steif(x, {0, 4.5f});
+        auto z = lauf(x, 160, [&](int t, auto& e) { e[0].angriff = t < 60, e[0].fix = t > 0; });
+        PRUEFE(z[EA::KnWirft] == (wahl == KEGLER ? 1 : 2));
+        const float weit = laenge(x.ge[a].pos - x.sp[0].pos);
+        if (wahl == SCHELM) PRUEFE(z[EA::KnHolt] == 1 && weit < 3.2f);
+        if (wahl == KEGLER) PRUEFE(z[EA::KnKegelt] == 1 && z[EA::KnKegel] >= 1 && z[EA::KnZusammen] == 1);
+        PRUEFE(x.ge[a].leben < 60);
+        PRUEFE(x.sp[0].z == SZ::Frei);
+    }
+    puts("Kegeln: lenkbar, unverwundbar, hört von selbst auf oder mit X");
+    for (bool frueh : {false, true}) {
+        auto x = neu({4, -1, -1, -1});
+        stelle(x, 0, {0, 0}, {0, 1});
+        x.sp[0].energie = 100;
+        std::array<int, 4> g{steif(x, {0, 4}, 200), steif(x, {4, 4}, 200), steif(x, {4, 0}, 200), steif(x, {-4, 0}, 200)};
+        const int leben = x.sp[0].leben;
+        int bis = 0;
+        auto z = lauf(x, 330, [&](int t, auto& e) {
+            e[0].spezial = t < 3 || (frueh && t > 60 && t < 63);
+            const float w0 = std::max(0.f, float(t - 40)) * .035f;
+            e[0].weg = {std::sin(w0), std::cos(w0)};
+            if (t % 20 == 10) kugel(x, 0, 2);
+            if (x.sp[0].z == SZ::Kegeln) bis = t;
+        });
+        PRUEFE(z[EA::KnKegelt] == 1 && z[EA::KnZusammen] == 1);
+        PRUEFE(frueh ? bis < 66 : bis > 190 && bis < 215);
+        PRUEFE(x.sp[0].leben >= leben - 2 * 3 * 4);
+        if (!frueh) PRUEFE(z[EA::KnKegel] >= 1);
+        PRUEFE(x.sp[0].energie < 100);
+        (void)g;
+    }
+    puts("Kopf bleibt auf dem Platz, auch wenn er ständig gegen den Rand rollt");
+    {
+        auto x = neu({4, -1, -1, -1});
+        stelle(x, 0, {FELD_X - 2, FELD_Z - 2}, {1, 0});
+        x.sp[0].energie = 100;
+        bool drin = true;
+        lauf(x, 260, [&](int t, auto& e) { e[0].spezial = t < 3, e[0].weg = {1, 1}, drin &= x.begehbar(x.sp[0].pos, .2f); });
+        PRUEFE(drin && x.sp[0].z == SZ::Frei);
+    }
+    puts("Kegeln: der Körper lockt, ZL beendet nur, Wurzeln halten den Kopf nicht, kurzes Kegeln schützt kaum");
+    {
+        auto x = neu({4, -1, -1, -1});
+        stelle(x, 0, {-6, 0}, {1, 0}), x.sp[0].energie = 100;
+        const int a = setze(x, Art::Knochling, {-6, 4});
+        x.ge[a].leben = x.ge[a].maxLeben = 80;
+        lauf(x, 150, [&](int t, auto& e) { e[0].spezial = t < 3, e[0].weg = {1, 0}; });
+        PRUEFE(x.sp[0].z == SZ::Kegeln && laenge(x.ge[a].pos - x.sp[0].ziel) < 1.8f && laenge(x.ge[a].pos - V2{-6, 0}) < 1.8f);
+        lauf(x, 6, [&](int t, auto& e) { e[0].abwehr = t < 3; });
+        PRUEFE(x.sp[0].z == SZ::Frei);
+        auto y = neu({4, -1, -1, -1});
+        stelle(y, 0, {0, 0}, {1, 0}), y.sp[0].energie = 100, y.sp[0].fest = 180;
+        lauf(y, 240, [&](int t, auto& e) { e[0].spezial = t < 3; });
+        PRUEFE(y.sp[0].fest <= 0 && y.sp[0].z == SZ::Frei);
+        auto k = neu({4, -1, -1, -1});
+        lerne(k, 0, KEGLER), stelle(k, 0, {0, 0}, {1, 0});
+        int frei = 0;
+        lauf(k, 400, [&](int t, auto& e) { e[0].angriff = t % 70 < 60, frei += t > 100 && k.sp[0].schutz <= 0; });
+        PRUEFE(frei > 100);  // wer nur lädt und rollt, ist den größeren Teil der Zeit zu treffen
+        printf("  ungeschützt %d von 300\n", frei);
+    }
+    puts("Haufen: lockt Gegner vom Freund weg, tut nicht weh, schubst beim Aufspringen");
+    for (int wahl : {-1, int(SCHELM)}) {
+        auto x = neu({4, 1, -1, -1});
+        if (wahl >= 0) lerne(x, 0, wahl);
+        stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {5, 0}, {0, 1});
+        const int a = setze(x, Art::Knochling, {3.2f, 0});  // steht näher am Magier
+        x.ge[a].leben = x.ge[a].maxLeben = 80;
+        const int leben = x.sp[0].leben, freund = x.sp[1].leben;
+        auto z = lauf(x, 130, [&](int, auto& e) { e[0].abwehr = true; });
+        PRUEFE(x.sp[0].z == SZ::Haufen && laenge(x.ge[a].pos - x.sp[0].pos) < 2.2f);
+        PRUEFE(x.sp[0].leben == leben && x.sp[1].leben == freund);
+        z = lauf(x, 60, [&](int, auto& e) { e[0].abwehr = true; });
+        PRUEFE(z[EA::KnSpringt] == 1 && x.ge[a].leben < 80);  // länger als 2,5 Sekunden geht nicht
+        PRUEFE(x.sp[0].abwehrPause > 100);
+        if (wahl >= 0) PRUEFE(x.ge[a].z == GZ::Betaeubt);
+        z = lauf(x, 30, [&](int t, auto& e) { e[0].abwehr = t % 6 < 3; });
+        PRUEFE(x.sp[0].z != SZ::Haufen);
+    }
+    puts("Fällt er um, steht er einmal wieder auf. Auf Hardcore nicht");
+    for (Stufe st : {Stufe::Leicht, Stufe::Schwer, Stufe::Hardcore}) {
+        auto x = neu({4, 0, -1, -1}, st);
+        auto& p = x.sp[0];
+        p.leben = 1, p.schutz = 0, p.maxLeben = 11;
+        auto umhauen = [&] {
+            for (int k = 0; k < 40 && p.z != SZ::Blase && p.z != SZ::Haufen; k++) p.leben = 1, p.schutz = 0, kugel(x, 0, 6), ruhig(x, 1);
+        };
+        umhauen();
+        if (st == Stufe::Hardcore) {
+            PRUEFE(p.z == SZ::Blase);
+            continue;
+        }
+        PRUEFE(p.z == SZ::Haufen && p.voll && x.lockt(0) == 0);
+        auto z = ruhig(x, 130);
+        PRUEFE(z[EA::KnSpringt] == 1 && p.z == SZ::Frei && p.leben >= 2);
+        umhauen();
+        PRUEFE(p.z == SZ::Blase);
+    }
+    puts("Computerspieler benutzt alles");
+    {
+        std::array<int, 4> n{};
+        for (int wahl = 0; wahl < 3; wahl++) {
+            Welt x;
+            x.starte(w, Stufe::Mittel, {4, -1, -1, -1}, 11);
+            lerne(x, 0, wahl);
+            for (int t = 0; t < 90 * TAKT && !x.verloren && !x.gewonnen; t++) {
+                std::array<Eingabe, 4> e{};
+                e[0] = computerspieler(x, 0, .8f);
+                x.tick(e);
+                for (auto& q : x.ereignisse) n[0] += q.art == EA::KnWirft, n[1] += q.art == EA::KnKegelt && q.nach.x == 0, n[2] += q.art == EA::KnSpringt, n[3] += q.art == EA::KnKegel;
+            }
+        }
+        printf("  %d Würfe, %d-mal Kegeln, %d-mal Haufen, %d umgeworfen\n", n[0], n[1], n[2], n[3]);
+        PRUEFE(n[0] > 40 && n[1] >= 2 && n[2] >= 2 && n[3] >= 6);
+    }
+    printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
+    return fehler ? 1 : 0;
+}

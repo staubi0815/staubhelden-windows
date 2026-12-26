@@ -1,0 +1,73 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. laterne auf einem Kampfplatz: Solange sie aus ist, kommen dort Knochlinge aus der Erde. Es gelten Spielerzahl + 1 Laternen, die ersten in dieser Liste zuerst. laterne am Weg: zählt fürs dritte Ziel.",
+  "nummer": "1-2", "name": "Klappernde Nacht", "musik": "nacht",
+  "nacht": 0.9, "sammeln": "laternen",
+  "start": [0, 2], "ziel": [176, -18],
+  "boden": [
+    {"x": [-9, 10], "z": [-4, 7]},
+    {"x": [8, 25], "z": [-1, 5]},
+    {"x": [22, 46], "z": [-7, 9]},
+    {"x": [44, 58], "z": [-2, 4]},
+    {"x": [56, 69], "z": [-14, 14]},
+    {"x": [58, 64], "z": [-27, -12]},
+    {"x": [46, 64], "z": [-30, -25]},
+    {"x": [66, 94], "z": [0, 17]},
+    {"x": [92, 106], "z": [6, 12]},
+    {"x": [103, 110], "z": [-14, 12]},
+    {"x": [98, 118], "z": [-26, -12]},
+    {"x": [116, 131], "z": [-22, -16]},
+    {"x": [128, 160], "z": [-28, -8]},
+    {"x": [158, 181], "z": [-21, -15]}
+  ],
+  "kampf": [
+    {"x": [22, 46], "z": [-7, 9], "wellen": [{"knochling": 4}, {"knochling": 7}]},
+    {"x": [66, 94], "z": [0, 17], "spiel": "wuermchen"},
+    {"x": [128, 160], "z": [-28, -8], "neu": "flatterling", "kraft": {"was": "stern", "welle": 3, "ort": [144, -18]},
+     "wellen": [{"knochling": 6, "flatterling": 2}, {"knochling": 7, "zauberer": 1, "flatterling": 3}, {"knochling": 7, "krieger": 1, "flatterling": 2}]}
+  ],
+  "weg": [[8, 2], [16, 2], [26, 2], [34, 1], [45, 1], [52, 1], [62, 1], [64, 8], [80, 8], [93, 9], [104, 9], [106.5, 7], [106.5, -12], [108, -18], [117, -19], [129, -19], [144, -18], [159, -18], [176, -18]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -2.2], "text": "Laterne aus? Y halten!"},
+    {"was": "laterne", "ort": [8.6, -0.2]},
+    {"was": "laterne", "ort": [19, 4.2]},
+    {"was": "schild", "ort": [21.4, -1.8], "text": "Im Dunkeln kommen sie aus der Erde!"},
+    {"was": "laterne", "ort": [28, -4]}, {"was": "laterne", "ort": [40, -4]}, {"was": "laterne", "ort": [34, 7]},
+    {"was": "laterne", "ort": [50, -1.2]},
+    {"was": "laterne", "ort": [60, -10]},
+    {"was": "laterne", "ort": [59, -25.6]},
+    {"was": "klangkiste", "ort": [48.5, -28.4], "dreh": 90},
+    {"was": "saft", "ort": [58.5, 12]},
+    {"was": "schild", "ort": [64, 14.8], "text": "Brennen alle Laternen, ist Ruhe!"},
+    {"was": "laterne", "ort": [71, 4]}, {"was": "laterne", "ort": [89, 4]}, {"was": "laterne", "ort": [89, 14]}, {"was": "laterne", "ort": [71, 14]},
+    {"was": "laterne", "ort": [99, 11.2]},
+    {"was": "laterne", "ort": [109.2, -5]},
+    {"was": "truhe", "ort": [104, -23.5], "inhalt": "stern"},
+    {"was": "laterne", "ort": [116.6, -13.4]},
+    {"was": "saft", "ort": [100.5, -14]},
+    {"was": "schild", "ort": [121, -23.2], "text": "Sternkeks! Er reicht für alle!"},
+    {"was": "keks", "ort": [123.5, -17.4]},
+    {"was": "laterne", "ort": [126.4, -21]},
+    {"was": "laterne", "ort": [134, -24]}, {"was": "laterne", "ort": [154, -12]}, {"was": "laterne", "ort": [154, -24]}, {"was": "laterne", "ort": [134, -12]},
+    {"was": "goldtruhe", "ort": [166, -20], "inhalt": "herz"},
+    {"was": "laterne", "ort": [171, -15.8]}
+  ],
+  "kaputt": {"krug": [[-8.1, -1.4], [10.5, 4.2], [30.3, -6.0], [43.3, 8.1], [44.3, 7.3], [66.8, -10.8], [80.1, 0.9], [104.4, -13.1], [99.0, -16.6], [106.2, -25.1], [116.8, -25.1], [116.7, -23.8], [129.2, -21.5], [132.7, -8.9], [128.9, -15.1], [130.2, -14.7], [169.5, -20.1]], "kiste": [[57.0, -10.3], [68.0, -1.6], [63.0, -15.8]], "fass": [[-6.0, 6.0], [-7.6, -0.2], [9.2, 4.0], [42.6, -6.0], [63.0, -27.4], [91.9, 16.1], [109.0, -2.1], [159.1, -15.7], [180.1, -18.6]], "strauch": [[-6.8, -1.5], [42.6, -4.8], [52.4, 3.0], [53.7, 3.1], [68.0, -10.5], [67.4, -9.4], [62.3, -26.5], [93.0, 3.1], [94.4, 11.1]]},
+  "podeste": [[110.3, -22.4, 2, "herz"], [60.4, -5.8, 1, "stern"]],
+  "ziele": ["Die Nacht geschafft", "Klangkiste gefunden", "Alle Weglaternen an"],
+  "buch": {
+    "vor": [
+      {"text": ["Hinter dem Hügel ist es stockfinster.", "Klapp, klapp, klapper …"], "kamera": [3.4, 2.3, 8.4, 0.6, 1.1, 0.4], "nacht": 0.8, "klang": "klappern",
+       "figuren": [{"wer": "runa", "ort": [0, 1.2], "dreh": 40, "tut": "steht"}, {"wer": "pimm", "ort": [-1.7, 0.6], "dreh": 55, "tut": "steht"}, {"wer": "finn", "ort": [1.8, 0.4], "dreh": 25, "tut": "steht"}]},
+      {"text": ["„Das sind Zähne!“, flüstert Finn.", "„Das sind meine“, sagt Pimm. „Mir ist kalt.“"], "kamera": [-0.6, 1.6, 4.6, 0.3, 1.25, 0.2], "nacht": 0.8, "klang": "klappern",
+       "figuren": [{"wer": "pimm", "ort": [-0.9, 0.6], "dreh": 10, "tut": "zittert"}, {"wer": "finn", "ort": [1.4, 0.3], "dreh": -50, "tut": "steht"}]},
+      {"text": ["Der Staub hat alle Laternen ausgepustet.", "„Wo Licht ist, bleibt die Erde ruhig“, sagt Runa. „Los!“"], "kamera": [12.6, 2.1, 6.2, 9.6, 1.2, 0.2], "nacht": 0.6, "klang": "los",
+       "figuren": [{"wer": "runa", "ort": [10.2, 0.8], "dreh": -35, "tut": "jubelt"}, {"wer": "pimm", "ort": [12, 0.2], "dreh": -60, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Jetzt leuchten alle Laternen.", "„Wir wollten nur schlafen“, gähnt ein Knochling.", "„Aber ohne Musik geht das nicht.“"], "kamera": [149, 3.4, -4.6, 145.6, 1.0, -14], "nacht": 0.45, "licht": true, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [148.6, -13], "dreh": -110, "tut": "steht"}, {"wer": "pimm", "ort": [150.2, -14], "dreh": -100, "tut": "steht"}, {"wer": "finn", "ort": [149.8, -11.8], "dreh": -120, "tut": "jubelt"}, {"wer": "knochling", "ort": [144.6, -13.2], "dreh": 70, "tut": "winkt"}, {"wer": "knochling", "ort": [143, -14.4], "dreh": 60, "tut": "steht"}, {"wer": "knochling", "ort": [142.6, -12], "dreh": 80, "tut": "steht"}]},
+      {"text": ["Plopp! Etwas fällt auf Pimms Hut.", "Ein Apfel. Und noch einer. Und noch einer …"], "kamera": [173.5, 2.2, -11.2, 175.2, 1.1, -17.6], "nacht": 0.3, "licht": true, "klang": "frage",
+       "figuren": [{"wer": "pimm", "ort": [175.2, -17], "dreh": -10, "tut": "erschrickt"}, {"wer": "finn", "ort": [177, -17.8], "dreh": -40, "tut": "steht"}, {"wer": "runa", "ort": [173.4, -18], "dreh": 30, "tut": "steht"}]}
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-5.md. spiel sandburg braucht 28 mal 18 m: vor dem Wall ist nur Meer. Der Bosskampf braucht oben Platz für die Häuser und den Moorkraken.",
+  "nummer": "5-5",
+  "name": "Der Einsiedler",
+  "musik": "strand",
+  "strand": true,
+  "start": [0, 2],
+  "ziel": [148, 2],
+  "boden": [{"x": [-9, 16], "z": [-6, 9]}, {"x": [14, 27], "z": [-4, 8]}, {"x": [25, 32], "z": [-1, 8]}, {"x": [30, 58], "z": [-8, 10]}, {"x": [56, 62], "z": [-1, 8]}, {"x": [60, 72], "z": [-3, 8]}, {"x": [70, 96], "z": [-9, 10]}, {"x": [94, 110], "z": [-3, 7]}, {"x": [97, 105], "z": [5, 14]}, {"x": [108, 138], "z": [-9, 11]}, {"x": [136, 158], "z": [-4, 8]}],
+  "watt": [{"x": [71, 95], "z": [-9, 0.6]}],
+  "meer": [],
+  "kampf": [
+    {"x": [30, 58], "z": [-8, 10], "spiel": "sandburg"},
+    {"x": [70, 96], "z": [-9, 10], "wellen": [{"schnappkrabbe": 3, "flatterling": 2}, {"buddler": 1, "trommelmaus": 1, "knochling": 3}, {"schnappkrabbe": 2, "buddler": 1, "guckguck": 1, "flatterling": 1}]},
+    {"x": [108, 138], "z": [-9, 11], "boss": "einsiedler"}
+  ],
+  "weg": [[8, 2], [22, 2], [31, 3], [44, 4], [57, 3], [63, 2], [71, 2], [83, 2], [95, 2], [102, 2], [109, 2], [123, 2], [137, 2], [148, 2]],
+  "dinge": [
+    {"was": "schild", "ort": [8, -1.6], "text": "Gleich kommt die Flut. Baut einen Wall und stemmt euch dagegen!"},
+    {"was": "haufen", "ort": [-6, 6.4]},
+    {"was": "haufen", "ort": [25, 6.2]},
+    {"was": "truhe", "ort": [18.4, -2.2], "inhalt": "stern"},
+    {"was": "saft", "ort": [64, 6]},
+    {"was": "haufen", "ort": [66.6, -1.4]},
+    {"was": "klangkiste", "ort": [101, 12.4]},
+    {"was": "haufen", "ort": [103.6, 8.6]},
+    {"was": "saft", "ort": [98, -1.4]},
+    {"was": "schild", "ort": [106, -1.4], "text": "Der Moorkrake hilft euch! Stellt euch auf seinen Arm, dann fliegt ihr aufs Dach."},
+    {"was": "goldtruhe", "ort": [153, -1], "inhalt": "herz"}
+  ],
+  "kaputt": {"krug": [[13.1, -4.4], [62.4, -1.4], [79.0, -7.4], [99.4, 9.6], [12.0, -4.8]], "kiste": [[-7.6, -5.0], [24.8, -2.6], [67.2, 6.4], [94.6, 8.4], [144, 6.4]], "fass": [[23.2, -2.4], [63.4, 6.6], [72.4, 8.6], [93.6, -7.6], [145.2, 6.6]]},
+  "podeste": [[20.6, 6.0, 1, "stern"], [153.4, 5.4, 2, "herz"]],
+  "ziele": ["Der Einsiedler hat ein Zuhause", "Klangkiste gefunden", "Allen Staub weggefegt"],
+  "buch": {"vor": [
+    {"text": ["Am Strand liegen lauter leere Häuser: eine Kanne, eine Truhe, ein Schiff.", "„Alles Fundstücke vom Einsiedler“, seufzt Fiete. „Keins davon passt ihm.“"], "kamera": [3, 3, 12, 2.6, 1.2, 0], "klang": "frage", "figuren": [{"wer": "fiete", "ort": [5.2, 2], "dreh": -30, "tut": "steht"}, {"wer": "topfhaus", "ort": [2.8, 1.4], "dreh": 20, "tut": "steht"}, {"wer": "tamo", "ort": [0.6, 2.4], "dreh": 40, "tut": "steht"}]},
+    {"text": ["Und wer wohnt da? Sechs winzige Krebse, und gleich kommt die Flut!", "„Schaufeln raus!“, ruft Runa. „Wir bauen ihnen einen Wall.“"], "kamera": [3.2, 2.2, 9.6, 3, 0.9, 1], "klang": "froh", "figuren": [{"wer": "krebskind", "ort": [2.2, 3], "dreh": 20, "tut": "jubelt"}, {"wer": "krebskind", "ort": [3.4, 2.6], "dreh": -10, "tut": "steht"}, {"wer": "krebskind", "ort": [4.4, 3.1], "dreh": -30, "tut": "jubelt"}, {"wer": "runa", "ort": [0.6, 2.2], "dreh": 40, "tut": "jubelt"}, {"wer": "pimm", "ort": [6, 2], "dreh": -30, "tut": "steht"}]}],
+   "nach": [
+    {"text": ["Ohne den Staub ist er gar nicht mehr böse. Nur sehr, sehr nackt.", "„Mir passt einfach nichts“, schnieft der Einsiedler und wird noch röter."], "kamera": [148, 3.2, 12.5, 148, 1.5, 1], "klang": "still", "figuren": [{"wer": "einsiedler", "ort": [148, 1], "dreh": 0, "tut": "steht"}, {"wer": "finn", "ort": [144.4, 2.6], "dreh": 50, "tut": "steht"}, {"wer": "runa", "ort": [151.6, 2.6], "dreh": -50, "tut": "steht"}]},
+    {"text": ["Da bauen sie ihm eins: aus Sand, aus Muscheln und mit einer Fahne obendrauf.", "Es passt! Die Krebskinder ziehen gleich mit ein. Hinten winkt der Moorkrake."], "kamera": [148, 3.4, 13.5, 148, 1.8, 1], "klang": "froh", "figuren": [{"wer": "einsiedlerburg", "ort": [148, 0.4], "dreh": 0, "tut": "jubelt"}, {"wer": "moorkrake", "ort": [157, -13], "dreh": 0, "tut": "jubelt"}, {"wer": "krebskind", "ort": [145.4, 3], "dreh": 30, "tut": "jubelt"}, {"wer": "krebskind", "ort": [146.6, 3.4], "dreh": 10, "tut": "jubelt"}, {"wer": "krebskind", "ort": [150.4, 3.2], "dreh": -20, "tut": "jubelt"}, {"wer": "tamo", "ort": [152, 2.6], "dreh": -40, "tut": "jubelt"}, {"wer": "pimm", "ort": [143.8, 2.6], "dreh": 40, "tut": "steht"}]},
+    {"text": ["In seiner alten Kanne klimpert es. Der fünfte Klangstein: das Akkordeon!", "Weit hinten raucht ein Berg. „Riecht ihr das?“, fragt Finn. „Da brennt etwas.“"], "kamera": [148, 2.6, 11, 148, 1.3, 0], "klang": "frage", "figuren": [{"wer": "akkordeon", "ort": [148, 2.6], "dreh": 0, "tut": "steht"}, {"wer": "topfhaus", "ort": [149.8, 1.4], "dreh": -20, "tut": "steht"}, {"wer": "finn", "ort": [145.8, 2.2], "dreh": 40, "tut": "steht"}, {"wer": "moewe", "ort": [152, 2.6], "dreh": -40, "tut": "zittert"}]}]}
+}

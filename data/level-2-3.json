@@ -1,0 +1,72 @@
+{
+  "_hinweis": "Aufbau wie level-1-1.json. bewohner: rufen aus Sackgassen und laufen dann mit. mindestens: so viele müssen am Ziel sein. Zwei Lichtungen mit je mehreren Abzweigen. Auf der zweiten sitzt der Krake, er gibt seine zwei Bewohner (gefangen) immer frei.",
+  "nummer": "2-3", "name": "Verlaufen!", "musik": "suche",
+  "wald": true, "nacht": 0.56, "sammeln": "bewohner", "mindestens": 3,
+  "start": [0, 2], "ziel": [150, -4],
+  "boden": [
+    {"x": [-9, 14], "z": [-3, 7]},
+    {"x": [12, 30], "z": [-2, 6]},
+    {"x": [28, 54], "z": [-8, 11]},
+    {"x": [31, 38], "z": [-22, -6]},
+    {"x": [22, 33], "z": [-23, -16]},
+    {"x": [44, 51], "z": [9, 24]},
+    {"x": [49, 62], "z": [18, 25]},
+    {"x": [52, 74], "z": [-3, 5]},
+    {"x": [66, 73], "z": [3, 17]},
+    {"x": [72, 80], "z": [-12, 5]},
+    {"x": [78, 104], "z": [-20, -2]},
+    {"x": [82, 89], "z": [-34, -18]},
+    {"x": [87, 98], "z": [-35, -28]},
+    {"x": [93, 100], "z": [-4, 11]},
+    {"x": [98, 110], "z": [5, 12]},
+    {"x": [102, 128], "z": [-15, -7]},
+    {"x": [126, 158], "z": [-9, 1]},
+    {"x": [126, 134], "z": [-15, 0]}
+  ],
+  "kampf": [
+    {"x": [28, 54], "z": [-8, 11], "neu": "socken", "wellen": [{"kobold": 3, "socken": 1}, {"kobold": 4, "zauberer": 1, "trommelmaus": 1, "socken": 1}, {"kobold": 5, "krieger": 1, "socken": 1}]},
+    {"x": [78, 104], "z": [-20, -2], "wellen": [{"schleim": 3, "pustepilz": 2, "flatterling": 1}, {"kobold": 3, "krieger": 1, "zauberer": 1, "flatterling": 2}, {"schleim": 5, "pustepilz": 1, "trommelmaus": 1}]},
+    {"x": [78, 104], "z": [-20, -2], "spiel": "krake"}
+  ],
+  "weg": [[8, 2], [18, 2], [29, 1.5], [41, 1.5], [53, 1], [69.5, 1], [76, 1], [76, -10], [79, -11], [91, -11], [103, -11], [117.5, -11], [130, -11], [130, -4], [140, -4], [150, -4]],
+  "dinge": [
+    {"was": "schild", "ort": [6, -1.6], "text": "Hallo? Ist da jemand? Folgt den Rufen!"},
+    {"was": "bewohner", "ort": [21, 4.4]},
+    {"was": "busch", "ort": [25, -0.6], "schar": {"knochling": 2}},
+    {"was": "schlaefer", "ort": [34.5, -14], "schar": {"kobold": 2}}, {"was": "glocke", "ort": [37, -11], "bis": [32, -11]},
+    {"was": "bewohner", "ort": [24, -20]}, {"was": "truhe", "ort": [28, -21.4], "inhalt": "stern"},
+    {"was": "busch", "ort": [46, 16], "schar": {"schleim": 2}},
+    {"was": "klangkiste", "ort": [60, 23.4], "dreh": 180}, {"was": "saft", "ort": [52, 20]},
+    {"was": "saft", "ort": [56, 3.6]},
+    {"was": "bewohner", "ort": [69.5, 15]}, {"was": "busch", "ort": [71.6, 9], "schar": {"kobold": 2}},
+    {"was": "keks", "ort": [78.4, 3]},
+    {"was": "busch", "ort": [84, -25], "schar": {"knochling": 2, "zauberer": 1}},
+    {"was": "goldtruhe", "ort": [91.4, -33.4], "inhalt": "herz"},
+    {"was": "schlaefer", "ort": [98, 4], "schar": {"krieger": 1}}, {"was": "glocke", "ort": [94, 1.4], "bis": [99, 1.4]},
+    {"was": "truhe", "ort": [108, 8.4], "inhalt": "stern"},
+    {"was": "saft", "ort": [105.4, -8.4]},
+    {"was": "busch", "ort": [118, -8.6], "schar": {"kobold": 3}},
+    {"was": "krake", "ort": [96.5, -20]}, {"was": "steine", "ort": [86, -8.2]}, {"was": "steine", "ort": [102, -7.8]},
+    {"was": "bewohner", "ort": [92, -20], "gefangen": true}, {"was": "bewohner", "ort": [101, -20], "gefangen": true},
+    {"was": "schild", "ort": [138, -7.6], "text": "Sind drei dabei? Alle fünf wären toll!"}
+  ],
+  "kaputt": {"krug": [[13.1, 5.2], [58.0, 19.2], [73.0, -2.0], [86.8, -32.2], [124.0, -8.0], [157.1, -4.9]], "fass": [[30.2, -7.0], [32.0, -20.9], [56.8, 18.9], [65.5, -2.0], [64.4, -1.4], [67.2, 4.0], [127.0, -2.1]], "strauch": [[-8.1, -0.9], [7.7, 6.0], [13.7, 4.1], [15.2, -1.1], [29.8, -0.7], [40.8, 10.1], [31.4, -6.8], [53.0, -3.9], [31.9, -13.1], [45.0, 21.3], [74.0, -1.2], [73.0, -7.7], [72.9, -9.0], [74.1, -8.2], [75.6, 4.0], [88.0, -26.0], [88.0, -32.7], [88.0, -31.4], [94.0, 5.9], [99.0, 9.5], [125.4, -14.1], [126.6, -14.2], [148.5, -8.1], [147.6, -7.2], [127.5, -3.2], [128.2, -1.9], [132.1, -14.2]]},
+  "podeste": [[25.0, 4.2, 2, "herz"], [-2.9, -0.9, 1, "stern"]],
+  "ziele": ["Nach Hause gebracht", "Klangkiste gefunden", "Alle fünf gefunden"],
+  "buch": {
+    "vor": [
+      {"text": ["„Hallo? Haaallo?“", "Fünf Leute aus dem Dorf wollten Pilze suchen."], "kamera": [24.4, 2.4, 10.4, 21.4, 1.0, 3], "nacht": 0.48, "klang": "frage",
+       "figuren": [{"wer": "bewohner", "ort": [21, 3.6], "dreh": 20, "tut": "winkt"}, {"wer": "bewohner2", "ort": [22.8, 2.8], "dreh": -20, "tut": "winkt"}]},
+      {"text": ["„Wir gehen immer geradeaus“, sagt der Bäcker.", "„Und kommen immer am selben Pilz vorbei.“"], "kamera": [23.6, 1.9, 7.6, 21.8, 0.9, 3], "nacht": 0.48, "klang": "",
+       "figuren": [{"wer": "bewohner", "ort": [21, 3.6], "dreh": 40, "tut": "steht"}, {"wer": "bewohner2", "ort": [22.8, 2.8], "dreh": -30, "tut": "steht"}]},
+      {"text": ["Runa stemmt die Hände in die Seiten.", "„Keine Sorge! Wer uns findet, kommt mit nach Hause.“", "„Andersherum“, flüstert Finn."], "kamera": [3.4, 2.0, 8, 1, 1.1, 2], "nacht": 0.48, "klang": "froh",
+       "figuren": [{"wer": "runa", "ort": [1, 2.4], "dreh": 20, "tut": "winkt"}, {"wer": "finn", "ort": [2.8, 1.8], "dreh": -30, "tut": "steht"}, {"wer": "pimm", "ort": [-0.6, 1.4], "dreh": 30, "tut": "steht"}]}
+    ],
+    "nach": [
+      {"text": ["Hinter den Tannen steht ein altes Tor.", "Dort sind alle in Sicherheit."], "kamera": [153.6, 2.8, 3.8, 150.2, 1.0, -4], "nacht": 0.48, "klang": "froh",
+       "figuren": [{"wer": "bewohner", "ort": [149, -3], "dreh": 20, "tut": "jubelt"}, {"wer": "bewohner2", "ort": [150.6, -4.4], "dreh": 10, "tut": "jubelt"}, {"wer": "bewohner3", "ort": [152.2, -3.4], "dreh": -20, "tut": "jubelt"}, {"wer": "runa", "ort": [147.4, -3.6], "dreh": 40, "tut": "winkt"}]},
+      {"text": ["Bumm! Bumm! Bumm!", "Jemand klopft von draußen ans Tor.", "Jemand ziemlich Großes."], "kamera": [151.6, 1.9, 1.4, 150, 1.1, -4], "nacht": 0.48, "klang": "niesen",
+       "figuren": [{"wer": "pimm", "ort": [149, -3.4], "dreh": 30, "tut": "erschrickt"}, {"wer": "finn", "ort": [150.6, -4], "dreh": 10, "tut": "zittert"}, {"wer": "runa", "ort": [152, -3.6], "dreh": -20, "tut": "steht"}]}
+    ]
+  }
+}
