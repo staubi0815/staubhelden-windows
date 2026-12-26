@@ -229,6 +229,7 @@ else()
     target_sources(staubhelden PRIVATE src/platform/symbol.rc)
     target_link_libraries(staubhelden PRIVATE SDL2::SDL2main SDL2::SDL2-static opengl32 winmm -static)
     set_target_properties(staubhelden PROPERTIES WIN32_EXECUTABLE ON)
+    target_compile_definitions(raylib_sdl PRIVATE NOGDI NOUSER)  # sonst heißt bei Windows schon etwas Rectangle und CloseWindow
   else()
     target_link_libraries(staubhelden PRIVATE SDL2::SDL2 GL m)
   endif()
