@@ -7,7 +7,7 @@ den Staub aus den Kleidern. Niemand stirbt: Besiegte Gegner zerfallen zu Staub, 
 
 - **Abenteuer:** 30 Level mit Geschichte, Bossen und einem Dorf
 - **Minispiele:** über 40, alle gemeinsam statt gegeneinander
-- **Arena:** 30 Wellen am Stück. Wie weit kommt ihr?
+- **Arena:** 31 Wellen am Stück mit einem großen Endboss, dazwischen Spaß-Level mit Torten und Hüpfburg. Wie weit kommt ihr?
 - **Vier Stufen** von Leicht bis Hardcore, Schutzengel für die Jüngsten
 
 ![Arena](bilder/arena.jpg)
@@ -25,7 +25,7 @@ und eine Grafikkarte mit OpenGL 3.3. Windows warnt beim ersten Start, weil das P
 | Springen, in der Luft noch einmal | B | Leertaste |
 | Spezialattacke | X | V |
 | Helfen, öffnen, aufheben | Y | S |
-| Rennen, rollen, teleportieren | R (rechte Schultertaste) | F |
+| Rennen, rollen, teleportieren, graben | R (rechte Schultertaste) | F |
 | Gegner anvisieren | L (linke Schultertaste) | Umschalt links |
 | Schild oder Heldenfähigkeit | ZL (linker Abzug) | C |
 | Item benutzen | ZR (rechter Abzug) | R |

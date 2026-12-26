@@ -4168,6 +4168,7 @@ static void spielerBild(const Welt& w, int i) {
     if (w.spiel.art == SA::Talfahrt) y += sinf(fahrtNick(w)) * laengs(p.pos - w.karren.pos, w.karren.blick);
     y += p.y;
     if (p.hopps > 0) y += 1.4f * sinf(PI * p.hopps / 26.f);
+    if (const float v = klSatz(w, i); v < 1) y += .95f * sinf(PI * v) - .5f * (1 - std::min(1.f, v * 5));
     if (p.kraft == Kr::Stern || bald) {  // goldener Schimmer, am Ende blinkt es
         ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross, bald ? WHITE : GLANZ,
             bald ? .55f : .42f + .16f * sinf(w.takt * .35f), viewKostuem[i]).wer = i + 1;

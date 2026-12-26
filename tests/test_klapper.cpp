@@ -244,7 +244,8 @@ int main() {
             auto z = lauf(x, 12, [](int t, auto& e) { e[0].renn = t < 2; });
             const int welle = x.ge[a].leben;
             PRUEFE(z[EA::KnGraebt] >= 3 && z[EA::Luftsprint] == 0 && p.graebt > 0 && welle < vor);
-            lauf(x, 60, [](int, auto&) {});
+            x.ge[a].schub = {};
+            for (int t = 0; t < 60 && p.graebt; t++) x.ge[a].pos = p.pos + V2{0, 1.4f}, lauf(x, 1, [](int, auto&) {});
             PRUEFE(x.ge[a].leben < welle && p.graebt == 0);
             p.pos = {0, -4};
             z = lauf(x, 30, [](int t, auto& e) { e[0].renn = t < 2; });
@@ -265,6 +266,9 @@ int main() {
             }
             printf("  Dauerfeuer: %d von 1200 Takten unten\n", n);
             PRUEFE(n > 100 && n < 400);
+            Welt q = neu({4, -1, -1, -1});  // A unter der Erde: springt gleich heraus und wirft
+            const auto z = lauf(q, 40, [](int t, auto& e) { e[0].renn = t < 40, e[0].angriff = t >= 12 && t < 15; });
+            PRUEFE(z[EA::KnGraebt] == 2 && z[EA::KnWirft] == 1);
             for (int h : {0, 1, 2, 3}) {  // die anderen graben nie
                 Welt y = neu({h, -1, -1, -1});
                 PRUEFE(lauf(y, 120, [](int t, auto& e) { e[0].renn = t % 20 < 3; })[EA::KnGraebt] == 0);

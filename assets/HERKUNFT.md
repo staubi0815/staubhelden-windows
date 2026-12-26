@@ -17,3 +17,4 @@
 | – E-Bass, Synthesizer-Bass, verzerrte Gitarre, Akkordeon, Handtrommeln | freepats: electric-bass-YR, lately-bass, electric-guitar-FSBS-dist2, button-accordion-HN, world-percussion | CC0 1.0 |
 | json.hpp | nlohmann/json 3.12.0 | MIT |
 | raylib 6.2 (beim Bauen geladen) | Ramon Santamaria | zlib |
+| SDL 2/3 (Fenster, Controller, Ton; `SDL3.dll` in der Windows-Fassung) | Sam Lantinga und andere | zlib |

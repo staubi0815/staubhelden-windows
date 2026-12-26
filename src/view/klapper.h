@@ -41,6 +41,11 @@ static void klHaufen(const Figur& f, Bild& b, float u) {
         if (k == 0) m[7] += .38f * u, m[11] -= .1f * u;
     }
 }
+static float klSatz(const Welt& w, int i) {  // so weit ist er mit dem Sprung aus der Erde, 0 bis 1
+    const auto& p = w.sp[i];
+    const float v = (w.w.k.grab_pause - float(p.grabPause)) / 20;
+    return p.held == Held::Klapper && p.grabPause > 0 && p.z != SZ::Luft && v < 1 ? v : 1;
+}
 // Haufen, Kegeln und Würfe. Falsch: Er bewegt sich gerade wie alle anderen
 static bool klPose(const Welt& w, int i, Figur& f, Bild& b) {
     const auto& p = w.sp[i];
@@ -52,6 +57,10 @@ static bool klPose(const Welt& w, int i, Figur& f, Bild& b) {
             pose(f, b, f.finde("Death_C_Skeletons"), 4 + t * 2.4f, false, .5f);
         const float u = std::clamp(t / 16, 0.f, 1.f) * (p.voll ? std::clamp((100 - t) / 24, 0.f, 1.f) : 1.f);
         klHaufen(f, b, u * u * (3 - 2 * u));
+        return true;
+    }
+    if (p.z == SZ::Frei && klSatz(w, i) < 1) {  // springt aus der Erde
+        pose(f, b, f.finde("Taunt"), 6 + 14 * klSatz(w, i), false, .6f);
         return true;
     }
     if (p.z == SZ::Kegeln) {  // der Körper tastet, wo sein Kopf geblieben ist

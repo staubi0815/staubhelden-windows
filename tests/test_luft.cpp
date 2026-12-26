@@ -152,6 +152,7 @@ int main() {
             for (int r = 0; r < 3; r++) {  // ohne, einmal, dreimal gedrückt
                 Welt s;
                 neu(s, h);
+                s.sp[0].grabPause = 999;  // sonst gräbt Klapper sich ein, das prüft test_klapper
                 if (mit) s.erzeuge(Art::Krieger, s.sp[0].pos + V2{0, -5});
                 const V2 ab = s.sp[0].pos;
                 float hoch = 0;
