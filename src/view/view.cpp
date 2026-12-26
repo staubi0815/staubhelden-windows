@@ -1378,6 +1378,8 @@ static void ladeDinge() {
 static Camera3D kam{{0, 22, 19}, {0, 0, 0}, {0, 1, 0}, 30, CAMERA_PERSPECTIVE};
 static V2 kMitte;
 static float kWeit = 29, wackel = 0;
+static bool tpWar = false;  // der Teppich fliegt, und zwar so hoch
+static float tpHoch = 0;
 int viewWackeln = 2;
 bool viewZeichenGross = false;
 enum class FA { Staub, Funke, Ring, Stern, Leer, Kette };  // Kette: v ist das Ende
@@ -1736,7 +1738,7 @@ void viewKamera(const Welt& w, bool sofort) {
 }
 float viewMitte() { return kMitte.x; }
 bool viewImBild(V2 p) {
-    const float y = kSchwenk > .5f ? kHoch - .4f : 0;  // auf der Steinkugel stehen alle weit oben
+    const float y = kSchwenk > .5f ? kHoch - .4f : tpWar ? tpHoch : 0;  // auf der Steinkugel stehen alle weit oben, auf dem Teppich fliegen sie
     Vector2 a = bildOrt({p.x, y, p.z}, kam), b = bildOrt({p.x, y + 1.8f, p.z}, kam);
     return a.x > 20 && a.x < 1260 && b.y > 5 && a.y < 632;
 }

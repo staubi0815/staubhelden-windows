@@ -1,7 +1,6 @@
 // Welt 7, Flimmerwüste: Treibsand, Rollskorpion, die Karawane und der Fliegende Teppich.
 // Regeln in src/sim/wueste.cpp und teppich.cpp. Nur für view.cpp. Der Boden selbst: F_STRAND in view.cpp (flut.w unter 0)
 static float tpWeite = 0, tpMeter = 0, tpVorher = 0, tpFahne = 0;
-static bool tpWar = false;
 static const Color KRLILA{190, 140, 255, 255};
 static const Color WSSAND{246, 212, 146, 255}, SANDHELL{255, 236, 190, 255}, SKLILA{190, 150, 236, 255}, OASE{120, 220, 214, 255};
 static bool tpFliegt(const Welt& w) { return w.tpLaeuft() && w.spiel.t > 0 && w.teppich.fertig < TP_LAND; }
@@ -225,6 +224,7 @@ static void wsTakt(const Welt& w) {
 }
 static void wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& hoch) {
     const bool fliegt = tpFliegt(w);
+    tpHoch = fliegt ? w.teppich.y : 0;
     if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16, steil = -3.2f, hoch = 5.1f + .7f * std::max(0.f, w.teppich.y - 5.2f);  // hoch oben steigt sie mit, sonst sitzen alle hinter der Anzeige
     if (fliegt != tpWar) tpWar = fliegt, tuWisch = w.spiel.art == SA::Teppich || fliegt ? 1.f : tuWisch, kMitte = ziel, kWeit = weit, kSteil = steil, kHoch = hoch;  // hinter der Blende umsetzen
 }
