@@ -3456,6 +3456,72 @@ def grosse():
     L += [ei((x, 2.0, z), (.11, .07, .11), GO, 8) for x, z in ((-.12, -.4), (.1, -.34), (.02, -.52), (-.02, -.28))] + [ei((.16, 2.02, -.48), (.09, .12, .08), (120, 220, 240), 7)]
     bau('gr_schatz', L)
 
+def sturm():
+    """7-3: Pfosten am Seil, Steppenläufer, Melone, das schwere Tor, Sonnenplatte, Pyramide und Rüdiger mit der Schlafmütze"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def rx(L, w): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array((p[0], p[1] * c - p[2] * s_, p[1] * s_ + p[2] * c)); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    def an(L, m): return [([np.array(p) + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    S1, S2, S3, S4 = (246, 212, 146), (232, 190, 122), (255, 232, 178), (214, 166, 104)
+    F1, F2, F3, F4 = (226, 150, 92), (204, 122, 78), (244, 184, 122), (182, 102, 72)
+    GO, GD, WE, DU, RO, TU = (255, 206, 92), (226, 160, 58), (255, 250, 238), (52, 40, 66), (232, 88, 84), (66, 178, 178)
+    H1, H2, H3 = (176, 122, 80), (124, 84, 62), (206, 158, 104)
+    # Pfosten: dick, mit Seilwicklung und rotem Tuch oben
+    L = [ast((0, -.2, 0), (0, 1.55, 0), .19, .16, H1, 9), kugel((0, 1.62, 0), .2, H3, .7, 9), scheibe(.02, .16, .42, .3, F2, None, 10)]
+    L += [scheibe(.72 + q * .11, .1, .215, .215, (S3, S2)[q % 2], None, 12) for q in range(4)] + [ast((.18, 1.38, 0), (.3, 1.16, .1), .1, .05, RO, 6), scheibe(1.3, .12, .2, .2, RO, None, 10)]
+    bau('st_pfosten', L)
+    # Steppenläufer: Knäuel aus krummen Zweigen um den Nullpunkt
+    z = np.random.default_rng(11); L = [kugel((0, 0, 0), .4, (150, 108, 66), 1, 8)]
+    for q in range(34):
+        a = z.normal(size=3); a /= np.linalg.norm(a); b = z.normal(size=3); b -= a * np.dot(a, b); b /= np.linalg.norm(b); f = ((206, 164, 96), (176, 130, 74), (228, 190, 120))[q % 3]; r = z.uniform(.62, .84)
+        W = [a * math.cos(w) * r + b * math.sin(w) * r for w in (-.75, -.25, .25, .75)]; ohne = lambda T, n=2 * len(kugel((0, 0, 0), 1, f, 1, 6)[0]): tuple(x[:-n] for x in T); L += [ohne(ast(u, v, .042, .034, f, 4)) for u, v in zip(W, W[1:])]  # ohne die runden Enden, die sieht keiner
+    bau('st_laeufer', L)
+    # Melone: grün mit hellen Streifen, Stiel. Unten bei 0
+    M1, M2, M3 = (84, 170, 92), (150, 214, 118), (56, 126, 76)
+    P, N, C = ei((0, .4, 0), (.5, .4, .42), M1, 20); C = [((M2 if math.sin(6 * math.atan2(p[2] / .42, (p[1] - .4) / .4) + .5 * math.sin(9 * p[0])) > .25 else M1)) + (255,) for p in P]
+    bau('st_melone', [(P, N, C), ast((.46, .42, 0), (.62, .52, .04), .04, .03, M3, 5), ei((.63, .6, .1), (.12, .03, .09), M2, 6), ei((-.12, .66, .18), (.12, .05, .06), (220, 250, 200), 6)])
+    # Schweres Tor quer zum Weg (Weg nach x, Tor entlang z, 12 m). Rahmen fest, Platte hebt sich
+    L = []
+    for v in (-1, 1):
+        for q in range(3): L.append(kasten((0, .55 + q * 1.1, v * 4.75 + (q % 2) * .06), (.62 - q * .03, .53, .74), (F1, F3, F2)[q]))
+        L += [kasten((0, 3.42, v * 4.75), (.76, .15, .9), F4), kasten((0, .85, v * 6.3), (.5, .85, .9), F2), kasten((0, 1.76, v * 6.3), (.58, .1, .98), F3), ei((.0, 3.75, v * 4.75), (.3, .26, .3), GO, 10)]
+    L += [kasten((0, 3.85, 0), (.55, .36, 5.6), F3), kasten((0, 4.27, 0), (.66, .09, 5.8), F4)] + [kasten((0, 3.85, -4 + q * 1.6), (.6, .22, .3), (TU, GO)[q % 2]) for q in range(6)]
+    bau('st_rahmen', L)
+    L = [kasten((0, 1.6, z), (.3, 1.6, .98), (F1, F2, F1, F2)[q]) for q, z in enumerate((-3, -1, 1, 3))] + [kasten((0, h, 0), (.36, .13, 4), GD) for h in (.3, 1.6, 2.95)]
+    for v in (-1, 1):
+        L += [t for y in (.72, 1.12) for t in (ast((-.36, y, v * 2.2 - .3), (-.62, y, v * 2.2 - .3), .07, .07, GD, 6),)] + [ast((-.62, .92, v * 2.2 - .5), (-.62, .92, v * 2.2 + .5), .1, .1, GO, 8), ast((-.3, .92, v * 2.2 - .5), (-.62, .92, v * 2.2 - .5), .08, .08, GD, 6), ast((-.3, .92, v * 2.2 + .5), (-.62, .92, v * 2.2 + .5), .08, .08, GD, 6), scheibe(0, .04, .62, .62, TU, None, 16, 0, (-.37, .92, v * 2.2))]
+    bau('st_platte', L)
+    # Sonnenplatte und das Sonnenzeichen über dem Tor
+    strahl = lambda y, r, R, f, n=12: [([np.array((math.cos(w - .16) * r, y, math.sin(w - .16) * r)), np.array((math.cos(w) * R, y, math.sin(w) * R)), np.array((math.cos(w + .16) * r, y, math.sin(w + .16) * r))][::-1], [np.array((0, 1., 0))] * 3, [f + (255,)] * 3) for q in range(n) for w in (q * math.tau / n,)]
+    bau('st_sonne', [scheibe(0, .1, 1.35, 1.28, F2, F3, 28), scheibe(.1, .05, 1.12, 1.08, GD, (246, 196, 110), 28), scheibe(.15, .05, .5, .46, GO, (255, 236, 150), 20)] + strahl(.158, .56, 1.0, (255, 240, 170)))
+    bau('st_sonnenschild', rx([scheibe(-.1, .2, .95, .95, GD, GO, 24), scheibe(.1, .08, .55, .5, (255, 236, 150), None, 20)] + strahl(.105, .6, .9, WE), 0) + [ast((math.cos(w) * .95, 0, math.sin(w) * .95), (math.cos(w) * 1.35, 0, math.sin(w) * 1.35), .12, .03, GO, 6) for q in range(12) for w in (q * math.tau / 12,)])
+    # Die alte Pyramide: schief, gestuft, ein dunkler Eingang. 16 m breit, steht weit hinten
+    L = [kasten((q * .14, .75 + q * 1.5, -q * .1), (8 - q * 1.15, .75, 7 - q * 1.0), (F1, F3)[q % 2], .02 * q) for q in range(6)] + [kasten((.9, 9.6, -.6), (.95, .65, .85), GO, .12)]
+    L += [kasten((0, 1.5, 7.02), (1.9, 1.5, .25), F4), kasten((0, 1.25, 7.16), (1.25, 1.25, .2), DU), kasten((0, 3.2, 7.1), (2.3, .22, .45), F2), ei((0, 3.75, 7.0), (.5, .4, .2), GO, 10)]
+    L += [kasten((x, y, zz), (.55, .3, .12), F4) for x, y, zz in ((-4.6, .9, 7.02), (4.9, .7, 7.02), (-3.4, 2.4, 6.02), (3.6, 2.3, 6.02), (1.4, 3.9, 5.02), (-2, 5.4, 4.02))]
+    bau('st_pyramide', L)
+    # ---- Rüdiger ----
+    R1, R2, R3, R4 = (232, 142, 124), (250, 190, 158), (202, 104, 104), (255, 222, 190)
+    # Kopf: rund und gutmütig, unten offen für den Kiefer. Nullpunkt im Gelenk hinten, schaut nach z
+    L = [ei((0, .52, .1), (1.02, .82, 1.0), R1, 18), ei((0, .84, .02), (.84, .56, .84), R2, 14), ei((0, .3, .9), (.8, .36, .42), R2, 14), ei((0, .16, .55), (.78, .14, .72), (120, 40, 62), 12)]
+    L += [ei((v * .22, .46, 1.29), (.07, .05, .05), R3, 7) for v in (-1, 1)] + [ei((v * .3, .06, 1.02), (.16, .17, .11), WE, 8) for v in (-1, 1)] + [ei((v * .78, .44, .66), (.14, .1, .1), (250, 128, 128), 8) for v in (-1, 1)]
+    bau('ru_kopf', L)
+    bau('ru_wach', augen(.36, .98, .74, .25)); bau('ru_zu', augen(.36, .9, .8, .26, 'froh')); bau('ru_wirr', augen(.36, .98, .74, .25, 'schwindlig'))
+    bau('ru_kiefer', [ei((0, -.12, .42), (.84, .3, .82), R1, 16), ei((0, -.08, .5), (.76, .2, .72), R2, 14), ei((0, .06, .46), (.66, .1, .62), (120, 40, 62), 12), ei((0, .12, .5), (.4, .1, .5), (240, 110, 120), 10)] + [ei((v * .2, .14, 1.08), (.13, .13, .09), WE, 8) for v in (-1, 1)])
+    # Schlafmütze: blau mit Sternen, der Zipfel hängt zur Seite. Sitzt auf dem Kopf (Nullpunkt wie der Kopf)
+    B1, B2 = (92, 124, 214), (132, 164, 240)
+    M = [(0, 1.3, -.08), (.12, 1.72, -.16), (.42, 2.02, -.26), (.82, 2.04, -.32), (1.12, 1.8, -.34)]
+    L = [scheibe(1.06, .24, .8, .74, WE, None, 18, 1, (0, 0, -.06))] + [ast(a, b, (.7, .5, .33, .2)[q], (.5, .33, .2, .1)[q], (B1, B2, B1, B2)[q], 12) for q, (a, b) in enumerate(zip(M, M[1:]))] + [kugel((1.16, 1.68, -.34), .19, WE, 1, 9)]
+    bau('ru_muetze', L)
+    # Glied: ein weiches Wulstrad um den Nullpunkt, die Achse zeigt nach y
+    bau('ru_glied', [ei((0, 0, 0), (1, .46, 1), R1, 16), ei((0, .1, 0), (.9, .42, .9), R2, 14), ei((0, 0, .34), (.72, .4, .7), R4, 12)])
+    # Schwanz: steht nach y, oben ein Büschel wie ein Pinsel
+    L = [ei((0, .3 + q * .42, .02 * q), (.62 - q * .085, .34 - q * .02, .62 - q * .085), (R1, R2)[q % 2], 13) for q in range(6)] + [ei((0, 2.92, .1), (.34, .4, .34), (255, 232, 170), 10)] + [ast((math.cos(w) * .14, 2.95, .1 + math.sin(w) * .14), (math.cos(w) * .42, 3.4, .1 + math.sin(w) * .42), .1, .03, GO, 6) for q in range(6) for w in (q * math.tau / 6,)]
+    bau('ru_schwanz', L)
+    # Hügel, der wandert: aufgeworfener Sand mit Rissen
+    L = [ei((0, 0, 0), (1.25, .62, 1.25), S2, 16), ei((0, .1, 0), (.95, .62, .95), S1, 14)] + [ei((math.cos(w) * r, .1, math.sin(w) * r), (.34, .24, .3), (S3, S4, S1)[q % 3], 8) for q in range(11) for w, r in ((q * math.tau / 11, 1.15 + .12 * (q % 2)),)]
+    bau('ru_huegel', L)
+    bau('ru_kern', [ei((0, 0, 0), (.13, .22, .1), DU, 8), ei((.03, .08, .06), (.04, .06, .03), (120, 104, 140), 5)])
+
 def edelsteine():
     """0.51: Diamanten in drei Farben, Kraftsteine und das Sterntor auf der Karte"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -3512,4 +3578,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); sturm()

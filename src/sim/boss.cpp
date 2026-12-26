@@ -232,6 +232,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Knochenritter) ritterStarten();
     if (a == BA::Kanonengolems) golemStarten();
     if (a == BA::Einsiedler) einsiedlerStarten();
+    if (a == BA::Ruediger) ruedigerStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -346,6 +347,11 @@ void Welt::bossTakt() {
         einsiedlerTakt();
         if (b.z != vorher) return;  // jemand ist auf dem Dach gelandet
     }
+    if (b.art == BA::Ruediger) {
+        const auto vorher = b.z;
+        ruedigerTakt();
+        if (b.z != vorher) return;  // jemand hat ihn herausgelockt
+    }
     if (b.art == BA::Drache) {
         const auto vorher = b.z;
         dracheTakt();
@@ -412,6 +418,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Einsiedler:
                     fertig = einsiedler();
+                    break;
+                case BA::Ruediger:
+                    fertig = ruedigerAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -509,7 +518,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{1, 0}, {2, 0, 1}}, 1, 1, 0},
                                         {{{0, 1}, {0, 1}}, 1, 1, 0},
                                         {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2},
-                                        {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0}};  // Klunkerkönig: siehe bossZieht
+                                        {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0},  // Klunkerkönig: siehe bossZieht
+                                        {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2}};
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.

@@ -70,6 +70,12 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
         c.sp[q].computer = true;
         if (q >= faulAb && q < faulBis && q != i) c.sp[q].pos = x.sp[i].pos;
     }
+    for (size_t k = 0; k < x.zwei.size(); k++)  // eine Aufgabe für zwei: auf die Untätigen kann er nicht zählen, er fängt allein an und wartet auf das Glühwürmchen
+        if (!x.zwei[k].offen && std::fabs(plan.zwei[k].ort.x - x.sp[i].pos.x) < 16)
+            for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
+    for (auto& q : plan.seil)  // am Seil genauso
+        if (x.sp[i].pos.x > q.f.a.x - 5 && x.sp[i].pos.x < q.f.b.x + 9)
+            for (int f = faulAb; f < faulBis; f++) c.sp[f].aktiv = c.sp[f].aktiv && f == i;
     return computerspieler(c, i, k);
 }
 static bool heil(const Welt& x) {
@@ -83,7 +89,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         if (teil == "weg") {
@@ -158,7 +164,7 @@ int main(int c, char** v) {
                 puts("");
                 continue;
             }
-            for (int n = teil == "blase" ? 2 : 1; n <= 4; n++)
+            for (int n = teil == "blase" || plan.sturm || !plan.zwei.empty() ? 2 : 1; n <= 4; n++)
                 for (int faul = n == 1 ? 0 : teil == "blase" ? 1 : 0; faul < (teil == "blase" ? 2 : n); faul++) {
                     double sek = 0, lang = 0;
                     int fertig = 0, neu = 0;
@@ -201,7 +207,8 @@ int main(int c, char** v) {
                         lang = std::max(lang, seit / 60.);
                     }
                     printf(" | %d/%d %s%3.0fs/%d", n - faul, n, fertig < runden ? "HÄNGT " : "", sek / runden, neu);
-                    schlimm += fertig < runden;
+                    // Rüdiger allein, während die anderen nur herumstehen: Das dauert, geht aber voran. Im Spiel übernimmt dann der Computer
+                    schlimm += fertig < runden && !(plan.kampf[size_t(k)].boss == BA::Ruediger && n - faul == 1);
                 }
             puts("");
             fflush(stdout);

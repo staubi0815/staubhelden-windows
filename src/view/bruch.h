@@ -2,11 +2,11 @@
 static bool bruchDing(const Welt& w, const Ding& d) {
     if (d.art != DA::Bruch) return false;
     if (d.fertig || !imBlick(d.pos, 36)) return true;
-    static const float GROSS[5] = {1.12f, 1.05f, 1.08f, 1.12f, 1.2f};
+    static const float GROSS[6] = {1.12f, 1.05f, 1.08f, 1.12f, 1.2f, 1.1f};
     const bool schnee = d.pos.x > bPlan.schneeAb;
     const float z = d.pos.x * 1.7f + d.pos.z * 2.3f;  // jeder steht ein bisschen anders
     const bool eckig = d.nr == int(BR::Kiste);
-    auto& l = stelle(d.nr == int(BR::Sandball) ? T_OA_BALL : T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
+    auto& l = stelle(d.nr == int(BR::Melone) ? T_ST_MELONE : d.nr == int(BR::Sandball) ? T_OA_BALL : T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
                      GROSS[d.nr] * (1 + .08f * sinf(z * 3)));
     if (d.nr == int(BR::Strauch)) {  // raschelt, wenn jemand vorbeiläuft
         float nah = 9;

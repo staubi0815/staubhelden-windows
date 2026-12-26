@@ -285,6 +285,18 @@ void takt(const Welt& w) {
             case EA::SandRaus: nur(e.wert, .1f, .3f, 7); break;
             case EA::RadKlonk: nur(e.wert, .2f, .35f, 6); break;
             case EA::RadKippt: rings(e.pos, 3.5f, .3f, .15f, 9); break;
+            case EA::ZweiOffen: alle(.35f, .15f, 20); break;
+            case EA::ZweiFasst: dort(e.pos, .2f, .15f, 9); break;
+            case EA::SturmPustet: alle(.12f, .06f, 24); break;
+            case EA::SturmHaelt: nur(e.wert, .15f, .3f, 7); break;
+            case EA::SturmWeg: nur(e.wert, .35f, .15f, 16); break;
+            case EA::RuTapp: nur(e.wert, .05f, .15f, 4); break;
+            case EA::RuSpringt: rings(e.pos, 7, .55f, .2f, 16); break;
+            case EA::RuWelle: rings(e.pos, 5, .35f, .1f, 12); break;
+            case EA::RuPatsch: rings(e.pos, 7, .6f, .2f, 16); break;
+            case EA::RuPustet: alle(.25f, .1f, 20); break;
+            case EA::RuHapps: alle(.15f, .3f, 14); break;
+            case EA::RuSatt: alle(.4f, .2f, 24); break;
             case EA::OaseEcht: alle(.1f, .25f, 14); break;
             case EA::DiaGeholt: nur(e.wert, e.nach.x > .5f ? .12f : 0, e.nach.x > .5f ? .3f : .08f, e.nach.x > .5f ? 8 : 2); break;
             case EA::SogZieht: rings(e.pos, 5, .22f, .05f, 26); break;

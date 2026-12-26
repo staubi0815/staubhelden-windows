@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -155,7 +156,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
     }
     int an = 0;
     for (size_t k = 0; k < x.dinge.size(); k++) {
-        if (k >= vor.dinge.size() || (x.dinge[k].art == DA::Bruch && x.dinge[k].nr == int(BR::Sandball))) continue;  // die werfen die Ameisenlöwen immer neu
+        if (k >= vor.dinge.size() || (x.dinge[k].art == DA::Bruch && (x.dinge[k].nr == int(BR::Sandball) || x.dinge[k].nr == int(BR::Melone)))) continue;  // Sandbälle kommen immer neu, Melonen wachsen nach
         auto &d = x.dinge[k], &v = vor.dinge[k];
         if (d.auf < 0 || d.auf > 1.2f) return "Balken falsch";
         bool trug = false;  // heil wieder abgestellt
@@ -181,6 +182,7 @@ static void wild(int r) {
     uint32_t s = 7919u * (r + 1);
     auto z = [&](int n) { return s = s * 1664525u + 1013904223u, int((s >> 10) % n); };
     int n = 1 + r % 4;
+    if (n < 2 && (!plan.zwei.empty() || plan.sturm)) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = z(HELDEN);
     x.starteLevel(w, plan, Stufe(r / 4 % STUFEN), h, s);
@@ -324,18 +326,20 @@ static std::vector<int> schritte(const Welt& x, V2 von) {
 static void sammler(int r) {
     Welt x;
     int n = 1 + r % 4;
+    if (n < 2 && (!plan.zwei.empty() || plan.sturm)) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
     x.starteLevel(w, plan, Stufe(r / 12 % 3), h, 31u * r + 5);
     for (int i = 1; i < n; i++) x.sp[i].computer = true;
     int truhen = 0, gibAuf = 0, letztes = -1, ziel = -1;
     while (!x.gewonnen && x.takt < TAKT * 60 * (plan.arena ? 90 : 20)) {
+        if (std::getenv("SPUR") && x.takt % 3600 == 0) fprintf(stderr, "  %s r%d Minute %d: Ziel %d, Kampf %d/%d, Held %.1f %.1f, %ld s\n", plan.nummer.c_str(), r, x.takt / 3600, ziel, x.kampf, x.kampfZahl, double(x.sp[0].pos.x), double(x.sp[0].pos.z), long(std::clock() / CLOCKS_PER_SEC));
         std::array<Eingabe, 4> e;
         x.sp[0].computer = x.kampf >= 0;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
         auto& p = x.sp[0];
         if (x.kampf < 0 && !x.wahlZeit && p.z != SZ::Blase && !x.gegnerBei(p.pos, 7)) {
-            if (ziel < 0 || x.dinge[ziel].fertig || x.takt % 60 == 0) {  // das nächste Ding, zu Fuß gemessen
+            if ((ziel < 0 && x.takt % 15 == 0) || (ziel >= 0 && x.dinge[ziel].fertig) || x.takt % 60 == 0) {  // das nächste Ding, zu Fuß gemessen
                 ziel = -1;
                 auto weit = schritte(x, p.pos);
                 int kurz = 1 << 30;
@@ -420,7 +424,10 @@ static void lauf(const std::string& nr, int runden) {
     const int sammel = nr[0] == 'S' ? 0 : std::max(36, runden / 5);  // in den Menüspielen gibt es keine Truhen
     std::atomic<int> zahl{0};
     auto arbeit = [&] {
-        for (int r; (r = zahl++) < runden + sammel;) r < runden ? wild(r) : sammler(r - runden);
+        for (int r; (r = zahl++) < runden + sammel;) {
+            r < runden ? wild(r) : sammler(r - runden);
+            if (std::getenv("SPUR")) fprintf(stderr, "%s Runde %d fertig nach %ld s Rechenzeit\n", nr.c_str(), r, long(std::clock() / CLOCKS_PER_SEC));
+        }
     };
     std::thread t(arbeit);
     arbeit();
@@ -440,7 +447,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

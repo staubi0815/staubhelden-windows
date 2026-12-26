@@ -164,7 +164,7 @@ int main(int c, char** v) {
     float kw[] = {.25f, .55f, .9f};
     bool gut = true;
     for (const char* was :
-         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2"}) {
+         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3"}) {
         if (!will(was)) continue;
         imLevel = strcmp(was, "tabelle");
         if (imLevel) {
@@ -173,6 +173,7 @@ int main(int c, char** v) {
             std::stringstream ls;
             ls << lf.rdbuf();
             plan = LevelPlan::lade(ls.str(), d);
+            if (const char* q = std::getenv("HAERTE")) plan.haerte.fill(float(std::atof(q)));  // zum Ausprobieren
         }
         printf(imLevel ? "\nLevel %s, ohne Erkunden:\n" : "Arena:\n", was);
         printf("%-8s %-8s | %s\n", "Stufe", "Spieler", "geschafft / Neustarts / Minuten bei 1, 2, 3, 4 Spielern");
@@ -180,6 +181,10 @@ int main(int c, char** v) {
             for (int k = 0; k < 3; k++) {
                 printf("%-8s %-8s |", sn[st], kn[k]);
                 for (int n = 1; n <= 4; n++) {
+                    if (n == 1 && imLevel && (plan.sturm || !plan.zwei.empty())) {  // ab Level 31 ist nie einer allein
+                        printf("     zu zweit    ");
+                        continue;
+                    }
                     auto a = spiele(st, kw[k], runden, [&](int r) {
                         std::array<Platz, 4> p;
                         for (int i = 0; i < n; i++) p[i] = {(r + i) % 3, (r / 3 + i) % 3};

@@ -1275,10 +1275,10 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 16;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 17;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
-inline bool istMeister(BA a) { return a >= BA::Kettenkarl; }
+inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
 enum class Rg : uint8_t { Keine, Winzig, Nacht, Eis, Riesen, Eilig, Sterne };
 constexpr int REGELN = 7;
@@ -1320,6 +1320,7 @@ struct Werte {
 struct Flaeche {  // begehbares Rechteck
     V2 a, b;
     bool nachPlatten = false;
+    int nachZwei = -1;  // erst, wenn dieser Zweier offen ist
     bool drin(V2 p, float r = 0) const { return p.x >= a.x + r && p.x <= b.x - r && p.z >= a.z + r && p.z <= b.z - r; }
     V2 mitte() const { return (a + b) * .5f; }
     V2 halb() const { return (b - a) * .5f; }
@@ -1414,6 +1415,52 @@ struct Kampfplatz {
     std::vector<V2> berge;     // dort stehen dann Staubberge, zu zweit weniger als zu viert
     int neu = -1;  // diese Gegnerart taucht hier zum ersten Mal auf und wird kurz erklärt
 };
+// Ab Level 31, sturm.cpp: Aufgaben, die nur zwei schaffen
+struct ZweiPlan {
+    int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf
+    V2 griff[2], ort;
+};
+struct Zweier {
+    bool offen = false, wurm = false;  // wurm: ein Glühwürmchen hilft, weil einer zu lange allein ist
+    float auf = 0;
+    std::array<int, 2> wer{-1, -1};
+    int geduld = 0, t = 0;
+};
+struct Seilstrecke {
+    Flaeche f;
+    std::vector<V2> pfosten;
+    bool laeufer = false;
+};
+constexpr float SEIL_LANG = 17;  // so weit reicht das Seil
+enum class SW : uint8_t { Ruhe, Zieht, Pustet };
+struct Laeufer {  // Steppenläufer
+    bool lebt = false;
+    V2 pos;
+    float y = 0;
+    int t = 0, traf = 0;
+};
+struct Ruediger {  // 7-3, ruediger.cpp
+    std::array<int, 6> melone{-1, -1, -1, -1, -1, -1};     // Nummern in dinge
+    std::array<int, 4> letzt{}, zaehlt{};                  // letzter Hüpfer und wie viele hintereinander
+    std::array<bool, 4> luft{};
+    int hoerer = -1, ruhe = 0, satt = 0, kaut = 0;         // hoerer: wem er zuschaut
+    float saugt = 0;
+    int lauf = 0, laufT = 0, laufLang = 1, schwanzT = 0, schwanzLang = 1;
+    int geduld = 0, trudiT = 0;                            // so lange kam keine Melone. Dann springt Trudi ein: hoerer 4 heißt, sie hüpft. trudiT: sie wirft gerade
+    V2 schwanz, schwanzZu{0, 1}, trudi;
+};
+struct Sturm {
+    SW z = SW::Ruhe;
+    int t = 0;
+    float kraft = 0;
+    bool vorbei = false;  // Rüdiger ist wach
+    std::array<int, 4> haelt{-1, -1, -1, -1}, flattert{};
+    int geduld = 0;       // so lange kommt am Seil keiner weiter. Dann hält ein Glühwürmchen das Seil
+    bool wurm = false;
+    float weit = -1e9f;
+    std::array<float, 4> bis{};
+    std::array<Laeufer, 5> lauf;
+};
 enum class DA : uint8_t {
     Haufen,
     Truhe,
@@ -1457,7 +1504,7 @@ enum class DA : uint8_t {
 };
 enum class FP : uint8_t { Ruht, Warnt, Trifft };  // Fallen
 constexpr float PODEST_H[4] = {0, .95f, 1.75f, 2.9f}, PODEST_R = 1.25f;  // Höhe und Radius der Trittfläche
-enum class BR : uint8_t { Krug, Kiste, Fass, Strauch, Sandball };  // Sandball: nur vom Ameisenlöwen
+enum class BR : uint8_t { Krug, Kiste, Fass, Strauch, Sandball, Melone };  // Sandball: nur vom Ameisenlöwen. Melone: nur bei Rüdiger
 extern const char* const BRUCH_NAMEN[4];
 enum class Fund : uint8_t { Nichts, Herz, Stern, Wuerfeln, Item };  // was darin liegt
 // Rucksack, rucksack.cpp
@@ -1558,6 +1605,10 @@ struct LevelPlan {
     bool wueste = false;              // Welt 7: Dünen statt Meer
     float wuesteAb = 1e9f;            // nur Levelkarte: hier beginnt die Wüste
     std::vector<Treibsand> treibsand;
+    std::vector<ZweiPlan> zwei;
+    std::vector<Seilstrecke> seil;
+    bool sturm = false;                // 7-3: Rüdiger schnarcht
+    std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
     std::vector<Flaeche> meer, watt, steg;  // Wasser fürs Bild, nasser Sand mit Flutwelle, Holz über dem Sand
     int soll = 0;             // so viele Gegner gehören in die Schneehaufen
     int mindestens = 0;       // so viele Bewohner müssen am Ziel dabei sein
@@ -1676,6 +1727,7 @@ struct Spieler {
     int hilfe = 0, retter = -1, rettet = -1;  // hilfe: gerade hält jemand Y. rettet: wen dieser Held befreit
     int oeffnet = -1;                         // Truhe, die dieser Held gerade öffnet
     bool stein = false;                       // trägt einen Stein fürs Katapult
+    int stemmt = 0;                           // hält gerade einen Griff vom Zweier
     int hebT = 0;  // so lange gilt ein kurzer Tipp auf Y noch fürs Aufheben
     int last = -1, lastT = 0;                 // Krug, Kiste oder Fass über dem Kopf: Nummer in dinge, Takte seit dem Aufheben
     int schuetze = -1;                        // zielt an diesem Katapult
@@ -2470,6 +2522,9 @@ enum class EA : uint16_t {
     SfRumst, SfSchatz, SfFestung, SfKnapp, SfVoll, SfNochmal, SfRunde, SfGeschafft, SfFertig,
     SandZieht, SandSinkt, SandRaus, SandSteckt,  // wert = Held, Steckt: Gegner
     HuDeckel, HuTausch, HuWahl, HuWaehlt, HuHoch, HuRichtig, HuFalsch, HuVoll, HuNochmal, HuRunde, HuFertig, DiaDa, DiaGeholt,  // Hütchenspiel, wert = Held oder Zahl
+    ZweiFasst, ZweiWurm, ZweiOffen,              // wert = welcher, nach.x = so viele oder die Art
+    SturmZieht, SturmPustet, SturmAus, SturmHaelt, SturmWeg, SturmBumm, LaeuferLos, LaeuferWeg,  // wert = Held, Bumm: Gegner
+    RuTapp, RuGraebt, RuSpringt, RuWelle, RuKern, RuSaugt, RuPfui, RuPustet, RuSchwanz, RuPatsch, RuSchaut, RuGelangweilt, RuHapps, RuBaeh, RuSatt, RuMelone, RuTrudi,  // wert = Held, Graebt und Kern: nach = wohin
     LuftWeg, OaseLuft, OaseEcht,                 // wert = Sorte des Trugbilds, -1 ein Gegner, 9 eine Oase
     LoeweGraebt, SogAnsage, SogZieht, Schnapp, KlumpenWurf, KlumpenDa, LoeweKlonk, LoeweRaus,  // wert = Gegner, Klonk und Schnapp: Held
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
@@ -2609,6 +2664,16 @@ struct Welt {
     std::vector<Schlot> schlote;
     Teppich teppich;
     Huetchen huetchen;
+    std::vector<Zweier> zwei;  // sturm.cpp
+    Sturm sturm;
+    Ruediger ruediger;
+    int ruSoll() const, ruRolle(int i) const;
+    bool ruOffen() const, ruedigerComputer(int i, float koennen, Eingabe& e) const;
+    bool flaecheOffen(const Flaeche& f) const, zweiComputer(int i, Eingabe& e) const, sturmComputer(int i, float koennen, Eingabe& e) const;
+    bool einerInBlase() const;
+    int zweiBei(V2 p, int& griff) const, seilBei(V2 p) const, pfostenBei(int k, V2 p, float r) const, seilStand(int k, int i) const, seilAnker(int i) const;
+    bool sturmDa() const, seilNah(V2 p) const;
+    float sturmTempo(int i) const;
     float weiteZ() const { return plan.treibsand.empty() ? WEITE_Z : WEITE_Z_SAND; }
     int sandBei(V2 p, float r) const, sandAus(int k) const;  // Treibsand: welches Feld, und wo es herausgeht
     void sandComputer(int i, Eingabe& e) const;
@@ -3556,6 +3621,12 @@ private:
     void trugStarten(), trugTakt(), trugAlle(), trugPlatzt(int i), oasenStarten(), oasenTakt();
     void loewe(int i, int ziel, float weit), loeweSagtAn(int i), loeweRaus(int i, int von), loeweWirft(V2 nach);
     bool loewePlatz(int i, V2& o), loeweGetroffen(int i, int held, Ha art);
+    void ruedigerStarten(), ruMelonen(), ruedigerTakt(), ruedigerTreffer(int i, float& f);  // ruediger.cpp
+    V2 ruMelonenOrt(int k) const;
+    bool ruFrisst(int ding, int wer, V2 o), ruedigerAngriff();
+    void ruSchluckt(int wer);
+    bool zweiHeld(int i, const Eingabe& e), sturmHeld(int i, const Eingabe& e);  // sturm.cpp
+    void zweiTakt(), sturmTakt(), laeuferTakt();
     void sandTakt(), sandFaengt(int i, int k), skorpion(int i, int ziel, float weit), skorpionKippt(int i), skorpionSagtAn(int i);  // wueste.cpp
     bool sandHeld(int i), skorpionGetroffen(int i, float stoss, int held, Ha art);
     void tpStarten(), tpStrecke(), tpMehr(float ab, float bis), tpRumst(float wo, float vy);

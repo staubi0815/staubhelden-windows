@@ -5,7 +5,7 @@
 namespace sim {
 constexpr float HEB_WEIT = 1.55f;
 static float staerke(const KampfWerte& k, int nr) {  // je schwerer, desto kräftiger
-    return nr == int(BR::Fass) ? k.last_fass : nr == int(BR::Kiste) || nr == int(BR::Sandball) ? k.last_kiste : k.last_krug;
+    return nr == int(BR::Fass) ? k.last_fass : nr == int(BR::Kiste) || nr >= int(BR::Sandball) ? k.last_kiste : k.last_krug;
 }
 int Welt::lastBei(int i) const {  // was er gerade hochheben kann, sonst -1
     const auto& p = sp[i];
@@ -89,6 +89,10 @@ void Welt::lastTakt() {
         f.t++;
         auto& d = dinge[f.ding];
         d.pos = f.wo();
+        if (f.t > 3 && ruFrisst(f.ding, f.wer, d.pos)) {
+            f.lebt = false;
+            continue;
+        }
         bool knallt = f.t >= f.dauer;
         if (f.t > 3)
             for (auto& g : ge)

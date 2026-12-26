@@ -542,6 +542,7 @@ enum {
     T_WU_BAHN1, T_WU_BAHN2, T_WU_BLITZ, T_WU_DUENE1, T_WU_DUENE2, T_WU_DUENE3, T_WU_FELS1, T_WU_FELS2, T_WU_FELS3, T_WU_FLUEGEL, T_WU_GEIER, T_WU_GRAS, T_WU_KAKTUS1, T_WU_KAKTUS2, T_WU_KAKTUS3, T_WU_KAMEL, T_WU_MAUS, T_WU_NADEL, T_WU_PALME, T_WU_RAD, T_WU_RING, T_WU_SAND, T_WU_SANDRING, T_WU_SAUM, T_WU_SCHWANZ, T_WU_SKORPION, T_WU_TEICH, T_WU_WAGEN, T_WU_WOLKE, T_WU_ZAPFEN, T_WU_ZELT, T_WU_PODEST1, T_WU_PODEST2, T_WU_PODEST3,
     T_OA_BALL, T_OA_DATTEL, T_OA_FUCHS, T_OA_KISSEN, T_OA_KRUG, T_OA_LOEWE, T_OA_MAST, T_OA_STAND1, T_OA_STAND2, T_OA_STIEL, T_OA_TEPPICH, T_OA_TRICHTER, T_OA_ZANGE1, T_OA_ZANGE2,
     T_ED_BLAU, T_ED_FASSUNG, T_ED_GITTER, T_ED_GRUEN, T_ED_ROT, T_ED_STEIN, T_ED_STERN, T_ED_TOR,
+    T_RU_GLIED, T_RU_HUEGEL, T_RU_KERN, T_RU_KIEFER, T_RU_KOPF, T_RU_MUETZE, T_RU_SCHWANZ, T_RU_WACH, T_RU_WIRR, T_RU_ZU, T_ST_LAEUFER, T_ST_MELONE, T_ST_PFOSTEN, T_ST_PLATTE, T_ST_PYRAMIDE, T_ST_RAHMEN, T_ST_SONNE, T_ST_SONNENSCHILD,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -1369,7 +1370,8 @@ static void ladeDinge() {
                              "bottle_A_brown", "staubkristall", "staubgold",
                              "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3",
                              "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2",
-                             "ed_blau", "ed_fassung", "ed_gitter", "ed_gruen", "ed_rot", "ed_stein", "ed_stern", "ed_tor"};
+                             "ed_blau", "ed_fassung", "ed_gitter", "ed_gruen", "ed_rot", "ed_stein", "ed_stern", "ed_tor",
+                             "ru_glied", "ru_huegel", "ru_kern", "ru_kiefer", "ru_kopf", "ru_muetze", "ru_schwanz", "ru_wach", "ru_wirr", "ru_zu", "st_laeufer", "st_melone", "st_pfosten", "st_platte", "st_pyramide", "st_rahmen", "st_sonne", "st_sonnenschild"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -1595,6 +1597,7 @@ static bool passt(const Welt& w, float mx, float mz, float weit) {
                        : w.boss.art == BA::Kanonengolems ? (w.golem.turm ? 5.8f : 2.6f)
                        : w.boss.art == BA::Einsiedler    ? 3.8f
                        : w.boss.art == BA::Drache        ? 4.2f
+                       : w.boss.art == BA::Ruediger      ? 6.2f
                        : w.boss.art == BA::Staubkoenig   ? (w.koenig.riesig ? 5.f : 3.6f)
                        : istMeister(w.boss.art)        ? 3.7f
                                                        : 2.4f;
@@ -3218,6 +3221,7 @@ static Color kraftFarbe(Kr k);
 #include "glut.h"
 #include "wueste.h"
 #include "oasen.h"
+#include "sturm.h"
 #include "bruch.h"
 #include "tragen.h"
 #include "fallen.h"
@@ -4626,7 +4630,7 @@ static void schilder(const Welt& w) {
         for (int i = 0; i < 4 && d.art == DA::Schild; i++)
             if (w.sp[i].aktiv && laenge(w.sp[i].pos - d.pos) < weit) weit = laenge(w.sp[i].pos - d.pos), naechstes = &d;
     for (auto& d : w.dinge) {
-        if (&d != naechstes || w.kampf >= 0) continue;
+        if (&d != naechstes || w.kampf >= 0 || meldungZeit > 0) continue;  // eine Meldung steht an derselben Stelle
         bool nah = false, quer = false, voll = false;
         for (int i = 0; i < 4; i++)
             if (w.sp[i].aktiv && laenge(w.sp[i].pos - d.pos) < 5.5f)

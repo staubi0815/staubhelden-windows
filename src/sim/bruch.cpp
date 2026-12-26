@@ -11,7 +11,7 @@ void Welt::bruchTakt() {
     int voll = int(std::count_if(ge.begin(), ge.end(), [](auto& g) { return g.lebt; }));
     for (size_t k = 0; k < dinge.size(); k++) {
         auto& d = dinge[k];
-        if (d.art != DA::Bruch || d.fertig || d.nr == int(BR::Sandball)) continue;  // Sandbälle gehen nur geworfen kaputt, sonst zerhaut sie jeder aus Versehen
+        if (d.art != DA::Bruch || d.fertig || d.nr >= int(BR::Sandball)) continue;  // Sandbälle gehen nur geworfen kaputt, sonst zerhaut sie jeder aus Versehen
         float nah = 1e9f;
         bool riese = false;
         for (auto& p : sp)

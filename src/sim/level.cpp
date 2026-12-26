@@ -11,7 +11,9 @@ using json = nlohmann::json;
 static V2 ort(const json& j) { return {j.at(0), j.at(1)}; }
 static Flaeche flaeche(const json& j) {
     Flaeche f{{j.at("x").at(0), j.at("z").at(0)}, {j.at("x").at(1), j.at("z").at(1)}};
-    f.nachPlatten = j.value("nach", "") == "platten";
+    const std::string nach = j.value("nach", "");
+    f.nachPlatten = nach == "platten";
+    if (nach.starts_with("zwei")) f.nachZwei = std::stoi(nach.substr(4));
     if (f.b.x - f.a.x < 3 || f.b.z - f.a.z < 3) throw std::runtime_error("Fläche schmaler als 3 m: " + j.dump());
     return f;
 }
@@ -225,6 +227,30 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 p.treibsand.push_back({{x.at(size_t(2 * k)), x.at(size_t(2 * k + 1))}, n > 1 ? hier + 1 - k : -1});
                 if (!frei(p.treibsand.back().pos)) throw std::runtime_error("liegt nicht auf begehbarem Boden: Treibsand " + x.dump());
             }
+        }
+        for (auto& x : j.value("zwei", json::array())) {
+            ZweiPlan z;
+            z.art = x.value("was", "tor") == "platten";
+            z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
+            if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
+            p.zwei.push_back(z);
+        }
+        for (auto& f : p.boden)
+            if (f.nachZwei >= int(p.zwei.size())) throw std::runtime_error("nach zwei: den gibt es nicht");
+        p.sturm = j.value("sturm", false);
+        if (j.contains("haerte"))
+            for (size_t i = 0; i < STUFEN; i++) p.haerte[i] = j["haerte"].at(i);
+        for (auto& x : j.value("seil", json::array())) {
+            Seilstrecke z;
+            z.f = flaeche(x), z.laeufer = x.value("laeufer", false);
+            for (auto& q : x.at("pfosten")) z.pfosten.push_back(ort(q));
+            float vor = z.f.a.x;
+            for (V2 q : z.pfosten) {
+                if (!frei(q) || q.x - vor < 11 || q.x - vor > 14) throw std::runtime_error("seil: Pfosten stehen 11 bis 14 m auseinander " + x.dump());
+                vor = q.x;
+            }
+            if (z.pfosten.empty() || z.f.b.x - vor < 11 || z.f.b.x - vor > 14) throw std::runtime_error("seil: Das Ende liegt 11 bis 14 m hinter dem letzten Pfosten");
+            p.seil.push_back(z);
         }
         if (!verbunden(p.boden, p.arena ? p.kampf : std::vector<Kampfplatz>{}, p.treibsand)) throw std::runtime_error("nicht alle Flächen hängen zusammen");
         if (p.arena && p.portale.size() + 1 != p.kampf.size()) throw std::runtime_error("Arena: zwischen je zwei Karten ein Portal");
@@ -484,7 +510,7 @@ bool Welt::begehbar(V2 p, float r) const {
     if (kampf >= 0) return plan.kampf[kampf].f.drin(p, r);
     if (bleibt()) return plan.kampf[kampfZahl].f.drin(p, r);
     for (auto& f : plan.boden)
-        if ((torOffen || !f.nachPlatten) && f.drin(p, r)) return true;
+        if (flaecheOffen(f) && f.drin(p, r)) return true;
     return false;
 }
 bool Welt::gerade(V2 a, V2 b) const {  // freie Bahn?
@@ -502,7 +528,7 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
     int davor[64], reihe[64], a = 0, b = 0, ende = -1;  // rückwärts vom Ziel, damit der erste Treffer der Start ist
     float best = 1e9f;
     for (int i = 0; i < n; i++) davor[i] = -2;
-    auto da = [&](int i) { return torOffen || !F[i].nachPlatten; };
+    auto da = [&](int i) { return flaecheOffen(F[i]); };
     for (int i = 0; i < n; i++)
         if (da(i) && F[i].drin(nach, .3f)) davor[i] = -1, reihe[b++] = i;
     auto tor = [&](int i, int k) {  // nächster Punkt der gemeinsamen Fläche
@@ -524,7 +550,7 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
             if (laenge(t - von) < best) best = laenge(t - von), q = t, ende = k;
         }
     }
-    geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return (torOffen || !f.nachPlatten) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
+    geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return flaecheOffen(f) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
     return q;
 }
 V2 Welt::wegZu(V2 von, V2 nach) const {
@@ -554,7 +580,7 @@ void Welt::imFeld(V2& p, float r) const {
     V2 best = p;
     float nah = 1e9f;
     for (auto& f : plan.boden) {
-        if (f.nachPlatten && !torOffen) continue;
+        if (!flaecheOffen(f)) continue;
         V2 q = hinein(f);
         float d = laenge(q - p);
         if (d < nah) nah = d, best = q;
@@ -568,6 +594,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     starte(werte, s, helden, saat);
     level = true;
     plan = p;
+    if (const float h = plan.haerte[size_t(s)]; h != 1) w.stufe[size_t(s)].schaden *= h, w.stufe[size_t(s)].anzahl *= 1 + (h - 1) * .7f;
     leben = 3 - int(s);
     dinge = p.dinge;
     for (auto& q : lf) q.lebt = false;
@@ -619,6 +646,8 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         karren.pos = plan.start + V2{0, -2.4f};
         imFeld(karren.pos, 1);
     }
+    zwei.assign(plan.zwei.size(), {}), sturm = {};
+    for (auto& q : sp) q.stemmt = 0;
     oasenStarten();
     ereignisse.clear();
 }

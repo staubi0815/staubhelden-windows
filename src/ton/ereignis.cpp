@@ -1238,6 +1238,90 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 if (e.nach.x > .5f) s(K::Stueck, .7f, e.nach.x > 1.5f ? .9f : 1.1f);
                 break;
             }
+            // ----- 7-3: schweres Tor, Schnarchwind und Rüdiger. Der Wind klingt nach einem, der schläft
+            case EA::ZweiFasst:
+                s(e.nach.z > .5f ? K::Platte : K::Knarren, .7f, e.nach.x > 1.5f ? 1.2f : 1);
+                break;
+            case EA::ZweiWurm:
+                s(K::Bimm, .6f, 1.5f), s(K::Kichern, .4f, 1.4f);
+                break;
+            case EA::ZweiOffen:
+                ton::spiel(K::Tor, .9f, 0, .8f), ton::spiel(K::Rums, .7f, 0, .8f), ton::spiel(K::Kombi, .6f);
+                break;
+            case EA::SturmZieht:
+                ton::spiel(K::Sog, .5f, 0, .55f), ton::spiel(K::Brummen, .5f, 0, .7f);
+                break;
+            case EA::SturmPustet:
+                ton::spiel(K::Sturm, .7f, 0, .8f), ton::spiel(K::Pust, .7f, 0, .6f);
+                break;
+            case EA::SturmAus:
+                break;
+            case EA::SturmHaelt:
+                s(K::Fest, .6f, 1.1f * z);
+                break;
+            case EA::SturmWeg:
+                s(K::Pust, .6f, 1.2f), s(K::Rolle, .5f, z);
+                break;
+            case EA::SturmBumm:
+                s(K::Klonk, .6f, .9f * z), s(K::Schwindel, .3f, 1.2f);
+                break;
+            case EA::LaeuferLos:
+                s(K::Rascheln, .35f, .8f * z);
+                break;
+            case EA::LaeuferWeg:
+                s(K::Knack, .5f, 1.2f * z), s(K::Rascheln, .6f, 1.1f * z);
+                break;
+            case EA::RuTapp:
+                s(K::Tapp, .8f, .8f + .15f * std::min(e.nach.x, 4.f));
+                break;
+            case EA::RuGraebt:
+                s(K::Rascheln, .8f, .5f * z), s(K::Brummen, .4f, .7f);
+                break;
+            case EA::RuSpringt:
+                s(K::Rums, .9f, .8f), s(K::Plopp, .7f, .5f), s(K::Haufen, .6f, .7f);
+                break;
+            case EA::RuWelle:
+                s(K::Rums, .5f, .9f * z), s(K::Rascheln, .7f, .6f * z);
+                break;
+            case EA::RuKern:
+                s(K::Plopp, .7f, 1.5f * z);
+                break;
+            case EA::RuSaugt:
+                s(K::Sog, .9f, .6f), s(K::Brummen, .6f, .6f);
+                break;
+            case EA::RuPfui:
+                s(K::Quak, .7f, .7f * z), s(K::Platsch, .5f, 1.2f);
+                break;
+            case EA::RuPustet:
+                s(K::Sturm, .8f, .9f), s(K::Pust, .8f, .6f);
+                break;
+            case EA::RuSchwanz:
+                s(K::Rascheln, .8f, .6f * z), s(K::SchwungGross, .5f, .5f);
+                break;
+            case EA::RuPatsch:
+                s(K::Rums, 1, .7f), s(K::Haufen, .7f, .7f);
+                break;
+            case EA::RuSchaut:
+                s(K::Plopp, .8f, .6f), s(K::Frage, .7f, .8f);
+                break;
+            case EA::RuGelangweilt:
+                s(K::Pfft, .6f, .5f), s(K::Brummen, .4f, .9f);
+                break;
+            case EA::RuHapps:
+                s(K::Mampf, 1, .7f), s(K::Platsch, .5f, 1.1f), s(K::Bimm, .6f, 1 + .15f * float(w.ruediger.satt));
+                break;
+            case EA::RuBaeh:
+                s(K::Quak, .7f, .6f);
+                break;
+            case EA::RuSatt:
+                ton::spiel(K::Rums, .8f, 0, .7f), ton::spiel(K::Kombi, .7f), s(K::Schwindel, .7f, .8f);
+                break;
+            case EA::RuMelone:
+                s(K::Bluete, .5f, 1.1f * z);
+                break;
+            case EA::RuTrudi:
+                s(e.wert > .5f ? K::SchwungGross : K::Hopp, .7f, .8f), s(K::Kichern, .5f, .8f);
+                break;
             // ----- 7-2: Trugbilder, Ameisenlöwe und Hütchenspiel
             case EA::LuftWeg:
                 s(K::Pfft, .8f, 1.1f * z), s(K::Wind, .25f, 1.6f);

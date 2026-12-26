@@ -151,6 +151,7 @@ static void turmWartet(V2 p, float zeit);
 static void yetiBild(const Welt& w);  // yeti.h
 static void yetiWartet(V2 p, float zeit);
 static void meisterBild(const Welt& w);  // arena.h
+static void ruBild(const Welt& w);  // sturm.h
 static void bossBild(const Welt& w) {
     if (bossDa(w)) {
         if (w.boss.art == BA::Schleimkoenig) koenigLage(w);
@@ -162,6 +163,7 @@ static void bossBild(const Welt& w) {
         if (w.boss.art == BA::Kanonengolems) golemBild(w);
         if (w.boss.art == BA::Einsiedler) esBild(w);
         if (w.boss.art == BA::Drache) drKampfBild(w);
+        if (w.boss.art == BA::Ruediger) ruBild(w);
         if (istMeister(w.boss.art)) meisterBild(w);
         return;
     }
@@ -414,7 +416,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"Der Goldritter!", "Er kann alles, was die anderen können", "Jetzt macht er Ernst!",
          "Ihr kennt jeden seiner Angriffe schon", "Der Goldritter verneigt sich!"},
         {"Der Klunkerkönig!", "Er ist riesig und hat alle Waffen!", "Jetzt wird er richtig wütend!",
-         "Glänzt er? Torte holen und ins Gesicht!", "Ihr seid die Helden der Arena!"}};
+         "Glänzt er? Torte holen und ins Gesicht!", "Ihr seid die Helden der Arena!"},
+        {"Rüdiger, der Riesenwurm!", "Einer hüpft, ein anderer wirft die Melone", "Jetzt ist er richtig wach!",
+         "Er zieht alles an und klatscht mit dem Schwanz", "Er schläft, und keiner hört ihn!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);

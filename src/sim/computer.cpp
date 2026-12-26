@@ -464,7 +464,8 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.meisterComputer(i, k, e) || w.dracheComputer(i, k, e)) return e;
     if (p.z != SZ::Blase && p.z != SZ::Schild && (zumLoch(w, i, k, e) || ausweichen(w, i, k, e))) return e;
     if (w.juComputer(i, k, e) || w.klComputer(i, k, e) || w.koenigComputer(i, k, e)) return e;
-    if (w.level && w.kampf < 0 && p.z != SZ::Blase && !w.gegnerBei(p.pos, 11, true)) return laufen(w, i);
+    if (w.sturmComputer(i, k, e)) return e;
+    if (w.level && w.kampf < 0 && p.z != SZ::Blase && !w.gegnerBei(p.pos, 11, true)) return w.zweiComputer(i, e) ? e : laufen(w, i);
     if (w.spiel.art == SA::Krake && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) && w.krakeComputer(i, k, e))
         return e;
     if (w.spiel.art == SA::Bruecke && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) &&
@@ -475,7 +476,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
         return e;
-    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e)) return e;
+    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e)) return e;
     if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e)) return e;
     if (katapultspiel(w, i, k, e)) return e;
     if (ballspiel(w, i, k, e)) return e;

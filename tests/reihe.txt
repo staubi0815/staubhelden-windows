@@ -29,6 +29,7 @@ balance 20 6-4
 balance 20 6-5
 balance 20 7-1
 balance 20 7-2
+balance 20 7-3
 balance 20 tabelle
 balance 30 helden 1-3
 test_jux
@@ -99,6 +100,7 @@ test_wilde
 test_wueste 7
 test_oasen 6
 test_steine
+test_sturm
 test_wuerm
 test_yeti 2
 zufall 25 1-1
@@ -132,6 +134,7 @@ zufall 25 6-4
 zufall 25 6-5
 zufall 25 7-1
 zufall 25 7-2
+zufall 25 7-3
 zufall 25 A
 zufall 25 S-1
 zufall 25 S-2

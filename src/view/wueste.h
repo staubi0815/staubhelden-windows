@@ -7,6 +7,8 @@ static const Color WSSAND{246, 212, 146, 255}, SANDHELL{255, 236, 190, 255}, SKL
 static void oaBild(const Welt& w), oaBoden(const Welt& w), oaTakt(const Welt& w), oaKamera(const Welt& w, V2& ziel, float& weit, float& steil), huZeichen(const Welt& w), loeweTier(const Welt& w, int i);  // oasen.h
 static bool oaEreignis(const Welt& w, const Ereignis& e), huZeile(const Welt& w), oaDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* oaPose(const Welt& w, int i);
+static void stBild(const Welt& w), stBoden(const Welt& w), stTakt(const Welt& w), stZeichen(const Welt& w);  // sturm.h
+static bool stEreignis(const Welt& w, const Ereignis& e), stDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool tpFliegt(const Welt& w) { return w.tpLaeuft() && w.spiel.t > 0 && w.teppich.fertig < TP_LAND; }
 static float wsTief(const Gegner& g) { return g.sand > 0 ? .36f * kopf(g) * std::min(1.f, float(g.sand) / 14.f) : 0; }
 static float wsDeck(const Welt& w, int i) {
@@ -182,7 +184,7 @@ static void wsBild(const Welt& w) {
         if (imBlick(s.pos, 36)) stelle(T_WU_SAND, s.pos, 0, float(w.takt) * .022f + s.pos.x, 1);
     for (auto& g : w.ge)
         if (g.lebt && g.sand > 0 && imBlick(g.pos, 36)) stelle(T_WU_SANDRING, g.pos, .02f, float(w.takt) * .02f, (schwer(g.art) ? 1.35f : 1) + .05f * sinf(float(w.takt) * .4f));
-    karawane(w), oaBild(w);
+    karawane(w), oaBild(w), stBild(w);
 }
 static void wsBoden(const Welt& w) {
     if (!w.plan.wueste) return;
@@ -190,7 +192,7 @@ static void wsBoden(const Welt& w) {
     if (tpFliegt(w)) return kreis(w.feldMitte() + V2{TP_X, 0}, .04f, 1.7f, mitA({120, 70, 50, 255}, .4f), .01f, .8f);
     for (auto& g : w.ge)
         if (g.lebt && g.art == Art::Skorpion && g.z == GZ::Ansage && g.zahl == 3 && imBlick(g.pos, 34)) radSpur(w, g);
-    oaBoden(w);
+    oaBoden(w), stBoden(w);
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv) continue;
@@ -216,7 +218,7 @@ static void wsTakt(const Welt& w) {
             if (g.art == Art::Skorpion && g.rutscht && w.takt % 2 == 0) plus(FA::Staub, g.pos - g.blick * .7f, .15f, .55f + .3f * zf(), 32, WSSAND, {g.blick.x * -.03f + (zf() - .5f) * .03f, .03f + .03f * zf(), g.blick.z * -.03f}, zf() * 360);
         }
         tpVorher = 0;
-        return oaTakt(w);
+        return stTakt(w), oaTakt(w);
     }
     const auto& s = w.teppich;
     const float d = s.fahrt >= tpVorher && s.fahrt - tpVorher < 2 ? s.fahrt - tpVorher : w.tpTempo() * DT;
@@ -235,7 +237,7 @@ static void wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& 
     if (fliegt != tpWar) tpWar = fliegt, tuWisch = w.spiel.art == SA::Teppich || fliegt ? 1.f : tuWisch, kMitte = ziel, kWeit = weit, kSteil = steil, kHoch = hoch;  // hinter der Blende umsetzen
 }
 static void wsZeichen(const Welt& w) {
-    huZeichen(w);
+    huZeichen(w), stZeichen(w);
     if (!tpFliegt(w) || w.wellenPause > 0 || w.wahlZeit || (bannerZeit > 0 && bannerOben) || w.teppich.fertig || w.teppich.ein) return;
     const auto& s = w.teppich;
     viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
@@ -278,7 +280,7 @@ static bool wsDorf(const std::string& wer, const std::string& tut, V2 p, float d
         if (tut == "zittert") lagen.back().form[3] = .05f * sinf(zeit * 40);
         return true;
     }
-    return oaDorf(wer, tut, p, dreh, zeit);
+    return stDorf(wer, tut, p, dreh, zeit) || oaDorf(wer, tut, p, dreh, zeit);
 }
 static bool wsEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;
@@ -371,7 +373,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             if (e.art == EA::TpFertig) melden("Da ist die Oase!", OASE, 130);
             return true;
         default:
-            return oaEreignis(w, e);
+            return stEreignis(w, e) || oaEreignis(w, e);
     }
 }
 // ---------- Kulisse ----------

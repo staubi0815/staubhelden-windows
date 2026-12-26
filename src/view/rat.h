@@ -157,6 +157,19 @@ static Rat bossRat(const Welt& w) {
             if (a == 4) return rWeg(w.koenig.wer == 0 ? "Weg vom Schleimkönig!" : w.koenig.wer == 1 ? "In die freie Bahn!" : "Durch die goldene Lücke!");
             if (a == 5) return w.koenig.lichter ? rBei(rTrick("Ins goldene Licht!"), w.koenig.licht[0], 2) : rTrick("Ins goldene Licht!");
             return rDrauf("Draufhauen!");
+        case BA::Ruediger: {
+            if (a == 5) {
+                for (auto& p : w.sp)
+                    if (p.aktiv && !p.computer && p.last >= 0) return rBei(rTrick("Melone ins Maul werfen!", "A"), o, 4);
+                return rTrick(w.ruediger.hoerer == 4 ? "Trudi hüpft! Holt eine Melone!" : "Weiterhüpfen! Ein anderer holt die Melone", w.ruediger.hoerer == 4 ? "Y" : "B");
+            }
+            if (a == 0) return rWeg("Raus aus dem Kreis!");
+            if (a == 1) return rWeg("Raus aus der Bahn!");
+            if (a == 2) return rWeg("Weg von den Kreisen!");
+            if (a == 3) return rWeg(b.t < b.ansage + 80 ? "Weglaufen, er zieht euch an!" : "Gleich über den Ring springen!");
+            if (a == 4) return rWeg("Weg vom Schwanz!");
+            return w.ruediger.ruhe <= 0 ? rTrick("Einer hüpft!", "B") : Rat{};
+        }
         case BA::Kettenkarl: return a < 0 ? rDrauf("Draufhauen!") : ratMeister(w, a);
         case BA::Hammerhans: return a < 0 ? rDrauf("Draufhauen!") : ratMeister(w, 10 + a);
         case BA::BumerangBert: return a < 0 && !w.meister.fliegen() ? rDrauf("Draufhauen!") : ratMeister(w, 20);

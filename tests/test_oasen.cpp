@@ -314,6 +314,7 @@ int main(int argc, char** argv) {
     const int runden = argc > 1 ? std::atoi(argv[1]) : 3;
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-7-2.json"), "7-2");
+    plan.haerte.fill(1);  // hier geht es um die Regeln, nicht um die Zahlen
     trugbilder(), oasen(), loewe(), huetchen(), computer(runden);
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;

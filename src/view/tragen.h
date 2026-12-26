@@ -3,10 +3,11 @@ static std::array<int, 4> hebZahl{}, wurfZahl{};  // so oft schon getan: Danach 
 static int lastModell(const Welt& w, const Ding& d) {
     (void)w;
     if (d.nr == int(BR::Sandball)) return T_OA_BALL;
+    if (d.nr == int(BR::Melone)) return T_ST_MELONE;
     return T_KRUG + d.nr + (d.pos.x > bPlan.schneeAb ? 4 : 0);
 }
 static void lastBild(const Welt& w) {
-    static const float GROSS[5] = {1.12f, 1.05f, 1.08f, 1, 1.2f};
+    static const float GROSS[6] = {1.12f, 1.05f, 1.08f, 1, 1.2f, 1.1f};
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.last < 0) continue;

@@ -447,7 +447,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 puff = w.takt;
         if (w.takt % 30 == 0)
             for (auto& s : w.sp) {
-                const bool weg = s.aktiv && s.z != SZ::Rolle && !viewImBild(s.pos);
+                const bool weg = s.aktiv && s.z != SZ::Rolle && w.spiel.art != SA::Teppich && !viewImBild(s.pos);  // auf dem Teppich fliegen sie, am Boden ist da nur ihr Schatten
                 if (weg) printf("nicht im Bild: Takt %d, Kampf %d, Spieler %d bei %.1f/%.1f, Zustand %d\n", w.takt, w.kampf, int(&s - w.sp.data()), s.pos.x, s.pos.z, int(s.z));
                 raus += weg, bilder++;
             }
@@ -1024,6 +1024,31 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                     zweimal("7-1-wu2-sinkt", [&] { viewZeichne(q, e, true); });
                 }
                 for (int k = 0; k < 5; k++) mach(1311 + k, TextFormat("wu%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{12.f, 34.f, 62.f, 96.f, 130.f}[size_t(k)]);
+            }
+            for (size_t k = 0; k < w.zwei.size() && k < 2; k++) {
+                static int offen = 0;
+                for (auto& q : w.ereignisse) offen = q.art == EA::ZweiOffen ? w.takt : offen;
+                mach(1200 + int(k), TextFormat("zw%d-tor", int(k)), !w.zwei[k].offen && w.zwei[k].auf > .4f), mach(1202, "zw2-offen", offen && w.takt == offen + 25);
+                mach(1209, "zw3-davor", w.kampf < 0 && !w.zwei[k].offen && laenge(w.sp[0].pos - w.plan.zwei[k].ort) < 9);
+            }
+            if (w.plan.nummer == "7-3") {
+                static int haelt = 0, weg = 0, bumm = 0, welle = 0, patsch = 0, happs = 0, satt = 0, spuckt = 0, pustet = 0;
+                for (auto& q : w.ereignisse)
+                    haelt = q.art == EA::SturmHaelt ? w.takt : haelt, weg = q.art == EA::SturmWeg ? w.takt : weg, bumm = q.art == EA::SturmBumm ? w.takt : bumm, welle = q.art == EA::RuSpringt ? w.takt : welle,
+                    patsch = q.art == EA::RuPatsch ? w.takt : patsch, happs = q.art == EA::RuHapps ? w.takt : happs, satt = q.art == EA::RuSatt ? w.takt : satt, spuckt = q.art == EA::RuKern ? w.takt : spuckt, pustet = q.art == EA::RuPustet ? w.takt : pustet;
+                mach(1203, "ru2-haelt", haelt && w.takt == haelt + 20 && w.sturm.kraft > .5f), mach(1204, "ru3-weg", weg && w.takt == weg + 8), mach(1205, "ru4-bumm", bumm && w.takt == bumm + 5);
+                mach(1206, "ru5-zieht", w.sturm.z == SW::Zieht && w.sturm.t == 40 && w.kampf < 0), mach(1207, "ru6-pustet", w.sturm.z == SW::Pustet && w.sturm.t == 40 && w.kampf < 0);
+                for (auto& l : w.sturm.lauf) mach(1208, "ru7-laeufer", l.lebt && l.t > 60 && fabsf(l.pos.x - w.sp[0].pos.x) < 7);
+                if (w.kampf >= 0 && w.boss.art == BA::Ruediger) {
+                    const auto& b = w.boss;
+                    const auto& r = w.ruediger;
+                    const bool an = b.z == BZ::Angriff;
+                    mach(1210, "rb0-auftritt", b.z == BZ::Auftritt && b.t == 60), mach(1211, "rb1-huegel", b.z == BZ::Laeuft && b.luft && b.t == 20), mach(1212, "rb2-raus", welle && w.takt == welle + 8), mach(1213, "rb3-buckel", an && b.angriff == 1 && b.luft && laenge(w.ge[size_t(b.teil[0])].pos - b.von) > 5);
+                    mach(1214, "rb4-spuckt", spuckt && w.takt == spuckt + 14), mach(1215, "rb5-saugt", an && b.angriff == 3 && b.t == b.ansage + 50), mach(1216, "rb6-pustet", pustet && w.takt == pustet + 12);
+                    mach(1217, "rb7-schwanz", an && b.angriff == 4 && r.schwanzT == r.schwanzLang * 2 / 3), mach(1218, "rb8-patsch", patsch && w.takt == patsch + 3), mach(1219, "rb9-schaut", an && b.angriff == 5 && b.t == 60);
+                    mach(1220, "rb10-happs", happs && w.takt == happs + 8), mach(1221, "rb11-satt", satt && w.takt == satt + 40), mach(1222, "rb12-trudi", r.hoerer == 4 && an && b.t > 20), mach(1223, "rb13-frei", b.z == BZ::Befreit && b.t == 90);
+                }
+                for (int k = 0; k < 7; k++) mach(1224 + k, TextFormat("ru%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{6.f, 30.f, 84.f, 131.f, 172.f, 250.f, 362.f}[size_t(k)]);
             }
             if (w.plan.nummer == "7-2") {
                 static int pffft = 0, echt = 0, schnapp = 0, raus = 0, da_ = 0;
@@ -2584,6 +2609,7 @@ int main(int c, char** v) {
     LadenBild laden;
     double kaufAb = -99;
     int geerntet = 0;       // Diamanten aus diesem Durchgang, für die Schlussseite
+    int freund = -1;        // Platz des Computerfreunds, der ab Level 31 von selbst dazukommt
     int edelGut = 0;        // so viele davon liegen schon in der Kasse
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
@@ -2700,6 +2726,17 @@ int main(int c, char** v) {
         };
         auto start = [&] {  // Spiel aufbauen
             ernten();
+            // Ab Level 31 geht es nur zu zweit: Wer allein ist, bekommt einen Computerfreund, und davor geht der wieder heim
+            if (freund >= 0 && platz[freund].computer) platz[freund] = {};
+            freund = -1;
+            const auto da = std::count_if(platz.begin(), platz.end(), [](auto& q) { return q.dabei; });
+            if (mini < 0 && !arena && da == 1 && plan.nummer >= "7-1" && plan.nummer < "S")
+                for (int i = 0; i < 4 && freund < 0; i++)
+                    if (!platz[i].dabei) {
+                        int held = 0;
+                        while (std::any_of(platz.begin(), platz.end(), [&](auto& q) { return q.dabei && q.held == held; })) held++;
+                        platz[i] = {true, true, true, held}, freund = i;
+                    }
             std::array<int, 4> h;
             for (int i = 0; i < 4; i++) h[i] = platz[i].dabei ? platz[i].held : -1;
             uint32_t saat = uint32_t(jetzt * 1000) | 1;
@@ -2763,7 +2800,12 @@ int main(int c, char** v) {
             seite = 0;
             seiteAb = jetzt;
         };
+        auto freundHeim = [&] {  // der Computerfreund war nur für dieses Level da
+            if (freund >= 0 && platz[freund].computer) platz[freund] = {};
+            freund = -1;
+        };
         auto zumMenue = [&] {
+            freundHeim();
             wo = Bildschirm::Menue;
             mini = -1;
             viewBuehne(&alleLevel.at("1-1"));  // hinter dem Menü immer die Wiese
@@ -2788,6 +2830,7 @@ int main(int c, char** v) {
         auto zurAuswahl = [&] { wo = Bildschirm::Spiele, mini = -1, seiteAb = jetzt; };
         auto minispielLos = [&](int n) { mini = n, waehle(minis[size_t(n)].level), start(), wo = Bildschirm::Spiel; };
         auto zurKarte = [&] {
+            freundHeim();
             wo = Bildschirm::Karte;
             mini = -1, modus = 0, arena = false;  // ab hier ist es sicher das Abenteuer
             viewBuehne(&karte.plan);
