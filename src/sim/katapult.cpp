@@ -5,16 +5,13 @@
 namespace sim {
 constexpr float WURF_R = 1.5f;  // so weit wirkt ein Stein aus der Hand
 constexpr int STEIN_FLUG = 46, WURF_FLUG = 24;
+constexpr float KAT_ZIELT = 12;  // so schnell wandert der Zielkreis, m/s
 constexpr int STEIN_WARTET = 300;               // im Kampf gibt der Haufen nur ab und zu einen her
 bool Welt::katapultHier(const Ding& d) const {  // steht dieses Gerät auf dem laufenden Kampfplatz?
     return kampf >= 0 && plan.kampf[kampf].f.drin(d.pos) && !torKaputt;
 }
-// Wohin der Stein gerade fliegen würde: Der Kreis wandert hinaus und wieder zurück
-V2 Welt::katapultZiel(const Ding& d) const {
-    const float weit = plan.kampf[kampf].f.b.x - 1.5f - (d.pos.x + SPANN_NAH);
-    const float f = float(d.spannt % (2 * SPANN_ZEIT)) / SPANN_ZEIT;
-    return {d.pos.x + SPANN_NAH + weit * (f <= 1 ? f : 2 - f), d.zielZ};
-}
+// Wohin der Stein gerade fliegen würde. Der Stick schiebt den Kreis frei über den ganzen Platz, auch hinter das Katapult bis ans Tor
+V2 Welt::katapultZiel(const Ding& d) const { return laenge(d.ziel) > 0 ? d.ziel : d.pos + V2{9, 0}; }
 int Welt::rammwagen() const {
     int n = 0;
     for (auto& g : ge) n += g.lebt && g.art == Art::Wagen;
@@ -39,7 +36,8 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
         const bool weg =
             p.z != SZ::Frei || !katapultHier(d) || wellenPause > 0 || d.wer != i || laenge(d.pos - p.pos) > KAT_R + .9f;
         if (weg || (!e.sprung && !e.angriff)) {
-            if (!weg) {
+            const bool schuss = !weg && d.spannt >= SPANN_KURZ;
+            if (schuss) {
                 const V2 z = katapultZiel(d);
                 steinLos(d.pos, z, STEIN_FLUG, katapultR(d), i);
                 if (d.hilfT > 0) gutschrift(d.hilft, 4);
@@ -53,7 +51,13 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
         }
         d.spannt++;
         const auto& f = plan.kampf[kampf].f;
-        d.zielZ = std::clamp(d.zielZ + e.weg.z * 9.f * DT, f.a.z + 1, f.b.z - 1);
+        auto rein = [&](V2 z) { return V2{std::clamp(z.x, f.a.x + 1.5f, f.b.x - 1.5f), std::clamp(z.z, f.a.z + 1, f.b.z - 1)}; };
+        V2 z = rein(katapultZiel(d) + e.weg * (KAT_ZIELT * DT));
+        if (const V2 v = z - d.pos; laenge(v) < SPANN_NAH) {  // um das Katapult herum
+            const V2 q{-v.z, v.x};
+            z = rein(d.pos + norm(laenge(v) > .01f ? v + q * (punkt(q, e.weg) >= 0 ? .04f : -.04f) : V2{1, 0}) * SPANN_NAH);
+        }
+        d.ziel = z;
         p.blick = norm(katapultZiel(d) - d.pos);
         p.schub = {}, p.laeuft = p.rennt = false, p.ladung = 0;
         return true;
@@ -101,13 +105,6 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
         auto& d = dinge[k];
         if (d.art != DA::Katapult || !d.nr || d.wer >= 0 || !katapultHier(d) || laenge(d.pos - p.pos) > KAT_R) continue;
         d.wer = i, d.spannt = 0, p.schuetze = int(k);
-        // gezielt wird zuerst auf die Bahn, in der jemand am weitesten vorn ist
-        float vorn = 1e9f;
-        d.zielZ = d.pos.z;
-        for (auto& g : ge)
-            if (g.lebt && (g.art == Art::Wagen || g.art == Art::Teil || !steht(g.art)) && g.z != GZ::Entsteht &&
-                g.pos.x > d.pos.x + SPANN_NAH - 1 && g.pos.x + (g.art == Art::Wagen ? 0 : 50) < vorn)
-                vorn = g.pos.x + (g.art == Art::Wagen ? 0 : 50), d.zielZ = g.pos.z;
         melde(EA::KatapultSpannt, d.pos, float(i));
         return true;
     }

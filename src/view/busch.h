@@ -53,7 +53,7 @@ static void buschBild(const Welt& w) {
         return;
     }
     const int n = w.spielerzahl();
-    const float gross = 1.02f + .07f * n, da = buschWuchs(w), lauf = std::min(1.f, laenge(b.v) / 2.5f);
+    const float gross = (1.02f + .07f * n) * (1 + std::min(.3f, .02f * float(b.satt))), da = buschWuchs(w), lauf = std::min(1.f, laenge(b.v) / 2.5f);
     const float ruettelt = b.erwischt > 0 && b.erwischt < 112 ? sinf(b.erwischt * .8f) : 0;
     const int raus = b.fertig - BUSCH_HATSCHI;  // danach ist das Laub weg
     const float kitzelt = b.fertig && raus < 0 ? float(b.fertig) / BUSCH_HATSCHI : 0;
@@ -84,15 +84,10 @@ static void buschBild(const Welt& w) {
     for (auto& q : b.waechter) {  // Nachtwächter mit Laterne
         nr++;
         if (!imBlick(q.pos, 30)) continue;
-        const V2 r = q.stutzt > 0 ? norm(b.pos - q.pos) : norm(q.nach - q.pos);
-        const float dreh = atan2f(r.x, r.z);
-        auto& k = koboldLage(T_KOBOLD, q.pos, dreh, T * .16f + nr, q.stutzt > 0 ? 0 : .7f, 1.15f);
-        if (q.stutzt > 0) k.kipp = .3f + .1f * sinf(T * .3f);
-        if (q.gaehnt > 90) k.kipp = -.22f;
-        const V2 vorn = q.pos + r * .62f + V2{-r.z, r.x} * .42f;
-        stelle(T_LATERNE_AN, vorn, .5f + .06f * sinf(T * .16f + nr), dreh, .42f, .12f * sinf(T * .16f + nr),
-               {255, 240, 190, 255}, .3f);
-        leuchte(q.pos + r * .6f, 5, q.gaehnt > 0 ? .3f : .7f);
+        auto& k = koboldLage(T_KOBOLD, q.pos, -.7f + .4f * nr, 0, 0, 1.15f);  // im Sitzen eingeschlafen, der Kopf sinkt immer wieder weg
+        k.kipp = .3f + .12f * sinf(T * .035f + nr) + (q.murmelt > 0 ? .06f * sinf(T * .3f) : 0), k.ort[1] -= .22f, k.form[1] = 1 + .045f * sinf(T * .05f + nr);
+        stelle(T_LATERNE_AN, q.pos + V2{.9f, .3f}, .02f, .4f, .5f, 0, {255, 240, 190, 255}, .3f);
+        leuchte(q.pos + V2{.9f, .3f}, 5, .55f);
     }
     if (b.erwischt > 0)  // drei Kobolde kommen angerannt und rütteln
         for (int k = 0; k < 3; k++) {
@@ -120,11 +115,6 @@ static void buschBoden(const Welt& w) {
     }
     for (auto& q : b.happen)
         if (!q.weg && imBlick(q.pos, 28)) kreis(q.pos, .05f, q.art == HP_TORTE ? 1.1f : .75f, GOLDGELB, .1f, .3f);
-    for (auto& q : b.waechter) {
-        const bool nah = q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT;
-        const Color c = q.gaehnt > 0 ? Color{170, 190, 220, 120} : nah && !still ? ROT : EULENLICHT;
-        kreis(q.pos, .05f, WAECHTER_WEIT, c, .1f, q.gaehnt > 0 ? .06f : .2f);
-    }
 }
 static void buschZeichen(const Welt& w) {
     if (!buschLaeuft(w) || w.wellenPause > 0 || w.busch.erwischt) return;
@@ -135,11 +125,14 @@ static void buschZeichen(const Welt& w) {
         if (b.fertig < BUSCH_HATSCHI) viewText(b.fertig < 28 ? "Ha ..." : "Haaa ... haaa ...", m.x, y, 40 + b.fertig * .3f, WHITE, 1);
         return;
     }
-    bool nah = false;
-    for (auto& q : b.waechter) nah |= q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT + .4f;
-    const bool schaut = b.eule == EU::Schaut || nah, still = laenge(b.v) < BUSCH_STILL;
+    for (auto& q : b.waechter) {  // Chrrr …
+        const float u = fmodf(T * .012f + q.pos.x, 1.f);
+        const Vector2 z = bildOrt({q.pos.x, 1.7f + .8f * u, q.pos.z}, kam);
+        if (imBlick(q.pos, 16)) viewText(q.murmelt > 0 ? "Mmm ... Torte ..." : "z Z z", z.x + 22 * u, z.y - 20, q.murmelt > 0 ? 28.f : 24 + 8 * u, mitA({200, 220, 255, 255}, q.murmelt > 0 ? 1 : 1 - u), 1);
+    }
+    const bool schaut = b.eule == EU::Schaut, still = laenge(b.v) < BUSCH_STILL;
     if (schaut && still) {  // ein Schild wächst aus dem Busch
-        const float auf = nah ? 1 : std::min(1.f, b.t / 8.f), h = 46 * auf;
+        const float auf = std::min(1.f, b.t / 8.f), h = 46 * auf;
         DrawRectangleRounded({m.x - 7, y + 20, 14, 70}, .4f, 4, {92, 62, 44, 255});
         DrawRectangleRounded({m.x - 132, y - h / 2 + 4, 264, h + 8}, .3f, 8, {92, 62, 44, 255});
         DrawRectangleRounded({m.x - 126, y - h / 2 + 8, 252, h}, .3f, 8, {168, 116, 70, 255});
@@ -157,10 +150,6 @@ static void buschZeichen(const Welt& w) {
         const float x = std::clamp(m.x + (float(i) - 1.5f) * 130, 90.f, 1190.f), u = std::min(m.y + 215, 550.f);
         if (b.ruft[size_t(i)] > 0)
             viewText(TIERLAUT[int(w.sp[size_t(i)].held)], x, u - 30 - (45 - float(b.ruft[size_t(i)])) * .6f, 40, SPF[i], 1);
-        else if (schaut && viewArt[i] && (nah || !(b.gerufen >> i & 1))) {
-            DrawRing({x, u}, 45, 52, 0, 360, 40, SPF[i]);  // wer ist gemeint?
-            tastenRing({x, u}, 0, viewArt[i] == 2, TIERLAUT[int(w.sp[size_t(i)].held)], w.takt * 2, false, 1);
-        }
     }
 }
 static void buschZeile(const Welt& w) {
@@ -168,7 +157,7 @@ static void buschZeile(const Welt& w) {
     viewText(b.fertig               ? (b.patzer ? "Geschafft!" : "Unbemerkt hindurch!")
              : b.erwischt           ? "Erwischt!"
              : w.spiel.runde == 0   ? "Das wandernde Gebüsch"
-             : b.eule == EU::Schaut ? "Stillhalten und wie ein Tier rufen!"
+             : b.eule == EU::Schaut ? "Pssst! Stillhalten!"
                                     : "Holt euch die Leckereien zurück!",
              640, 8, 30, WHITE, 1);
     for (int k = 0; k < b.voll; k++) {  // so viele Blätter hat der Busch noch
@@ -188,7 +177,7 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
         case EA::SpielRunde:
             if (e.wert > 1)
                 melden(
-                    int(e.wert) < w.teile() ? "Achtung, Nachtwächter! Holt ihnen die Torte weg" : "Gleich sind wir durch! Ganz leise ...",
+                    int(e.wert) < w.teile() ? "Der Nachtwächter schläft! Holt euch seine Torte" : "Gleich sind wir durch! Ganz leise ...",
                     GELB, 220);
             return true;
         case EA::EuleDreht:
@@ -211,14 +200,13 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
             return true;
         }
         case EA::WaechterStutzt:
-            sagt(e.wert > 1 ? "Wo ist meine Torte?!" : e.wert > 0 ? "Ach, nur ein Tier. Gähn ..." : "Nur ein Busch ...", o + V2{0, 1.6f}, {200, 220, 255, 255});
             return true;
         case EA::BuschRuft:
             ringsum(FA::Staub, o, 1.4f, 5, .4f, 22, {150, 206, 112, 255}, .06f, .07f);
             return true;
         case EA::EuleGlaubt:
             ringsum(FA::Stern, o, 2.6f, 10, .45f, 34, GELB, .08f, .08f);
-            sagt(e.wert > 1 ? "Hihihi! Eine Muhmiauquak!" : "Hihi! Nur ein Tier.", o + V2{0, -1.2f}, GELB);
+            sagt("Ach, nur ein Tier!", o + V2{0, -1.2f}, GELB);
             return true;
         case EA::BuschNiest:
             wackel = std::max(wackel, .9f);

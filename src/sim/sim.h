@@ -208,7 +208,7 @@ struct Fahrt {  // Karren ohne Bremse
     std::vector<Hindernis> strecke;
 };
 // Wanderndes Gebüsch: drei Abschnitte, eine Eule passt auf
-constexpr float BUSCH_AB = 6, BUSCH_RUNDE = 28, WAECHTER_WEIT = 3.3f;
+constexpr float BUSCH_AB = 6, BUSCH_RUNDE = 28;
 // je Abschnitt zwei Eulen
 constexpr float BUSCH_STILL = .95f;  // langsamer fällt niemandem auf
 enum class EU : uint8_t { Weg, Ansage, Schaut };
@@ -219,9 +219,9 @@ struct Leckerei {  // geklaute Leckerei am Weg
     int art = HP_KEKS;
     bool weg = false;
 };
-struct Waechter {
-    V2 pos, von, nach;
-    int stutzt = 0, sieht = 0, gaehnt = 0;  // gaehnt: passt gerade nicht auf
+struct Schlaefer {  // Nachtwächter, der neben seiner Torte eingeschlafen ist
+    V2 pos;
+    int murmelt = 0;
 };
 struct Busch {
     V2 pos, v;
@@ -234,9 +234,10 @@ struct Busch {
     std::array<V2, 4> schiebt{};
     std::array<int, 4> dabei{};  // hat gerade eben noch geschoben
     std::array<int, 4> ruft{};  // so lange hört man sein Tier noch
-    int gerufen = 0, satt = 0;  // wer beim letzten Blick schon miaut hat, so viele Leckereien
+    bool gerufen = false;       // beim letzten Blick hat schon einer miaut
+    int satt = 0;               // so viele Leckereien
     std::vector<Leckerei> happen;
-    std::vector<Waechter> waechter;
+    std::vector<Schlaefer> waechter;
 };
 // Schleimritt: alles hüpft über den Teich
 constexpr int RITT_INSELN = 7;
@@ -1488,7 +1489,7 @@ enum class DA : uint8_t {
     Wurfbaum,  // steht am Rand und wirft beim Apfel-Tennis. nr: so viel Staub sitzt noch darin
     Brunnen,   // da hinein gehören die kugelrunden Schleime. nr: so viele planschen schon
     Bande,     // Federpilz, an dem alles abprallt
-    Katapult,  // nr: 1 = geladen. wer: schießt gerade. spannt, zielZ: wohin
+    Katapult,  // nr: 1 = geladen. wer: schießt gerade. spannt, ziel: wohin
     Steine,    // Steinhaufen, nr: so viele liegen da
     Seil,      // hängt am Burgtor. prall: so lange ruht es noch
     Krake,     // sitzt in seinem Tümpel. fertig: ohne Staub, winkt
@@ -1539,7 +1540,7 @@ struct Ding {
     bool gefangen = false;  // Bewohner: hängt in einem Arm des Kraken
     int prall = 0;         // Baum: ab diesem Takt kann ein Kreisel wieder dagegenkrachen
     int spannt = 0;        // Katapult: so lange wird schon gezielt
-    float zielZ = 0;
+    V2 ziel;               // dorthin fliegt der nächste Stein. Bleibt nach dem Schuss, wie es war
     int hilft = -1, hilfT = 0;  // Katapult: Dieser Freund zieht mit, dann fliegt ein Riesenstein
 };
 struct Last {  // geworfener Krug, Kiste oder Fass
@@ -1551,8 +1552,8 @@ struct Last {  // geworfener Krug, Kiste oder Fass
     V2 wo() const { return von + (nach - von) * f(); }
     float hoehe() const { return (1.75f + y0) * (1 - f()) + 4 * .75f * f() * (1 - f()) + .15f * f(); }
 };
-constexpr float SPANN_NAH = 4;                // so nah fliegt ein Stein mindestens
-constexpr int SPANN_ZEIT = 95;                // Takte, bis der Zielkreis ganz draußen ist
+constexpr float SPANN_NAH = 2.2f;             // so nah am Katapult selbst kann man nicht zielen
+constexpr int SPANN_KURZ = 12;                // wer Y nur antippt, schießt noch nicht
 struct Stein {                                // fliegt gerade
     int t = -1, dauer = 1, wer = -1;
     V2 von, nach;
@@ -2216,7 +2217,7 @@ enum class EA : uint16_t {
     EuleWeg,
     BuschErwischt,   // wert = Blätter übrig, nach = wer es gesehen hat
     BuschNascht,     // wert = Art der Leckerei
-    WaechterStutzt,  // wert = 0: nur ein Busch, 1: nur ein Tier, 2: Wo ist meine Torte?
+    WaechterStutzt,  // seine Torte ist weg
     BuschRuft,       // „Miau!" wert = Held
     EuleGlaubt,      // alle haben gerufen, sie dreht sich lachend weg
     BuschNiest,      // am Ziel fliegt das Laub davon

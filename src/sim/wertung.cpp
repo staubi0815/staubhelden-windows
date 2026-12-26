@@ -99,7 +99,6 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::TpRing: return 3;
         case EA::TpGeierWeg: return 2;
         case EA::BuschNascht: return int(e.wert) >= HP_TORTE ? 4 : 2;
-        case EA::EuleGlaubt: return 3;
         case EA::FwFaengt: return 1;
         case EA::FwGold: return 3;
         case EA::DfFluse: return e.wert >= 0;

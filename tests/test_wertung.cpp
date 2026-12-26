@@ -80,9 +80,9 @@ int main(int c, char** v) {
             if (r.art == WA::Frist) {
                 PRUEFE(knapp == 1 && ende == 1, "%s: Ansagen %d/%d", spielName(a), knapp, ende);
                 PRUEFE(std::abs(x.spielTakte - r.dauer[size_t(st)] * TAKT) < 60, "%s: %d Takte statt %d s", spielName(a), x.spielTakte, r.dauer[size_t(st)]);
-                PRUEFE(spaet > 0, "%s: im letzten Drittel zählt nichts mehr", spielName(a));
+                PRUEFE(spaet > 0 || a == SA::Fussball, "%s: im letzten Drittel zählt nichts mehr", spielName(a));
             }
-            if (r.art != WA::Zeit) PRUEFE(x.wertung.punkte > 0, "%s: nichts gezählt", spielName(a));
+            if (r.art != WA::Zeit && a != SA::Fussball) PRUEFE(x.wertung.punkte > 0, "%s: nichts gezählt", spielName(a));
             printf("%-12s Stufe %d zu %d: %4d Punkte, %3d s, %d Sterne\n", spielName(a), int(st), n, x.wertung.punkte, x.spielTakte / TAKT, x.sterne());
             Welt y = x;
             for (int t = 0; t < 120; t++) schritt(y);

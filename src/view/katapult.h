@@ -7,15 +7,16 @@ static bool schiesst(const Welt& w) {
         if (p.aktiv && p.schuetze >= 0) return true;
     return false;
 }
-static bool imKreis(const Welt& w, V2 z) {  // läge dort gerade jemand, der getroffen würde?
-    for (auto& g : w.ge)
-        if (g.lebt && g.z != GZ::Entsteht && g.art != Art::Ball && laenge(g.pos - z) - g.dick < 2.3f) return true;
+static bool imKreis(const Welt& w, V2 z) {  // würde dort jemand getroffen? Wagen rollen weiter, solange der Stein fliegt
+    for (auto& g : w.ge) {
+        const V2 o = g.pos - V2{g.art == Art::Wagen && g.z == GZ::Laeuft && g.frist <= 0 ? g.von.x * .75f : 0.f, 0};
+        if (g.lebt && g.z != GZ::Entsteht && g.art != Art::Ball && laenge(o - z) - g.dick < 2.1f) return true;
+    }
     return false;
 }
 static void katapultBild(const Welt& w, const Ding& d) {
     const bool spannt = d.wer >= 0 && d.spannt > 0;
-    V2 blick{1, 0};
-    if (spannt) blick = norm(w.katapultZiel(d) - d.pos);
+    const V2 blick = norm(w.katapultZiel(d) - d.pos);  // es dreht sich mit dem Zielkreis mit
     Rumpf r;
     r.p = d.pos, r.dreh = atan2f(blick.x, blick.z);
     // Der Arm schnellt hoch, prallt ans Polster und sinkt langsam zurück
@@ -219,7 +220,7 @@ static void katapultZeichen(const Welt& w) {
         if (d.wer >= 0) {  // golden heißt: jetzt!
             const Vector2 m = oben(d.pos, 2.6f, 30);
             const bool jetzt = imKreis(w, w.katapultZiel(d));
-            if (viewArt[d.wer]) viewText(jetzt ? "Y loslassen!" : "Stick: zielen", m.x, m.y, jetzt ? 34.f : 28.f, jetzt ? GOLDGELB : WHITE, 1);
+            if (viewArt[d.wer]) viewText(jetzt ? "Y loslassen!" : "Stick: frei zielen", m.x, m.y, jetzt ? 34.f : 28.f, jetzt ? GOLDGELB : WHITE, 1);
             if (d.hilfT > 0) viewText("Riesenstein!", m.x, m.y - 32, 30, {190, 255, 200, 255}, 1);
             else if (hier >= 0) {
                 const Vector2 q = oben(w.sp[hier].pos, 2.4f, 20);

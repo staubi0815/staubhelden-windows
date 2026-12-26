@@ -1,5 +1,6 @@
 // Katapult in 2-4: tragen, laden, zielen, treffen. Dazu das Seil am Burgtor
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -53,12 +54,25 @@ int main() {
         };
         halte(x.dinge[kat].pos + V2{0, 1.7f}, 40);
         PRUEFE(x.sp[0].schuetze == kat);
-        const float a = x.katapultZiel(x.dinge[kat]).x;
+        const V2 a = x.katapultZiel(x.dinge[kat]);
         E4 e{};
-        e[0].sprung = true, e[0].weg = {0, 1};
-        const float z0 = x.dinge[kat].zielZ;
+        e[0].sprung = true;
+        for (int i = 0; i < 60; i++) x.tick(e);
+        PRUEFE(laenge(x.katapultZiel(x.dinge[kat]) - a) < .01f);  // ohne Stick bleibt der Kreis liegen
+        e[0].weg = {0, 1};
         for (int i = 0; i < 20; i++) x.tick(e);
-        PRUEFE(x.katapultZiel(x.dinge[kat]).x > a + 1 && x.dinge[kat].zielZ > z0 + 1);
+        PRUEFE(x.katapultZiel(x.dinge[kat]).z > a.z + 3 && std::fabs(x.katapultZiel(x.dinge[kat]).x - a.x) < .01f);
+        // jeder Ort auf dem Platz ist erreichbar, auch das Tor hinter dem Katapult
+        const auto f = x.plan.kampf[2].f;
+        for (V2 hin : {x.plan.kampf[2].tor + V2{2, 0}, V2{f.b.x - 2, f.a.z + 2}, V2{f.a.x + 2, f.b.z - 2}, V2{f.b.x - 2, f.b.z - 2}, x.plan.kampf[2].tor + V2{2, 0}}) {
+            for (int i = 0; i < 400; i++) {
+                const V2 d = hin - x.katapultZiel(x.dinge[kat]);
+                e[0].weg = laenge(d) > .2f ? norm(d) : V2{};
+                x.tick(e);
+                PRUEFE(laenge(x.katapultZiel(x.dinge[kat]) - x.dinge[kat].pos) > SPANN_NAH - .1f);
+            }
+            PRUEFE(laenge(x.katapultZiel(x.dinge[kat]) - hin) < .5f && x.sp[0].schuetze == kat);
+        }
         const V2 ziel = x.katapultZiel(x.dinge[kat]);
         x.tick({});
         PRUEFE(gab(x, EA::KatapultSchuss) && x.dinge[kat].nr == 0 && x.sp[0].schuetze < 0);

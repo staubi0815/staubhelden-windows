@@ -1439,7 +1439,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(145, "v4-schaut", an && b.eule == EU::Schaut && b.t == 30);
             if (an && b.eule == EU::Schaut && b.t == 40 && !b.erwischt && !da[146] && w.spiel.runde > 1) w.buschTest();
             mach(146, "v5-erwischt", an && b.erwischt == 60);
-            for (auto& q : b.waechter) mach(147, "v6-waechter", an && q.stutzt == 30);
+            for (auto& q : b.waechter) mach(147, "v6-waechter", an && q.murmelt == 100);
             for (int i = 0; i < 4; i++)
                 if (an && b.ruft[i] > 25 && !da[148]) {
                     const int alt = std::exchange(viewArt[1 - (i == 1)], 1);
@@ -1537,6 +1537,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                         mach(88, "q1-zielt",
                              g.lebt && g.art == Art::Wagen && g.z == GZ::Laeuft &&
                                  laenge(g.pos - w.katapultZiel(d)) < 1);
+                    mach(1379, "q12-zielt-tor", w.katapultZiel(d).x < d.pos.x - 1.5f);
                     viewArt[d.wer] = alt;
                 }
             for (auto& g : w.ge)

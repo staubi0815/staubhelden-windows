@@ -88,21 +88,18 @@ static bool katapultspiel(const Welt& w, int i, float k, Eingabe& e) {
         const auto& d = w.dinge[p.schuetze];
         const V2 z = w.katapultZiel(d);
         const Gegner* hin = nullptr;
-        for (auto& g : w.ge)
-            if (g.lebt && g.z != GZ::Entsteht &&
-                (g.art == Art::Wagen || g.art == Art::Teil || (!spiel && !steht(g.art))) &&
-                g.pos.x > d.pos.x + SPANN_NAH - 1.5f && (!hin || g.pos.x < hin->pos.x))
-                hin = &g;
+        for (auto& g : w.ge)  // wer am nächsten am Tor ist
+            if (g.lebt && g.z != GZ::Entsteht && (g.art == Art::Wagen || g.art == Art::Teil || (!spiel && !steht(g.art))) && (!hin || g.pos.x < hin->pos.x)) hin = &g;
         e.sprung = true;
         if (!hin) {
             e.sprung = d.spannt < 50;
             return true;
         }
-        const float vor = hin->art == Art::Wagen && hin->z == GZ::Laeuft ? hin->von.x * .75f : 0;
+        const float vor = hin->art == Art::Wagen && hin->z == GZ::Laeuft && hin->frist <= 0 ? hin->von.x * .75f : 0;
         const V2 ab{hin->pos.x - vor - z.x, hin->pos.z - z.z};
-        if (std::fabs(ab.z) > .4f) e.weg = {0, ab.z > 0 ? 1.f : -1.f};
         const float genau = .8f + (1 - k) * 2.2f;
-        if (std::fabs(ab.x) < genau && std::fabs(ab.z) < genau) e.sprung = false;
+        if (laenge(ab) > .3f) e.weg = norm(ab) * std::min(1.f, laenge(ab) * .5f + .1f) * (.5f + .5f * k);
+        if (laenge(ab) < genau && d.spannt > 20 + int(50 * (1 - k))) e.sprung = false;
         return true;
     }
     int nahe = 0;
@@ -137,8 +134,7 @@ static bool katapultspiel(const Welt& w, int i, float k, Eingabe& e) {
     if (nahe || (!spiel && !w.bossKampf() && w.gegnerzahl() < 2)) return false;
     bool lohnt = false;
     for (auto& g : w.ge)
-        lohnt |= g.lebt && (g.art == Art::Wagen || (g.art == Art::Teil && !w.boss.luft) || (!spiel && !steht(g.art))) &&
-                 voll && g.pos.x > voll->pos.x + SPANN_NAH - 1.5f;
+        lohnt |= g.lebt && (g.art == Art::Wagen || (g.art == Art::Teil && !w.boss.luft) || (!spiel && !steht(g.art))) && voll;
     if (voll && lohnt) {
         if (laenge(voll->pos - p.pos) < KAT_R - .3f)
             e.sprung = w.takt % 4 < 2;

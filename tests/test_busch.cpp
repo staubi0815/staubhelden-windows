@@ -127,26 +127,8 @@ int main() {
         bool happs = false;
         for (int t = 0; t < 120 && !happs; t++) x.tick(e), happs = gab(x, EA::BuschNascht);
         PRUEFE(happs && x.busch.satt == 1 && x.busch.eule == EU::Weg);
-        for (bool still : {true, false}) {
-            x = wald({0, -1, -1, -1}, Stufe::Mittel, 5);
-            leer(x);
-            x.busch.dauer = 99999;
-            const V2 o = x.busch.pos;
-            x.busch.waechter.push_back({o + V2{0, -4}, o + V2{0, -4}, o + V2{0, 4}});
-            bool erwischt = false, stutzt = false;
-            for (int t = 0; t < 600 && !erwischt; t++) {
-                if (!still)
-                    e[0].weg = {t / 40 % 2 ? 1.f : -1.f, 0};
-                else
-                    e[0].weg = {};
-                x.tick(e);
-                erwischt |= gab(x, EA::BuschErwischt), stutzt |= gab(x, EA::WaechterStutzt);
-            }
-            PRUEFE(erwischt == !still && (stutzt || !still));
-            if (still) PRUEFE(laenge(x.busch.waechter[0].pos - o) > 1.5f);
-        }
     }
-    puts("Rufen alle, dreht sich die Eule früher weg. Ruft nur einer von zweien, passiert nichts Schlimmes");
+    puts("Miaut einer, dreht sich die Eule früher weg. Es geht aber auch ganz ohne");
     for (int rufer : {2, 1, 0}) {
         auto x = wald({0, 1, -1, -1}, Stufe::Mittel, 7, 1);
         leer(x);
@@ -159,18 +141,7 @@ int main() {
             x.tick(e);
             schaut += x.busch.eule == EU::Schaut, glaubt |= gab(x, EA::EuleGlaubt), erwischt |= gab(x, EA::BuschErwischt);
         }
-        PRUEFE(glaubt == (rufer == 2) && !erwischt && (rufer == 2 ? schaut < 50 : schaut >= 130));
-    }
-    puts("Ein Tierlaut beruhigt auch den Nachtwächter");
-    {
-        auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 5);
-        leer(x);
-        x.busch.dauer = 99999;
-        x.busch.waechter.push_back({x.busch.pos + V2{0, -3}, x.busch.pos + V2{0, -3}, x.busch.pos + V2{0, 4}});
-        E4 e{};
-        e[0].angriff = true;
-        x.tick(e);
-        PRUEFE(x.busch.waechter[0].gaehnt > 200);
+        PRUEFE(glaubt == (rufer > 0) && !erwischt && (rufer ? schaut < 60 : schaut >= 130));
     }
     puts("Fallen alle Blätter, geht es beim letzten Abschnitt weiter. Auf Leicht bleibt immer eins");
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {

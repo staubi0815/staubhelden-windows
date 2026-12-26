@@ -1,5 +1,5 @@
 // „Das wandernde Gebüsch": Alle stecken unter einem Busch, schleichen an den Eulen vorbei und holen sich geklaute Leckereien
-// zurück. Schaut eine Eule her, heißt es stillhalten. Wer dabei mit A miaut oder quakt, überzeugt sie: nur ein Tier
+// zurück. Schaut eine Eule her, heißt es stillhalten. Mehr muss niemand können. Mit A miaut oder quakt man, wenn man mag: Dann schaut sie eher weg
 #include "sim.h"
 #include <algorithm>
 #include <cmath>
@@ -32,15 +32,13 @@ void Welt::buschStarten() {
     }
     for (int r = haltepunkt; r < teile(); r++) {
         const float x0 = f.a.x + BUSCH_AB + r * BUSCH_RUNDE;
-        const int zahl = r == 0 || (st == 0 && r < 2) ? 0 : st < 2 ? 1 : 2;
+        const float quer = f.halb().z - 2.8f;  // seine Torte liegt weit abseits, der Umweg lohnt sich
+        const int zahl = st < 2 ? 1 : 2;
         for (int n = 0; n < zahl; n++) {
-            Waechter q;
-            const float x = x0 + (zahl == 1 ? 15.f : 9.f + 11.f * n);
-            q.von = {x, f.a.z + 1.2f}, q.nach = {x, f.b.z - 1.2f};
-            if (n) std::swap(q.von, q.nach);
-            q.pos = q.von;
-            b.waechter.push_back(q);
-            b.happen.push_back({{x + 1.6f, mitte + (n ? -1.2f : 1.2f)}, HP_TORTE});  // seine Torte, direkt vor seiner Nase
+            const float v = (r + n) % 2 ? -1.f : 1.f;
+            const V2 o{x0 + (zahl == 1 ? 15.f : 9.f + 11.f * float(n)), mitte + v * quer};
+            b.waechter.push_back({o + V2{1.9f, .3f * v}});
+            b.happen.push_back({o, HP_TORTE});
         }
         float seite = r % 2 ? 1.f : -1.f;  // Leckereien im Zickzack
         for (float x = x0 + 4; x < x0 + BUSCH_RUNDE - 2; x += 5.2f, seite = -seite) {
@@ -83,9 +81,7 @@ void Welt::buschHeld(int i, const Eingabe& e, bool neuA) {
     if (!neuA || b.ruft[i] > 0 || b.erwischt || spiel.runde == 0) return;
     b.ruft[i] = RUF;  // Miau! Quak! Muh!
     melde(EA::BuschRuft, p.pos, float(i));
-    if (b.eule != EU::Weg) b.gerufen |= 1 << i;
-    for (auto& q : b.waechter)
-        if (q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT + 1.5f) q.gaehnt = 280, q.stutzt = 0, melde(EA::WaechterStutzt, q.pos, 1), gutschrift(i, 3);
+    if (b.eule == EU::Schaut) b.gerufen = true;
 }
 // Zu mehreren zählt immer der Langsamste, und nach einem Neustart darf es leichter gehen: Die Eule dreht sich träger
 int Welt::buschLuft() const { return stufe == Stufe::Hardcore ? 0 : (spielerzahl() - 1) * 5 + std::min(pech, 4) * 6; }
@@ -112,7 +108,7 @@ bool Welt::buschSpiel() {
     }
     if (b.erwischt > 0) {  // alle rütteln am Busch, dann ziehen sie kopfschüttelnd ab
         // ... und tragen ihn ein Stück zurück. Einfach durchrennen lohnt sich also nicht
-        const float ab = f.a.x + BUSCH_AB + (s.runde - 1) * BUSCH_RUNDE, zurueck = st ? 6 : 10;
+        const float ab = f.a.x + BUSCH_AB + (s.runde - 1) * BUSCH_RUNDE, zurueck = st ? 7 : 14;
         if (b.erwischt > 40 && b.erwischt < 110) b.pos.x = std::max(ab, b.pos.x - zurueck / 69);
         if (++b.erwischt < 130) return true;  // auf Leicht gibt es kaum Neustarts, dafür dauert es
         b.erwischt = 0;
@@ -120,14 +116,13 @@ bool Welt::buschSpiel() {
             neuerVersuch();
             return true;
         }
-        b.eule = EU::Weg, b.finte = false, b.t = 0, b.dauer = EULE_RUHE[st] * 2 / 3;
-        for (auto& q : b.waechter) q.gaehnt = 260;  // der hat genug gesehen
+        b.eule = EU::Weg, b.finte = false, b.t = 0, b.dauer = EULE_RUHE[st] / 2;
         return true;
     }
     // Schieben: der Durchschnitt aller, die gerade noch geschoben haben. Hört zu viert einer zu spät auf, halten
     // die anderen den Busch fest. Schieben Menschen mit, halten sich die Computerfreunde heraus
     bool mensch = false;
-    for (auto& p : sp) mensch |= p.aktiv && !p.computer;
+    for (int i = 0; i < MAX_SPIELER; i++) mensch |= !sp[i].computer && dabei(i);  // wer lange nichts tut, zählt nicht
     V2 hin{};
     int n = 0;
     for (int i = 0; i < MAX_SPIELER; i++) {
@@ -151,8 +146,8 @@ bool Welt::buschSpiel() {
         melde(EA::BuschNascht, q.pos, float(q.art));
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv) gutschrift(i, q.art == HP_TORTE ? 4 : 2);
-        for (auto& v : b.waechter)  // „Wo ist meine Torte?"
-            if (q.art == HP_TORTE && laenge(v.pos - q.pos) < 7) melde(EA::WaechterStutzt, v.pos, 2);
+        for (auto& v : b.waechter)  // „Mmm … Torte …"
+            if (q.art == HP_TORTE && laenge(v.pos - q.pos) < 3) v.murmelt = 150, melde(EA::WaechterStutzt, v.pos);
     }
     for (int& q : b.ruft) q = std::max(0, q - 1);
     // Die Eule
@@ -164,7 +159,7 @@ bool Welt::buschSpiel() {
         b.wo = nah;
         if (b.t >= b.dauer) {
             b.finte = st > 1 && s.runde > 1 && !b.getaeuscht && zufall.n() % 4 == 0;
-            b.gerufen = 0;
+            b.gerufen = false;
             b.getaeuscht = b.finte;
             b.eule = EU::Ansage, b.t = 0, b.dauer = ansagezeit(EULE_DREHT[st]) + buschLuft();
             melde(EA::EuleDreht, buschEule(b.wo), float(b.dauer));
@@ -184,44 +179,15 @@ bool Welt::buschSpiel() {
             buschErwischt(buschEule(b.wo));
             return true;
         }
-        int alle = 0;  // haben alle miaut, glaubt sie es und schaut besonders lange weg
-        for (int i = 0; i < MAX_SPIELER; i++) alle |= sp[i].aktiv ? 1 << i : 0;
-        const bool glaubt = b.t > 30 && (b.gerufen & alle) == alle;
-        if (glaubt) {
-            b.eule = EU::Weg, b.t = 0, b.dauer = EULE_RUHE[st] * 5 / 4 + int(zufall.n() % 60);
+        if (b.t > 45 && b.gerufen) {  // ach, nur ein Tier
+            b.eule = EU::Weg, b.t = 0, b.dauer = EULE_RUHE[st] + int(zufall.n() % 90);
             melde(EA::EuleGlaubt, buschEule(b.wo), float(spielerzahl()));
-            for (int i = 0; i < MAX_SPIELER; i++)
-                if (sp[i].aktiv) gutschrift(i, 3);
         } else if (b.t >= b.dauer) {
             b.eule = EU::Weg, b.t = 0, b.dauer = EULE_RUHE[st] + int(zufall.n() % 90);
             melde(EA::EuleWeg, buschEule(b.wo));
         }
     }
-    // Nachtwächter kreuzen den Weg. Steht der Busch still, ist er nur ein Busch
-    for (auto& q : b.waechter) {
-        if (q.gaehnt > 0) q.gaehnt--;
-        const float weit = laenge(q.pos - b.pos);
-        if (q.stutzt > 0) {
-            if (--q.stutzt == 0) std::swap(q.von, q.nach), q.gaehnt = 170;  // nur ein Busch. Er schaut erst einmal weg
-        } else {
-            const V2 d = q.nach - q.pos;
-            if (weit < 2.1f && punkt(norm(b.pos - q.pos), norm(d)) > .2f)
-                q.stutzt = 60, melde(EA::WaechterStutzt, q.pos, 0);
-            else if (laenge(d) < .1f)
-                std::swap(q.von, q.nach);
-            else
-                q.pos = q.pos + norm(d) * ((1.f + .15f * st) * DT);
-        }
-        const int nachsicht[STUFEN] = {30, 18, 11, 7};
-        if (q.gaehnt == 0 && weit < WAECHTER_WEIT && schleicht(b)) {
-            if (++q.sieht > nachsicht[st]) {
-                q.sieht = 0;
-                buschErwischt(q.pos);
-                return true;
-            }
-        } else
-            q.sieht = std::max(0, q.sieht - 1);
-    }
+    for (auto& q : b.waechter) q.murmelt = std::max(0, q.murmelt - 1);
     const float da = b.pos.x - f.a.x - BUSCH_AB;
     if (da >= s.runde * BUSCH_RUNDE) {
         for (int i = 0; i < MAX_SPIELER; i++)
@@ -244,14 +210,10 @@ Eingabe Welt::buschComputer(int i, float koennen) const {
     if (b.erwischt || b.fertig || spiel.runde == 0) return e;
     const uint32_t h = uint32_t(takt / 50) * 73856093u ^ uint32_t(i + 1) * 83492791u;
     const float w1 = float((h >> 7) % 1000) / 1000;
-    bool wach = b.eule == EU::Schaut;  // Miau!
-    for (auto& q : b.waechter) wach |= q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT;
-    if (wach && !(b.gerufen >> i & 1) && b.ruft[i] == 0 && (b.eule != EU::Schaut || b.t > 20 + i * 9 + int(40 * (1 - koennen))) && w1 < .2f + .8f * koennen) e.angriff = takt % 6 < 3;
+    if (b.eule == EU::Schaut && !b.gerufen && b.ruft[i] == 0 && b.t > 30 + i * 9 + int(40 * (1 - koennen)) && w1 < .1f + .4f * koennen) e.angriff = takt % 6 < 3;  // Miau!
     const int merkt =
         int((12 + 34 * (1 - koennen)) * (.7f + .9f * w1 * w1));  // so lange dauert es, bis er stehen bleibt
     if (b.eule != EU::Weg && b.t + (b.eule == EU::Schaut ? EULE_DREHT[int(stufe)] : 0) > merkt) return e;
-    for (auto& q : b.waechter)
-        if (q.gaehnt < 30 && laenge(q.pos - b.pos) < WAECHTER_WEIT + .3f + .9f * koennen) return e;
     // die nächste Leckerei vor uns
     e.weg = {1, 0};
     const Leckerei* best = nullptr;

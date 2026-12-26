@@ -1651,15 +1651,14 @@ void viewKamera(const Welt& w, bool sofort) {
                               return p.aktiv && p.schuetze >= 0;
                           });
     if (katapult)
-        m = {std::max(m.x, w.feldMitte().x - 1),
-             std::max(m.z, w.feldMitte().z + .6f)};  // wer schießt, muss sehen, was kommt
+        m = w.feldMitte() + V2{-.6f, 1.1f};  // wer schießt, muss alles sehen, auch das Tor
     if (w.plan.dorf) m.z -= 1.6f;                    // Häuser und Spieluhr gehören mit ins Bild
     V2 ziel = m;
     float gross = 1;
     for (auto& p : w.sp)
         if (p.aktiv) gross = std::max(gross, p.gross);
     float weit = w.plan.dorf ? 31 : 27 + (gross - 1) * (w.parade.z != PZ::Aus ? 7.5f : 4.5f);  // Riesen brauchen Platz
-    if (katapult) weit = std::max(weit, 33.f);
+    if (katapult) weit = std::max(weit, 38.f);
     if (w.spiel.art == SA::Talfahrt) {  // schaut voraus, je schneller, desto weiter
         ziel = w.karren.pos + V2{7.f + w.fahrt.tempo * .33f, 0};
         ziel.z = w.feldMitte().z + .4f, weit = 30;
