@@ -91,9 +91,11 @@ void Welt::loeweWirft(V2 nach) {  // der Klumpen bleibt als Sandball liegen. Von
     int leer = -1, da = 0;
     for (size_t k = 0; k < dinge.size(); k++)
         if (dinge[k].art == DA::Bruch && dinge[k].nr == int(BR::Sandball)) {
-            const bool weg = dinge[k].fertig && std::none_of(sp.begin(), sp.end(), [&](auto& p) { return p.last == int(k); }) &&
+            // Was noch auf einem früheren Kampfplatz liegt, holt keiner mehr. Es zählt nicht mit, sonst gäbe es hier nie wieder einen Ball
+            const bool fern = kampf >= 0 && !plan.kampf[size_t(kampf)].f.drin(dinge[k].pos);
+            const bool weg = (dinge[k].fertig || fern) && std::none_of(sp.begin(), sp.end(), [&](auto& p) { return p.last == int(k); }) &&
                              std::none_of(lf.begin(), lf.end(), [&](auto& f) { return f.lebt && f.ding == int(k); });
-            if (weg && dinge[k].t > 40) leer = int(k);
+            if (weg && (fern || dinge[k].t > 40)) leer = int(k);
             da += !weg;
         }
     if (da >= BAELLE) return;

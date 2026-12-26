@@ -241,6 +241,23 @@ static void huetchen() {
     }
 }
 static void computer(int runden) {
+    {  // Sechs Bälle sind im ersten Kampf liegen geblieben. Im nächsten wirft der Löwe trotzdem neue
+        Welt x = neu(LUFT, 1, Stufe::Mittel);
+        for (int k = 0; k < 6; k++) {
+            Ding d;
+            d.art = DA::Bruch, d.nr = int(BR::Sandball), d.fund = Fund::Nichts, d.pos = {47 + float(k), 1};
+            x.dinge.push_back(d);
+        }
+        const V2 m = x.feldMitte();
+        const int l = loeweIn(x, m);
+        x.ge[size_t(l)].frist = 5, x.sp[0].pos = m + V2{7, 0};
+        int da = 0;
+        for (int t = 0; t < 10 * TAKT && !da; t++) {
+            x.tick(NIX), x.sp[0].leben = x.sp[0].maxLeben;
+            for (auto& d : x.dinge) da += d.art == DA::Bruch && d.nr == int(BR::Sandball) && !d.fertig && laenge(d.pos - m) < 14;
+        }
+        PRUEFE(da == 1, "kein neuer Ball im zweiten Kampf");
+    }
     // Einer hat den fernen Löwen anvisiert und steigt aus. Der Computer darf nicht daran hängen bleiben, sonst wirft er nie
     for (int held = 0; held < HELDEN; held++) {
         Welt x = neu(LOEWEN, 1, Stufe::Leicht, 7, false, held);
