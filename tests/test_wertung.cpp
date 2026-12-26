@@ -57,7 +57,7 @@ int main(int c, char** v) {
                 PRUEFE(r.art == WA::Zeit ? d < z : d > z, "%s Stufe %d mit %d: %d und %d", spielName(a), st, n, z, d);
                 PRUEFE(sterneFuer(a, st, n, r.art == WA::Zeit ? 1 << 28 : 0) == 1 && sterneFuer(a, st, n, z) == 2 && sterneFuer(a, st, n, d) == 3, "%s: Sterne", spielName(a));
             }
-            if (r.art == WA::Frist) PRUEFE(r.dauer[size_t(st)] >= 60 && r.dauer[size_t(st)] <= 180, "%s: %d Sekunden", spielName(a), r.dauer[size_t(st)]);
+            if (r.art == WA::Frist) PRUEFE(r.dauer[size_t(st)] >= 60 && r.dauer[size_t(st)] <= 210, "%s: %d Sekunden", spielName(a), r.dauer[size_t(st)]);
         }
         if (nr++ % teile != teil) continue;
         const Stufe st = Stufe(art % 3);
@@ -68,9 +68,9 @@ int main(int c, char** v) {
             int zuletzt = 0, summe = 0, spaet = 0, knapp = 0, ende = 0;
             for (int t = 0; t < 8 * 60 * TAKT && !x.gewonnen && !x.verloren; t++) {
                 schritt(x);
-                for (auto& e : x.ereignisse) summe += e.art == EA::WertPunkt ? int(e.wert) : 0;
+                for (auto& e : x.ereignisse) summe += e.art == EA::WertPunkt ? int(e.wert) : e.art == EA::WertFehler ? -int(e.wert) : 0;
                 knapp += war(x, EA::WertKnapp), ende += war(x, EA::WertEnde);
-                if (r.art == WA::Frist) PRUEFE(x.wertung.punkte == summe && x.wertung.punkte >= zuletzt, "%s: Punkte %d statt %d", spielName(a), x.wertung.punkte, summe);
+                if (r.art == WA::Frist) PRUEFE(x.wertung.punkte == summe && summe >= 0, "%s: Punkte %d statt %d", spielName(a), x.wertung.punkte, summe);
                 if (x.wertung.punkte > zuletzt && x.wertung.rest < r.dauer[size_t(st)] * TAKT / 3) spaet++;
                 zuletzt = x.wertung.punkte;
                 for (auto& k : x.wertung.k) PRUEFE(a == SA::Floss || a == SA::Busch || x.begehbar(k.pos, .3f), "%s: Kristall in der Wand", spielName(a));
@@ -102,7 +102,7 @@ int main(int c, char** v) {
             PRUEFE(x.wertung.punkte > x.wertung.sicher, "%s: nichts gesammelt", spielName(a));
             const int sicher = x.wertung.sicher;
             x.ereignisse.assign(1, Ereignis{EA::Neustart, {}}), x.wertungTakt();
-            PRUEFE(x.wertung.punkte == sicher, "%s: nach dem Neustart %d statt %d", spielName(a), x.wertung.punkte, sicher);
+            PRUEFE(x.wertung.punkte == std::max(0, sicher - 5), "%s: nach dem Neustart %d statt %d", spielName(a), x.wertung.punkte, sicher);
         }
     }
     if (teil == 0) {  // Kristalle: einsammeln, golden zählt fünf, liegen gelassene verschwinden

@@ -221,7 +221,7 @@ bool Welt::ogSpiel() {
     }
     if (offen || o.t < o.note.back().wann + 50) return true;
     melde(EA::OgTeil, feldMitte(), float(s.runde), El::Kein, {o.soll ? float(o.getroffen) / o.soll : 1.f, 0});
-    if (s.runde == 3) {
+    if (letzteRunde(3)) {
         o.finale = 1, o.kette = 0;
         o.reihen.fill(spielerzahl() > 2 ? 3 : spielerzahl() > 1 ? 2 : 1), o.neu.fill(60);
         melde(EA::OgFinale, feldMitte());

@@ -110,6 +110,7 @@ bool viewTafel(const sim::Welt& w, int nr, float zeit);
 void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
                 bool fehlt, bool musik, float bHalten, float zeit);
 extern bool viewRat;                 // Hinweise im Bosskampf: was gerade zu tun ist
+extern int viewAntwort;  // Antwort auf eine Taste, für den Klang: 1 geklappt, 2 nicht
 extern bool viewSpringt;             // über jemandem steht gerade „Spring!"
 std::string viewRatNun(const sim::Welt& w);  // was der Hinweis gerade sagt, für die Prüfbilder
 extern bool viewRuhig;               // eine Tafel liegt darüber: keine große Überschrift dahinter

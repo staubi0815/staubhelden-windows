@@ -233,7 +233,7 @@ static void lzZeichen(const Welt& w) {
     const auto& s = w.lanze;
     const V2 m = w.feldMitte();
     if ((bannerZeit <= 0 || !bannerOben) && !s.fertig) {
-        viewText(TextFormat("Anritt %d von %d", w.spiel.runde, LZ_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Anritt %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText("Schwung", 150, 48, 24, WHITE, 1);
         kuStand(s.schwung, s.schwung > .7f ? Color{160, 255, 170, 255} : GOLDGELB, 150, 82, 200);
     }

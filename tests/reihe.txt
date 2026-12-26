@@ -144,3 +144,4 @@ zufall 25 S-5
 test_wertung 0 3
 test_wertung 1 3
 test_wertung 2 3
+test_haenger pfeil

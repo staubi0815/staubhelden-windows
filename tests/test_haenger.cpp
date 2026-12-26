@@ -93,6 +93,25 @@ int main(int c, char** v) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
+        if (teil == "pfeil") {  // nach jedem Kampf zeigt der Wegweiser nach vorn, auch wenn der Platz viele Wegpunkte lang ist
+            for (int k = 0; k < int(plan.kampf.size()); k++) {
+                Welt x;
+                stelle(x, k, Stufe::Mittel, 2, 3);
+                if (x.karren.da) continue;
+                int letzter = -1;
+                for (int q = x.wegNr; q < int(plan.weg.size()); q++)
+                    if (plan.kampf[size_t(k)].f.drin(plan.weg[size_t(q)])) letzter = q;
+                if (letzter < 0 || letzter + 1 >= int(plan.weg.size())) continue;
+                const int war = x.wegNr;
+                x.kampfZahl = k + 1, x.atem = 0;
+                for (int i = 0; i < 2; i++) x.sp[size_t(i)].pos = plan.weg[size_t(letzter)] + V2{0, float(i)}, x.imFeld(x.sp[size_t(i)].pos, .5f);
+                x.tick({});
+                const bool gut = x.wegNr > letzter;
+                printf("%s K%d %-16s Weg %d -> %d, soll über %d%s\n", nr.c_str(), k + 1, name(k).c_str(), war, x.wegNr, letzter, gut ? "" : "  ZURÜCK");
+                schlimm += !gut;
+            }
+            continue;
+        }
         if (teil == "weg") {
             for (int n = 2; n <= 4; n++)
                 for (int wer = 0; wer < 2; wer++) {  // der Erste oder der Letzte spielt

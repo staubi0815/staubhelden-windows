@@ -26,14 +26,14 @@ static void fahrtBild(const Welt& w) {
     karrenBild(k.pos, k.blick, k.strecke, std::max(0, k.kuchen - int(kuchenFlug.size())), ruck,
                1.12f + (FAHRT_GROSS - 1.12f) * puff);
     const float nick = fahrtNick(w);
-    const bool radAb = w.spiel.runde == 3 && w.spiel.t > 0;
+    const bool radAb = w.kampf >= 0 && w.spiel.runde == w.teile() && w.spiel.t > 0;
     for (size_t n = nr0; n < lagen.size(); n++)  // Räder und Kuchen kippen mit
         lagen[n].ort[1] += sinf(nick) * laengs(V2{lagen[n].ort[0], lagen[n].ort[2]} - k.pos, k.blick);
     lagen[nr0].kipp = -nick;
     lagen[nr0].form[3] = -lenk + wild + .7f * kippt - (radAb ? .15f + .05f * sinf(k.strecke * 1.7f) : 0);
     if (radAb) {  // das vordere Rad macht sich selbständig
         lagen[nr0 + 1].skal = 0;
-        const float x3 = w.plan.kampf[w.kampf].f.a.x + 6 + 2 * FAHRT_RUNDE, d = k.pos.x - x3;
+        const float x3 = w.plan.kampf[w.kampf].f.a.x + 6 + float(w.teile() - 1) * FAHRT_RUNDE, d = k.pos.x - x3;
         if (d < 34)
             stelle(T_RAD, {x3 + d * 1.45f, k.pos.z + 1.6f + d * .1f},
                    .8f + 1.3f * fabsf(cosf(d * .3f)) / (1 + d * .06f), PI / 2 - .1f, FAHRT_GROSS, d * 1.6f);
@@ -49,7 +49,7 @@ static void fahrtBild(const Welt& w) {
         stelle(T_KUCHEN, f.von + (k.pos - f.von) * t, .7f + 9.f * t * (1 - t), f.t * .3f, .9f);
     }
     if (const auto& f = w.plan.kampf[w.kampf].f; imBlick({f.b.x - 34, f.mitte().z}, 40))
-        stelle(T_RAMPE, {f.a.x + 9 + 3 * FAHRT_RUNDE - FAHRT_RAMPE / 2, f.mitte().z}, 0, PI / 2, 1.55f);
+        stelle(T_RAMPE, {f.b.x - 35 - FAHRT_RAMPE / 2, f.mitte().z}, 0, PI / 2, 1.55f);
     int nr = 0;
     for (auto& h : r.strecke) {
         nr++;
@@ -133,7 +133,7 @@ static void fahrtZeichen(const Welt& w) {  // kommt ein Stamm, zeigt der Ring di
 }
 static void fahrtZeile(const Welt& w) {  // wie weit es noch bis unten ist
     const auto& f = w.plan.kampf[w.kampf].f;
-    const float v = std::clamp((w.karren.pos.x - f.a.x - 6) / (3 * FAHRT_RUNDE), 0.f, 1.f), X = 440, B = 400, Y = 26;
+    const float v = std::clamp((w.karren.pos.x - f.a.x - 6) / (float(w.teile()) * FAHRT_RUNDE), 0.f, 1.f), X = 440, B = 400, Y = 26;
     DrawRectangleRounded({X - 14, Y - 12, B + 28, 24}, 1, 10, {40, 30, 62, 190});
     DrawRectangleRounded({X, Y - 5, B, 10}, 1, 8, {92, 76, 122, 255});
     if (v > .02f) DrawRectangleRounded({X, Y - 5, B * v, 10}, 1, 8, {255, 206, 72, 255});
@@ -151,8 +151,8 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e) {
     const V2 mit = w.karren.pos + V2{2.5f, 0};
     switch (e.art) {
         case EA::SpielRunde:
-            if (e.wert > 1) melden(e.wert < 3 ? "Es wird noch steiler!" : "Ein Rad ist ab! Haltet dagegen!", GELB, 170);
-            if (e.wert > 2) ringsum(FA::Funke, w.karren.pos, .6f, 12, .5f, 34, {190, 134, 84, 255}, .12f, .14f);
+            if (e.wert > 1) melden(int(e.wert) < w.teile() ? int(e.wert) % 2 ? "Immer weiter bergab!" : "Es wird noch steiler!" : "Ein Rad ist ab! Haltet dagegen!", GELB, 170);
+            if (int(e.wert) == w.teile()) ringsum(FA::Funke, w.karren.pos, .6f, 12, .5f, 34, {190, 134, 84, 255}, .12f, .14f);
             return true;
         case EA::KarrenHuepft:
             ringsum(FA::Staub, o, .2f, e.wert < 0 ? 16 : 8, .9f, 26, {226, 214, 178, 255}, .1f, .02f);

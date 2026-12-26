@@ -187,7 +187,7 @@ bool Welt::wlSpiel() {
     s.welle = 0, s.versuch = 0, s.flut = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 6);
-    if (spiel.runde == WL_RUNDEN) {
+    if (letzteRunde(WL_RUNDEN)) {
         s.fertig = 1, s.eimer.fill(0);
         for (auto& q : s.kind) q.z = 0, q.wer = -1, q.o = q.heim;
         for (auto& q : s.wall) q.h = WL_HOCH, q.kraft = 0;

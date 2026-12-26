@@ -277,7 +277,7 @@ static void ogZeichen(const Welt& w) {
             for (int q = 0; q < 3; q++) DrawRectangleRec({X + k * 30 + 3, Y + 7 + q * 7.f, 16, 1.5f}, {150, 140, 170, 255});
             DrawCircleV({X + k * 30 + 9, Y + 19}, 3.4f, {60, 44, 84, 255});
         }
-        if (w.spiel.runde && (s.lob || !s.pause)) viewText(TextFormat("Teil %d von 3", w.spiel.runde), 640, 64, 24, GOLDGELB, 1);
+        if (w.spiel.runde && (s.lob || !s.pause)) viewText(TextFormat("Teil %d von %d", w.rundeNr(), w.teile()), 640, 64, 24, GOLDGELB, 1);
     }
     if (s.kette > 4) viewText(TextFormat("%d Töne am Stück", s.kette), 1140, 118, 26, GOLDGELB, 1);
 }

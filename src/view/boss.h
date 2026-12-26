@@ -128,7 +128,8 @@ static void schuettelbaumLage(const Welt& w) {
         h.ton = {130, 200, 255, 255}, h.ts = .3f;
     schuettelbaumBild(bossOrt(w), kr, h);
 }
-// Steht ein Held hinter dem Boss, wird der weich durchscheinend
+// Steht ein Held hinter dem Boss, wird der ein wenig durchscheinend, bleibt aber immer gut zu sehen. Den Helden zeigt sein farbiger Umriss (umrisse)
+constexpr float BOSS_DURCH = .24f;
 static void bossDurch(const Welt& w, size_t ab) {
     static float durch = 0;
     bool dahinter = false;
@@ -141,7 +142,7 @@ static void bossDurch(const Welt& w, size_t ab) {
                     dahinter |= d.z > .3f && d.z < (yeti ? 3.4f : 5.5f) &&
                                 fabsf(d.x) < (w.boss.art == BA::Wichtelturm ? .8f : (yeti ? .7f : 1.9f) + w.ge[t].dick);
                 }
-    durch += ((!dahinter ? 0.f : w.boss.z == BZ::Klau ? .3f : .55f) - durch) * .1f;
+    durch += ((!dahinter ? 0.f : BOSS_DURCH) - durch) * .1f;
     if (durch > .08f)
         for (size_t i = ab; i < lagen.size(); i++) lagen[i].durch = durch;
 }

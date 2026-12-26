@@ -132,6 +132,7 @@ static bool katapultspiel(const Welt& w, int i, float k, Eingabe& e) {
         e.angriff = w.takt % 20 < 3;  // schon alles geladen: dann wird er geworfen
         return true;
     }
+    if (spiel && w.spiel.wurf <= 0 && !w.rammwagen() && w.gegnerzahl()) return false;  // nur noch aufräumen
     // Für einen einzelnen Gegner lohnt sich kein Katapult, der weicht nur aus
     if (nahe || (!spiel && !w.bossKampf() && w.gegnerzahl() < 2)) return false;
     bool lohnt = false;
@@ -139,13 +140,22 @@ static bool katapultspiel(const Welt& w, int i, float k, Eingabe& e) {
         lohnt |= g.lebt && (g.art == Art::Wagen || (g.art == Art::Teil && !w.boss.luft) || (!spiel && !steht(g.art))) &&
                  voll && g.pos.x > voll->pos.x + SPANN_NAH - 1.5f;
     if (voll && lohnt) {
-        if (laenge(voll->pos - p.pos) < 2.1f)
+        if (laenge(voll->pos - p.pos) < KAT_R - .3f)
             e.sprung = w.takt % 4 < 2;
         else
             e.weg = norm(voll->pos - p.pos);
         return true;
     }
     if (haufen && leere > traeger && !naeher(haufen->pos, ohneStein)) return benutze(*haufen);
+    if (spiel)  // sonst zieht er bei einem Freund mit
+        for (auto& d : w.dinge)
+            if (d.art == DA::Katapult && d.wer >= 0 && d.wer != i && w.katapultHier(d) && (d.hilfT <= 0 || d.hilft == i) && laenge(d.pos - p.pos) < 9 && int((w.takt / 90 + i) % 10) < int(10 * k)) {
+                if (laenge(d.pos - p.pos) < KAT_R - .3f)
+                    e.sprung = true;
+                else
+                    e.weg = norm(d.pos - p.pos);
+                return true;
+            }
     return false;
 }
 static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {

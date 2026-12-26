@@ -281,7 +281,7 @@ bool Welt::sfSpiel() {
     s.versuch = 0, s.schuss.clear(), s.leck.clear();
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 6);
-    if (spiel.runde == SF_RUNDEN) {
+    if (letzteRunde(SF_RUNDEN)) {
         s.fertig = 1;
         melde(EA::SfFertig, m, float(s.schaetze));
         return true;

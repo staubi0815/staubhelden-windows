@@ -220,7 +220,7 @@ bool Welt::krakeSpiel() {
                         break;
                     }
                 for (float x : {-2.5f, 2.5f}) lege(k.ort + V2{x, MOOR_Z + 2});
-                if (s.runde == 3) k.frei = true;
+                if (s.runde == 3 && letzteRunde(3)) k.frei = true;
             }
             if (k.niest < (k.frei ? 260 : 130)) return true;
             if (k.frei) return false;

@@ -7,32 +7,40 @@ namespace sim {
 #include "sterne.h"
 namespace {
 constexpr int KRISTALL_LEBT = 9 * TAKT, GROSS_LEBT = 6 * TAKT;
-constexpr WertRegel ZEIT{WA::Zeit, {}, WK::Keine};
-constexpr WertRegel strecke(WK k = WK::Keine) { return {WA::Strecke, {}, k}; }
-constexpr WertRegel frist(int a, int b, int c, int d, WK k = WK::Keine) { return {WA::Frist, {a, b, c, d}, k}; }
+constexpr WertRegel zeit(int a = 0, int b = 0, int c = 0, int d = 0) { return {WA::Zeit, {}, WK::Keine, {a, b, c, d}}; }  // so viele Runden mehr als im Abenteuer, je Stufe
+constexpr WertRegel strecke(int a = 0, int b = 0, int c = 0, int d = 0, WK k = WK::Keine) { return {WA::Strecke, {}, k, {a, b, c, d}}; }
+constexpr WertRegel frist(int a, int b, int c, int d, WK k = WK::Keine) { return {WA::Frist, {a, b, c, d}, k, {}}; }
 }  // namespace
 WertRegel wertRegel(SA a) {
     switch (a) {
-        case SA::Tennis: return frist(90, 120, 120, 150, WK::Feld);
-        case SA::Billard: return frist(90, 120, 120, 150, WK::Feld);
-        case SA::Fussball: return frist(120, 120, 180, 180);
-        case SA::Wuermchen: return frist(90, 120, 120, 150);
-        case SA::Scheibe: return frist(90, 120, 120, 150, WK::Feld);
-        case SA::Kristalle: return frist(90, 120, 150, 150);
-        case SA::Geschwader: return frist(90, 120, 120, 150);
-        case SA::Loecher: return frist(75, 90, 90, 120);
-        case SA::Suppe: return frist(120, 150, 150, 180);
-        case SA::Teller: return frist(90, 120, 120, 150);
-        case SA::Huetchen: return frist(120, 120, 150, 150);
-        case SA::Garten: return frist(90, 120, 120, 150);
-        case SA::Strandgut: return frist(90, 120, 120, 150, WK::Feld);
-        case SA::Tauchen: return frist(90, 120, 120, 150, WK::Feld);
-        case SA::Feuer: return frist(90, 120, 120, 150);
-        case SA::Busch: case SA::Floss: case SA::Flucht: return strecke(WK::Weg);
-        case SA::Drachenflug: return strecke(WK::Feld);
-        case SA::Talfahrt: case SA::Schlitten: case SA::Glocken: case SA::Kugel: case SA::Orgel: case SA::Hof: case SA::Armbrust: case SA::Lanze:
-        case SA::Schiff: case SA::Sandburg: case SA::Loren: case SA::Feuerwerk: case SA::Teppich: return strecke();
-        default: return ZEIT;
+        case SA::Tennis: case SA::Billard: case SA::Scheibe: case SA::Strandgut: case SA::Tauchen: return frist(90, 120, 150, 180, WK::Feld);
+        case SA::Wuermchen: case SA::Geschwader: case SA::Teller: case SA::Garten: case SA::Feuer: case SA::Kristalle: return frist(90, 120, 150, 180);
+        case SA::Fussball: return frist(120, 150, 180, 210);
+        case SA::Loecher: return frist(75, 90, 120, 150);
+        case SA::Suppe: return frist(120, 150, 180, 210);
+        case SA::Huetchen: return frist(120, 120, 150, 180);
+        // Schneller heißt sonst kürzer: Darum kommen auf den höheren Stufen Abschnitte dazu
+        case SA::Talfahrt: return strecke(2, 4, 6, 9);
+        case SA::Schlitten: return strecke(2, 4, 6, 8);
+        case SA::Busch: return strecke(1, 1, 2, 2, WK::Weg);
+        case SA::Kugel: return strecke(0, 1, 2, 3);
+        case SA::Floss: return strecke(0, 1, 2, 2, WK::Weg);
+        case SA::Flucht: return strecke(0, 1, 2, 2, WK::Weg);
+        case SA::Loren: return strecke(0, 1, 2, 2);
+        case SA::Teppich: return strecke(0, 1, 2, 3);
+        case SA::Schiff: case SA::Sandburg: return strecke(0, 0, 1, 1);
+        case SA::Lanze: return strecke(1, 2, 3, 4);
+        case SA::Glocken: case SA::Armbrust: case SA::Feuerwerk: return strecke(0, 1, 1, 2);
+        case SA::Orgel: return strecke(0, 1, 2, 3);
+        case SA::Hof: return strecke();
+        case SA::Drachenflug: return strecke(0, 0, 0, 0, WK::Feld);
+        case SA::Planken: return zeit(2, 4, 5, 6);
+        case SA::Eimer: case SA::Schlacht: return zeit(0, 1, 2, 3);
+        case SA::Rollen: case SA::Licht: return zeit(0, 1, 2, 2);
+        case SA::Spiegel: return zeit(1, 2, 3, 4);
+        case SA::Katapult: return zeit(0, 0, 1, 2);
+        case SA::Krake: return zeit(0, 1, 2, 2);
+        default: return zeit();
     }
 }
 int wertPunkte(SA a, const Ereignis& e) {
@@ -61,7 +69,7 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::LfDaheim: return 3;
         case EA::SternDa: return a == SA::Talfahrt || a == SA::Schlitten;
         case EA::KarrenPlatsch: return 1;
-        case EA::KuchenFang: return a == SA::Talfahrt ? 2 : 0;
+        case EA::KuchenFang: return a == SA::Talfahrt ? 2 : 0;  // der Rums davor hat mehr gekostet
         case EA::SchlTorJa: return 1 + int(e.wert > 0);
         case EA::GsTon: return x > 1 ? 2 : 1;
         case EA::SkNote: return 2;
@@ -90,10 +98,82 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::TpKristall: return 1;
         case EA::TpRing: return 3;
         case EA::TpGeierWeg: return 2;
+        case EA::BuschNascht: return int(e.wert) >= HP_TORTE ? 4 : 2;
+        case EA::EuleGlaubt: return 3;
         case EA::FwFaengt: return 1;
         case EA::FwGold: return 3;
         case EA::DfFluse: return e.wert >= 0;
         case EA::DfDrueber: return 1;
+        default: return 0;
+    }
+}
+// Was danebengeht, kostet etwas, sonst hieße drei Sterne nur „durchgekommen". Bei Zeitspielen kommen Sekunden dazu, sonst gehen Kristalle verloren
+int wertFehler(SA a, const Ereignis& e) {
+    const float x = e.nach.x;
+    switch (e.art) {
+        case EA::Blase: return 3;  // jemand ist umgefallen
+        case EA::Schmerz: return a == SA::Tennis || a == SA::Billard ? 1 : 0;
+        case EA::WagenRammt: return 3;
+        case EA::SteinTrifft: return a == SA::Katapult && x > 2 && e.wert < 1 ? 2 : 0;  // daneben
+        case EA::KarrenRumst: return 6;
+        case EA::RittUmgeworfen: return 3;
+        case EA::KrakeHaelt: return 3;
+        case EA::BuschErwischt: return 3;
+        case EA::BrueckePlatsch: return 3;
+        case EA::BrueckeFlut: return 5;
+        case EA::SchlRumst: return 2;
+        case EA::SchlTorNein: return 1;
+        case EA::SchlKugel: return 3;
+        case EA::LichtAus: return 5;
+        case EA::LichtFaellt: return 2;
+        case EA::RollRumst: return 2;
+        case EA::RollWeg: return 5;
+        case EA::SbMann: return 3;
+        case EA::SbAlle: return 5;
+        case EA::GsKlonk: return 1;
+        case EA::GsVerpasst: return 2;
+        case EA::FussTor: return e.wert < 1;  // ein Gegentor
+        case EA::WuKlau: return 1;
+        case EA::DsBums: return 2;
+        case EA::SkFaellt: return 2;
+        case EA::SkRums: return e.wert >= 1 ? 3 : e.wert > 0 ? 0 : 1;
+        case EA::SkAlle: return 4;
+        case EA::KrFalsch: return 3;
+        case EA::OgKlaut: return 2;
+        case EA::AbRammt: return 3;
+        case EA::AbFort: return 2;
+        case EA::GwHatschi: return x > 0 ? 3 : 0;
+        case EA::GwDurch: return 10;
+        case EA::LoHuhn: return 3;
+        case EA::MbFaellt: return 3;
+        case EA::MbNochmal: return 5;
+        case EA::SuFalsch: return 2;
+        case EA::SuUeber: return 5;
+        case EA::SuMausFort: return 1;
+        case EA::TeScherben: return 2;
+        case EA::LzPlumps: return 3;
+        case EA::LzRumpelt: return 2;
+        case EA::GaErwischt: return 4;
+        case EA::PlPlatsch: return 3;
+        case EA::FlRumst: return 4;
+        case EA::SgKrabbeHat: case EA::SgSpuelt: return 1;
+        case EA::TaSchlapp: return 4;
+        case EA::LfDunkel: return 3;
+        case EA::SfRumst: return 3;
+        case EA::SfLeck: return 1;
+        case EA::WlBricht: return 2;
+        case EA::FuHeiss: return 2;
+        case EA::FuTrifft: return e.wert >= 0;
+        case EA::LrRumst: return 3;
+        case EA::LrKlaut: case EA::LrZerfaellt: return 2;
+        case EA::EiWeg: return 2;
+        case EA::FrStarr: return 3;
+        case EA::FwDaneben: return 1;
+        case EA::FwHaus: return 3;
+        case EA::ZgAutsch: return 3;
+        case EA::DfFaellt: return 2;
+        case EA::HuFalsch: return 1;
+        case EA::TpRumst: case EA::TpKlaut: return 3;
         default: return 0;
     }
 }
@@ -105,8 +185,11 @@ static bool nochmal(EA a) {
 bool Welt::frist() const { return wertung.an && wertung.regel.art == WA::Frist; }
 bool Welt::letzteRunde(int n) {
     if (spiel.runde < n) return false;
-    if (!frist()) return true;
-    spiel.runde = n - 1;  // solange die Zeit läuft, kommt die letzte Runde immer wieder
+    if (!frist()) {
+        if (!wertung.an || wertung.zugabe <= 0) return true;
+        wertung.zugabe--, wertung.dran++, wertung.runde = n - 1;
+    }
+    spiel.runde = n - 1;  // solange die Zeit läuft oder noch Runden dazukommen, geht es mit der letzten weiter
     return false;
 }
 void Welt::wertungStarten(SA a) {
@@ -114,8 +197,11 @@ void Welt::wertungStarten(SA a) {
     wertung.an = true, wertung.art = a, wertung.regel = wertRegel(a);
     wertung.rest = wertung.regel.dauer[size_t(stufe)] * TAKT;
     wertung.kommt = 5 * TAKT;
+    for (auto& k : plan.kampf)
+        if (k.spiel == a) wertung.zugabe = k.mehr;
 }
-int Welt::sterne() const { return sterneFuer(wertung.art, int(stufe), spielerzahl(), wertung.regel.art == WA::Zeit ? spielTakte : wertung.punkte); }
+int Welt::sterne() const { return sterneFuer(wertung.art, int(stufe), spielerzahl(), wert()); }
+int sollZeit(SA a, int st, int spieler) { return SOLL[size_t(a)][size_t(std::clamp(st, 0, 3))][size_t(std::clamp(spieler, 1, 4) - 1)]; }
 int sternGrenze(SA a, int st, int spieler, int stern) {
     return stern < 2 ? 0 : STERNE[size_t(a)][size_t(std::clamp(st, 0, 3))][size_t(std::clamp(spieler, 1, 4) - 1)][size_t(stern - 2)];
 }
@@ -144,15 +230,15 @@ void Welt::kristallWeg(float ab) {
     if (s.art == SA::Busch)
         for (float x = f.a.x + BUSCH_AB + 3; x < f.b.x - 5; x += 3.4f) {
             const V2 p{x, m + zufall.f(-1, 1) * std::min(3.f, f.halb().z - 1.2f)};
-            if (std::none_of(busch.zweige.begin(), busch.zweige.end(), [&](auto& q) { return laenge(q.pos - p) < 1.5f; })) lege(p);
+            if (std::none_of(busch.happen.begin(), busch.happen.end(), [&](auto& q) { return laenge(q.pos - p) < 1.5f; })) lege(p);
         }
     else if (s.art == SA::Floss)
-        for (float x = FL_AB + 8; x < FL_LANG - 14; x += 5.5f) {
+        for (float x = FL_AB + 8; x < 2 * f.halb().x - 14; x += 5.5f) {
             const V2 o{x, zufall.f(-4.6f, 4.6f)};
             if (std::none_of(floss.dinge.begin(), floss.dinge.end(), [&](auto& q) { return laenge(q.o - o) < 2.6f; })) lege(flOrt(o));
         }
     else if (s.art == SA::Flucht)
-        for (float x = FU_AB + 4; x < FU_LANG - 8; x += 3.2f) {
+        for (float x = FU_AB + 4; x < 2 * f.halb().x - 8; x += 3.2f) {
             const V2 o{x, zufall.f(-5.4f, 5.4f)};
             if (std::none_of(flucht.dinge.begin(), flucht.dinge.end(), [&](auto& q) { return std::fabs(q.o.x - x) < q.halb + 1.4f; })) lege(fuOrt(o));
         }
@@ -178,16 +264,25 @@ void Welt::wertungTakt() {
     if (!s.an || s.aus) return;
     const bool laeuft = spiel.art == s.art && kampf >= 0;
     auto zaehle = [&](int n, V2 p, float kristall, float wer) {
-        s.punkte += n;
+        s.punkte += n, s.geholt += n;
         melde(EA::WertPunkt, p, float(n), El::Kein, {kristall, wer});
     };
-    for (size_t i = 0, viele = ereignisse.size(); i < viele; i++) {
+    const bool zeit = s.regel.art == WA::Zeit;
+    auto patzer = [&](int n, V2 p) {
+        if (!zeit) n = std::min(n, s.punkte), s.punkte -= n;
+        s.fehler++, s.strafe += n;
+        melde(EA::WertFehler, p, float(n));
+    };
+    for (size_t i = 0, viele = ereignisse.size(); i < viele && s.los; i++) {
         const Ereignis e = ereignisse[i];
-        if (s.regel.art == WA::Zeit) break;
-        if (s.regel.art == WA::Strecke && nochmal(e.art)) {
-            s.punkte = s.sicher, s.gelegt = false;
+        if (nochmal(e.art)) {
+            if (s.regel.art == WA::Strecke) s.geholt -= s.punkte - s.sicher, s.punkte = s.sicher, s.gelegt = false;
+            patzer(5, feldMitte());
+            s.sicher = s.punkte;
             continue;
         }
+        if (const int n = wertFehler(s.art, e); n > 0) patzer(n, e.pos);
+        if (zeit) continue;
         if (const int n = wertPunkte(s.art, e); n > 0) zaehle(n, e.pos, 0, -1);
     }
     if (laeuft) {
@@ -218,7 +313,14 @@ void Welt::wertungTakt() {
                 if (sp[i].aktiv && sp[i].z != SZ::Blase && k.t > 12 && laenge(sp[i].pos - k.pos) < 1.15f) nimm(i);
     }
     std::erase_if(s.k, [](auto& k) { return k.weg; });
-    if (gewonnen) s.aus = true, s.k.clear();
+    if (!gewonnen) return;
+    s.aus = true, s.k.clear();
+    if (s.regel.art != WA::Strecke) return;
+    // Am Ziel: Wer gut durchkam, ist früher da, und was heil angekommen ist, zählt auch
+    const int soll = sollZeit(s.art, int(stufe), spielerzahl());
+    s.bonus = std::clamp((soll - spielTakte / TAKT) / 2, 0, 20);
+    if (s.art == SA::Talfahrt) s.dazu = 4 * karren.kuchen;
+    s.punkte += s.bonus + s.dazu;
 }
 // true: Die Zeit ist um
 bool Welt::wertungUhr() {

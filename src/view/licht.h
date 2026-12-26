@@ -51,12 +51,12 @@ static void lichtBild(const Welt& w) {
     auto& l = w.licht;
     if (l.platz < 0) return;
     const float T = w.takt;
-    for (int k = 0; k <= LI_SCHALEN; k++) {
+    for (int k = 0; k <= w.lichtSchalen(); k++) {
         const V2 o = w.lichtSchale(k);
         if (!imBlick(o)) continue;
         const bool gross = l.gross(k), an = k <= l.letzte && (l.da || k == 0);
         stelle(gross ? T_FEUERSTELLE : T_FEUERSCHALE, o, 0, k * 1.7f, gross ? 1.15f : 1.2f);
-        const bool ende = k == LI_SCHALEN;
+        const bool ende = k == w.lichtSchalen();
         if (!an || (k == 0 && l.letzte == 0 && l.z == LZ::Schale)) continue;  // dort sitzt nur Funkel selbst
         const float t = k == l.letzte && l.z == LZ::Schale ? std::min(1.f, l.t / 30.f) : 1;
         float g = gross ? 1.6f : 1.2f;
@@ -73,7 +73,7 @@ static void lichtBild(const Welt& w) {
             leuchte(o + V2{0, .4f}, 5.2f, .62f + .04f * sinf(T * .13f + k));
         }
     }
-    for (int r = l.nr; r < 2; r++) {  // Eiswände
+    for (int r = l.nr; r < w.teileVon(l.platz) - 1; r++) {  // Eiswände
         const float x = w.lichtWand(r) + .4f;
         if (!imBlick({x, l.mitte}, 12)) continue;
         for (int k = -8; k <= 8; k++) {
@@ -111,7 +111,7 @@ static void lichtGlanz(const Welt& w) {
     for (int k = 0; k <= l.letzte && l.da; k++) {
         const V2 o = w.lichtSchale(k);
         if (!imBlick(o) || (k == l.letzte && l.z == LZ::Schale && !l.gross(k))) continue;
-        const float g = l.gross(k) ? (k == LI_SCHALEN ? 4 + 3 * (l.fertig ? 1 : l.glut) : 4.6f) : 2.6f;
+        const float g = l.gross(k) ? (k == w.lichtSchalen() ? 4 + 3 * (l.fertig ? 1 : l.glut) : 4.6f) : 2.6f;
         steht({o.x, l.gross(k) ? 1.5f : 1.3f, o.z}, g + .15f * sinf(T * .15f + k), 0, zuv(6), {255, 150, 50, 60});
     }
     if (l.pusten || l.fertig) return;
@@ -273,7 +273,7 @@ static bool lichtEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SpielRunde:
             if (e.wert > 1)
-                melden(e.wert < 3            ? "Vorsicht, hier warten Wichte im Dunkeln!"
+                melden(int(e.wert) < w.teile() ? "Vorsicht, hier warten Wichte im Dunkeln!"
                        : w.spielerzahl() > 1 ? "Jetzt weht es von vorn! Geht hinter einem Freund"
                                              : "Jetzt weht es von vorn! Such dir einen Eisfels",
                        GELB, 240);

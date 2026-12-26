@@ -1,0 +1,205 @@
+// Antwort auf eine Taste: Hat es geklappt, leuchtet sie grün auf und macht Bling. Hat es nicht geklappt, kommt ein rotes X. Darunter steht, was daraus wird.
+// Für Bosse und besondere Aufgaben, nicht für Truhen und Krüge. Teil von view.cpp
+int viewAntwort = 0;  // 1: Bling, 2: rotes X, für den Klang
+struct Antwort {
+    bool gut = true;
+    char taste = 'A';  // 'S': ohne Taste, nur Haken oder X
+    std::string folge;
+    V2 ort;
+    float hoch = 2.6f;
+    int t = 0;
+};
+constexpr int ANTWORT_LANG = 80;
+static std::array<Antwort, 5> antwort;  // je Held eine, die letzte über dem Boss
+static std::array<bool, 5> antwortDa{};
+static std::array<int, 4> antwortWartet{}, sprungWartet{};  // gedrückt, aber noch ist nichts passiert
+static std::array<char, 4> antwortTaste{};
+static std::array<Eingabe, 4> antwortVorher{};
+static std::array<bool, 4> sprungOben{};
+static std::array<int, 4> hartRuhe{};  // „zu hart" sagt er nicht bei jedem Schlag
+static int antwortZuletzt = 0, bandGut = 0, bandT = 0;  // Zeichen am Hinweisband: 1 ausgewichen, -1 getroffen
+static bool bossSchlug = false, bossTraf = false;
+static void antwortLeer() { antwortDa.fill(false), antwortWartet.fill(0), sprungWartet.fill(0), hartRuhe.fill(0), bandT = 0, bossSchlug = bossTraf = false; }
+static void antworte(int wer, bool gut, char taste, std::string folge, V2 ort, float hoch = 2.6f) {
+    const size_t k = wer >= 0 && wer < 4 ? size_t(wer) : 4;
+    auto& a = antwort[k];
+    if (antwortDa[k] && a.t < 24 && a.gut && !gut) return;  // ein Erfolg wird nicht gleich wieder überdeckt
+    if (antwortDa[k] && a.t < 50 && !gut && !a.gut && a.folge == folge) return;
+    a = {gut, taste, std::move(folge), ort, hoch, 0}, antwortDa[k] = true;
+    if (k < 4) antwortWartet[k] = 0;
+    viewAntwort |= gut ? 1 : 2;
+}
+static bool antwortMensch(const Welt& w, int i) { return i >= 0 && i < 4 && w.sp[size_t(i)].aktiv && !w.sp[size_t(i)].computer && viewArt[i]; }
+static int antwortNah(const Welt& w, V2 o, float weit) {  // wer dort steht
+    int best = -1;
+    for (int i = 0; i < 4; i++)
+        if (antwortMensch(w, i) && laenge(w.sp[size_t(i)].pos - o) < weit) weit = laenge(w.sp[size_t(i)].pos - o), best = i;
+    return best;
+}
+static void antwortEreignis(const Welt& w, const Ereignis& e) {
+    if (!w.level || viewRuhig) return;
+    const int wer = int(e.wert);
+    auto ja = [&](char taste, std::string t) { if (antwortMensch(w, wer)) antworte(wer, true, taste, std::move(t), w.sp[size_t(wer)].pos); };
+    auto nein = [&](char taste, std::string t) { if (antwortMensch(w, wer)) antworte(wer, false, taste, std::move(t), w.sp[size_t(wer)].pos); };
+    auto alle = [&](std::string t, float hoch = 3.4f) { antworte(-1, true, 'S', std::move(t), e.pos, hoch), antwortZuletzt = int(w.takt), antwortWartet.fill(0); };
+    const bool dran = w.boss.z != BZ::Auftritt && w.boss.z != BZ::Wandel && w.boss.z != BZ::Befreit;
+    auto hart = [&](int i, const char* t) {
+        if (!antwortMensch(w, i) || (w.bossKampf() && !dran) || hartRuhe[size_t(i)] > 0) return;
+        hartRuhe[size_t(i)] = 240, antworte(i, false, 'A', t, w.sp[size_t(i)].pos);
+    };
+    switch (e.art) {
+        case EA::Schmerz:
+            if (const int i = antwortNah(w, e.pos, .6f); i >= 0) {
+                bossTraf = true;
+                if (sprungWartet[size_t(i)] > 0) sprungWartet[size_t(i)] = 0, antworte(i, false, 'B', sprungOben[size_t(i)] ? "Zu früh gesprungen!" : "Nicht gesprungen!", w.sp[size_t(i)].pos);
+            }
+            break;
+        case EA::BossWirkt: bossSchlug = w.bossKampf(); break;
+        case EA::Abprall:
+            if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
+            break;
+        case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
+        case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
+        case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;
+        case EA::Knoten: alle("Er hängt fest: draufhauen!"); break;
+        case EA::SeilZug: ja('Y', "Das Tor geht auf!"); break;
+        case EA::InsHeu: alle("Er steckt im Heu!"); break;
+        case EA::Los: {
+            const int freund = int(e.nach.x);
+            if (freund >= 0 && antwortMensch(w, freund)) antworte(freund, true, 'A', "Befreit!", w.sp[size_t(freund)].pos);
+            else ja('A', "Frei!");
+            break;
+        }
+        case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
+        case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;
+        case EA::KroneBonk: alle(e.wert < 1 ? "Beide schwindlig: draufhauen!" : TextFormat("Bonk! Noch %d-mal", int(e.wert))); break;
+        case EA::YetiSchmilzt: alle("Sein Pelz schmilzt: draufhauen!"); break;
+        case EA::YetiFeuer:
+            if (const int i = antwortNah(w, e.pos, 3); i >= 0) antworte(i, true, 'Y', "Das Feuer brennt!", w.sp[size_t(i)].pos);
+            break;
+        case EA::RiKopf: ja('A', "Kopf getroffen!"); break;
+        case EA::RiStolpert: alle("Er stolpert: draufhauen!"); break;
+        case EA::RiKling: hart(wer, "Harte Rüstung! Von hinten!"); break;
+        case EA::GoZurueck: ja('A', "Zurückgeschlagen!"); break;
+        case EA::GoTrifft: alle("Volltreffer!"); break;
+        case EA::GoKling: hart(wer, "Zu hart! Von der Seite!"); break;
+        case EA::GoKippt: alle("Der Turm kippt: draufhauen!"); break;
+        case EA::EsKling: hart(wer, "Zu hart! Von vorn!"); break;
+        case EA::EsDach: ja('S', e.nach.x < e.nach.z ? TextFormat("Rums! Noch %d-mal", int(e.nach.z - e.nach.x)) : "Rums aufs Dach!"); break;
+        case EA::EsKippt: alle("Umgekippt: draufhauen!"); break;
+        case EA::DrKling: hart(wer, "Zu hart! Erst muss er liegen"); break;
+        case EA::DrPlumps: alle("Er liegt: auf die Nase hauen!"); break;
+        case EA::BumerangZurueck: ja('A', "Zurückgeschlagen!"); break;
+        case EA::BumerangBonk: alle("Bonk! Draufhauen!"); break;
+        case EA::KlPlatsch: e.nach.x > 0 ? ja('A', "Mitten ins Gesicht!") : nein('A', "Daneben!"); break;
+        case EA::KlMatt: alle("Sein Glanz ist weg: draufhauen!"); break;
+        case EA::RuHapps: ja('A', TextFormat("Happs! %d von %d", int(e.nach.x), int(e.nach.z))); break;
+        case EA::RuBaeh: nein('A', "Bäh! Er will Melonen"); break;
+        case EA::RuSatt: alle("Satt und müde: draufhauen!"); break;
+        case EA::RollTurm: alle("Der Turm kippt!"); break;
+        case EA::LoeweKlonk:
+        case EA::RadKlonk: hart(wer, "Jetzt ist er zu hart!"); break;
+        case EA::SteinLiegt: ja('Y', "Geladen!"); break;
+        case EA::SteinTrifft: {
+            const int i = int(e.nach.z);
+            if (w.spiel.art != SA::Katapult || e.nach.x <= 2 || !antwortMensch(w, i)) break;
+            antworte(i, e.wert > 0, 'Y', e.wert > 1 ? TextFormat("%d getroffen!", int(e.wert)) : e.wert > 0 ? "Getroffen!" : "Daneben!", w.sp[size_t(i)].pos);
+            break;
+        }
+        case EA::TauRuck: ja('Y', "Zieh!"); break;
+        case EA::TauRutscht: nein('Y', "Zu früh! Erst festhalten"); break;
+        case EA::BossWankt:
+            if (int(w.takt) - antwortZuletzt > 40 || int(w.takt) < antwortZuletzt) alle("Geschafft! Jetzt draufhauen!", w.boss.art == BA::Baumriese || w.boss.art == BA::Staubkoenig ? 4 : 3.6f);
+            break;
+        default: break;
+    }
+}
+static void antwortTakt(const Welt& w) {
+    for (size_t k = 0; k < 5; k++)
+        if (antwortDa[k] && ++antwort[k].t > ANTWORT_LANG) antwortDa[k] = false;
+    if (bandT > 0) bandT--;
+    for (int& q : hartRuhe) q = std::max(0, q - 1);
+    static BZ zuletzt = BZ::Auftritt;
+    if (!w.bossKampf()) bossSchlug = bossTraf = false;
+    else if (zuletzt == BZ::Angriff && w.boss.z != BZ::Angriff) {  // sein Angriff ist vorbei: Haken oder X am Hinweisband
+        if (bossSchlug || bossTraf) bandGut = bossTraf ? -1 : 1, bandT = 60;
+        bossSchlug = bossTraf = false;
+    }
+    zuletzt = w.boss.z;
+    const Rat r = w.bossKampf() ? bossRat(w) : Rat{};
+    for (int i = 0; i < 4; i++) {
+        const size_t k = size_t(i);
+        const auto& p = w.sp[k];
+        const Eingabe jetzt = p.vorher, vor = std::exchange(antwortVorher[k], jetzt);
+        if (!antwortMensch(w, i) || p.z == SZ::Blase || !w.bossKampf()) {
+            antwortWartet[k] = sprungWartet[k] = 0;
+            continue;
+        }
+        if (antwortWartet[k] > 0 && --antwortWartet[k] == 0) antworte(i, false, antwortTaste[k], antwortTaste[k] == 'Y' ? "Zu weit weg!" : "Daneben!", p.pos);
+        if (r.art == RA::Trick && r.taste[0] != 'S' && !antwortWartet[k] && !(antwortDa[k] && antwort[k].t < 40)) {
+            const char c = r.taste[0];
+            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Ruediger;  // Würfe melden sich selbst
+            const bool gedrueckt = c == 'A' ? jetzt.angriff && !vor.angriff : c == 'Y' ? jetzt.sprung && !vor.sprung : false;
+            if (gedrueckt && traegt) antwortTaste[k] = c, antwortWartet[k] = c == 'Y' ? 70 : 36;
+        }
+        const float s = ratSprung(w, i);  // Ring oder Kette: Kommt er heil darüber?
+        if (sprungWartet[k] > 0) {
+            sprungOben[k] = sprungOben[k] || p.y > .25f;
+            if (--sprungWartet[k] == 0 && sprungOben[k]) antworte(i, true, 'B', "Drüber!", p.pos, 2.9f);
+        } else if (s < 9) sprungWartet[k] = 20, sprungOben[k] = p.y > .25f;
+    }
+}
+static void haken(Vector2 m, float g, Color c) {
+    const Vector2 a{m.x - .5f * g, m.y + .02f * g}, b{m.x - .12f * g, m.y + .4f * g}, d{m.x + .56f * g, m.y - .42f * g};
+    DrawLineEx(a, b, .26f * g, c), DrawLineEx(b, d, .26f * g, c), DrawCircleV(b, .13f * g, c), DrawCircleV(a, .13f * g, c), DrawCircleV(d, .13f * g, c);
+}
+static void kreuz(Vector2 m, float g, float breit, Color c) {
+    for (float s : {-1.f, 1.f}) {
+        const Vector2 a{m.x - g, m.y - g * s}, b{m.x + g, m.y + g * s};
+        DrawLineEx(a, b, breit, c), DrawCircleV(a, breit / 2, c), DrawCircleV(b, breit / 2, c);
+    }
+}
+static int ratUrteil(int& gut) { return gut = bandGut, bandT; }
+static std::array<Vector2, 5> antwortOrt{};
+static bool antwortDeckt(Vector2 m) {  // dort steht schon eine Antwort, ein zweites Wort daneben liest niemand
+    for (size_t k = 0; k < 5; k++)
+        if (antwortDa[k] && fabsf(antwortOrt[k].x - m.x) < 190 && fabsf(antwortOrt[k].y - m.y) < 100) return true;
+    return false;
+}
+static void antwortBild(const Welt& w) {
+    if (viewRuhig) return;
+    for (size_t k = 0; k < 5; k++) {
+        if (!antwortDa[k]) continue;
+        const auto& a = antwort[k];
+        const float t = float(a.t), ein = std::min(1.f, t / 7), weg = std::clamp((ANTWORT_LANG - t) / 14.f, 0.f, 1.f);
+        const V2 o = k < 4 ? w.sp[k].pos : a.ort;
+        Vector2 m = bildOrt({o.x, a.hoch + (k < 4 ? w.sp[k].y : 0), o.z}, kam);
+        m = {std::clamp(m.x + (a.gut ? 0.f : 5 * sinf(t * 1.1f) * std::max(0.f, 1 - t / 18)), 130.f, 1150.f), std::clamp(m.y - 30 - (a.gut ? t * .25f : 0.f), 212.f, 600.f)};
+        antwortOrt[k] = m;
+        const float g = (1 + .7f * (1 - ein) + (a.gut ? .12f * sinf(std::min(t, 24.f) / 24 * PI) : 0.f)) * 36;
+        const Color dunkel{40, 30, 62, 240}, gruen{70, 196, 96, 255}, rot{232, 62, 62, 255};
+        if (a.gut && t < 26) {  // Bling
+            const float u = t / 26;
+            DrawRing(m, g + 70 * u, g + 70 * u + 9 * (1 - u), 0, 360, 48, mitA({190, 255, 170, 255}, 1 - u));
+            for (int n = 0; n < 8; n++) {
+                const float q = float(n) * PI / 4 + .3f, l = g + 12 + 62 * u;
+                DrawPoly({m.x + cosf(q) * l, m.y + sinf(q) * l}, 4, 11 * (1 - u), n * 45.f, mitA(n % 2 ? GOLDGELB : WHITE, 1 - u));
+            }
+        }
+        DrawCircleV(m, g + 6, mitA(dunkel, weg)), DrawCircleV(m, g, mitA(a.gut ? gruen : Color{112, 104, 128, 255}, weg));
+        if (a.taste == 'S') a.gut ? haken(m, g * 1.1f, mitA(WHITE, weg)) : kreuz(m, g * .45f, 11, mitA(rot, weg));
+        else {
+            const char text[2] = {a.taste, 0};
+            if (!a.gut) kreuz(m, g * .82f, 11, mitA(rot, weg));  // dahinter, damit die Taste lesbar bleibt
+            if (k < 4 && viewArt[k] == 2) punkte(m.x, m.y, a.taste == 'B' ? 2 : a.taste == 'A' ? 0 : 1, WHITE, 1.4f);
+            else viewText(text, m.x, m.y - 25, 50, mitA(WHITE, weg), 1);
+            if (a.gut) {
+                const Vector2 e{m.x + g * .8f, m.y - g * .75f};
+                DrawCircleV(e, 17, mitA(dunkel, weg)), haken(e, 19, mitA({170, 255, 160, 255}, weg));
+            }
+        }
+        bool doppelt = false;  // steht daneben schon dasselbe?
+        for (size_t n = 0; n < k; n++) doppelt |= antwortDa[n] && antwort[n].folge == a.folge && fabsf(antwortOrt[n].x - m.x) < 330 && fabsf(antwortOrt[n].y - m.y) < 40;
+        if (!a.folge.empty() && !doppelt) viewText(a.folge.c_str(), std::clamp(m.x, 200.f, 1080.f), m.y + g + 6, k < 4 ? 30 : 38, mitA(a.gut ? Color{190, 255, 180, 255} : Color{255, 150, 140, 255}, weg), 1);
+    }
+}

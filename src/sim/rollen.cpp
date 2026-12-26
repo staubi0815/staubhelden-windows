@@ -41,9 +41,9 @@ void Welt::rollStarten() {
     k = Rollkugel{};
     spiel.runde = 0;  // nach einem Neustart beginnt auch die Frist neu
     k.platz = platz, k.patzer = pech || haltepunkt ? fort : 0, k.gefangen = gef;
-    k.nr = std::min(haltepunkt, 2);
+    k.nr = std::min(haltepunkt, teile() - 1);
     rollNeu({feldMitte().x - feldHalb().x + k.nr * RO_RUNDE + RO_AB, feldMitte().z},
-            k.nr ? RO_SOLL[k.nr - 1] - .05f : RO_KLEIN);
+            k.nr ? rollSoll(k.nr - 1) - .05f : RO_KLEIN);
     k.gegnerPause = 200;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && (k.nr || pech || sp[i].pos.x > k.pos.x - 1))
@@ -55,7 +55,7 @@ void Welt::rollRand(V2& p, float r) const {
         const V2 d = p - roll.pos;
         if (const float R = roll.r + r; laenge(d) < R) p = roll.pos + (laenge(d) > .02f ? norm(d) : V2{-1, 0}) * R;
     }
-    if (spiel.art == SA::Rollen && roll.nr < 3) p.x = std::min(p.x, rollMauer(roll.nr) - .5f - r);
+    if (spiel.art == SA::Rollen && roll.nr < teile()) p.x = std::min(p.x, rollMauer(roll.nr) - .5f - r);
     if (roll.da) imFeld(p, r);
 }
 void Welt::rollGruppe() {
@@ -93,7 +93,7 @@ void Welt::rollSchluckt(int n) {
     auto& k = roll;
     melde(EA::RollHappen, g.pos, float(int(g.art)), El::Kein, {float(g.stapel), 0});
     k.gefangen += g.stapel;
-    const float cap = spiel.art == SA::Rollen ? RO_SOLL[std::min(k.nr, 2)] + .3f : RO_MAX;
+    const float cap = spiel.art == SA::Rollen ? rollSoll(k.nr) + .3f : RO_MAX;
     k.r = std::min(std::max(k.r, cap), k.r + .035f * g.stapel);
     int wer = -1;
     for (int i = 0; i < MAX_SPIELER; i++)
@@ -151,7 +151,7 @@ void Welt::rollPhysik() {
     }
     k.pos.z = std::clamp(k.pos.z, m.z - h.z + A, m.z + h.z - A);  // kein Fels drückt sie über den Rand
     // Frischer Schnee bleibt daran hängen
-    const float cap = spiel.art == SA::Rollen ? RO_SOLL[std::min(k.nr, 2)] + .3f : 1.7f;
+    const float cap = spiel.art == SA::Rollen ? rollSoll(k.nr) + .3f : 1.7f;
     if (tempo > .4f)
         for (float x = -R; x <= R; x += .5f)
             for (float z = -R; z <= R; z += .5f) {
@@ -203,9 +203,9 @@ void Welt::rollGegner() {
     const int alle[STUFEN][3] = {{8, 10, 14}, {10, 14, 20}, {13, 18, 26}, {18, 26, 36}};
     // Allein schiebt und haut nur einer, und nach jedem Fehlversuch kommen dort weniger
     const int mild = n < 2 && !hart() ? 1 + std::min(pech, 2) : 0;
-    const int soll = (alle[st][k.nr] * (2 + n) + 2) / 4 * (6 - mild) / 6,
-              zugleich = n < 2 ? 3 + (k.nr > 1 && st > 1) - std::min(mild, 2)
-                               : 2 + (st > 1) + k.nr + (n - 1) * (st > 1 ? 2 : 1);
+    const int soll = (alle[st][teilArt(k.nr)] * (2 + n) + 2) / 4 * (6 - mild) / 6,
+              zugleich = n < 2 ? 3 + (teilArt(k.nr) > 1 && st > 1) - std::min(mild, 2)
+                               : 2 + (st > 1) + teilArt(k.nr) + (n - 1) * (st > 1 ? 2 : 1);
     if (k.gegner >= soll || gegnerzahl() >= zugleich || --k.gegnerPause > 0) return;
     const int pause[STUFEN] = {130, 100, 80, 60};
     k.gegnerPause = n < 2 ? pause[st] * 3 / 2 : pause[st] / (n > 2 ? 2 : 1);
@@ -214,8 +214,8 @@ void Welt::rollGegner() {
     if (mauer - k.pos.x < 9) wo.x = k.pos.x - k.r - zufall.f(5, 9);  // vor der Mauer kommen sie von hinten
     wo.x = std::max(wo.x, plan.kampf[k.platz].f.a.x + 1);
     const uint32_t z = zufall.n() % 12;
-    const Art a = k.nr == 0   ? (z < 9 ? Art::Knochling : Art::Wicht)
-                  : k.nr == 1 ? (z < 5   ? Art::Knochling
+    const Art a = teilArt(k.nr) == 0   ? (z < 9 ? Art::Knochling : Art::Wicht)
+                  : teilArt(k.nr) == 1 ? (z < 5   ? Art::Knochling
                                  : z < 9 ? Art::Wicht
                                          : Art::Robbe)
                   : z < 4     ? Art::Knochling
@@ -225,7 +225,7 @@ void Welt::rollGegner() {
                               : Art::Kobold;
     if (const int g = erzeuge(a, wo); g >= 0) {
         k.gegner++;
-        if (a == Art::Wicht) ge[g].stapel = 1 + int(zufall.n() % uint32_t(1 + k.nr));
+        if (a == Art::Wicht) ge[g].stapel = 1 + int(zufall.n() % uint32_t(1 + teilArt(k.nr)));
     }
 }
 bool Welt::rollSpiel() {
@@ -250,7 +250,7 @@ bool Welt::rollSpiel() {
         if (++k.weg < WEG_ENDE) return true;
         const int puffer[STUFEN] = {99, 2, 1, 0};
         if (++k.patzer > puffer[st] + (hart() ? 0 : pech)) return neuerVersuch(), true;
-        rollNeu({rollMauer(k.nr) - RO_RUNDE + RO_AB, feldMitte().z}, k.nr ? RO_SOLL[k.nr - 1] - .05f : RO_KLEIN);
+        rollNeu({rollMauer(k.nr) - RO_RUNDE + RO_AB, feldMitte().z}, k.nr ? rollSoll(k.nr - 1) - .05f : RO_KLEIN);
         k.zeit = 0;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && sp[i].pos.x > k.pos.x - 1) holen(i, k.pos + V2{-k.r - 1.6f, 0});
@@ -286,13 +286,13 @@ bool Welt::rollSpiel() {
     for (auto& f : gf)  // Schneebälle auf die Kugel machen sie nur größer
         if (f.lebt && f.schnee && f.t == f.ansage - 1 && laenge(f.pos - k.pos) < k.r + .4f) {
             f.lebt = false;
-            k.r = std::min(RO_SOLL[k.nr] + .3f, k.r + .04f);
+            k.r = std::min(rollSoll(k.nr) + .3f, k.r + .04f);
             melde(EA::RollDanke, k.pos);
         }
     static constexpr int NOCHMAL = 70;
-    if (k.passt() && k.klein >= 0) melde(EA::RollPasst, k.pos, k.r), k.klein = -1;
+    if (rollPasst() && k.klein >= 0) melde(EA::RollPasst, k.pos, k.r), k.klein = -1;
     if (k.pos.x + k.r < mauer - .5f) return true;
-    if (k.passt() && k.v.x > .5f) {
+    if (rollPasst() && k.v.x > .5f) {
         melde(EA::RollBricht, {mauer, k.pos.z}, float(k.nr));
         for (int g = 0; g < MAX_GEGNER; g++)
             if (ge[g].lebt && !steht(ge[g].art) && ge[g].z != GZ::Schlaeft && laenge(ge[g].pos - k.pos) < 9)
@@ -305,7 +305,7 @@ bool Welt::rollSpiel() {
         }
         k.nr++, k.gegner = 0, k.gegnerPause = 120, k.wurf = 200, k.klein = 0, k.zeit = 0;
         k.v = k.v * .8f;
-        if (k.nr == 3) {
+        if (k.nr == teile()) {
             k.fertig = 1, k.v.x = std::max(k.v.x, 4.f);
             for (auto& f : gf) f.lebt = false;
             return true;
@@ -316,9 +316,9 @@ bool Welt::rollSpiel() {
     }
     k.pos.x = mauer - .5f - k.r;
     if (k.v.x > .6f) {
-        k.v.x = -std::max(k.passt() ? 2.2f : 6.5f, k.v.x * .7f);         // zu klein: weit zurück in den Schnee
-        if (!k.passt()) k.v.z = k.pos.z > feldMitte().z ? -3.5f : 3.5f;  // und schräg, dort liegt noch frischer Schnee
-        if (!k.passt() && k.klein <= 0) k.klein = NOCHMAL, melde(EA::RollKlein, {mauer, k.pos.z}, RO_SOLL[k.nr] - k.r);
+        k.v.x = -std::max(rollPasst() ? 2.2f : 6.5f, k.v.x * .7f);         // zu klein: weit zurück in den Schnee
+        if (!rollPasst()) k.v.z = k.pos.z > feldMitte().z ? -3.5f : 3.5f;  // und schräg, dort liegt noch frischer Schnee
+        if (!rollPasst() && k.klein <= 0) k.klein = NOCHMAL, melde(EA::RollKlein, {mauer, k.pos.z}, rollSoll(k.nr) - k.r);
     }
     return true;
 }
@@ -354,7 +354,7 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
     if (laenge(D) < .1f && turmKampf) {
         const auto &a = ge[boss.teil[0]], &b = ge[std::max(0, boss.teil[1])];
         D = norm((boss.teil[1] >= 0 && laenge(b.pos - k.pos) < laenge(a.pos - k.pos) ? b.pos : a.pos) - k.pos);
-    } else if (laenge(D) < .1f && k.passt()) {
+    } else if (laenge(D) < .1f && rollPasst()) {
         D = norm(V2{rollMauer(k.nr) + 3, std::clamp(k.pos.z, m.z - 2.5f, m.z + 2.5f)} - k.pos);
         for (auto& d : dinge) {  // um den Fels herum, dort, wo mehr Platz ist
             const V2 o = d.pos - k.pos;

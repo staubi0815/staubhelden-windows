@@ -240,7 +240,7 @@ static void wsZeichen(const Welt& w) {
     huZeichen(w), stZeichen(w);
     if (!tpFliegt(w) || w.wellenPause > 0 || w.wahlZeit || (bannerZeit > 0 && bannerOben) || w.teppich.fertig || w.teppich.ein) return;
     const auto& s = w.teppich;
-    viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+    viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
     viewText(TextFormat("Kristalle %d", s.kristalle), 150, 48, 24, WHITE, 1);
     kuStand(std::clamp(s.fahrt / std::max(1.f, s.bis), 0.f, 1.f), GOLDGELB, 150, 82, 200);
     viewText("Fäden", 1032, 18, 24, WHITE, 1);

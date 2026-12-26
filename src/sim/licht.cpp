@@ -58,7 +58,7 @@ void Welt::lichtStarten() {
     l = Licht{};
     spiel.runde = 0;
     l.da = true, l.platz = kampf, l.mitte = feldMitte().z, l.boten = fort;
-    l.nr = std::min(haltepunkt, 2);
+    l.nr = std::min(haltepunkt, teile() - 1);
     l.letzte = l.nr * LI_JE;
     l.ort = lichtSchale(l.letzte);
     const int funken[STUFEN] = {99, 6, 4, 2};
@@ -72,12 +72,12 @@ void Welt::lichtStarten() {
 // Schalen stehen im Weg, und vor der Eiswand geht es nicht weiter
 void Welt::lichtRand(V2& p, float r) const {
     if (licht.platz < 0) return;
-    for (int k = 0; k <= LI_SCHALEN; k++) {
+    for (int k = 0; k <= lichtSchalen(); k++) {
         const V2 d = p - lichtSchale(k);
         const float R = (licht.gross(k) ? 1.3f : SCHALE_R) + r;
         if (laenge(d) < R) p = lichtSchale(k) + (laenge(d) > .02f ? norm(d) : V2{0, 1}) * R;
     }
-    if (spiel.art == SA::Licht && licht.nr < 2 && licht.taut < SCHMILZT) p.x = std::min(p.x, lichtWand(licht.nr) - r);
+    if (spiel.art == SA::Licht && licht.nr < teile() - 1 && licht.taut < SCHMILZT) p.x = std::min(p.x, lichtWand(licht.nr) - r);
 }
 // Niemand läuft so weit voraus oder zurück, dass das Licht aus dem Bild verschwindet
 void Welt::lichtGruppe() {
@@ -161,16 +161,16 @@ void Welt::lichtWind() {
     if (l.wz == WZ::Ruhe) {
         if (l.wt < l.pause) return;
         const float seite = l.nr == 0 ? 1.f : l.boeen % 2 ? -1.f : 1.f;
-        l.wind = l.nr < 2 ? V2{0, seite} : norm(V2{-1, l.boeen % 3 == 2 ? .5f : l.boeen % 3 == 1 ? -.5f : 0});
+        l.wind = teilArt(l.nr) < 2 ? V2{0, seite} : norm(V2{-1, l.boeen % 3 == 2 ? .5f : l.boeen % 3 == 1 ? -.5f : 0});
         l.wz = WZ::Ansage, l.wt = 0, l.dauer = ansagezeit(ansage[st]);
         melde(EA::WindKommt, l.ort, float(l.dauer), El::Kein, l.wind);
     } else if (l.wz == WZ::Ansage) {
         if (l.wt < l.dauer) return;
-        l.wz = WZ::Weht, l.wt = 0, l.dauer = dauer[st] + (l.nr == 2 ? 60 : 0);
+        l.wz = WZ::Weht, l.wt = 0, l.dauer = dauer[st] + (teilArt(l.nr) == 2 ? 60 : 0);
         melde(EA::WindWeht, l.ort, float(l.dauer), El::Kein, l.wind);
     } else if (l.wt >= l.dauer) {
         l.wz = WZ::Ruhe, l.wt = 0, l.boeen++;
-        l.pause = pause[st] * (l.nr == 2 ? 2 : 3) / 3 + (n < 2 ? 40 : 0) + int(zufall.n() % 40);
+        l.pause = pause[st] * (teilArt(l.nr) == 2 ? 2 : 3) / 3 + (n < 2 ? 40 : 0) + int(zufall.n() % 40);
         melde(EA::WindAus, l.ort);
     }
 }
@@ -178,15 +178,15 @@ void Welt::lichtGegner() {
     auto& l = licht;
     const int st = int(stufe), n = spielerzahl();
     const int alle[STUFEN][3] = {{0, 3, 4}, {3, 7, 8}, {5, 10, 12}, {8, 14, 16}};
-    const int soll = (alle[st][l.nr] * (1 + n) + 1) / 3;
-    const int zugleich = std::max(1, (st + 1 + l.nr) * (1 + n) / 5 + (st > 1));
+    const int soll = (alle[st][teilArt(l.nr)] * (1 + n) + 1) / 3;
+    const int zugleich = std::max(1, (st + 1 + teilArt(l.nr)) * (1 + n) / 5 + (st > 1));
     if (l.gegner >= soll || l.z == LZ::Schale || gegnerzahl() >= zugleich || --l.gegnerPause > 0) return;
     const int pause[STUFEN] = {200, 120, 90, 60};
     l.gegnerPause = pause[st] / (n > 2 ? 2 : 1);
     // sie kommen aus dem Dunkeln, mal von vorn, mal von hinten
     const float weit = zufall.f(6.5f, 9.5f) * (zufall.n() % 4 ? 1.f : -1.f);
     V2 wo{l.ort.x + weit, feldMitte().z + (zufall.n() % 2 ? 1.f : -1.f) * zufall.f(2, 5.4f)};
-    wo.x = std::clamp(wo.x, plan.kampf[l.platz].f.a.x + 1, l.nr < 2 ? lichtWand(l.nr) - 1.5f : lichtWand(2));
+    wo.x = std::clamp(wo.x, plan.kampf[l.platz].f.a.x + 1, l.nr < teile() - 1 ? lichtWand(l.nr) - 1.5f : lichtWand(l.nr));
     const uint32_t z = zufall.n() % 10;
     const Art a = l.nr == 0 ? Art::Knochling : z < 6 ? Art::Wicht : z < 8 ? Art::Knochling : Art::Kobold;
     if (erzeuge(a, wo) >= 0) l.gegner++;
@@ -292,8 +292,8 @@ bool Welt::lichtSpiel() {
                 if (p.aktiv) p.leben = std::min(p.maxLeben, p.leben + 2);
             l.z = LZ::Schale, l.t = 0, l.wer = -1, l.ort = lichtSchale(l.letzte), l.kraft = 1, l.haende = false;
             l.wz = WZ::Ruhe, l.wt = 0;
-            haltepunkt = std::min(2, l.nr + 1);
-            if (l.nr == 2)
+            haltepunkt = std::min(teile() - 1, l.nr + 1);
+            if (l.nr == teile() - 1)
                 l.pusten = true, l.t = 0;
             else
                 l.taut = 1;
@@ -345,7 +345,7 @@ bool Welt::lichtComputer(int i, float koennen, Eingabe& e) const {
         V2 d = o - p.pos;
         if (laenge(d) < nah) return true;
         d = norm(d);
-        for (int k = 0; k <= LI_SCHALEN; k++) {  // um die Schalen herum
+        for (int k = 0; k <= lichtSchalen(); k++) {  // um die Schalen herum
             const V2 q = lichtSchale(k) - p.pos;
             if (laenge(q) > 2.6f || laenge(lichtSchale(k) - o) < 1.f || punkt(d, norm(q)) < .55f) continue;
             const V2 s{q.z, -q.x};
@@ -365,11 +365,11 @@ bool Welt::lichtComputer(int i, float koennen, Eingabe& e) const {
     if (wer == i) {
         int eng = 0;
         for (auto& g : ge) eng += g.lebt && !steht(g.art) && g.z != GZ::Entsteht && abstand(g, p.pos) < 2.5f;
-        V2 hin = lichtSchale(std::min(l.letzte + 1, LI_SCHALEN));
+        V2 hin = lichtSchale(std::min(l.letzte + 1, lichtSchalen()));
         if (l.kraft > .5f || l.schutz == 4)
             for (auto& d : dinge)
                 if (d.art == DA::Gloeckchen && !d.fertig && laenge(d.pos - p.pos) < 7.5f &&
-                    (l.nr == 2 || d.pos.x < lichtWand(l.nr)))
+                    (l.nr == teile() - 1 || d.pos.x < lichtWand(l.nr)))
                     hin = d.pos;
         geh(hin, .9f);
         if (eng && l.kraft > .42f && l.ruhe <= 0 && wach) e.spezial = !p.vorher.spezial;

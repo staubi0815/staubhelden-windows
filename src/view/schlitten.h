@@ -28,8 +28,8 @@ static void schlBild(const Welt& w) {
         if (w.plan.kampf[k].spiel == SA::Schlitten) platz = int(k);
     if (platz < 0) return;
     const auto& f = w.plan.kampf[platz].f;
-    if (!imBlick(f.mitte(), SCHL_LANG / 2 + 40)) return;
-    const float T = w.takt, mitte = f.mitte().z, ziel = f.a.x + SCHL_AB + 3 * SCHL_RUNDE;
+    if (!imBlick(f.mitte(), f.halb().x + 40)) return;
+    const float T = w.takt, mitte = f.mitte().z, ziel = f.b.x - 30;
     for (float s : {-1.f, 1.f}) {  // hier bleibt die Kugel hängen, die Helden sausen hindurch
         if (!imBlick({ziel, mitte}, 40)) break;
         stelle(T_FELS, {ziel, mitte + s * 5.6f}, 0, s, 2.f);
@@ -177,13 +177,13 @@ static void schlZeichen(const Welt& w) {
 static void schlZeile(const Welt& w) {  // Strecke mit Helden und Kugel
     auto& s = w.schlitten;
     const auto& f = w.plan.kampf[w.kampf].f;
-    const float X = 420, B = 440, Y = 26, a = f.a.x + SCHL_AB, l = 3 * SCHL_RUNDE;
+    const float X = 420, B = 440, Y = 26, a = f.a.x + SCHL_AB, l = float(w.teile()) * SCHL_RUNDE;
     auto bei = [&](float x) { return X + B * std::clamp((x - a) / l, 0.f, 1.f); };
     DrawRectangleRounded({X - 14, Y - 12, B + 28, 24}, 1, 10, {40, 30, 62, 190});
     DrawRectangleRounded({X, Y - 5, B, 10}, 1, 8, {92, 76, 122, 255});
     if (bei(s.x) - X > 8) DrawRectangleRounded({X, Y - 5, bei(s.x) - X, 10}, 1, 8, {255, 206, 72, 255});
-    for (int k = 1; k < 3; k++)
-        DrawCircleV({X + B * k / 3.f, Y}, 6,
+    for (int k = 1; k < w.teile(); k++)
+        DrawCircleV({X + B * float(k) / float(w.teile()), Y}, 6,
                     s.x - a >= k * SCHL_RUNDE ? Color{255, 238, 170, 255} : Color{130, 114, 160, 255});
     if (!s.geplatzt) {  // die Kugel übertreibt ein wenig, damit man sie auf der Leiste sieht
         const float x = bei(s.x) - 12 - std::max(0.f, s.abstand) * 3.2f;
@@ -206,7 +206,7 @@ static bool schlEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SpielRunde:
             if (e.wert > 1)
-                melden(e.wert < 3 ? "Achtung, Robben kreuzen!" : "Jetzt wird es richtig schnell!", GELB, 170);
+                melden(e.wert < 3 ? "Achtung, Robben kreuzen!" : int(e.wert) == w.teile() ? "Das letzte Stück! Haltet durch!" : "Jetzt wird es richtig schnell!", GELB, 170);
             return true;
         case EA::SchlTorJa:
             for (float q : {-1.6f, 1.6f}) ringsum(FA::Stern, o + V2{0, q}, 1.8f, 5, .42f, 34, WHITE, .07f, .09f);

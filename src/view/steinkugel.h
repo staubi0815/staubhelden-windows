@@ -103,8 +103,8 @@ static void skBoden(const Welt& w) {
     if (!s.platzt) kreis(s.pos, .05f, s.r * .95f, {40, 30, 62, 120}, s.r * .3f, .7f);
     if (s.fertig || s.platzt) return;
     const auto& f = w.feldMitte();
-    for (int q = 1; q <= 3; q++) {  // die Tore: goldene Streifen am Boden
-        const float x = f.x - SK_LANG / 2 + SK_AB + q * SK_RUNDE;
+    for (int q = 1; q <= w.teile(); q++) {  // die Tore: goldene Streifen am Boden
+        const float x = f.x - w.feldHalb().x + SK_AB + q * SK_RUNDE;
         if (x > s.pos.x - 8 && x < s.pos.x + 50)
             viereck({x - .25f, f.z - SK_BREIT / 2}, {x + .25f, f.z - SK_BREIT / 2}, {x + .25f, f.z + SK_BREIT / 2}, {x - .25f, f.z + SK_BREIT / 2}, .05f, {255, 216, 96, 210});
     }
@@ -147,11 +147,11 @@ static void skZeichen(const Welt& w) {
     const auto& s = w.steinkugel;
     if (!s.da || w.wellenPause > 0 || w.spiel.art != SA::Kugel || s.fertig > 40 || (bannerZeit > 0 && bannerOben)) return;
     const float X = 440, Y = 76, B = 400, H = 20;  // der Weg mit den drei Toren
-    const float ab = w.feldMitte().x - SK_LANG / 2 + SK_AB, wo = std::clamp((s.pos.x - ab) / (3 * SK_RUNDE), 0.f, 1.f);
+    const float ab = w.feldMitte().x - w.feldHalb().x + SK_AB, wo = std::clamp((s.pos.x - ab) / (float(w.teile()) * SK_RUNDE), 0.f, 1.f);
     DrawRectangleRounded({X - 6, Y - 6, B + 12, H + 12}, 1, 8, {40, 30, 62, 225});
     DrawRectangleRounded({X, Y, B, H}, 1, 8, {92, 76, 122, 255});
     if (wo > .03f) DrawRectangleRounded({X, Y, std::max(H, B * wo), H}, 1, 8, SK_GOLD);
-    for (int q = 1; q < 3; q++) DrawRectangleRec({X + B * q / 3 - 2, Y - 3, 4, H + 6}, {40, 30, 62, 255});
+    for (int q = 1; q < w.teile(); q++) DrawRectangleRec({X + B * float(q) / float(w.teile()) - 2, Y - 3, 4, H + 6}, {40, 30, 62, 255});
     DrawCircleV({X + B * wo, Y + H / 2}, 19, {40, 30, 62, 255});
     DrawCircleV({X + B * wo, Y + H / 2}, 15, {206, 200, 222, 255});
     const float a = s.weg / s.r;
@@ -193,7 +193,7 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SpielRunde:
             if (w.spiel.art != SA::Kugel) return false;
-            if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Das erste Tor ist geschafft!" : "Das letzte Stück! Dann kommen die Kegel", SK_GOLD, 170);
+            if (e.wert > 1.5f) melden(int(e.wert) < w.teile() ? "Wieder ein Tor geschafft!" : "Das letzte Stück! Dann kommen die Kegel", SK_GOLD, 170);
             break;
         case EA::SkHuepft:
             break;

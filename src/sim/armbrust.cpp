@@ -229,7 +229,7 @@ bool Welt::abSpiel() {
     }
     if (offen) return true;
     melde(EA::AbTeil, feldMitte(), float(spiel.runde), El::Kein, {float(s.stein), float(s.voll)});
-    if (spiel.runde == AB_TEILE) {
+    if (letzteRunde(AB_TEILE)) {
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv) gutschrift(i, 10);
         s.fertig = 1;

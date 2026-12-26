@@ -344,7 +344,7 @@ static void fdZeichen(const Welt& w, bool frei) {
         if (frei) {
             int hell = 0;
             for (bool b : s.licht) hell += b;
-            viewText(TextFormat("Welle %d von %d", w.spiel.runde, FW_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+            viewText(TextFormat("Welle %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
             viewText(TextFormat("Häuser %d von %d", hell, FW_HAEUSER), 150, 48, 24, hell < 3 ? Color{255, 150, 120, 255} : WHITE, 1);
             kuStand(float(s.topf) / float(w.fwTopfVoll()), voll && int(w.takt / 10) % 2 ? WHITE : GOLDGELB, 150, 82, 200);
             if (voll) viewText("X: Goldregen!", 150, 102, 24, GOLDGELB, 1);

@@ -8,6 +8,7 @@
 #include <map>
 #include <raymath.h>
 #include <rlgl.h>
+#include <utility>
 using namespace sim;
 int viewDreiecke = 0, viewAufrufe = 0;
 static const Color SPF[4] = {{240, 92, 88, 255}, {84, 150, 250, 255}, {250, 200, 70, 255}, {186, 120, 240, 255}};
@@ -566,6 +567,7 @@ static Matrix mLicht;
 float viewFein = 1;
 static Vector2 bildOrt(Vector3 p, Camera3D c) { return GetWorldToScreenEx(p, c, 1280, 720); }  // das Fenster darf feiner sein
 static float rSkal = 0;
+static int probenJe = 0;  // so viele Proben hat ein Bildpunkt wirklich
 static RenderTexture2D rProben;  // hier wird gezeichnet, danach zu rBild gemittelt
 static unsigned rPuffer[2];
 static int rZahl = -1;
@@ -720,7 +722,9 @@ static void strandKarte(const LevelPlan& p, std::vector<unsigned char>& karte, i
 static std::vector<Flaeche> strandLand(const LevelPlan& p);
 static float landTiefe(const std::vector<Flaeche>& L, V2 p);
 static float fwNacht = 0;  // Abend beim Feuerwerk, freunde.h
+static void antwortLeer();
 void viewBuehne(const LevelPlan* plan) {
+    antwortLeer();
     leeren();
     fwNacht = 0;
     for (auto& k : kulisse) rlUnloadVertexArray(k.f.vao), rlUnloadVertexBuffer(k.f.vbo);
@@ -758,7 +762,7 @@ void viewBuehne(const LevelPlan* plan) {
         if (bach({x, z}, r + .5f)) return true;
         if (moor({x, z}, r + .4f)) return true;
         for (auto& k : bPlan.kampf)  // auf den Baumstümpfen sitzen Eulen
-            for (int n = 0; n < BUSCH_EULEN && k.spiel == SA::Busch; n++)
+            for (int n = 0; n < 2 * k.teile() && k.spiel == SA::Busch; n++)
                 if (laenge(eulenOrt(k.f, n) - V2{x, z}) < 1.3f + r) return true;
         for (auto& f : F)
             if (f.drin({x, z}, -r)) return true;
@@ -1661,8 +1665,10 @@ void viewKamera(const Welt& w, bool sofort) {
         ziel.z = w.feldMitte().z + .4f, weit = 30;
         if (w.wellenPause > 0) ziel.x = w.karren.pos.x + 5;
     } else if (w.spiel.art == SA::Schlitten) {  // hinten gehört die Kugel ins Bild, vorn das nächste Tor
-        const float x = w.spiel.t > 0 ? w.schlitten.x : w.feldMitte().x - SCHL_LANG / 2 + SCHL_AB;
+        const float x = w.spiel.t > 0 ? w.schlitten.x : w.feldMitte().x - w.feldHalb().x + SCHL_AB;
         ziel = {x + (w.wellenPause > 0 ? 0.f : 3.4f), w.feldMitte().z}, weit = 36;
+    } else if (w.spiel.art == SA::Katapult) {  // beide Katapulte, ihre Steinhaufen und das Tor bleiben im Bild
+        ziel = w.feldMitte() + V2{-.6f, 1.1f}, weit = 39;
     } else if (w.spiel.art == SA::Rollen) {  // die Kugel in der Mitte, vorn etwas mehr Weg, wer vorausläuft, bleibt im Bild
         const float x = w.roll.fertig ? w.feldMitte().x + w.feldHalb().x - 10.5f : w.roll.pos.x;
         const float l = std::min(a.x, x - 4), r = std::max(b.x, x + 9);
@@ -1846,7 +1852,11 @@ static float rittDeck(const Welt& w, int i);
 static float fahrtNick(const Welt& w);
 static float laengs(V2 a, V2 b);
 static void ballSpur(const Welt& w);
+static void antwortEreignis(const Welt& w, const Ereignis& e);
+static void antwortTakt(const Welt& w);
+static void antwortLeer();
 void viewEreignisse(const Welt& w) {
+    for (auto& e : w.ereignisse) antwortEreignis(w, e);
     for (auto& e : w.ereignisse) switch (e.art) {
             case EA::Staub:
                 plus(FA::Staub, e.pos, .85f, 2.9f * e.wert, 42, {196, 160, 246, 255}, {0, .006f, 0}, zf() * 60 - 30);
@@ -2534,6 +2544,7 @@ static Vector3 bogen(V2 a, V2 b, float f, bool klein) {
     return {p.x, (klein ? .2f : 1.2f) * (1 - f) + .15f * f + 4 * hoch * f * (1 - f), p.z};
 }
 void viewTakt(const Welt& w) {
+    antwortTakt(w);
     for (auto& e : eff) {
         e.t++;
         if (e.a == FA::Kette) continue;
@@ -2863,13 +2874,19 @@ static void lage(const Orte& o, const float* ort, float skal, float kipp, const 
 static const float NULLORT[4] = {0, 0, 0, 0};
 // Kulisse unter Staub: Schild, Tor und Spieluhr. Alles, womit man etwas tut, bleibt klar zu erkennen.
 static bool verstaubt(int was) { return was == T_SCHILD || was == T_TOR || was == T_UHR; }
+// Die Grafik rundet den Anteil ab: Bei zwei Proben je Punkt wäre „45 Prozent" gar nichts. Eine Probe bleibt deshalb immer, bis das Ding wirklich fort ist
+static float deckung(float durch) {
+    if (durch < .02f) return 1;
+    const int k = std::clamp(int(lroundf((1 - durch) * float(probenJe))), durch > .96f ? 0 : 1, probenJe);
+    return k >= probenJe ? 1.f : (float(k) + .25f) / float(probenJe);
+}
 static void dinge(const Orte& o, bool licht, int staub = -1) {
     for (auto& l : lagen) {
         if (staub >= 0 && verstaubt(l.was) != (staub == 1)) continue;
         if (!licht && l.luft) continue;
         if (licht) rlSetUniform(o.ton, l.ton, RL_SHADER_UNIFORM_VEC4, 1);
         if (licht && rProben.id)
-            kernDeckung(1 - l.durch);
+            kernDeckung(deckung(l.durch));
         else if (licht)
             rlSetUniform(o.durch, &l.durch, RL_SHADER_UNIFORM_FLOAT, 1);
         lage(o, l.ort, l.skal, l.kipp, l.form);
@@ -3229,6 +3246,7 @@ static Color kraftFarbe(Kr k);
 #include "schlitten.h"
 #include "tafel.h"
 #include "rat.h"
+#include "antwort.h"
 #include "edel.h"
 #include "dorf.h"
 
@@ -3887,6 +3905,7 @@ static void szene(const Welt* w, const Einstellung& e) {
         SetTextureWrap(rBild.texture, TEXTURE_WRAP_CLAMP);
         int n = e.proben;
         rProben = rBild, rProben.id = kernProben(rBild.texture.width, rBild.texture.height, &n, rPuffer, 1);
+        probenJe = std::max(1, n);
     }
     rlDrawRenderBatchActive();
     spur("Bild: Anfang");
@@ -4490,11 +4509,25 @@ static void punkte(float x, float y, int welche, Color c, float g = 1) {
         DrawCircleV({x + dx[q] * g, y + dy[q] * g}, (q == welche ? 6.5f : 3.5f) * g,
                     q == welche ? c : Color{150, 140, 170, 255});
 }
+static const Welt* ringWelt = nullptr;
+static bool ringGedrueckt(Vector2 m, int welche) {  // der nächste Held zu diesem Zeichen
+    if (!ringWelt) return false;
+    float weit = 260;
+    bool ja = false;
+    for (int i = 0; i < 4; i++) {
+        const auto& p = ringWelt->sp[size_t(i)];
+        if (!p.aktiv || p.computer || !viewArt[i]) continue;
+        const Vector2 o = bildOrt({p.pos.x, 2.6f, p.pos.z}, kam);
+        if (const float l = Vector2Distance(o, m); l < weit) weit = l, ja = welche == 2 ? p.vorher.hoch : welche ? p.vorher.angriff : p.vorher.sprung;
+    }
+    return ja;
+}
 // Taste mit rundem Balken: Blase befreien, Truhe öffnen
 // welche: 0 Y, 1 A, 2 B
 static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche = 0) {
-    float puls = laeuft ? 1.f : 1 + .08f * sinf(takt * .2f), r = 34 * puls;
-    DrawCircleV(m, r + 12, {40, 30, 62, 235});
+    const bool unten = ringGedrueckt(m, welche);  // leuchtet, solange der Held darunter sie drückt
+    float puls = unten ? .9f : laeuft ? 1.f : 1 + .08f * sinf(takt * .2f), r = 34 * puls;
+    DrawCircleV(m, r + 12, unten ? Color{84, 170, 96, 245} : Color{40, 30, 62, 235});
     DrawRing(m, r, r + 9, 0, 360, 40, {100, 92, 128, 255});
     DrawRing(m, r - 1, r + 10, -90, -90 + 360 * std::min(1.f, voll), 40, {130, 255, 150, 255});
     if (quer)
@@ -4690,7 +4723,7 @@ static void truhenBild(const Welt& w) {
         if (wer < 0) continue;
         Vector2 m = bildOrt({d.pos.x, 2.1f, d.pos.z}, kam);
         m.x = std::clamp(m.x, 90.f, 1190.f), m.y = std::clamp(m.y - 16, 130.f, 560.f);
-        tastenRing(m, d.auf, viewArt[wer] == 2, "halten!", w.takt, d.auf > 0);
+        tastenRing(m, d.auf, viewArt[wer] == 2, d.art == DA::Steine ? w.spiel.art == SA::Krake ? "Pfeffer holen!" : "Stein holen!" : d.art == DA::Katapult ? "laden!" : "halten!", w.takt, d.auf > 0);
     }
 }
 // Eine Laterne mit ihrem Loch. hell: 0 aus, 1 brennt
@@ -4807,6 +4840,7 @@ static void dingeBild(const Welt& w) {  // alles, was im Level steht
     }
 }
 void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
+    ringWelt = &w;
     kulissenWeg = sfSegelt(w) || tpFliegt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w), bodenWeg = dfFliegt(w);
     auf.clear();
     baender.clear();
@@ -5084,13 +5118,15 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         rucksackZeichen(w);
         for (auto& t : worte) {
             Vector2 m = bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
+            if (antwortDeckt(m)) continue;
             float auf = std::min(1.f, .6f + t.zeit * .08f);
             viewText(t.t, std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - 20, 80.f, 580.f), 38 * auf,
                      mitA(t.f, (60 - t.zeit) / 14.f), 1);
         }
         ratBand(w);
+        antwortBild(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) auswahlBild(w);
     if (w.gewonnen && w.level) {

@@ -45,9 +45,9 @@ static Welt wald(std::array<int, 4> h, Stufe st, uint32_t saat, int runde = 0) {
     PRUEFE(x.kampf == nr && x.spiel.art == SA::Busch && x.spiel.runde == runde + 1);
     return x;
 }
-static void leer(Welt& x) { x.busch.zweige.clear(), x.busch.waechter.clear(), x.busch.niesPause = 99999; }
+static void leer(Welt& x) { x.busch.happen.clear(), x.busch.waechter.clear(); }
 struct Lauf {
-    int takte = 0, neu = 0, erwischt = 0, knacks = 0, nies = 0;
+    int takte = 0, neu = 0, erwischt = 0, happen = 0, glaubt = 0;
     bool fertig = false;
 };
 static Lauf schleiche(Welt x, float koennen, int hoechstens = 60 * 600) {
@@ -58,7 +58,7 @@ static Lauf schleiche(Welt x, float koennen, int hoechstens = 60 * 600) {
             if (x.sp[i].aktiv) e[i] = computerspieler(x, i, koennen);
         x.tick(e);
         l.neu += gab(x, EA::Neustart), l.erwischt += gab(x, EA::BuschErwischt);
-        l.knacks += gab(x, EA::ZweigKnackt), l.nies += gab(x, EA::NaseNiest);
+        l.happen += gab(x, EA::BuschNascht), l.glaubt += gab(x, EA::EuleGlaubt);
         if (x.kampf != nr) {
             l.fertig = true;
             for (int i = 0; i < 4; i++)
@@ -105,7 +105,7 @@ int main() {
             bool erwischt = false, wieder = false;
             int seit = -1;
             const int reaktion[] = {40, 30, 20, 13};
-            for (int t = 0; t < 700 && !wieder; t++) {
+            for (int t = 0; t < 900 && !wieder; t++) {
                 if (seit >= 0) seit++;
                 if (gab(x, EA::EuleDreht)) seit = 0;
                 if (haelt && seit > reaktion[st]) e[0].weg = {};
@@ -116,17 +116,17 @@ int main() {
             }
             PRUEFE(erwischt == !haelt);
         }
-    puts("Äste knacken und wecken die Eule. Der Nachtwächter sieht nur, was sich bewegt, und geht dann weiter");
+    puts("Leckereien werden verputzt, die Eule stört das nicht. Der Nachtwächter sieht nur, was sich bewegt, und geht dann weiter");
     {
         auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 5);
         leer(x);
         x.busch.dauer = 99999;
-        x.busch.zweige.push_back({x.busch.pos + V2{3, 0}});
+        x.busch.happen.push_back({x.busch.pos + V2{3, 0}, HP_KUCHEN});
         E4 e{};
         e[0].weg = {1, 0};
-        bool knack = false;
-        for (int t = 0; t < 120 && !knack; t++) x.tick(e), knack = gab(x, EA::ZweigKnackt);
-        PRUEFE(knack && x.busch.eule == EU::Ansage);
+        bool happs = false;
+        for (int t = 0; t < 120 && !happs; t++) x.tick(e), happs = gab(x, EA::BuschNascht);
+        PRUEFE(happs && x.busch.satt == 1 && x.busch.eule == EU::Weg);
         for (bool still : {true, false}) {
             x = wald({0, -1, -1, -1}, Stufe::Mittel, 5);
             leer(x);
@@ -146,24 +146,37 @@ int main() {
             if (still) PRUEFE(laenge(x.busch.waechter[0].pos - o) > 1.5f);
         }
     }
-    puts("Nase zuhalten mit A. Wer es verpasst, macht Krach");
-    for (bool haelt : {true, false}) {
-        auto x = wald({0, 1, 2, 3}, Stufe::Mittel, 7, 1);
+    puts("Rufen alle, dreht sich die Eule früher weg. Ruft nur einer von zweien, passiert nichts Schlimmes");
+    for (int rufer : {2, 1, 0}) {
+        auto x = wald({0, 1, -1, -1}, Stufe::Mittel, 7, 1);
         leer(x);
-        x.busch.dauer = 99999, x.busch.niesPause = 1;
-        bool zu = false, laut = false, kitzelt = false;
-        for (int t = 0; t < 200; t++) {
+        x.busch.dauer = 1;
+        bool glaubt = false, erwischt = false;
+        int schaut = 0;
+        for (int t = 0; t < 420; t++) {
             E4 e{};
-            for (int i = 0; i < 4; i++) e[i].angriff = haelt && x.busch.nies[i] > 0 && x.busch.nies[i] < 90;
+            for (int i = 0; i < rufer; i++) e[size_t(i)].angriff = x.busch.eule == EU::Schaut && t % 4 < 2;
             x.tick(e);
-            kitzelt |= gab(x, EA::NaseKitzelt), zu |= gab(x, EA::NaseZu), laut |= gab(x, EA::NaseNiest);
+            schaut += x.busch.eule == EU::Schaut, glaubt |= gab(x, EA::EuleGlaubt), erwischt |= gab(x, EA::BuschErwischt);
         }
-        PRUEFE(kitzelt && zu == haelt && laut == !haelt);
+        PRUEFE(glaubt == (rufer == 2) && !erwischt && (rufer == 2 ? schaut < 50 : schaut >= 130));
+    }
+    puts("Ein Tierlaut beruhigt auch den Nachtwächter");
+    {
+        auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 5);
+        leer(x);
+        x.busch.dauer = 99999;
+        x.busch.waechter.push_back({x.busch.pos + V2{0, -3}, x.busch.pos + V2{0, -3}, x.busch.pos + V2{0, 4}});
+        E4 e{};
+        e[0].angriff = true;
+        x.tick(e);
+        PRUEFE(x.busch.waechter[0].gaehnt > 200);
     }
     puts("Fallen alle Blätter, geht es beim letzten Abschnitt weiter. Auf Leicht bleibt immer eins");
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {
         auto x = wald({0, 1, -1, -1}, st, 8, 1);
         const float von = x.busch.pos.x;
+        x.busch.blaetter = 1;
         E4 e{};
         e[0].weg = {1, 0};
         bool neu = false;
@@ -174,7 +187,7 @@ int main() {
             PRUEFE(x.spiel.runde == 2 && std::fabs(x.busch.pos.x - von) < .1f && x.busch.blaetter == x.busch.voll);
         }
     }
-    puts("Mit Computerspielern, 12 Runden je Feld: geschafft/Neustarts/Sekunden/erwischt/Äste/geniest");
+    puts("Mit Computerspielern, 12 Runden je Feld: geschafft/Neustarts/Sekunden/erwischt/Leckereien/überlistet");
     for (int st = 0; st < 4; st++)
         for (float k : {.2f, .6f, 1.f}) {
             printf("  %d %.1f |", st, k);
@@ -184,11 +197,11 @@ int main() {
                 for (int r = 0; r < 12; r++) {
                     auto l =
                         schleiche(wald({0, n > 1 ? 1 : -1, n > 2 ? 2 : -1, n > 3 ? 3 : -1}, Stufe(st), 100 + r), k);
-                    gut += l.fertig, s.takte += l.takte, s.neu += l.neu, s.erwischt += l.erwischt, s.knacks += l.knacks,
-                        s.nies += l.nies;
+                    gut += l.fertig, s.takte += l.takte, s.neu += l.neu, s.erwischt += l.erwischt, s.happen += l.happen,
+                        s.glaubt += l.glaubt;
                 }
                 printf(" %2d/%4.1f/%3d/%4.1f/%3.1f/%3.1f |", gut, s.neu / 12.f, s.takte / 720, s.erwischt / 12.f,
-                       s.knacks / 12.f, s.nies / 12.f);
+                       s.happen / 12.f, s.glaubt / 12.f);
                 if (st < 2) PRUEFE(gut == 12);
             }
             puts("");

@@ -21,7 +21,7 @@ static void glLava(const Welt* w, float* flut, float* zeit) {
     if (const int platz = fuPlatz(*w); platz >= 0) {
         const float a = w->plan.kampf[size_t(platz)].f.a.x;
         if (w->fuLaeuft()) flut[0] = a + fuFront, flut[1] = a - 30;
-        else if (w->kampfZahl > platz) flut[0] = a + FU_AB + FU_RUNDEN * FU_RUNDE - 1, flut[1] = a - 30;
+        else if (w->kampfZahl > platz) flut[0] = a + FU_AB + float(w->plan.kampf[size_t(platz)].teile()) * FU_RUNDE - 1, flut[1] = a - 30;
     }
     if (lrFaehrt(*w)) flut[2] = -9, zeit[1] = lrWeite;
 }
@@ -314,7 +314,7 @@ static void glZeichen(const Welt& w) {
     if (bannerZeit > 0 && bannerOben) return;
     if (w.fuLaeuft() && !w.flucht.fertig) {
         const auto& s = w.flucht;
-        viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Mäuse %d", s.maeuse), 150, 48, 24, WHITE, 1);
         float vorn = 0;
         for (int i = 0; i < 4; i++)
@@ -323,7 +323,7 @@ static void glZeichen(const Welt& w) {
     }
     if (lrFaehrt(w) && !w.loren.fertig && !w.loren.ein) {
         const auto& s = w.loren;
-        viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Edelsteine %d von %d", std::min(s.steine, s.soll), s.soll), 150, 48, 24, s.steine >= s.soll ? STEINBLAU : WHITE, 1);
         kuStand(std::min(1.f, float(s.steine) / float(std::max(1, s.soll))), STEINBLAU, 150, 82, 200);
     }
@@ -472,14 +472,14 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             melden("Schneller! Sie ist gleich da!", LAVA, 60);
             return true;
         case EA::FuRunde:
-            melden(e.wert < 2.5f ? "Geschafft! Kurz durchatmen" : "Letzte Strecke!", GOLDGELB, 100);
+            melden(int(e.wert) < w.teile() ? "Geschafft! Kurz durchatmen" : "Letzte Strecke!", GOLDGELB, 100);
             return true;
         case EA::FuNochmal:
             melden("Zu oft heiße Füße! Noch einmal, etwas ruhiger", LAVA, 120), wackel = std::max(wackel, .3f);
             return true;
         case EA::FuFertig:
             for (int k = 0; k < 4; k++) ringsum(FA::Stern, o + V2{2, -4.f + 2.6f * k}, 1.5f, 6, .45f, 40, GOLDGELB, .08f, .1f);
-            melden(e.wert >= 3 * FU_RUNDEN ? "Und keine Maus ist zurückgeblieben!" : "Der Lava davongelaufen!", GOLDGELB, 130);
+            melden(e.wert >= float(3 * w.teile()) ? "Und keine Maus ist zurückgeblieben!" : "Der Lava davongelaufen!", GOLDGELB, 130);
             return true;
         case EA::LrWechselt:
             plus(FA::Funke, o, .2f, .5f, 10, LAVAHELL);

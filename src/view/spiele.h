@@ -58,6 +58,7 @@ void viewSpiele(const std::vector<SpielFeld>& f, int wahl, float zeit) {
         viewTasten(TextFormat("Schafft zuerst Level %s im Abenteuer!      B zurück", q.ab.c_str()), 640, 682, 30,
                    {255, 222, 120, 255});
 }
+static const std::initializer_list<SA> WEGE{SA::Talfahrt, SA::Schlitten, SA::Busch, SA::Kugel, SA::Floss, SA::Flucht, SA::Planken, SA::Rollen, SA::Licht, SA::Schlacht, SA::Loren, SA::Teppich, SA::Schiff};
 void viewSpielStufen(const SpielFeld& q, Stufe s, float zeit) {
     spielGrund(zeit);
     viewText(SPIELTITEL[q.bild], 640, 14, 62, {255, 238, 170, 255}, 1);
@@ -79,8 +80,10 @@ void viewSpielStufen(const SpielFeld& q, Stufe s, float zeit) {
         if (hier) DrawRectangleRounded({574 - g - 5, o - g - 5, 644 + 2 * g + 10, 124 + 2 * g + 10}, .22f, 8, {255, 214, 90, 255});
         DrawRectangleRounded({574 - g, o - g, 644 + 2 * g, 124 + 2 * g}, .2f, 8, hier ? Color{84, 64, 132, 255} : Color{40, 30, 62, 235});
         viewText(SN[k], 600, o + 12, 48, STUFENFARBE[k]);
-        const char* wie = r.art == WA::Frist ? TextFormat("%s Minuten Zeit", uhrzeit(r.dauer[size_t(k)] * TAKT).c_str()) : r.art == WA::Zeit ? "So schnell ihr könnt" : "Bis ans Ziel";
-        viewText(wie, 600, o + 72, 30, {206, 196, 232, 255});
+        const bool lang = std::any_of(r.mehr.begin(), r.mehr.end(), [](int m) { return m > 0; }), weg = std::find(WEGE.begin(), WEGE.end(), SA(q.bild)) != WEGE.end();
+        const std::string viele = lang ? TextFormat(", %d %s", 3 + r.mehr[size_t(k)], weg ? "Abschnitte" : "Runden") : "";
+        const std::string wie = r.art == WA::Frist ? uhrzeit(r.dauer[size_t(k)] * TAKT) + " Minuten Zeit" : (r.art == WA::Zeit ? "So schnell ihr könnt" : "Bis ans Ziel") + viele;
+        viewText(wie.c_str(), 600, o + 72, 30, {206, 196, 232, 255});
         dreiSterne(1106, o + 42, 22, q.sterne[size_t(k)], 56);
         const int b = q.best[size_t(k)];
         viewText(b ? (wertZeigt(q.bild, b) + (r.art == WA::Zeit ? "" : std::string(" ") + wertWort(q.bild, b))).c_str() : "noch nicht gespielt", 1192, o + 78, b ? 34 : 26, b ? WHITE : Color{160, 148, 192, 255}, 2);
@@ -92,10 +95,10 @@ void viewSpielErgebnis(const Welt& w, const Einstellung& e, float zeit, int spie
     viewZeichne(w, e, false);
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 70});
     const bool schnell = aufZeit(spiel);
-    const int wert = schnell ? w.spielTakte : w.wertung.punkte, n = sterneFuer(SA(spiel), int(w.stufe), w.spielerzahl(), wert);
+    const int wert = w.wert(), n = sterneFuer(SA(spiel), int(w.stufe), w.spielerzahl(), wert);
     viewText(TextFormat("%s, %s", SPIELTITEL[spiel], SN[int(w.stufe)]), 640, 14, 42, WHITE, 1);
     viewText(n == 3 ? "Meisterhaft!" : n == 2 ? "Super gemacht!" : "Geschafft!", 640, 52, 92, {255, 238, 170, 255}, 1);
-    DrawRectangleRounded({640 - 270, 160, 540, 306}, .1f, 8, neu ? Color{54, 92, 78, 235} : Color{40, 30, 62, 225});
+    DrawRectangleRounded({640 - 330, 160, 660, 346}, .1f, 8, neu ? Color{54, 92, 78, 235} : Color{40, 30, 62, 225});
     for (int k = 0; k < 3; k++) {  // einer nach dem anderen
         const float t = zeit - .4f - .45f * float(k), auf = std::clamp(t * 4, 0.f, 1.f), x = 640 + (float(k) - 1) * 118, y = k == 1 ? 214.f : 224.f;
         juStern2d(x, y, 40, {84, 72, 112, 255});
@@ -108,9 +111,29 @@ void viewSpielErgebnis(const Welt& w, const Einstellung& e, float zeit, int spie
         const float b = MeasureTextEx(schrift, z.c_str(), 92, 0).x;
         kristall2d(640 - b / 2 - 14, 314, 34, false), viewText(z.c_str(), 640 + 26, 268, 92, WHITE, 1);
     }
+    {  // woraus es sich zusammensetzt: Gesammeltes, Fehler, heile Kuchen, Zeit
+        const auto& s = w.wertung;
+        struct Teil {
+            std::string t;
+            Color c;
+        };
+        std::vector<Teil> teile;
+        const Color gut{190, 255, 200, 255}, schlecht{255, 150, 130, 255};
+        if (schnell) teile.push_back({"Gespielt " + uhrzeit(w.spielTakte), WHITE});
+        else teile.push_back({(SA(spiel) == SA::Fussball ? "Geschossen " : "Gesammelt ") + std::to_string(s.geholt), WHITE});
+        if (s.strafe > 0) teile.push_back({TextFormat(schnell ? "%d Fehler +%d s" : "%d Fehler -%d", s.fehler, s.strafe), schlecht});
+        else teile.push_back({"Kein Fehler!", gut});
+        if (s.dazu > 0) teile.push_back({"Heile Kuchen +" + std::to_string(s.dazu), gut});
+        if (s.bonus > 0) teile.push_back({"Schnell +" + std::to_string(s.bonus), gut});
+        float breit = -28;
+        for (auto& q : teile) breit += MeasureTextEx(schrift, q.t.c_str(), 30, 0).x + 28;
+        const float kleiner = std::min(1.f, 620 / breit);
+        float x = 640 - breit * kleiner / 2;
+        for (auto& q : teile) viewText(q.t.c_str(), x, 360, 30 * kleiner, q.c), x += (MeasureTextEx(schrift, q.t.c_str(), 30, 0).x + 28) * kleiner;
+    }
     const float g = neu ? 38 + 2 * sinf(zeit * 6) : 34;
-    viewText(neu ? "Neuer Rekord!" : ("Euer Rekord: " + wertZeigt(spiel, best)).c_str(), 640, 362, g, neu ? Color{255, 222, 120, 255} : Color{225, 220, 240, 255}, 1);
+    viewText(neu ? "Neuer Rekord!" : ("Euer Rekord: " + wertZeigt(spiel, best)).c_str(), 640, 402, g, neu ? Color{255, 222, 120, 255} : Color{225, 220, 240, 255}, 1);
     if (const int grenze = n < 3 ? sternGrenze(SA(spiel), int(w.stufe), w.spielerzahl(), n + 1) : 0; grenze > 0)
-        viewText((std::string(n == 1 ? "Zweiter" : "Dritter") + " Stern " + (schnell ? "bis " : "ab ") + wertZeigt(spiel, grenze) + (schnell ? "" : std::string(" ") + wertWort(spiel, 2))).c_str(), 640, 412, 30, {206, 196, 232, 255}, 1);
+        viewText((std::string(n == 1 ? "Zweiter" : "Dritter") + " Stern " + (schnell ? "bis " : "ab ") + wertZeigt(spiel, grenze) + (schnell ? "" : std::string(" ") + wertWort(spiel, 2))).c_str(), 640, 452, 30, {206, 196, 232, 255}, 1);
     viewTasten("A zur Auswahl      Y noch einmal      B zum Menü", 640, 640, 34, WHITE);
 }

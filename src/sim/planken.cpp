@@ -23,16 +23,20 @@ int Welt::plAuf(V2 o, float rand) const {  // auf dieser Planke, -1: keine
 void Welt::plBauen() {  // schon beim Levelstart, damit man sie von weitem sieht
     planken = Planken{};
     auto& s = planken;
-    for (int r = 0; r < 3; r++) {
+    int teile = 3;
+    for (auto& k : plan.kampf)
+        if (k.spiel == SA::Planken) teile = k.teile();
+    for (int nr = 0; nr < teile; nr++) {
+        const int r = nr < 3 ? nr : 1 + nr % 2;  // was dazukommt, wechselt sich ab
         const int n = REIHEN[r];
         const float wasser = PL_RUNDE - PL_UFER, frei = (wasser - n * 2 * HALBX[r]) / (n + 1);
         for (int k = 0; k < n; k++)
             for (int z = -1; z < 2; z++) {
                 PlPlanke q;
-                q.runde = r, q.reihe = k, q.mitte = z * ABSTAND;
+                q.runde = nr, q.reihe = k, q.mitte = z * ABSTAND;
                 q.fass = r == 2 && k % 2;
                 q.halb = {q.fass ? .95f : HALBX[r], HALBZ[r]};
-                q.o = {r * PL_RUNDE + PL_UFER + frei + HALBX[r] + k * (2 * HALBX[r] + frei), q.mitte};
+                q.o = {float(nr) * PL_RUNDE + PL_UFER + frei + HALBX[r] + k * (2 * HALBX[r] + frei), q.mitte};
                 q.muschel = (k * 2 + z + r + 4) % 4 == 0;
                 s.alle += q.muschel;
                 s.p.push_back(q);
@@ -42,7 +46,7 @@ void Welt::plBauen() {  // schon beim Levelstart, damit man sie von weitem sieht
 }
 void Welt::plStarten() {
     plBauen();
-    spiel.runde = std::min(haltepunkt, 2) + 1;
+    spiel.runde = std::min(haltepunkt, teile() - 1) + 1;
     const float ab = haltepunkt * PL_RUNDE + 2.2f;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && (haltepunkt || sp[i].pos.x > plOrt({PL_UFER, 0}).x)) sp[i].pos = plOrt({ab, -2.4f + i * 1.6f});
@@ -118,7 +122,7 @@ bool Welt::plSpiel() {
     if (s.fertig) return ++s.fertig < FERTIG;
     s.t++, s.uhr++;
     const float ruhig = 1 - .08f * float(std::min(s.versuch, 4)) - (helfer ? .1f : 0);
-    std::array<int, 64> steht{};
+    std::vector<int> steht(s.p.size());
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[i];
         const size_t n = size_t(i);
@@ -141,7 +145,7 @@ bool Welt::plSpiel() {
     }
     for (size_t k = 0; k < s.p.size(); k++) {
         auto& q = s.p[k];
-        const float w = TREIBT[st] * ruhig * (1 + .1f * float(q.runde)), a = float(s.t) * DT * w + q.reihe * 1.9f + q.runde, r = q.reihe % 2 ? 1.f : -1.f;
+        const float w = TREIBT[st] * ruhig * (1 + .1f * float(std::min(q.runde, 3))), a = float(s.t) * DT * w + q.reihe * 1.9f + q.runde, r = q.reihe % 2 ? 1.f : -1.f;
         q.o.z = q.mitte + r * AUS * std::sin(a), q.v = r * AUS * w * std::cos(a);
         q.kippt = q.kippt * .93f + (steht[k] ? .07f : 0);
         if (q.weg) {
@@ -166,7 +170,7 @@ bool Welt::plSpiel() {
             if (sp[i].aktiv) gutschrift(i, 6);
         teamPunkte += 2 * anteil(Art::Knochling);
         s.nass.fill(0), s.uhr = s.versuch = 0, s.fisch = 0;
-        if (spiel.runde == 3) {
+        if (spiel.runde == teile()) {
             s.fertig = 1;
             melde(EA::PlFertig, feldMitte(), float(s.hat));
             return true;

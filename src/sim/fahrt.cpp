@@ -4,13 +4,13 @@
 #include <cmath>
 namespace sim {
 constexpr float FAHRT_AB = 6, SPUR = 2.8f;               // hier geht es los, so weit liegen die drei Spuren auseinander
-constexpr float RAMPE = FAHRT_AB + 3 * FAHRT_RUNDE + 3;  // Kante der Rampe
+static float rampeAb(int teile) { return FAHRT_AB + float(teile) * FAHRT_RUNDE + 3; }  // Kante der Rampe
 constexpr float ABSPRUNG = .3f;                          // so viele Sekunden vor dem Stamm springt er am besten ab
 constexpr int HOPS = 36, FLUG = 92, KUCHEN_LUFT = 80;
 static V2 sitz(int i) { return {i < 2 ? 1.15f : -1.15f, i % 2 ? 1.f : -1.f}; }
 float Welt::fahrtHoehe() const {  // so hoch ist der Karren gerade
     if (fahrt.hops < 0) {         // unten auf der Wiese oder schon auf der Rampe
-        const float u = (karren.pos.x - plan.kampf[kampf].f.a.x - RAMPE) / FAHRT_RAMPE + 1;
+        const float u = (karren.pos.x - plan.kampf[kampf].f.a.x - rampeAb(teile())) / FAHRT_RAMPE + 1;
         return fahrt.aus || u < 0 ? 0 : FAHRT_KANTE * std::min(1.f, u * u);
     }
     const float f = float(fahrt.hops) / (fahrt.flug ? FLUG : HOPS);
@@ -39,21 +39,22 @@ void Welt::fahrtStarten() {
     auto spur = [&](int n) { return mitte + (n - 1) * SPUR; };
     float x = f.a.x + FAHRT_AB + haltepunkt * FAHRT_RUNDE + 15;
     int zuletzt = 1;  // freie Spur davor
-    for (int r = haltepunkt; r < 3; r++) {
+    const int ende = teile() - 1;  // auf dem letzten Stück fehlt ein Rad
+    for (int r = haltepunkt; r <= ende; r++) {
         const float x0 = f.a.x + FAHRT_AB + r * FAHRT_RUNDE, je = fahrtTempo(r) * takt[int(stufe)];
         int letzte = -1, nr = 0;
         // Was hinten übersteht, schiebt den Anfang des nächsten Abschnitts weiter. Vor der Rampe bleibt es frei
-        const float bis = x0 + FAHRT_RUNDE - (r < 2 ? 5 : 18);
+        const float bis = x0 + FAHRT_RUNDE - (r < ende ? 5 : 18);
         if (r > haltepunkt)
             x += (fahrtTempo(r) - fahrtTempo(r - 1)) * takt[int(stufe)] * 1.4f;  // jetzt ist er schneller
         for (x = std::max(x, x0 + 5); x < bis; nr++) {
             // Zuerst ein Tor, dann ein Stamm. Danach gemischt, nie zweimal dasselbe
             int was = nr == 0 ? 0 : nr == 1 ? 2 : int(zufall.n() % (r ? 5 : 4));
             if (was == letzte) was = (was + 1) % (r ? 5 : 4);
-            if (r == 2 && x + (was == 4 ? je : was == 1 ? je * .6f : was == 3 ? 3.2f : 0) > bis) was = 2;
+            if (r == ende && x + (was == 4 ? je : was == 1 ? je * .6f : was == 3 ? 3.2f : 0) > bis) was = 2;
             letzte = was;
             int frei = int(zufall.n() % 3);
-            if (r == 2 && std::abs(frei - zuletzt) == 2) frei = 1;  // mit drei Rädern nicht ganz hinüber
+            if (r == ende && std::abs(frei - zuletzt) == 2) frei = 1;  // mit drei Rädern nicht ganz hinüber
             zuletzt = frei;
             const int neben = (frei + 1 + int(zufall.n() % 2)) % 3, rest = 3 - frei - neben;
             if (was == 0 || was == 4) {  // nur eine Spur ist frei, die Sterne zeigen welche
@@ -118,7 +119,7 @@ void Welt::fahrtRumst() {
         k.kuchen--;
         V2 hin{k.pos.x + fahrtTempo(spiel.runde - 1) * 1.3f, mitte};
         float best = 1e9f;
-        const bool rampe = hin.x > feldMitte().x - feldHalb().x + RAMPE - 16;  // dort hält er sich in der Mitte
+        const bool rampe = hin.x > feldMitte().x - feldHalb().x + rampeAb(teile()) - 16;  // dort hält er sich in der Mitte
         for (int n = 0; n < 3 && !rampe; n++) {
             const float z = mitte + (n - 1) * SPUR;
             float wert = std::fabs(z - k.pos.z) + (std::fabs(z - k.pos.z) < 1 ? 3 : 0);  // etwas lenken muss man schon
@@ -141,7 +142,7 @@ bool Welt::talfahrt() {
     auto& r = fahrt;
     auto& k = karren;
     const auto& f = plan.kampf[kampf].f;
-    const float mitte = f.mitte().z, xe = f.b.x - 4, rampe = f.a.x + RAMPE;
+    const float mitte = f.mitte().z, xe = f.b.x - 4, rampe = f.a.x + rampeAb(teile());
     if (r.umgekippt) {
         if (++r.umgekippt > 110) r.umgekippt = 0, neuerVersuch();
         return true;
@@ -168,7 +169,7 @@ bool Welt::talfahrt() {
     if (r.aus && r.hops < 0) soll = std::max(1.6f, (xe - k.pos.x) * 1.1f);
     r.tempo += std::clamp(soll - r.tempo, r.aus ? -.4f : -.2f, .11f);
     float hin =
-        lenk * 6.8f + (s.runde == 3 ? (stufe == Stufe::Leicht ? 1.f : 1.7f) : 0);  // ein Rad fehlt: es zieht zur Seite
+        lenk * 6.8f + (s.runde == teile() ? (stufe == Stufe::Leicht ? 1.f : 1.7f) : 0);  // ein Rad fehlt: es zieht zur Seite
     if (r.aus || k.pos.x > rampe - 13)
         hin = (mitte - k.pos.z) * (r.aus ? 1.6f : 2.6f);  // die Rampe fängt den Karren ein
     r.quer += (hin - r.quer) * (r.hops >= 0 && !r.aus ? .05f : .11f);
@@ -192,7 +193,7 @@ bool Welt::talfahrt() {
         melde(EA::KarrenHuepft, k.pos, -1);
     }
     // Abschnitt geschafft: Von hier geht es nach einem Unfall weiter
-    if (s.runde < 3 && k.pos.x > f.a.x + FAHRT_AB + s.runde * FAHRT_RUNDE) {
+    if (s.runde < teile() && k.pos.x > f.a.x + FAHRT_AB + s.runde * FAHRT_RUNDE) {
         haltepunkt = s.runde++;
         k.vorher = std::max(k.kuchen, std::min(k.vorher, 1));
         melde(EA::SpielRunde, k.pos, float(s.runde));
@@ -276,7 +277,7 @@ Eingabe Welt::fahrtComputer(int i, float koennen) const {
     }
     if (wuerfel(runde, 1) > .45f + .6f * koennen) return e;
     const float d = hin - k.pos.z;
-    e.weg.z = std::clamp(d * 1.1f + (spiel.runde == 3 ? -.22f : 0.f), -1.f, 1.f);
+    e.weg.z = std::clamp(d * 1.1f + (spiel.runde == teile() ? -.22f : 0.f), -1.f, 1.f);
     for (size_t n = 0; n < fahrt.strecke.size(); n++) {
         auto& h = fahrt.strecke[n];
         const float dx = h.pos.x - k.pos.x;

@@ -74,14 +74,14 @@ static void schneemannBild(const Welt& w, int i) {
 static void schlachtBild(const Welt& w) {
     const auto& l = w.schlacht;
     if (l.platz < 0) return;
-    const float ende = l.ab + 3 * SB_RUNDE - SB_TIEF, stueck = 6.1f;
-    for (int k = 0; k < 12; k++)
-        if (const float x = l.ab + SB_TIEF + k * stueck; imBlick({x + stueck / 2, l.mitte}, 40))
+    const float ende = l.ab + float(w.teileVon(l.platz)) * SB_RUNDE - SB_TIEF, stueck = 6.1f;
+    for (int k = 0; k < 4 * w.teileVon(l.platz); k++)
+        if (const float x = l.ab + SB_TIEF + float(k) * stueck; x < ende - 1 && imBlick({x + stueck / 2, l.mitte}, 40))
             stelle(T_SCHLUCHT, {x, l.mitte}, 0, 0, 1);
     if (imBlick({l.ab, l.mitte}, 40)) stelle(T_SCHLUCHT_L, {l.ab + SB_TIEF, l.mitte}, 0, 0, 1);
     if (imBlick({ende, l.mitte}, 40)) stelle(T_SCHLUCHT_R, {ende, l.mitte}, 0, 0, 1);
     if (w.kampfZahl <= l.platz || w.kampf == l.platz)
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; k < w.teileVon(l.platz); k++)
             for (int s = 0; s < 2; s++) {
                 const float f = l.tor[k][s] / 40.f;
                 const V2 o{l.torX(k), s ? l.mitte + SB_TIEF : l.mitte - 8.5f};
@@ -235,7 +235,7 @@ static void schlachtZeile(const Welt& w) {
              : eins && w.spielerzahl() < 2 ? "Ein Tor ist offen. Jetzt das andere!"
              : eins                        ? "Ein Tor ist offen. Helft auch den anderen!"
              : bewacht                     ? "Vertreibt die Wichte drüben, dann taut die Scheibe auf"
-             : l.nr == 2                   ? "Beide Scheiben müssen zugleich leuchten!"
+             : w.teilArt(l.nr) == 2         ? "Beide Scheiben müssen zugleich leuchten!"
                                            : "Trefft die Scheibe drüben, dann geht dort das Tor auf",
              640, 8, 30, WHITE, 1);
 }

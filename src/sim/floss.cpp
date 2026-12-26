@@ -19,8 +19,9 @@ void Welt::flStrecke() {
     s.dinge.clear();
     const int st = int(stufe);
     float seite = zufall.n() % 2 ? 1.f : -1.f;
-    for (int r = haltepunkt; r < 3; r++) {
-        const float ab = FL_AB + r * FL_RUNDE, bis = ab + FL_RUNDE - (r == 2 ? 14 : 6), je = ABSTAND[st] * (1 + .12f * float(std::min(s.versuch, 4))) * (helfer ? 1.15f : 1.f);
+    const int ende = teile() - 1;
+    for (int r = haltepunkt; r <= ende; r++) {
+        const float ab = FL_AB + r * FL_RUNDE, bis = ab + FL_RUNDE - (r == ende ? 14 : 6), je = ABSTAND[st] * (1 + .12f * float(std::min(s.versuch, 4))) * (helfer ? 1.15f : 1.f);
         int nr = 0;
         for (float x = ab + 11; x < bis; x += je * zufall.f(.9f, 1.15f), nr++) {
             auto lege = [&](int art, float dx, float z) {
@@ -46,7 +47,7 @@ void Welt::flStrecke() {
 }
 void Welt::flStarten() {
     floss = Floss{};
-    spiel.runde = std::min(haltepunkt, 2) + 1;
+    spiel.runde = std::min(haltepunkt, teile() - 1) + 1;
     floss.o = {FL_AB + haltepunkt * FL_RUNDE, 0};
     flStrecke();
     int nr = 0;
@@ -63,12 +64,13 @@ void Welt::flRand(V2& p, float r) const {
         for (auto& k : plan.kampf) {
             const V2 a{k.f.a.x, k.f.mitte().z};
             const float x = p.x - a.x;
-            if (k.spiel == SA::Planken && !plLaeuft() && x > PL_UFER - r && x < 3 * PL_RUNDE + r) p.x = a.x + (x < PL_LANG / 2 ? PL_UFER - r : 3 * PL_RUNDE + r);
-            if (k.spiel == SA::Floss && x > 2 && x < FL_LANG - FL_HX) {  // auf dem Floß darf man noch stehen
-                const bool vorn = x < FL_LANG / 2, neben = std::fabs(p.z - a.z) > FL_HZ - r;
+            if (k.spiel == SA::Planken && !plLaeuft() && x > PL_UFER - r && x < float(k.teile()) * PL_RUNDE + r) p.x = a.x + (x < k.f.halb().x ? PL_UFER - r : float(k.teile()) * PL_RUNDE + r);
+            const float lang = k.f.b.x - k.f.a.x;
+            if (k.spiel == SA::Floss && x > 2 && x < lang - FL_HX) {  // auf dem Floß darf man noch stehen
+                const bool vorn = x < lang / 2, neben = std::fabs(p.z - a.z) > FL_HZ - r;
                 if (neben && x < 3) { p.x = a.x + std::min(x, 2.6f); continue; }  // neben dem Floß ist das Ufer zu Ende
-                if (neben && x > FL_LANG - FL_HX - .5f) { p.x = a.x + FL_LANG - FL_HX; continue; }
-                p.x = a.x + (vorn ? std::min(x, FL_AB + FL_HX - r) : std::max(x, FL_LANG - 7 - FL_HX + r));
+                if (neben && x > lang - FL_HX - .5f) { p.x = a.x + lang - FL_HX; continue; }
+                p.x = a.x + (vorn ? std::min(x, FL_AB + FL_HX - r) : std::max(x, lang - 7 - FL_HX + r));
                 p.z = std::clamp(p.z, a.z - FL_HZ + r, a.z + FL_HZ - r);
             }
         }
@@ -99,7 +101,7 @@ void Welt::flKrabben() {
         for (auto& k : s.krabbe) da += k.z > 0;
         s.krabbeIn = int(zufall.f(4.5f, 7.f) * TAKT * (stufe == Stufe::Leicht ? 1.5f : stufe == Stufe::Hardcore ? .7f : 1.f));
         for (auto& k : s.krabbe)
-            if (!k.z && da < darf && s.o.x < FL_LANG - 26) {
+            if (!k.z && da < darf && s.o.x < 2 * feldHalb().x - 26) {
                 k = FlKrabbe{};
                 k.z = 1, k.o = {zufall.f(-2.4f, 2.4f), (zufall.n() % 2 ? 1.f : -1.f) * (FL_HZ - .45f)};
                 melde(EA::FlKrabbe, flOrt(s.o + k.o));
@@ -151,7 +153,7 @@ bool Welt::flSpiel() {
         if (++s.fertig > WELLE + FERTIG) return false;
         if (s.fertig <= WELLE) {
             const float f = float(s.fertig) / WELLE;
-            s.o = {s.endeAb + (FL_LANG - 7 - s.endeAb) * f, s.o.z * .97f};
+            s.o = {s.endeAb + (2 * feldHalb().x - 7 - s.endeAb) * f, s.o.z * .97f};
             s.hoch = 7.2f * f * (1 - f), s.neigt *= .95f;
             if (s.fertig == WELLE) s.hoch = 0, melde(EA::FlLandet, flOrt(s.o));
         }
@@ -191,11 +193,11 @@ bool Welt::flSpiel() {
             } else if (d.art == 2 && laenge(q) < 3.6f && d.t++ % 90 == 0)
                 melde(EA::FlStrudel, flOrt(d.o));
         }
-        if (spiel.runde < 3 && s.o.x > FL_AB + spiel.runde * FL_RUNDE) {
+        if (spiel.runde < teile() && s.o.x > FL_AB + spiel.runde * FL_RUNDE) {
             haltepunkt = spiel.runde++, s.stoesse = s.versuch = 0;
             melde(EA::FlRunde, flOrt(s.o), float(spiel.runde));
         }
-        if (s.o.x > FL_LANG - 24) {
+        if (s.o.x > 2 * feldHalb().x - 24) {
             s.fertig = 1, s.endeAb = s.o.x;
             for (auto& k : s.krabbe)
                 if (k.z) k.z = 3, k.t = 0;

@@ -137,7 +137,7 @@ static void glockenZeile(const Welt& w) {
              : w.spielerzahl() > 1      ? "Teilt euch die Platten auf! Schließt sich der Ring: A"
                                         : "Auf die Platte, und wenn sich der Ring schließt: A",
              640, 8, 30, WHITE, 1);
-    if (w.spiel.runde && !l.fertig) viewText(TextFormat("Strophe %d von 3", w.spiel.runde), 640, 64, 24, GOLDGELB, 1);
+    if (w.spiel.runde && !l.fertig) viewText(TextFormat("Strophe %d von %d", w.rundeNr(), w.teile()), 640, 64, 24, GOLDGELB, 1);
 }
 static bool glockenEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;

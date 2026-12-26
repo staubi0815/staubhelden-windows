@@ -248,7 +248,7 @@ bool Welt::tpSpiel() {
         if (sp[size_t(i)].aktiv) gutschrift(i, 6);
     teamPunkte += 2 * anteil(Art::Knochling);
     s.versuch = 0, s.sicher = s.kristalle, s.haengt.fill(0), s.geier.fill({}), s.dinge.clear();
-    if (spiel.runde == TP_RUNDEN) {
+    if (letzteRunde(TP_RUNDEN)) {
         s.fertig = 1;
         return melde(EA::TpFertig, m, float(s.kristalle)), true;
     }

@@ -98,7 +98,7 @@ static void steinBild(const Welt& w) {
     for (auto& s : w.steine)
         if (s.t >= 0) {
             const auto o = steinOrt(s);
-            stelle(w.krakeDing() ? T_PFEFFER : T_WURFSTEIN, {o.x, o.z}, o.y, s.t * .1f, s.r > 2 ? 1.25f : 1.f, s.t * .16f);
+            stelle(w.krakeDing() ? T_PFEFFER : T_WURFSTEIN, {o.x, o.z}, o.y, s.t * .1f, s.r > 3 ? 1.9f : s.r > 2 ? 1.25f : 1.f, s.t * .16f);
         }
     for (auto& p : w.sp)  // wer trägt, hält ihn über dem Kopf
         if (p.aktiv && p.stein)
@@ -132,6 +132,21 @@ static void katapultSpur(const Welt& w) {
                 if (!viewRat) melden("Er nimmt Anlauf! Schnell, zieht am Seil!", GOLDGELB, 260);
             }
 }
+// Jedes Katapult hat eine Farbe, sein Steinhaufen dieselbe: So sieht man, was zusammengehört
+static Color katFarbe(const Welt& w, const Ding& d) {
+    const Ding* k = d.art == DA::Katapult ? &d : nullptr;
+    for (auto& q : w.dinge)
+        if (d.art != DA::Katapult && q.art == DA::Katapult && w.katapultHier(q) && (!k || laenge(q.pos - d.pos) < laenge(k->pos - d.pos))) k = &q;
+    int nr = 0;
+    for (auto& q : w.dinge) nr += k && q.art == DA::Katapult && w.katapultHier(q) && q.pos.z < k->pos.z;
+    return nr % 2 ? Color{255, 172, 84, 255} : Color{104, 196, 255, 255};
+}
+static const Ding* katHaufen(const Welt& w, const Ding& kat) {  // der Haufen, der dazugehört
+    const Ding* h = nullptr;
+    for (auto& q : w.dinge)
+        if (q.art == DA::Steine && w.katapultHier(q) && (!h || laenge(q.pos - kat.pos) < laenge(h->pos - kat.pos))) h = &q;
+    return h;
+}
 static void katapultBoden(const Welt& w) {
     for (auto& s : w.steine)  // Schatten wird schärfer, der Kreis zeigt den Einschlag
         if (s.t >= 0) {
@@ -141,15 +156,28 @@ static void katapultBoden(const Welt& w) {
             kreis(p, .05f, .75f - .3f * 4 * f * (1 - f), {40, 30, 62, 130}, .3f, .5f);
             kreis(s.nach, .055f, s.r, mitA(s.wer >= 0 ? SPF[s.wer] : WHITE, .9f), .12f, .2f);
         }
+    for (auto& d : w.dinge) {  // hier stehen, um es zu bedienen. Der Farbweg führt vom Haufen her
+        if (d.art != DA::Katapult || !w.katapultHier(d) || w.wellenPause > 0) continue;
+        const Color c = katFarbe(w, d);
+        const float puls = .5f + .5f * sinf(w.takt * .1f);
+        kreis(d.pos, .05f, KAT_R, mitA(d.wer >= 0 ? SPF[d.wer] : c, .75f), .13f, .1f + (d.nr && d.wer < 0 ? .12f * puls : 0));
+        const Ding* h = katHaufen(w, d);
+        if (!h) continue;
+        kreis(h->pos, .05f, 1.9f, mitA(c, .7f), .11f, .1f);
+        if (d.nr) continue;
+        const V2 v = d.pos - h->pos;
+        const float weit = laenge(v), lauf = fmodf(w.takt * .02f, 1.f);
+        for (float s = 2.1f + lauf * .8f; s < weit - KAT_R; s += .8f) kreis(h->pos + v * (s / weit), .055f, .16f, mitA(c, .9f), .08f, 1);
+    }
     for (auto& d : w.dinge) {
         if (d.art != DA::Katapult || d.wer < 0 || d.spannt <= 0 || !w.katapultHier(d)) continue;
         const V2 z = w.katapultZiel(d), v = z - d.pos;
         const bool gut = imKreis(w, z);
         const Color c = gut ? GOLDGELB : SPF[d.wer];
         const float weit = laenge(v), lauf = fmodf(w.takt * .03f, 1.f);
-        for (float s = 2 + lauf * .9f; s < weit - 2.3f; s += .9f)
+        for (float s = 2 + lauf * .9f; s < weit - w.katapultR(d); s += .9f)
             kreis(d.pos + v * (s / weit), .06f, .13f, mitA(c, .85f), .06f, 1);
-        kreis(z, .058f, 2.3f, c, gut ? .2f : .14f, gut ? .34f : .2f);
+        kreis(z, .058f, w.katapultR(d), c, gut ? .2f : .14f, gut ? .34f : .2f);
         kreis(z, .06f, .3f, WHITE, .1f, .7f);
     }
 }
@@ -164,12 +192,12 @@ static void hinPfeil(V2 p, float hoch, Color c, float takt) {  // hüpfender Pfe
 }
 static void katapultZeichen(const Welt& w) {
     if (w.kampf < 0 || w.wahlZeit || w.gewonnen || w.wellenPause > 0) return;
-    const bool spiel = w.spiel.art == SA::Katapult;
-    bool traegt = false, geladen = false, fern = false;
-    for (auto& g : w.ge)
-        fern |= g.lebt && g.art == Art::Wagen && g.pos.x > w.plan.kampf[w.kampf].f.a.x + 8.5f;  // noch zu treffen
-    for (auto& p : w.sp) traegt |= p.aktiv && p.stein;
-    for (auto& d : w.dinge) geladen |= d.art == DA::Katapult && d.nr && w.katapultHier(d);
+    bool feind = false, hilfe = false;
+    for (auto& g : w.ge) feind |= g.lebt && g.z != GZ::Entsteht && (!steht(g.art) || g.art == Art::Wagen || g.art == Art::Teil);
+    auto oben = [&](V2 p, float hoch, float hebt) {
+        const Vector2 m = bildOrt({p.x, hoch, p.z}, kam);
+        return Vector2{std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - hebt, 130.f, 560.f)};
+    };
     for (size_t k = 0; k < w.dinge.size(); k++) {
         auto& d = w.dinge[k];
         if (d.art == DA::Seil && w.seilFrei(d)) {
@@ -178,35 +206,59 @@ static void katapultZeichen(const Welt& w) {
             if (!nah) hinPfeil(d.pos, 3.5f, GOLDGELB, w.takt * 1.8f);
             continue;
         }
-        if ((d.art != DA::Katapult && d.art != DA::Steine) || !w.katapultHier(d)) continue;
-        int wer = -1;  // steht jemand davor, zeigt der Ring die Taste
-        bool nah = false;
+        if (d.art != DA::Katapult || !w.katapultHier(d)) continue;
+        const Color c = katFarbe(w, d);
+        const Ding* haufen = katHaufen(w, d);
+        int hier = -1, traegt = -1;  // wer steht am Katapult, wer hat einen Stein
         for (int i = 0; i < 4; i++) {
             auto& p = w.sp[i];
-            if (!p.aktiv || !viewArt[i]) continue;
-            nah |= w.dingBei(i) == int(k);
-            if (d.art == DA::Katapult && d.nr && d.wer < 0 && !p.stein && p.z == SZ::Frei &&
-                laenge(d.pos - p.pos) < 2.3f)
-                wer = i;
+            if (!p.aktiv || !viewArt[i] || p.z == SZ::Blase) continue;
+            if (p.stein) traegt = i;
+            else if (laenge(d.pos - p.pos) < KAT_R && i != d.wer && p.z == SZ::Frei) hier = i;
         }
-        if (wer >= 0) {
-            Vector2 m = bildOrt({d.pos.x, 2.6f, d.pos.z}, kam);
-            tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 16, 130.f, 560.f)}, 0, viewArt[wer] == 2,
-                       "halten und zielen!", w.takt, false, false);
-        } else if (d.wer >= 0) {  // golden heißt: jetzt!
-            if (viewArt[d.wer] && imKreis(w, w.katapultZiel(d))) {
-                Vector2 m = bildOrt({d.pos.x, 2.6f, d.pos.z}, kam);
-                viewText("Loslassen!", std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 30, 110.f, 560.f), 30, GOLDGELB,
-                         1);
+        if (d.wer >= 0) {  // golden heißt: jetzt!
+            const Vector2 m = oben(d.pos, 2.6f, 30);
+            const bool jetzt = imKreis(w, w.katapultZiel(d));
+            if (viewArt[d.wer]) viewText(jetzt ? "Y loslassen!" : "Stick: zielen", m.x, m.y, jetzt ? 34.f : 28.f, jetzt ? GOLDGELB : WHITE, 1);
+            if (d.hilfT > 0) viewText("Riesenstein!", m.x, m.y - 32, 30, {190, 255, 200, 255}, 1);
+            else if (hier >= 0) {
+                const Vector2 q = oben(w.sp[hier].pos, 2.4f, 20);
+                tastenRing(q, 0, viewArt[hier] == 2, "mitziehen!", w.takt, false, 0);
             }
-        } else if (nah)
             continue;
-        else if (d.art == DA::Katapult ? (d.nr ? spiel && fern : traegt) : spiel && !traegt && !geladen && d.nr > 0)
-            hinPfeil(d.pos, d.art == DA::Steine ? 1.9f : 2.5f,
-                     d.nr && d.art == DA::Katapult ? Color{150, 236, 130, 255} : GOLDGELB, w.takt);
+        }
+        if (d.nr) {
+            if (hier >= 0) tastenRing(oben(d.pos, 2.6f, 16), 0, viewArt[hier] == 2, "halten und zielen!", w.takt, false, 0);
+            else if (feind) hinPfeil(d.pos, 2.5f, {150, 236, 130, 255}, w.takt);
+            continue;
+        }
+        // leer: erst der Weg zum Haufen, dann der Weg zurück
+        if (traegt >= 0) {
+            if (w.dingBei(traegt) != int(k)) hinPfeil(d.pos, 2.5f, c, w.takt);
+        } else if (feind) {
+            if (hier >= 0 && haufen) {
+                const Vector2 m = oben(d.pos, 2.4f, 24);
+                viewText("Leer! Holt einen Stein", m.x, m.y, 28, c, 1);
+            }
+            bool nah = false;
+            for (int i = 0; i < 4 && haufen; i++) nah |= w.sp[i].aktiv && viewArt[i] && w.dingBei(i) >= 0 && &w.dinge[size_t(w.dingBei(i))] == haufen;
+            if (haufen && haufen->nr > 0 && !nah && !hilfe) hinPfeil(haufen->pos, 1.9f, c, w.takt), hilfe = w.spielerzahl() < 2;
+        }
     }
 }
 static void katapultZeile(const Welt& w) {
+    if (w.spiel.runde && !w.gewonnen) {  // drei Schritte, der nächste leuchtet
+        bool traegt = false, geladen = false;
+        for (auto& p : w.sp) traegt |= p.aktiv && p.stein;
+        for (auto& d : w.dinge) geladen |= d.art == DA::Katapult && d.nr && w.katapultHier(d);
+        const int nun = geladen ? 2 : traegt ? 1 : 0;
+        const char* T[3] = {"1  Stein holen", "2  Katapult laden", "3  Zielen und los!"};
+        const float X[3] = {412, 632, 868}, B[3] = {190, 230, 230};
+        for (int k = 0; k < 3; k++) {
+            DrawRectangleRounded({X[k] - B[k] / 2, 74, B[k], 34}, .6f, 8, k == nun ? Color{96, 72, 150, 240} : Color{40, 30, 62, 170});
+            viewText(T[k], X[k], 77, 26, k == nun ? GOLDGELB : Color{190, 180, 214, 255}, 1);
+        }
+    }
     const int noch = w.spiel.wurf + w.rammwagen();
     if (!noch && w.spiel.runde < 3)
         return viewText(w.spiel.runde ? "Gleich kommen die nächsten!" : "Gleich kommen die Rammwagen!", 640, 8, 30,
@@ -229,7 +281,7 @@ static bool katapultEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Staub, o, .5f, 6, .5f, 18, STEINWEISS, .06f, .02f);
             if (!steinTipp)
                 steinTipp = true,
-                melden("Bringt den Stein zum Katapult! Mit A könnt ihr ihn auch werfen", STEINWEISS, 240);
+                melden("Bringt den Stein zum Katapult in derselben Farbe!", STEINWEISS, 240);
             return true;
         case EA::SteinLiegt:
             plus(FA::Ring, o, .07f, 2.2f, 18, {150, 236, 130, 255});
@@ -239,6 +291,7 @@ static bool katapultEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Staub, o, 1.6f, 4, .4f, 14, STEINWEISS, .05f, .02f);
             return true;
         case EA::KatapultSpannt:
+            if (e.nach.x > 0) sagt("Zusammen!", o + V2{0, -.6f}, {190, 255, 200, 255}), plus(FA::Ring, o, .07f, 3.2f, 20, {190, 255, 200, 255});
             return true;
         case EA::KatapultSchuss:
             wackel = std::max(wackel, .4f);

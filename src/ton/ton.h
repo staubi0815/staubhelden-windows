@@ -123,6 +123,12 @@ enum class K {
     Tapp,
     Pfiff,
     Pfeife,
+    Miau,
+    Muh,
+    Maeh,
+    Wuff,
+    Richtig,  // Taste im richtigen Moment: helles Bling
+    Daneben,
     Zahl
 };
 enum class M {

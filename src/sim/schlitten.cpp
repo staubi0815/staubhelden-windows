@@ -36,7 +36,7 @@ void Welt::schlStarten() {
     // Die Strecke: von Tor zu Tor, dazwischen etwas zum Ausweichen
     const float takt[STUFEN] = {1.9f, 1.5f, 1.25f, 1.05f}, breit[STUFEN] = {2.9f, 2.4f, 2.f, 1.7f};
     auto lege = [&](SD a, float x, float z, float v = 0) { s.strecke.push_back({a, {x, z}, v}); };
-    for (int q = haltepunkt; q < 3; q++) {
+    for (int q = haltepunkt; q < teile(); q++) {
         const float x0 = f.a.x + SCHL_AB + q * SCHL_RUNDE, bis = x0 + SCHL_RUNDE - 6;
         const float je = schlTempo(q) * takt[int(stufe)];
         float z = mitte;
@@ -50,8 +50,8 @@ void Welt::schlStarten() {
             s.tore.push_back({x, z, breit[int(stufe)]});
             if (!nummer) continue;
             const float m = x - je * .5f, dort = (vorher + z) * .5f;
-            int was = int(zufall.n() % uint32_t(3 + q));
-            if (was == letzte) was = (was + 1) % (3 + q);
+            int was = int(zufall.n() % uint32_t(3 + std::min(q, 2)));
+            if (was == letzte) was = (was + 1) % (3 + std::min(q, 2));
             letzte = was;
             if (was == 0) {  // Felsen neben dem Weg, einer genau dort, wo man abkürzen möchte
                 lege(SD::Fels, m, dort + (z > vorher ? 2.9f : -2.9f)),
@@ -142,7 +142,7 @@ bool Welt::schlSpiel() {
     auto& s = schlitten;
     auto& q = spiel;
     const auto& f = plan.kampf[kampf].f;
-    const float ziel = f.a.x + SCHL_AB + 3 * SCHL_RUNDE;
+    const float ziel = f.a.x + SCHL_AB + float(teile()) * SCHL_RUNDE;
     const int n = spielerzahl();
     if (q.runde <= haltepunkt) q.runde = haltepunkt + 1, melde(EA::SpielRunde, {s.x, f.mitte().z}, float(q.runde));
     if (s.alle > 0) {  // alle kleben in der Kugel
@@ -166,7 +166,7 @@ bool Welt::schlSpiel() {
     const float soll = s.aus ? std::max(0.f, (f.b.x - 7 - s.x) * .75f) : schlTempo(q.runde - 1);
     s.tempo += std::clamp(soll - s.tempo, -.16f, .1f);
     s.x += s.tempo * DT;
-    if (q.runde < 3 && s.x > f.a.x + SCHL_AB + q.runde * SCHL_RUNDE) {
+    if (q.runde < teile() && s.x > f.a.x + SCHL_AB + q.runde * SCHL_RUNDE) {
         haltepunkt = q.runde++;
         melde(EA::SpielRunde, {s.x, f.mitte().z}, float(q.runde));
     }
@@ -174,7 +174,7 @@ bool Welt::schlSpiel() {
     const float druck[STUFEN] = {.75f, 1.4f, 1.75f, 2.35f};
     if (!s.geplatzt) {
         const float vorher = s.abstand;
-        s.abstand -= s.aus ? std::min(0.f, s.tempo - 8) * DT * -1 : druck[int(stufe)] * (.9f + .1f * q.runde) * DT;
+        s.abstand -= s.aus ? std::min(0.f, s.tempo - 8) * DT * -1 : druck[int(stufe)] * (.9f + .1f * float(std::min(q.runde, 3))) * DT;
         const float zurueck = std::min(s.mehr, std::max(.05f, s.mehr * .05f));  // nie mit einem Ruck
         s.mehr -= zurueck, s.abstand += zurueck;
         s.dreht += std::max(4.f, s.tempo) * DT / s.kugelR(q.runde);

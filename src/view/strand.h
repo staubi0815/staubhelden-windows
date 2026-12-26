@@ -37,7 +37,7 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     if (p.glutAb < 1e8f) L.push_back({{p.glutAb - 5, -60}, {p.glutAb + 5, 60}});       // und hier das Meer
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken)
-            for (int r = 0; r < 4; r++) L.push_back({{k.f.a.x + r * PL_RUNDE - (r ? 0 : 1.f), k.f.a.z - 1.6f}, {k.f.a.x + r * PL_RUNDE + PL_UFER + (r == 3 ? 1.f : 0), k.f.b.z + 1.6f}});
+            for (int r = 0; r <= k.teile(); r++) L.push_back({{k.f.a.x + r * PL_RUNDE - (r ? 0 : 1.f), k.f.a.z - 1.6f}, {k.f.a.x + r * PL_RUNDE + PL_UFER + (r == k.teile() ? 1.f : 0), k.f.b.z + 1.6f}});
     for (auto& k : p.kampf)
         if (k.spiel == SA::Sandburg) L.push_back({{k.f.a.x - 1.5f, k.f.mitte().z + WL_Z - 1.7f}, {k.f.b.x + 1.5f, k.f.b.z + 26}});  // vor dem Wall liegt das Meer
     for (auto& k : p.kampf)
@@ -262,7 +262,7 @@ static void strandBild(const Welt& w) {
         const auto& s = w.floss;
         const V2 null{f.a.x, f.mitte().z};
         const bool an = w.spiel.art == SA::Floss && w.kampf == platz, danach = !an && (w.kampfZahl > platz || s.fertig);
-        const V2 o = null + (an ? s.o : danach ? V2{FL_LANG - 7, 0} : V2{FL_AB, 0});
+        const V2 o = null + (an ? s.o : danach ? V2{f.b.x - f.a.x - 7, 0} : V2{FL_AB, 0});
         if (imBlick(o, 40)) {
             const float y = flHoch(w), k = an ? .075f * s.neigt : 0, r = an && s.rumst ? .05f * sinf(float(s.rumst) * .5f) * float(s.rumst) / 60 : .012f * sinf(T * .045f), sinkt = an && s.sinkt ? .8f * std::max(0.f, float(s.sinkt - 30) / 80) : 0;
             stelle(T_FLOSS, o, y - sinkt, 0, 1, k).form[3] = r;
@@ -379,12 +379,12 @@ static void strandZeichen(const Welt& w) {
     if (w.wellenPause > 0 || w.wahlZeit || (bannerZeit > 0 && bannerOben)) return;
     if (w.plLaeuft() && !w.planken.fertig) {
         const auto& s = w.planken;
-        viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Muscheln %d von %d", s.hat, s.alle), 150, 48, 24, WHITE, 1);
     }
     if (w.flLaeuft() && !w.floss.fertig) {
         const auto& s = w.floss;
-        viewText(TextFormat("Strecke %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Glocken %d", s.glocken), 150, 48, 24, WHITE, 1);
         const float weg = std::clamp((s.o.x - FL_AB - float(w.spiel.runde - 1) * FL_RUNDE) / FL_RUNDE, 0.f, 1.f);
         kuStand(weg, {130, 220, 255, 255}, 150, 82, 200);
@@ -468,7 +468,7 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::PlRunde:
         case EA::FlRunde:
-            melden(e.wert < 2.5f ? "Geschafft! Jetzt wird es wilder" : "Letzte Strecke!", GOLDGELB, 100);
+            melden(int(e.wert) < w.teile() ? "Geschafft! Jetzt wird es wilder" : "Letzte Strecke!", GOLDGELB, 100);
             return true;
         case EA::PlKnapp:
             melden("Schnell, die Flut kommt!", {255, 150, 120, 255}, 90);
@@ -477,7 +477,7 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             melden("Die Flut war schneller. Noch einmal!", NASS, 110), wackel = std::max(wackel, .3f);
             return true;
         case EA::PlFertig:
-            for (int k = 0; k < 4; k++) ringsum(FA::Stern, o + V2{PL_LANG / 2 - 3, -4.f + 2.6f * k}, 1.5f, 6, .45f, 40, GOLDGELB, .08f, .1f);
+            for (int k = 0; k < 4; k++) ringsum(FA::Stern, o + V2{w.feldHalb().x - 3, -4.f + 2.6f * k}, 1.5f, 6, .45f, 40, GOLDGELB, .08f, .1f);
             melden(w.planken.hat >= w.planken.alle ? "Und alle Muscheln eingesammelt!" : "Alle sind drüben!", GOLDGELB, 130);
             return true;
         case EA::FlRumst:

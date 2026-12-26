@@ -257,7 +257,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
         case EA::RiStolpert:
             riTipp++, wackel = std::max(wackel, .8f);
             ringsum(FA::Staub, o, .3f, 14, 1.2f, 34, {236, 224, 206, 255}, .12f, .03f);
-            melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
+            if (!viewRat) melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
             break;
         case EA::RiRuft: {
             static const char* const T[4] = {"Links! Nein, das andere Links!", "Da drüben! Lauf, Körper, lauf!", "Hinter dir! Äh, vor dir!", "Ich seh alles! Du nichts!"};

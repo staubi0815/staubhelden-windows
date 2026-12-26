@@ -21,10 +21,10 @@ void Welt::schlachtStarten() {
     const Schlacht alt = schlacht;
     schlachtBauen();
     auto& l = schlacht;
-    l.nr = std::min(haltepunkt, 2);
+    l.nr = std::min(haltepunkt, teile() - 1);
     spiel.runde = 0;  // auch nach einem Neustart erst aufteilen
     l.patzer = pech || haltepunkt ? alt.patzer : 0;
-    for (int k = 0; k < l.nr; k++) l.tor[k] = {AUF, AUF};
+    for (int k = 0; k < l.nr; k++) l.tor[size_t(k)] = {AUF, AUF};
     if (pech || haltepunkt)
         for (int i = 0, n = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv) sp[i].pos = {l.ab + l.nr * SB_RUNDE + 1.5f - n / 2, l.mitte + (n % 2 ? -4.6f : 4.6f)}, n++;
@@ -39,7 +39,7 @@ void Welt::schlachtAbschnitt() {
     l.burg.clear();
     for (int s = 0; s < 2; s++) {
         const float seite = s ? 1.f : -1.f;
-        for (int k = 0; k < burgen[st][l.nr]; k++) {
+        for (int k = 0; k < burgen[st][teilArt(l.nr)]; k++) {
             Schneeburg b;
             b.pos = {a + x[(k + l.nr) % 3] + (s ? 1.2f : 0), l.mitte + seite * z[(k + l.nr) % 3]};
             b.seite = s, b.wichte = 1 + (st > 0) + (n > 2) + (st > 1 && k == 0 && (n > 1 || hart())),
@@ -48,7 +48,7 @@ void Welt::schlachtAbschnitt() {
         }
         auto& c = l.scheibe[s] = Scheibe{};
         c.pos = {l.torX(l.nr) - 1.8f, l.mitte + seite * 3.7f};
-        c.soll = ringe[st] - (l.nr != 1);
+        c.soll = ringe[st] - (teilArt(l.nr) != 1);
     }
     for (auto& s : l.wurf) s.lebt = false;
     l.frist = 0;
@@ -181,7 +181,7 @@ void Welt::schlachtTrifft(const Schneewurf& s, SB art, int nr) {
         if (c.zu || (!c.offen && !s.gross)) return melde(EA::SbPaff, c.pos, 2);
         lohn(6);
         c.dreht = DREHT;
-        if (l.nr < 2) {
+        if (teilArt(l.nr) < 2) {
             c.treffer++;
             melde(EA::SbScheibe, c.pos, float(c.treffer), El::Kein, {float(nr), 0});
         } else if (auto& o = l.scheibe[size_t(1 - nr)]; o.an > 0) {  // beide leuchten: ein Ring ist geschafft
@@ -382,15 +382,15 @@ void Welt::schlachtSpiegel() {
 // Schlucht, Burgen und geschlossene Tore
 void Welt::schlachtRand(V2& p, float r) const {
     const auto& l = schlacht;
-    if (l.platz < 0 || p.x < l.ab - 6 || p.x > l.ab + 3 * SB_RUNDE + 6) return;
-    const V2 o{std::clamp(p.x, l.ab + SB_TIEF, l.ab + 3 * SB_RUNDE - SB_TIEF), l.mitte};
+    if (l.platz < 0 || p.x < l.ab - 6 || p.x > l.ab + float(teileVon(l.platz)) * SB_RUNDE + 6) return;
+    const V2 o{std::clamp(p.x, l.ab + SB_TIEF, l.ab + float(teileVon(l.platz)) * SB_RUNDE - SB_TIEF), l.mitte};
     if (const V2 d = p - o; laenge(d) < SB_TIEF + r) p = o + (laenge(d) > .02f ? norm(d) : V2{0, 1}) * (SB_TIEF + r);
     if (spiel.art != SA::Schlacht) return;
     for (auto& b : l.burg)
         if (const V2 d = p - b.pos; b.wichte > 0 && laenge(d) < NAH_BURG + r)
             p = b.pos + (laenge(d) > .02f ? norm(d) : V2{-1, 0}) * (NAH_BURG + r);
     const int s = p.z > l.mitte;
-    if (l.nr < 3 && !l.fertig) {
+    if (l.nr < teile() && !l.fertig) {
         if (!l.tor[l.nr][s])
             p.x = std::min(p.x, l.torX(l.nr) - .8f - r);
         else if (!l.tor[l.nr][1 - s])
@@ -431,13 +431,13 @@ bool Welt::schlachtSpiel() {
             gutschrift(i, 10);
             if (l.mann[i] > 0) schlachtFrei(i, -1);
         }
-        if (++l.nr == 3) {
-            l.nr = 2, l.fertig = 1;
+        if (++l.nr == teile()) {
+            l.nr--, l.fertig = 1;
             int rest = 0;
             for (auto& d : dinge)  // was noch schwebt, wartet am Ende der Schlucht: So muss niemand zurück
                 if (d.art == DA::Flocke && !d.fertig)
-                    d.pos = {l.torX(2) + 3.5f + 1.7f * (rest / 4), l.mitte - 2.7f + 1.8f * (rest % 4)}, rest++;
-            melde(EA::SbGeschafft, {l.torX(2), l.mitte});
+                    d.pos = {l.torX(l.nr) + 3.5f + 1.7f * (rest / 4), l.mitte - 2.7f + 1.8f * (rest % 4)}, rest++;
+            melde(EA::SbGeschafft, {l.torX(l.nr), l.mitte});
             return true;
         }
         haltepunkt = l.nr, s.runde = l.nr + 1, s.t = 0;

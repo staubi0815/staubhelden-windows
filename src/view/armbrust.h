@@ -195,7 +195,7 @@ static void abZeichen(const Welt& w) {
             DrawRectangleRounded({X + k * 26, Y + 2, 22, 20}, .3f, 6, da ? Color{214, 210, 230, 255} : Color{78, 64, 108, 255});
             if (da) DrawRectangleRounded({X + k * 26 + 3, Y + 4, 16, 5}, .6f, 6, WHITE);
         }
-        if (w.spiel.runde) viewText(TextFormat("Runde %d von %d", w.spiel.runde, AB_TEILE), 640, 64, 24, GOLDGELB, 1);
+        if (w.spiel.runde) viewText(TextFormat("Runde %d von %d", w.rundeNr(), w.teile()), 640, 64, 24, GOLDGELB, 1);
     }
     if (w.wahlZeit) return;
     for (int i = 0; i < 4; i++) {  // die ersten Schüsse: halten, noch halten, los
@@ -273,7 +273,7 @@ static bool abEreignis(const Welt& w, const Ereignis& e) {
         case EA::AbTeil:
             for (int k = 0; k < 4; k++)
                 if (w.sp[size_t(k)].aktiv) ringsum(FA::Stern, w.sp[size_t(k)].pos, 1.8f, 8, .4f, 30, GOLDGELB, .06f, .07f);
-            melden(int(e.wert) == AB_TEILE ? "Geschafft! Die Mauer hält!" : "Geschafft! Gleich kommen die nächsten", GOLDGELB, 100);
+            melden(int(e.wert) == AB_TEILE && w.wertung.zugabe <= 0 && w.schanze.fertig ? "Geschafft! Die Mauer hält!" : "Geschafft! Gleich kommen die nächsten", GOLDGELB, 100);
             break;
         case EA::AbFort:
         case EA::AbLeer:

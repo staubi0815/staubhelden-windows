@@ -74,13 +74,13 @@ static bool rollenDing(const Welt& w, const Ding& d) {
 static void mauerBild(const Welt& w, int nr) {
     const float x = w.rollMauer(nr), m = w.plan.kampf[w.roll.platz].f.mitte().z, T = w.takt;
     if (!imBlick({x, m}, 40)) return;
-    const int hoch = nr + 2;
+    const int hoch = std::min(nr, 2) + 2;
     const float ruck = nr == w.roll.nr && w.roll.klein > 50 ? .12f * sinf(T * 1.4f) : 0;
     for (int k = -4; k <= 4; k++) {
         const V2 o{x + .55f + ruck, m + k * 2.f};
         for (int h = 0; h < hoch; h++) stelle((h + k) % 2 ? T_MAUER_LAGE2 : T_MAUER_LAGE, o, h * .96f, 0, 1);
         stelle(T_MAUER_ZINNE, o, hoch * .96f, 0, 1);
-        if (k % 2 == 0 || nr == 2) {  // Wichte hüpfen darauf herum und lachen
+        if (k % 2 == 0 || nr == w.teileVon(w.roll.platz) - 1) {  // Wichte hüpfen darauf herum und lachen
             const float t = T * .13f + k * 1.7f + nr, h = std::max(0.f, sinf(t));
             auto& l = stelle(T_WICHT_ROT + (k + 6 + nr) % 3, o + V2{0, .3f}, hoch * .96f + .62f + .35f * h,
                              -PI / 2 + .5f + .3f * sinf(t * .4f), 1.05f);
@@ -108,7 +108,7 @@ static void kugelRollt(const Welt& w) {
     const auto& k = w.roll;
     const float da = std::min(1.f, kGross), schmilzt = k.frist && k.zeit > k.frist ? 1.f : 0.f;
     if (!k.da || k.weg || !imBlick(k.pos, 40)) return;
-    const float blitz = k.passt() && rollLaeuft(w) ? .12f + .1f * sinf(w.takt * .2f) : 0;
+    const float blitz = w.rollPasst() && rollLaeuft(w) ? .12f + .1f * sinf(w.takt * .2f) : 0;
     auto& l = stelle(T_ROLLKUGEL, k.pos, k.r * da, 0, k.r * da, 0,
                      schmilzt > 0 ? Color{120, 190, 255, 255} : Color{255, 236, 150, 255},
                      schmilzt > 0 ? .2f + .1f * sinf(w.takt * .3f) : blitz);
@@ -131,7 +131,7 @@ static void kugelRollt(const Welt& w) {
 static void rollenBild(const Welt& w) {
     const auto& k = w.roll;
     if (k.platz >= 0 && w.kampfZahl <= k.platz)
-        for (int nr = rollLaeuft(w) ? k.nr : 0; nr < 3; nr++) mauerBild(w, nr);
+        for (int nr = rollLaeuft(w) ? k.nr : 0; nr < w.teileVon(k.platz); nr++) mauerBild(w, nr);
     if (k.platz >= 0 && !k.da && w.kampfZahl <= k.platz && imBlick(k.pos, 40))
         stelle(T_ROLLKUGEL, k.pos, RO_KLEIN, .4f, RO_KLEIN);
     kugelRollt(w);
@@ -155,8 +155,8 @@ static void rollenBoden(const Welt& w) {
     if (k.weg) return;
     flach(zei(6), k.pos, .045f, k.r * 1.5f, 0, {60, 70, 130, 120});
     if (!rollLaeuft(w) || k.fertig) return;
-    const float soll = RO_SOLL[std::min(k.nr, 2)], T = w.takt;
-    if (!k.passt())
+    const float soll = w.rollSoll(k.nr), T = w.takt;
+    if (!w.rollPasst())
         kreis(k.pos, .06f, soll + .35f, {255, 214, 90, 230}, .12f, .06f);
     else {  // groß genug: goldene Winkel zeigen zur Mauer
         const float m = w.rollMauer(k.nr);
@@ -365,14 +365,14 @@ static void rollenZeile(const Welt& w) {
     viewText(k.fertig             ? "Durch alle Mauern!"
              : w.spiel.runde == 0 ? "Die große Kugel"
              : k.weg              ? "Geschmolzen! Gleich kommt eine neue"
-             : k.passt()          ? "Groß genug! Rollt sie durch die Mauer!"
+             : w.rollPasst()          ? "Groß genug! Rollt sie durch die Mauer!"
              : sonne              ? "Die Sonne! Schnell noch mehr Schnee!"
                                   : "Rollt sie durch frischen Schnee, bis sie groß genug ist",
              640, 8, 30, WHITE, 1);
     if (k.fertig || w.spiel.runde == 0 || k.weg) return;
     // Rechts: so groß ist sie, so groß muss sie werden
-    const float X = 1172, Y = 100, R = 34, f = std::clamp(k.r / RO_SOLL[std::min(k.nr, 2)], 0.f, 1.1f);
-    const bool ja = k.passt();
+    const float X = 1172, Y = 100, R = 34, f = std::clamp(k.r / w.rollSoll(k.nr), 0.f, 1.1f);
+    const bool ja = w.rollPasst();
     DrawCircleV({X, Y}, R + 11, {40, 30, 62, 215});
     DrawRing({X, Y}, R, R + 5, 0, 360, 40, ja ? Color{130, 255, 150, 255} : Color{255, 214, 90, 255});
     DrawCircleV({X, Y}, std::min(R, R * f), {196, 214, 244, 255});
@@ -424,7 +424,7 @@ static bool rollenEreignis(const Welt& w, const Ereignis& e) {
         case EA::SpielRunde:
             if (w.spiel.art != SA::Rollen) return false;
             if (e.wert > 1)
-                melden(e.wert < 3 ? "Die nächste Mauer ist dicker. Rollt weiter!"
+                melden(int(e.wert) < w.teile() ? "Die nächste Mauer ist dicker. Rollt weiter!"
                                   : "Die letzte Mauer! Macht die Kugel riesig",
                        GOLDGELB, 220);
             return true;
@@ -458,7 +458,7 @@ static bool rollenEreignis(const Welt& w, const Ereignis& e) {
             melden("Noch zu klein! Rollt sie durch frischen Schnee", {255, 214, 150, 255}, 170);
             return true;
         case EA::RollBricht: {
-            const int nr = int(e.wert);
+            const int nr = std::min(int(e.wert), 2);
             const float m = w.feldMitte().z;
             wackel = 1;
             for (int k = -4; k <= 4; k++) {

@@ -1,5 +1,6 @@
-// Wanderndes Gebüsch: Busch mit Füßen, Eulen, Nachtwächter. Wird nur von view.cpp eingebunden.
+// Wanderndes Gebüsch: Busch mit Füßen, Eulen, Nachtwächter, Leckereien. Wird nur von view.cpp eingebunden.
 static const Color EULENLICHT{255, 226, 130, 255};
+static const char* const TIERLAUT[HELDEN] = {"Muh!", "Quak!", "Miau!", "Mäh!", "Wuff!"};
 static bool buschLaeuft(const Welt& w) { return w.spiel.art == SA::Busch && !w.gewonnen && w.kampf >= 0; }
 static int buschPlatz(const Welt& w) {
     for (size_t k = 0; k < w.plan.kampf.size(); k++)
@@ -39,7 +40,7 @@ static void buschBild(const Welt& w) {
     const float T = w.takt;
     auto& b = w.busch;
     const bool an = buschLaeuft(w);
-    for (int k = 0; k < BUSCH_EULEN; k++) {
+    for (int k = 0; k < 2 * w.plan.kampf[size_t(platz)].teile(); k++) {
         const V2 o = eulenOrt(f, k);
         if (!imBlick(o, 32)) continue;
         const bool wach = an && k == b.wo && w.spiel.runde > 0 && !b.fertig;
@@ -54,30 +55,31 @@ static void buschBild(const Welt& w) {
     const int n = w.spielerzahl();
     const float gross = 1.02f + .07f * n, da = buschWuchs(w), lauf = std::min(1.f, laenge(b.v) / 2.5f);
     const float ruettelt = b.erwischt > 0 && b.erwischt < 112 ? sinf(b.erwischt * .8f) : 0;
-    const float hin = b.fertig ? std::min(1.f, b.fertig / 20.f) : 0;
-    const float hoch = (.42f * da) * (1 - hin) - .12f * std::max(1 - da, hin) + .07f * lauf * fabsf(sinf(b.weg * 4.2f));
-    auto& l = stelle(T_GEBUESCH, b.pos, hoch, .4f + .05f * sinf(b.weg * 2.1f) + .16f * ruettelt, gross);
-    l.form[1] = 1 + .05f * sinf(b.weg * 8.4f) * lauf + .1f * hin * sinf(b.fertig * .5f) * (1 - b.fertig / 100.f);
-    l.form[3] = .05f * lauf * sinf(b.weg * 4.2f) + .14f * ruettelt;
+    const int raus = b.fertig - BUSCH_HATSCHI;  // danach ist das Laub weg
+    const float kitzelt = b.fertig && raus < 0 ? float(b.fertig) / BUSCH_HATSCHI : 0;
+    const float hoch = .42f * da - .12f * (1 - da) + .07f * lauf * fabsf(sinf(b.weg * 4.2f)) + .12f * kitzelt;
+    if (raus < 0) {
+        const float bebt = ruettelt + .5f * kitzelt * sinf(T * 1.1f);
+        auto& l = stelle(T_GEBUESCH, b.pos, hoch, .4f + .05f * sinf(b.weg * 2.1f) + .16f * bebt, gross * (1 + .12f * kitzelt));
+        l.form[1] = 1 + .05f * sinf(b.weg * 8.4f) * lauf + .14f * kitzelt;
+        l.form[3] = .05f * lauf * sinf(b.weg * 4.2f) + .14f * bebt;
+    }
     leuchte(b.pos, 5, .3f);
-    if (da > .5f && !b.fertig)  // für jeden ein Augenpaar
+    if (da > .5f && raus < 0)  // für jeden ein Augenpaar
         for (int i = 0, nr = 0; i < 4; i++) {
             if (!w.sp[i].aktiv) continue;
             const float q = (nr++ - (n - 1) * .5f) * .78f * gross;
-            const bool zu = (w.takt + i * 47) % 190 < 7 || b.nies[i] > 0;
+            const bool zu = (w.takt + i * 47) % 190 < 7 || kitzelt > .3f;
             const V2 o{b.pos.x + q, b.pos.z + (1.33f - .1f * q * q) * gross};
             auto& a = stelle(T_AUGENPAAR, o, hoch + (1.02f + .1f * (i % 2)) * gross + .04f * ruettelt,
                              .5f * w.sp[i].blick.x, 1.25f, -.25f);
             if (zu) a.form[1] = .18f;
-            if (b.nies[i] > 0) a.ort[0] += .05f * sinf(T * 1.3f);
+            if (b.ruft[i] > 0) a.form[1] = 1.3f, a.ort[1] += .1f * sinf(float(b.ruft[i]) / 45 * PI);
         }
-    for (auto& q : b.zweige)
-        if (imBlick(q.pos, 26)) {
-            if (!q.weg) {
-                stelle(T_ZWEIG, q.pos, .02f, q.pos.x * 1.7f, 1.2f);
-            } else
-                for (float s : {-.5f, .5f}) stelle(T_ZWEIG, q.pos + V2{s, s * .4f}, .02f, q.pos.x + s * 3, .5f);
-        }
+    static const int LECKER[4] = {T_KEKS, T_APFEL, T_KUCHEN, T_JU_TORTE};
+    static const float GR[4] = {1.25f, 1.7f, 1.05f, 1.75f};
+    for (auto& q : b.happen)
+        if (!q.weg && imBlick(q.pos, 28)) stelle(LECKER[q.art], q.pos, (q.art == HP_TORTE ? .5f : .3f) + .1f * sinf(T * .07f + q.pos.x), T * .02f + q.pos.x, GR[q.art]);
     int nr = 0;
     for (auto& q : b.waechter) {  // Nachtwächter mit Laterne
         nr++;
@@ -116,6 +118,8 @@ static void buschBoden(const Welt& w) {
             kreis(o + (b.pos - o) * (k / 7.f), .04f + .002f * k, (.5f + .36f * k) * an, mitA(c, .35f * an), .01f, .28f);
         kreis(b.pos, .07f, 3.f, mitA(c, an), .16f, .1f);
     }
+    for (auto& q : b.happen)
+        if (!q.weg && imBlick(q.pos, 28)) kreis(q.pos, .05f, q.art == HP_TORTE ? 1.1f : .75f, GOLDGELB, .1f, .3f);
     for (auto& q : b.waechter) {
         const bool nah = q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT;
         const Color c = q.gaehnt > 0 ? Color{170, 190, 220, 120} : nah && !still ? ROT : EULENLICHT;
@@ -123,36 +127,49 @@ static void buschBoden(const Welt& w) {
     }
 }
 static void buschZeichen(const Welt& w) {
-    if (!buschLaeuft(w) || w.wellenPause > 0 || w.busch.fertig || w.busch.erwischt) return;
+    if (!buschLaeuft(w) || w.wellenPause > 0 || w.busch.erwischt) return;
     auto& b = w.busch;
     const Vector2 m = bildOrt({b.pos.x, 3.3f, b.pos.z}, kam);
-    const float y = std::clamp(m.y - 40, 120.f, 480.f);
+    const float y = std::clamp(m.y - 40, 120.f, 480.f), T = float(w.takt);
+    if (b.fertig) {
+        if (b.fertig < BUSCH_HATSCHI) viewText(b.fertig < 28 ? "Ha ..." : "Haaa ... haaa ...", m.x, y, 40 + b.fertig * .3f, WHITE, 1);
+        return;
+    }
     bool nah = false;
     for (auto& q : b.waechter) nah |= q.gaehnt == 0 && laenge(q.pos - b.pos) < WAECHTER_WEIT + .4f;
-    if (b.eule == EU::Schaut || nah)
-        viewText("Stillhalten!", m.x, y + 3 * sinf(w.takt * .4f), 46, {255, 130, 110, 255}, 1);
-    else if (b.eule == EU::Ansage)
-        viewText("Pssst!", m.x, y, 40 + 6 * sinf(w.takt * .35f), {255, 226, 120, 255}, 1);
-    static const int ZEIT[STUFEN] = {190, 140, 105, 75};
+    const bool schaut = b.eule == EU::Schaut || nah, still = laenge(b.v) < BUSCH_STILL;
+    if (schaut && still) {  // ein Schild wächst aus dem Busch
+        const float auf = nah ? 1 : std::min(1.f, b.t / 8.f), h = 46 * auf;
+        DrawRectangleRounded({m.x - 7, y + 20, 14, 70}, .4f, 4, {92, 62, 44, 255});
+        DrawRectangleRounded({m.x - 132, y - h / 2 + 4, 264, h + 8}, .3f, 8, {92, 62, 44, 255});
+        DrawRectangleRounded({m.x - 126, y - h / 2 + 8, 252, h}, .3f, 8, {168, 116, 70, 255});
+        if (auf >= 1) viewText("Nur ein Busch", m.x, y - 12, 34, WHITE, 1);
+    } else if (schaut)
+        viewText("Stillhalten!", m.x, y + 3 * sinf(T * .4f), 46, {255, 130, 110, 255}, 1);
+    else if (b.eule == EU::Ansage) {  // der Balken läuft ab: noch so viel Zeit
+        const float rest = 1 - std::min(1.f, float(b.t) / float(std::max(1, b.dauer)));
+        viewText("Gleich schaut sie her!", m.x, y - 14, 38, {255, 226, 120, 255}, 1);
+        DrawRectangleRounded({m.x - 104, y + 28, 208, 18}, 1, 8, {40, 30, 62, 235});
+        DrawRectangleRounded({m.x - 100, y + 32, 200 * rest, 10}, 1, 8, rest > .4f ? Color{255, 226, 120, 255} : Color{255, 130, 110, 255});
+    }
     for (int i = 0; i < 4; i++) {
-        if (!w.sp[i].aktiv || b.nies[i] <= 0) continue;
-        const float x = m.x + (i - 1.5f) * 130;
-        if (viewArt[i]) {
-            const Vector2 o{std::clamp(x, 90.f, 1190.f), std::min(m.y + 210, 540.f)};
-            DrawRing(o, 45, 52, 0, 360, 40, SPF[i]);  // wer ist gemeint?
-            tastenRing(o, b.nies[i] / float(ZEIT[int(w.stufe)]), viewArt[i] == 2, "Nase zuhalten!", w.takt * 2, false,
-                       true);
-        } else
-            viewText("Ha ... haa ...", m.x, m.y + 150, 28, WHITE, 1);
+        if (!w.sp[size_t(i)].aktiv) continue;
+        const float x = std::clamp(m.x + (float(i) - 1.5f) * 130, 90.f, 1190.f), u = std::min(m.y + 215, 550.f);
+        if (b.ruft[size_t(i)] > 0)
+            viewText(TIERLAUT[int(w.sp[size_t(i)].held)], x, u - 30 - (45 - float(b.ruft[size_t(i)])) * .6f, 40, SPF[i], 1);
+        else if (schaut && viewArt[i] && (nah || !(b.gerufen >> i & 1))) {
+            DrawRing({x, u}, 45, 52, 0, 360, 40, SPF[i]);  // wer ist gemeint?
+            tastenRing({x, u}, 0, viewArt[i] == 2, TIERLAUT[int(w.sp[size_t(i)].held)], w.takt * 2, false, 1);
+        }
     }
 }
 static void buschZeile(const Welt& w) {
     auto& b = w.busch;
     viewText(b.fertig               ? (b.patzer ? "Geschafft!" : "Unbemerkt hindurch!")
-             : b.erwischt           ? "Huch, ein Busch?"
+             : b.erwischt           ? "Erwischt!"
              : w.spiel.runde == 0   ? "Das wandernde Gebüsch"
-             : b.eule == EU::Schaut ? "Die Eule schaut her!"
-                                    : "Schleicht zusammen nach rechts",
+             : b.eule == EU::Schaut ? "Stillhalten und wie ein Tier rufen!"
+                                    : "Holt euch die Leckereien zurück!",
              640, 8, 30, WHITE, 1);
     for (int k = 0; k < b.voll; k++) {  // so viele Blätter hat der Busch noch
         const float x = 1000 + k * 26.f, y = 84;
@@ -171,7 +188,7 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
         case EA::SpielRunde:
             if (e.wert > 1)
                 melden(
-                    e.wert < 3 ? "Achtung, trockene Äste und Nachtwächter!" : "Gleich sind wir durch! Ganz leise ...",
+                    int(e.wert) < w.teile() ? "Achtung, Nachtwächter! Holt ihnen die Torte weg" : "Gleich sind wir durch! Ganz leise ...",
                     GELB, 220);
             return true;
         case EA::EuleDreht:
@@ -187,24 +204,27 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
         case EA::EuleWeg:
             sagt("Hm. Nichts.", o + V2{0, -1.2f}, {200, 220, 255, 255});
             return true;
-        case EA::ZweigKnackt:
-            ringsum(FA::Staub, o, .2f, 7, .4f, 20, {196, 160, 124, 255}, .08f, .06f);
-            sagt("KNACK!", o, {255, 190, 130, 255});
+        case EA::BuschNascht: {
+            static const char* const MAMPF[4] = {"Knusper!", "Schmatz!", "Mampf!", "Meine Torte!"};
+            ringsum(FA::Stern, o, .8f, int(e.wert) >= HP_TORTE ? 10 : 5, .4f, 26, GOLDGELB, .07f, .08f);
+            sagt(MAMPF[std::clamp(int(e.wert), 0, 3)], o + V2{0, -1}, GOLDGELB);
             return true;
+        }
         case EA::WaechterStutzt:
-            sagt("Nur ein Busch ...", o + V2{0, 1.6f}, {200, 220, 255, 255});
+            sagt(e.wert > 1 ? "Wo ist meine Torte?!" : e.wert > 0 ? "Ach, nur ein Tier. Gähn ..." : "Nur ein Busch ...", o + V2{0, 1.6f}, {200, 220, 255, 255});
             return true;
-        case EA::NaseKitzelt:
-            sagt("Ha ...", o, WHITE);
+        case EA::BuschRuft:
+            ringsum(FA::Staub, o, 1.4f, 5, .4f, 22, {150, 206, 112, 255}, .06f, .07f);
             return true;
-        case EA::NaseZu:
-            ringsum(FA::Stern, o, 1.6f, 4, .3f, 24, WHITE, .06f, .08f);
-            sagt("Mmpf!", o, {190, 255, 200, 255});
+        case EA::EuleGlaubt:
+            ringsum(FA::Stern, o, 2.6f, 10, .45f, 34, GELB, .08f, .08f);
+            sagt(e.wert > 1 ? "Hihihi! Eine Muhmiauquak!" : "Hihi! Nur ein Tier.", o + V2{0, -1.2f}, GELB);
             return true;
-        case EA::NaseNiest:
-            ringsum(FA::Staub, o, 1.f, 12, .7f, 30, {150, 206, 112, 255}, .15f, .06f);
-            wackel = std::max(wackel, .4f);
-            sagt("HATSCHI!", o, WHITE);
+        case EA::BuschNiest:
+            wackel = std::max(wackel, .9f);
+            plus(FA::Ring, o, .4f, 7, 30, WHITE), ringsum(FA::Staub, o, 1.2f, 26, .9f, 60, {136, 200, 104, 255}, .22f, .12f);
+            ringsum(FA::Stern, o, 1.4f, 14, .5f, 50, WHITE, .16f, .14f);
+            sagt("HATSCHIII!", o, WHITE);
             return true;
         case EA::BuschErwischt:
             wackel = std::max(wackel, .8f);
@@ -213,9 +233,7 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
             sagt("Da bewegt sich was!", o + V2{0, -1.4f}, {255, 150, 120, 255});
             return true;
         case EA::BuschFertig:
-            ringsum(FA::Stern, o, 1, 18, .5f, 50, WHITE, .14f, .14f);
-            ringsum(FA::Staub, o, 1, 12, .5f, 40, {136, 200, 104, 255}, .14f, .1f);
-            melden(e.wert < 1 ? "Leise wie die Mäuschen! Niemand hat euch bemerkt" : "Geschafft! Raus aus dem Busch",
+            melden(TextFormat("Geschafft! %d Leckereien zurückgeholt", w.busch.satt),
                    GELB, 170);
             return true;
         default:

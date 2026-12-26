@@ -2613,20 +2613,23 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::EuleWeg:
                 s(K::Rascheln, .4f, 1.3f);
                 break;
-            case EA::ZweigKnackt:
-                s(K::Knack, 1, z);
+            case EA::BuschNascht:
+                s(K::Mampf, .9f, int(e.wert) >= HP_TORTE ? .8f : 1.1f);
+                if (int(e.wert) >= HP_TORTE) s(K::Kombi, .6f);
                 break;
             case EA::WaechterStutzt:
                 s(K::Frage, .7f, .8f);
                 break;
-            case EA::NaseKitzelt:
-                s(K::Frage, .8f, 1.3f);
+            case EA::BuschRuft: {
+                static const K TIER[HELDEN] = {K::Muh, K::Quak, K::Miau, K::Maeh, K::Wuff};
+                s(TIER[size_t(w.sp[size_t(e.wert)].held)], 1);
                 break;
-            case EA::NaseZu:
-                s(K::Plopp, .7f, 1.3f);
+            }
+            case EA::EuleGlaubt:
+                s(K::Eule, .7f, 1.4f), s(K::Kichern, .9f), ton::spiel(K::Richtig, .7f);
                 break;
-            case EA::NaseNiest:
-                s(K::Niesen, 1);
+            case EA::BuschNiest:
+                ton::spiel(K::Niesen, 1), ton::spiel(K::Niesen, .8f, .3f, 1.4f), s(K::Rums, .7f, 1.2f), s(K::Rascheln, 1, .7f);
                 break;
             case EA::BuschErwischt:
                 s(K::Eule, 1, 1.5f), s(K::Rascheln, 1, .8f), ton::spiel(K::Geklaut, .8f);

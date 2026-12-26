@@ -97,7 +97,7 @@ void Welt::spStarten() {
 }
 void Welt::spRunde() {
     auto& s = spiegel;
-    const Bau b = bau(spiel.runde);
+    const Bau b = bau(spiel.runde == SP_RUNDEN && wertung.dran % 2 ? 2 : spiel.runde);  // was dazukommt, wechselt sich ab
     s.lampe = b.lampe, s.sp = b.sp, s.glas = b.glas, s.fels = b.fels;
     if (zufall.n() % 2) {  // gespiegelt, damit es nicht immer gleich aussieht. Die Schiene braucht ihre Richtung
         if (std::none_of(s.sp.begin(), s.sp.end(), [](auto& q) { return q.schiene >= 0 || q.doppelt; })) {
@@ -224,7 +224,7 @@ bool Welt::spSpiel() {
     teamPunkte += 6;
     for (auto& k : s.motte)
         if (k.z == 1 || k.z == 2) k.z = 3, k.t = 0;
-    if (spiel.runde == SP_RUNDEN) {
+    if (letzteRunde(SP_RUNDEN)) {
         s.fertig = 1;
         melde(EA::SpFertig, m);
         return true;

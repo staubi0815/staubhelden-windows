@@ -202,10 +202,12 @@ bool Welt::fwSpiel() {
         if (sp[size_t(i)].aktiv) gutschrift(i, 6);
     teamPunkte += 2 * anteil(Art::Knochling);
     for (int k = 0, an = 0; k < FW_HAEUSER; k++)  // die Mäuse zünden wieder an: eines, am Ende alle
-        if (!s.licht[size_t(k)] && (an++ < 1 || spiel.runde == FW_RUNDEN)) s.licht[size_t(k)] = true, melde(EA::FwLicht, lavaOrt({fwHaus(k), FW_HAUS}));
-    s.freunde++;  // jemand hat das Feuerwerk gesehen
-    melde(EA::FwFreund, lavaOrt(fwFreund(s.freunde - 1)), float(s.freunde - 1));
-    if (spiel.runde < FW_RUNDEN) return haltepunkt = spiel.runde, s.steht = 1, true;
+        if (!s.licht[size_t(k)] && (an++ < 1 || (spiel.runde == FW_RUNDEN && wertung.zugabe <= 0))) s.licht[size_t(k)] = true, melde(EA::FwLicht, lavaOrt({fwHaus(k), FW_HAUS}));
+    if (s.freunde < FW_RUNDEN - (spiel.runde == FW_RUNDEN && wertung.zugabe > 0)) {  // jemand hat das Feuerwerk gesehen, der Letzte kommt erst ganz am Schluss
+        s.freunde++;
+        melde(EA::FwFreund, lavaOrt(fwFreund(s.freunde - 1)), float(s.freunde - 1));
+    }
+    if (!letzteRunde(FW_RUNDEN)) return haltepunkt = spiel.runde, s.steht = 1, true;
     s.fertig = 1;
     melde(EA::FwFertig, lavaOrt({FW_LANG / 2, 0}));
     return true;

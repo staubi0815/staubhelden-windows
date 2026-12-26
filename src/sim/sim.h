@@ -209,11 +209,14 @@ struct Fahrt {  // Karren ohne Bremse
 };
 // Wanderndes Gebüsch: drei Abschnitte, eine Eule passt auf
 constexpr float BUSCH_AB = 6, BUSCH_RUNDE = 28, WAECHTER_WEIT = 3.3f;
-constexpr int BUSCH_EULEN = 6;
+// je Abschnitt zwei Eulen
 constexpr float BUSCH_STILL = .95f;  // langsamer fällt niemandem auf
 enum class EU : uint8_t { Weg, Ansage, Schaut };
-struct Zweig {
+constexpr int BUSCH_HATSCHI = 60;  // so lange kitzelt es am Ende in allen Nasen
+enum HappenArt { HP_KEKS, HP_APFEL, HP_KUCHEN, HP_TORTE };
+struct Leckerei {  // geklaute Leckerei am Weg
     V2 pos;
+    int art = HP_KEKS;
     bool weg = false;
 };
 struct Waechter {
@@ -230,9 +233,9 @@ struct Busch {
     bool finte = false, getaeuscht = false;  // dreht sich nur halb um
     std::array<V2, 4> schiebt{};
     std::array<int, 4> dabei{};  // hat gerade eben noch geschoben
-    std::array<int, 4> nies{};  // so lange noch, bis er niest. A hält die Nase zu
-    int niesPause = 0, niest = -1;
-    std::vector<Zweig> zweige;
+    std::array<int, 4> ruft{};  // so lange hört man sein Tier noch
+    int gerufen = 0, satt = 0;  // wer beim letzten Blick schon miaut hat, so viele Leckereien
+    std::vector<Leckerei> happen;
     std::vector<Waechter> waechter;
 };
 // Schleimritt: alles hüpft über den Teich
@@ -335,12 +338,12 @@ struct Schlitten {
     std::vector<SchlTor> tore;
     std::vector<SchlDing> strecke;
     int sterne = 0, zusammen = 0, patzer = 0, alle = 0, aus = 0, geplatzt = 0;  // alle: alle stecken in der Kugel
-    float kugelR(int runde) const { return 2.7f + .4f * runde; }
+    float kugelR(int runde) const { return 2.7f + .4f * float(std::min(runde, 4)); }
     float kugelX(int runde) const { return x - abstand - kugelR(runde); }  // Mitte
 };
 // Trag das Licht: drei Abschnitte, am Ende jedes eine große Feuerschale vor einer Eiswand
 constexpr float LI_RUNDE = 42, LI_FEUER = 38, LI_WAND = 42, LI_LANG = 3 * LI_RUNDE + 4, LI_STOSS = 3, LI_TAUT = 2.1f, LI_PUST = 5.5f;
-constexpr int LI_FLUG = 26, LI_JE = 4, LI_SCHALEN = 3 * LI_JE;  // je Abschnitt so viele Schalen, die letzte ist groß
+constexpr int LI_FLUG = 26, LI_JE = 4;  // je Abschnitt so viele Schalen, die letzte ist groß
 enum class LZ : uint8_t { Schale, Hand, Fliegt, Boden };  // wo Funkel gerade ist
 enum class WZ : uint8_t { Ruhe, Ansage, Weht };
 struct Licht {
@@ -381,7 +384,6 @@ struct Rollkugel {
     int prall = 0, klein = 0, gegner = 0, gegnerPause = 0, wurf = 0, gefangen = 0;
     int zeit = 0, frist = 0;  // frist 0: die Sonne hat alle Zeit der Welt
     int patzer = 0, weg = 0, fertig = 0;  // weg: gerade geschmolzen
-    bool passt() const { return nr < 3 && r >= RO_SOLL[nr]; }
 };
 // Zwei Wege: Eine Schlucht teilt die Gruppe, und mit Schneebällen helfen sich beide Seiten hinüber. Was auf der eigenen Seite im
 // Weg ist, erreichen nur die Freunde drüben: Zielscheiben an den Toren und Wichte hinter Schneeburgen
@@ -412,7 +414,7 @@ struct Schlacht {
     std::array<int, 4> seite{-1, -1, -1, -1}, schicht{}, schmilzt{}, mann{}, ladung{}, ruhe{}, warf{}, fern{}, ruht{};
     std::vector<Schneeburg> burg;
     std::array<Scheibe, 2> scheibe;             // je Seite, immer die am nächsten Tor
-    std::array<std::array<int, 2>, 3> tor{};    // seit so vielen Takten offen, 0: zu
+    std::array<std::array<int, 2>, 8> tor{};    // seit so vielen Takten offen, 0: zu
     std::array<Schneewurf, 40> wurf;
     int spiegel = -1, spWarf = 0, spGross = 0, spHilft = 0;  // spiegel: Diesem Helden macht der Oberwicht drüben alles nach
     V2 ober, oberBlick{0, 1};
@@ -1411,6 +1413,8 @@ struct Kampfplatz {
     int kraftWelle = 0;
     V2 kraftOrt;
     SA spiel = SA::Keins;      // hier wird nicht gekämpft, sondern gespielt
+    int mehr = 0;              // Minispiel aus dem Menü: so viele Abschnitte oder Runden gibt es zusätzlich zu den dreien
+    int teile() const { return 3 + mehr; }
     int parade = -1;           // diese Welle ist die Riesenparade
     std::vector<V2> berge;     // dort stehen dann Staubberge, zu zweit weniger als zu viert
     int neu = -1;  // diese Gegnerart taucht hier zum ersten Mal auf und wird kurz erklärt
@@ -1516,6 +1520,7 @@ struct Helfertier {  // kleiner goldener Schleim, niemand kann ihm etwas tun
     int t = 0, hops = 0, pause = 0;
     V2 pos, von, nach, blick{0, 1};
 };
+constexpr float KAT_R = 3.f, STEIN_R = 2.3f, RIESEN_R = 3.4f;  // so weit vom Katapult kann man es bedienen, so weit wirkt ein Stein und einer zu zweit
 struct Ding {
     Fund fund = Fund::Wuerfeln;  // Bruch: fester Inhalt, sonst entscheidet das Glück
     DA art = DA::Haufen;
@@ -1535,6 +1540,7 @@ struct Ding {
     int prall = 0;         // Baum: ab diesem Takt kann ein Kreisel wieder dagegenkrachen
     int spannt = 0;        // Katapult: so lange wird schon gezielt
     float zielZ = 0;
+    int hilft = -1, hilfT = 0;  // Katapult: Dieser Freund zieht mit, dann fliegt ein Riesenstein
 };
 struct Last {  // geworfener Krug, Kiste oder Fass
     bool lebt = false;
@@ -1630,6 +1636,7 @@ struct LevelPlan {
     V2 laden;                   // hier steht Fips mit den Kraftsteinen, sobald das Sterntor offen ist
     bool ladenDa = false;
     static LevelPlan lade(const std::string& jsonText, const std::string& datei);  // wirft std::runtime_error
+    void laenger(int platz, int stufe);  // Minispiel aus dem Menü: Auf den höheren Stufen gibt es mehr davon, siehe wertRegel(). Vor dem Bauen der Bühne aufrufen
 };
 struct Karte {  // Levelauswahl: ein kleines Stück Land mit einem Weg durch alle Stationen
     struct Station {
@@ -2208,11 +2215,11 @@ enum class EA : uint16_t {
     EuleSchaut,
     EuleWeg,
     BuschErwischt,   // wert = Blätter übrig, nach = wer es gesehen hat
-    ZweigKnackt,
-    WaechterStutzt,
-    NaseKitzelt,     // wert = Held
-    NaseZu,
-    NaseNiest,
+    BuschNascht,     // wert = Art der Leckerei
+    WaechterStutzt,  // wert = 0: nur ein Busch, 1: nur ein Tier, 2: Wo ist meine Torte?
+    BuschRuft,       // „Miau!" wert = Held
+    EuleGlaubt,      // alle haben gerufen, sie dreht sich lachend weg
+    BuschNiest,      // am Ziel fliegt das Laub davon
     BuschFertig,     // wert = so oft erwischt
     BrueckeLiegt,    // wert = so viele fehlen noch, nach = Held und 2 bei breiter Platte
     BrueckeFang,
@@ -2546,7 +2553,7 @@ enum class EA : uint16_t {
     ZgLos, ZgNimmt, ZgLegt, ZgWirft, ZgFaengt, ZgLandet, ZgSpuckt, ZgSchmilzt, ZgAutsch, ZgAuf, ZgHuepft, ZgGibt, ZgBereit, ZgMuede, ZgKopfAb, ZgHa, ZgHatschi, ZgPurzelt, ZgTat, ZgKnall, ZgRunde, ZgFertig,
     DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
-    WertLos, WertPunkt, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
+    WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe
 };
@@ -2588,6 +2595,7 @@ struct WertRegel {
     WA art = WA::Zeit;
     std::array<int, 4> dauer{};  // Sekunden je Stufe
     WK kristall = WK::Keine;
+    std::array<int, 4> mehr{};   // so viele Abschnitte oder Runden kommen je Stufe dazu
 };
 struct Staubkristall {
     V2 pos;
@@ -2599,10 +2607,15 @@ struct Wertung {
     SA art = SA::Keins;
     WertRegel regel;
     int punkte = 0, sicher = 0, runde = 0, rest = 0, kommt = 0, nr = 0;  // sicher: Stand am Anfang der Runde, rest: Takte bis zum Ende
+    int zugabe = 0, dran = 0;  // Spiele auf der Stelle: So oft kommt die letzte Runde noch einmal, so oft kam sie schon
+    int fehler = 0, strafe = 0, geholt = 0;  // so oft ging etwas daneben, was das gekostet hat (Kristalle, bei Zeitspielen Sekunden), was ohne die Fehler da wäre
+    int bonus = 0, dazu = 0;                 // am Ziel: für die Zeit, für das, was heil angekommen ist
     std::vector<Staubkristall> k;
 };
 WertRegel wertRegel(SA a);
 int wertPunkte(SA a, const Ereignis& e);
+int wertFehler(SA a, const Ereignis& e);                             // so viel kostet das: Kristalle, bei Zeitspielen Sekunden
+int sollZeit(SA a, int stufe, int spieler);                          // Strecke: Wer schneller ist, bekommt Kristalle dazu. In Sekunden, 0: zählt hier nicht
 int sternGrenze(SA a, int stufe, int spieler, int stern);            // ab wann es den zweiten und dritten Stern gibt
 int sterneFuer(SA a, int stufe, int spieler, int wert);
 struct Ball {  // im Dorf zum gemeinsamen Spielen
@@ -2695,7 +2708,15 @@ struct Welt {
     std::array<Stein, 8> steine;
     Wertung wertung;       // nur bei Minispielen aus dem Menü
     bool frist() const;    // es läuft eine feste Zeit
+    int rundeNr() const { return spiel.runde + wertung.dran; }
+    int wert() const { return wertung.regel.art == WA::Zeit ? spielTakte + wertung.strafe * TAKT : wertung.punkte; }  // danach gibt es Sterne
     bool letzteRunde(int n);
+    int teile() const { return kampf >= 0 ? plan.kampf[size_t(kampf)].teile() : 3; }  // so viele Abschnitte hat das Minispiel, im Abenteuer immer drei
+    int teileVon(int platz) const { return platz >= 0 ? plan.kampf[size_t(platz)].teile() : 3; }
+    int teilArt(int nr) const { return nr >= teile() - 1 ? 2 : std::min(nr, 1); }  // Abschnitt nr ab 0: 0 zum Kennenlernen, 1 mittendrin, 2 der letzte und schwerste
+    float rollSoll(int nr) const { return RO_SOLL[0] + (RO_SOLL[2] - RO_SOLL[0]) * float(std::min(nr, teileVon(roll.platz) - 1)) / float(teileVon(roll.platz) - 1); }
+    bool rollPasst() const { return roll.nr < teileVon(roll.platz) && roll.r >= rollSoll(roll.nr) - .001f; }
+    int lichtSchalen() const { return teileVon(licht.platz) * LI_JE; }
     void wertungStarten(SA a), kristallLegen(V2 p, bool gross, int lebt), kristallWeg(float ab), kristallFeld(), wertungTakt();
     bool wertungUhr();
     int sterne() const;    // 1 bis 3, wie gut es gerade läuft
@@ -2990,6 +3011,7 @@ struct Welt {
     bool katapultHier(const Ding& d) const;  // steht auf dem laufenden Kampfplatz
     V2 katapultZiel(const Ding& d) const;    // dorthin flöge der Stein jetzt
     int rammwagen() const;
+    float katapultR(const Ding& d) const { return d.hilfT > 0 ? RIESEN_R : STEIN_R; }
     float fahrtHoehe() const;
     bool fahrtStamm() const;
     float fahrtTempo(int runde) const;
@@ -3217,7 +3239,6 @@ private:
     void krakeStarten();
     void buschStarten();
     void buschHeld(int i, const Eingabe& e, bool neuA);
-    void buschLaerm();
     void buschErwischt(V2 wer);
     void krakeGibtFrei(Ding& d);
     bool krakeHeld(int i, const Eingabe& e);

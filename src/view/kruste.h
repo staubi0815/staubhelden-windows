@@ -96,9 +96,9 @@ static void eiBild(const Welt& w) {
     auto ort = [&](V2 o) { return lvPunkt(w, platz, o); };
     stelle(T_EI_HAHN, ort(EI_QUELLE + V2{0, -.3f}), 0, .25f, 1.1f);
     for (int g = 0; g < (an && !danach ? eiGraeben(w.spiel.runde) : 1); g++) stelle(T_EI_ASCHE, ort(w.eiAsche(g)), 0, 0, 1);
-    const int raus = an ? s.maeuse : danach ? EI_RUNDEN : 0;
-    for (int k = 0; k < EI_RUNDEN; k++) {
-        const V2 drueben{EI_STROM + eiBreit(3) + 1.8f + .5f * float(k % 2), -3.6f + 3.f * float(k)}, hier{7.6f + 1.4f * float(k), 7.2f - .5f * float(k % 2)};
+    const int raus = an ? s.maeuse : danach ? w.teileVon(platz) : 0;
+    for (int k = 0; k < w.teileVon(platz); k++) {
+        const V2 drueben{EI_STROM + eiBreit(3) + 1.8f + .5f * float(k % 2) + 1.7f * float(k / 3), -3.6f + 3.f * float(k % 3)}, hier{7.6f + 1.4f * float(k), 7.2f - .5f * float(k % 2)};
         if (k == raus - 1 && s.steht && an) {  // die nächste rennt herüber
             const float u = std::min(1.f, float(s.steht) / 150);
             const V2 a{EI_STROM - 2, s.weg}, b = u < .55f ? drueben + (a - drueben) * (u / .55f) : a + (hier - a) * ((u - .55f) / .45f);
@@ -224,8 +224,8 @@ static void lvZeichen(const Welt& w, bool frei) {
     if (w.eiLaeuft() && !w.eimer.fertig && !w.eimer.e.empty()) {
         const auto& s = w.eimer;
         if (frei) {
-            viewText(TextFormat("Brücke %d von %d", std::min(w.spiel.runde, EI_RUNDEN), EI_RUNDEN), 150, 18, 26, GOLDGELB, 1);
-            viewText(TextFormat("Mäuse %d von %d", s.maeuse, EI_RUNDEN), 150, 48, 24, WHITE, 1);
+            viewText(TextFormat("Brücke %d von %d", std::min(w.rundeNr(), w.teile()), w.teile()), 150, 18, 26, GOLDGELB, 1);
+            viewText(TextFormat("Mäuse %d von %d", s.maeuse, w.teile()), 150, 48, 24, WHITE, 1);
             kuStand(s.steht ? 1.f : std::clamp((s.vorn.x - EI_STROM + .8f) / eiBreit(w.spiel.runde), 0.f, 1.f), WASSER, 150, 82, 200);
         }
         for (int i = 0; i < 4 && !s.steht; i++) {

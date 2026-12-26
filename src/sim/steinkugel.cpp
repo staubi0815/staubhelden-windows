@@ -33,7 +33,7 @@ void Welt::skStarten() {
     }
     const float m = f.mitte().z, eng = SK_BREIT / 2;
     float seite = zufall.n() % 2 ? 1.f : -1.f;
-    for (int q = haltepunkt; q < 3; q++) {
+    for (int q = haltepunkt; q < teile(); q++) {
         int letzte = -1, nummer = 0;
         for (float x = f.a.x + SK_AB + q * SK_RUNDE + 11; x < f.a.x + SK_AB + (q + 1) * SK_RUNDE - 4; x += JE[st], nummer++) {
             // Erst nur Balken und Töpflinge, dann Säulen, am Schluss alles. Nie zweimal dasselbe
@@ -43,12 +43,12 @@ void Welt::skStarten() {
             letzte = was;
             if (was == 0 || was == 4) {
                 s.dinge.push_back({SkArt::Balken, {x, m}});
-                if (was == 4 && q == 2 && st > 0) s.dinge.push_back({SkArt::Balken, {x + 4.6f, m}}), x += 3;
+                if (was == 4 && q >= 2 && st > 0) s.dinge.push_back({SkArt::Balken, {x + 4.6f, m}}), x += 3;
                 if (was == 4)
                     for (int k = 0; k < 3; k++) s.dinge.push_back({SkArt::Note, {x + 5 + k * 1.4f, m - seite * 1.2f}});
             } else if (was == 1) {
-                for (int k = 0; k < 4 + q; k++)
-                    s.dinge.push_back({SkArt::Topfling, {x + zufall.f(-1.6f, 1.6f), m + (k - (3 + q) * .5f) * 2.f}});
+                for (int k = 0; k < 4 + std::min(q, 2); k++)
+                    s.dinge.push_back({SkArt::Topfling, {x + zufall.f(-1.6f, 1.6f), m + (k - (3 + std::min(q, 2)) * .5f) * 2.f}});
             } else if (was == 2) {  // Säule: Auf der anderen Seite geht es durch, dort liegen Noten
                 seite = -seite;
                 s.dinge.push_back({SkArt::Saeule, {x, m + seite * (s.r + .4f)}});
@@ -60,7 +60,7 @@ void Welt::skStarten() {
     }
     for (int reihe = 0; reihe < 4; reihe++)  // am Ende stehen zehn Rüstungen wie Kegel
         for (int k = 0; k <= reihe; k++)
-            s.dinge.push_back({SkArt::Kegel, {f.a.x + SK_AB + 3 * SK_RUNDE + 13.5f + reihe * 1.7f, m + (k - reihe * .5f) * 1.9f}});
+            s.dinge.push_back({SkArt::Kegel, {f.a.x + SK_AB + float(teile()) * SK_RUNDE + 13.5f + reihe * 1.7f, m + (k - reihe * .5f) * 1.9f}});
 }
 void Welt::skFaellt(int i) {
     auto& r = steinkugel.reiter[size_t(i)];
@@ -121,7 +121,7 @@ void Welt::skHeld(int i, const Eingabe& e, bool huepft) {
 bool Welt::skSpiel() {
     auto& s = steinkugel;
     const auto& f = plan.kampf[size_t(kampf)].f;
-    const float m = f.mitte().z, ab = f.a.x + SK_AB, ziel = ab + 3 * SK_RUNDE;
+    const float m = f.mitte().z, ab = f.a.x + SK_AB, ziel = ab + float(teile()) * SK_RUNDE;
     if (spiel.runde <= haltepunkt) spiel.runde = haltepunkt + 1, melde(EA::SpielRunde, s.pos, float(spiel.runde));
     for (int i = 0; i < MAX_SPIELER; i++)  // niemand steht im anderen
         for (int k = i + 1; k < MAX_SPIELER; k++) {
@@ -175,7 +175,7 @@ bool Welt::skSpiel() {
         }
         s.v.z *= -.35f;
     }
-    if (!s.fertig && !s.alle && spiel.runde < 3 && s.pos.x > ab + spiel.runde * SK_RUNDE) {
+    if (!s.fertig && !s.alle && spiel.runde < teile() && s.pos.x > ab + spiel.runde * SK_RUNDE) {
         haltepunkt = spiel.runde++;
         melde(EA::SpielRunde, s.pos, float(spiel.runde));
     }

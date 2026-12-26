@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 namespace sim {
-constexpr float STEIN_R = 2.3f, WURF_R = 1.5f;  // so weit wirkt ein Stein vom Katapult und einer aus der Hand
+constexpr float WURF_R = 1.5f;  // so weit wirkt ein Stein aus der Hand
 constexpr int STEIN_FLUG = 46, WURF_FLUG = 24;
 constexpr int STEIN_WARTET = 300;               // im Kampf gibt der Haufen nur ab und zu einen her
 bool Welt::katapultHier(const Ding& d) const {  // steht dieses Gerät auf dem laufenden Kampfplatz?
@@ -37,12 +37,13 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
     if (p.schuetze >= 0) {
         auto& d = dinge[p.schuetze];
         const bool weg =
-            p.z != SZ::Frei || !katapultHier(d) || wellenPause > 0 || d.wer != i || laenge(d.pos - p.pos) > 3;
+            p.z != SZ::Frei || !katapultHier(d) || wellenPause > 0 || d.wer != i || laenge(d.pos - p.pos) > KAT_R + .9f;
         if (weg || (!e.sprung && !e.angriff)) {
             if (!weg) {
                 const V2 z = katapultZiel(d);
-                steinLos(d.pos, z, STEIN_FLUG, STEIN_R, i);
-                d.nr = 0, d.t = 0;
+                steinLos(d.pos, z, STEIN_FLUG, katapultR(d), i);
+                if (d.hilfT > 0) gutschrift(d.hilft, 4);
+                d.nr = 0, d.t = 0, d.hilfT = 0, d.hilft = -1;
                 melde(EA::KatapultSchuss, d.pos, float(i), El::Kein, z);
             }
             if (d.wer == i) d.wer = -1;
@@ -89,9 +90,16 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
         return false;
     }
     if (!e.sprung || p.z != SZ::Frei || wellenPause > 0) return false;
+    for (auto& d : dinge) {  // da zielt schon jemand: mit anpacken, dann fliegt ein Riesenstein
+        if (d.art != DA::Katapult || !d.nr || d.wer < 0 || d.wer == i || !katapultHier(d) || laenge(d.pos - p.pos) > KAT_R || (d.hilfT > 0 && d.hilft != i)) continue;
+        if (d.hilfT <= 0) melde(EA::KatapultSpannt, d.pos, float(i), El::Kein, {1, 0});
+        d.hilft = i, d.hilfT = 3;
+        p.blick = norm(d.pos - p.pos), p.schub = {}, p.laeuft = p.rennt = false, p.ladung = 0;
+        return true;
+    }
     for (size_t k = 0; k < dinge.size(); k++) {  // geladen und frei: spannen. Wer Y nach dem Laden hält, zielt gleich
         auto& d = dinge[k];
-        if (d.art != DA::Katapult || !d.nr || d.wer >= 0 || !katapultHier(d) || laenge(d.pos - p.pos) > 2.3f) continue;
+        if (d.art != DA::Katapult || !d.nr || d.wer >= 0 || !katapultHier(d) || laenge(d.pos - p.pos) > KAT_R) continue;
         d.wer = i, d.spannt = 0, p.schuetze = int(k);
         // gezielt wird zuerst auf die Bahn, in der jemand am weitesten vorn ist
         float vorn = 1e9f;
@@ -128,6 +136,7 @@ void Welt::katapultTakt() {
     for (auto& d : dinge) {
         if (d.art != DA::Katapult && d.art != DA::Steine && d.art != DA::Seil) continue;
         d.t++;
+        if (d.hilfT > 0) d.hilfT--;
         if (d.art == DA::Steine && katapultHier(d)) {       // beim Spiel liegen immer genug da
             const bool spielt = spiel.art >= SA::Katapult;  // Pfeffer und Brückensteine genauso
             const int voll = spielt ? 3 : 1;
@@ -149,21 +158,23 @@ void Welt::katapultTakt() {
             continue;
         }
         int voll = 0;
-        const bool gross = s.r > 2;
+        const bool gross = s.r > 2, riesig = s.r > 3;
         for (int g = 0; g < MAX_GEGNER; g++) {
             auto& q = ge[g];
             if (!q.lebt || q.z == GZ::Entsteht || abstand(q, s.nach) > s.r) continue;
-            if (q.art == Art::Wagen)
+            if (q.art == Art::Wagen) {
                 wagenStein(g, gross, s.wer), voll++;
+                if (riesig && q.lebt && q.art == Art::Wagen) wagenBricht(g, s.wer);  // gleich zwei Stockwerke
+            }
             else if (q.art == Art::Teil) {
                 if (boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht ||
                     boss.z == BZ::Befreit)
                     continue;
                 q.blitz = 12, voll++;
-                bossTreffer(std::max(1, boss.maxLeben * (gross ? 3 : 1) / 100));
-                if (boss.z != BZ::Wandel && boss.z != BZ::Zieht) gross ? bossAufgabe(.34f) : bossWanken(.1f);
+                bossTreffer(std::max(1, boss.maxLeben * (riesig ? 6 : gross ? 3 : 1) / 100));
+                if (boss.z != BZ::Wandel && boss.z != BZ::Zieht) gross ? bossAufgabe(riesig ? .5f : .34f) : bossWanken(.1f);
             } else if (!steht(q.art) || q.art == Art::Ball)
-                schadeGegner(g, gross ? 9 : 5, q.pos - s.nach, 11, still(s.wer), Ha::Knall), voll++;
+                schadeGegner(g, riesig ? 14 : gross ? 9 : 5, q.pos - s.nach, 11, still(s.wer), Ha::Knall), voll++;
         }
         if (s.wer >= 0 && voll) gutschrift(s.wer, 4 * voll);
         melde(EA::SteinTrifft, s.nach, float(voll), El::Kein, {s.r, float(s.wer)});
@@ -260,7 +271,7 @@ bool Welt::katapultSpiel() {
     auto& s = spiel;  // wurf: so viele Wagen kommen noch, schlaege: Takte bis zum nächsten
     const int n = spielerzahl() - 1, da = rammwagen();
     if (s.runde == 0 || (s.wurf <= 0 && da == 0)) {
-        if (s.runde == 3) return gegnerzahl() > 0;
+        if (s.runde == 3 && (gegnerzahl() > 0 || letzteRunde(3))) return gegnerzahl() > 0;
         if (s.runde > 0 && (s.t < 60 || gegnerzahl() > 1 + n)) return true;  // erst etwas aufräumen
         const int zahl[3][4] = {{4, 5, 6, 7}, {5, 6, 9, 11}, {3, 4, 6, 7}};
         haltepunkt = s.runde;

@@ -137,7 +137,7 @@ void Welt::lzTreffen() {  // Klonk! Jetzt wird zusammengezählt
         teamPunkte += 6;
         s.schwung = 0, s.versuch = 0;
         melde(EA::LzKracht, o, float(spiel.runde), El::Kein, {trafen == n ? 1.f : 0.f, 0});
-        if (spiel.runde == LZ_RUNDEN) {
+        if (letzteRunde(LZ_RUNDEN)) {
             s.fertig = 1, s.seite = s.richtung;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) gutschrift(i, 10);

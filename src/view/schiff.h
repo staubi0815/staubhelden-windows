@@ -202,7 +202,7 @@ static void sfZeichen(const Welt& w) {
     if (s.fertig || s.pause) return;
     const V2 m = w.feldMitte();
     if (!(bannerZeit > 0 && bannerOben)) {
-        viewText(TextFormat("Strecke %d von %d", w.spiel.runde, SF_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         DrawRectangleRounded({53, 56, 194, 10}, 1, 6, {40, 30, 62, 215});  // so weit ist es noch
         const float f = std::clamp(s.fahrt / SF_STRECKE, 0.f, 1.f);
         DrawRectangleRounded({55, 58, 190 * std::max(.05f, f), 6}, 1, 6, WHITE), DrawCircleV({55 + 190 * f, 61}, 7, GOLDGELB);
@@ -321,7 +321,7 @@ static void golemBild(const Welt& w) {
         bool dahinter = false;
         for (auto& p : w.sp)
             if (const V2 d = g.pos - p.pos; p.aktiv && b.z != BZ::Befreit) dahinter |= d.z > .3f && d.z < 1.9f + s.hoch[n] * 1.2f && fabsf(d.x) < 1.2f;
-        durch[k] += ((dahinter ? .45f : 0) - durch[k]) * .12f;
+        durch[k] += ((dahinter ? BOSS_DURCH : 0) - durch[k]) * .12f;
         const size_t ab = lagen.size();
         goKoerper(k, o, b.z == BZ::Befreit ? (1 - float(k)) * .3f : goDreh[k], h);
         for (size_t i = ab; i < lagen.size() && durch[k] > .08f; i++) lagen[i].durch = durch[k];

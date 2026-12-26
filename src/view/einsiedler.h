@@ -140,7 +140,7 @@ static void sandburgZeichen(const Welt& w) {
     const auto& s = w.burg;
     if (s.fertig || s.pause) return;
     if (!(bannerZeit > 0 && bannerOben)) {
-        viewText(TextFormat("Flut %d von %d", w.spiel.runde, WL_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Flut %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         kuStand(s.flut ? 1 : 1 - float(s.frist) / float(std::max(1, s.zeit)), s.frist < 5 * TAKT ? Color{255, 130, 96, 255} : MEERBLAU, 150, 54, 190);
     }
     // Über jedem bedrohten Stück: so viele Tropfen kommen, so viele hält es schon ab
@@ -353,7 +353,7 @@ static void esBild(const Welt& w) {
     bool dahinter = false;
     for (auto& p : w.sp)
         if (const V2 d = g.pos - p.pos; p.aktiv && b.z != BZ::Befreit) dahinter |= d.z > .5f && d.z < 3.4f && fabsf(d.x) < 1.5f;
-    durch += ((dahinter ? .42f : 0) - durch) * .12f;
+    durch += ((dahinter ? BOSS_DURCH : 0) - durch) * .12f;
     const size_t ab = lagen.size();
     esKoerper(haus, o, esDreh, h);
     for (size_t i = ab; i < lagen.size() && durch > .08f; i++) lagen[i].durch = durch;

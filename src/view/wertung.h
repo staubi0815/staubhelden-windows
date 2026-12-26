@@ -5,52 +5,52 @@ struct WertText {
 };
 static const WertText WERTTEXT[SPIELE] = {
     {"", ""},
-    {"Jeder Apfel, der den Baum trifft, bringt drei Kristalle. Auf der Wiese tauchen noch mehr auf.", "mehr Äpfel auf einmal und weniger Zeit zum Schlagen"},
-    {"Jeder Schleim im Brunnen bringt Kristalle, mehrere kurz hintereinander noch mehr.", "schneller wieder wach, dazu Knochlinge"},
-    {"Je schneller das Tor offen ist, desto besser.", "mehr Knochlinge, die schneller nachkommen"},
-    {"Sammelt unterwegs Kristalle und fangt die Kuchen!", "schnellere Fahrt und mehr Hindernisse"},
-    {"Je schneller alle Wagen kippen, desto besser.", "die Wagen halten mehr aus, die Schleime werden wilder"},
-    {"Je schneller die Krake abtaucht, desto besser.", "die Arme liegen kürzer und schlagen öfter"},
-    {"Sammelt Kristalle, ohne dass euch die Eulen sehen!", "mehr Äste, schärfere Eulen, weniger Blätter"},
-    {"Je schneller die Brücke steht, desto besser.", "die Fische springen öfter, Bretter halten kürzer"},
-    {"Sammelt Kristalle und fahrt genau durch die Tore!", "schneller, engere Tore, die Kugel ist euch dicht auf den Fersen"},
-    {"Je schneller das Licht am Ziel ist, desto besser.", "mehr Wind, mehr Motten, weniger Funken"},
-    {"Je schneller die Kugel oben ist, desto besser.", "mehr Gegner, und die Kugel rollt eher zurück"},
-    {"Je schneller die Schneeburgen fallen, desto besser.", "mehr Burgen, sie ducken sich länger und werfen öfter"},
-    {"Jeder Ton bringt einen Kristall, genau im Takt zwei.", "schnelleres Lied und weniger Zeit je Ton"},
-    {"Die Uhr läuft. Schießt so viele Tore, wie ihr könnt!", "schnellere Gegner, ein besserer Torwart, mehr Knochlinge"},
-    {"Jedes Glühwürmchen in der Laterne ist ein Kristall.", "scheuere Würmchen, mehr Falter, vollere Laternen"},
-    {"Jeder Ton bringt fünf Kristalle. Dazwischen liegen noch mehr auf der Scheibe.", "die Scheibe dreht schneller, mehr Fässer rollen"},
-    {"Rollt über die Noten und kegelt alles um!", "steilere Hänge, höhere Stufen, weniger Fehler erlaubt"},
-    {"Jeder richtige Ton ist ein Kristall, jede ganze Melodie bringt drei dazu.", "längere und schnellere Melodien"},
-    {"Jeder Ton bringt einen Kristall, genau getroffen zwei.", "schnelleres Lied und weniger Zeit je Ton"},
-    {"Jede Torte, die nach einer Runde noch da ist, zählt.", "mehr und schnellere Diebe, weniger Bauzeit"},
-    {"Jeder Treffer zählt, ein ganzes Schloss bringt drei.", "mehr Gegner, längeres Spannen, weniger Steine"},
-    {"Trefft so viele, wie ihr könnt! Die Goldenen bringen fünf.", "schneller, tiefer, und sie werfen mehr"},
-    {"Jeder Kobold zählt, die Dicken drei. Finger weg von den Hühnern!", "die Kobolde schauen nur noch ganz kurz heraus"},
-    {"Je schneller die Mauer weg ist, desto besser.", "schnellere Bälle, und ihr habt weniger davon"},
-    {"Jede Zutat ist ein Kristall, jede fertige Suppe drei.", "die Suppe kocht schneller über, die Maus klaut öfter"},
-    {"Jeder Teller im Stapel zählt, die großen drei.", "die Teller fliegen schneller und genauer"},
-    {"Jeder Ring zählt, gute Stöße zwei bis vier.", "schnellere Pferde und weniger Zeit zum Zustoßen"},
-    {"Jede Note zählt, ein verwirrter Geist zwei.", "schnellere Geister, die länger jagen"},
-    {"Je schneller ihr drüben seid, desto besser.", "Planken treiben und sinken schneller, mehr Fische"},
-    {"Sammelt Kristalle und läutet die Glocken am Ufer!", "schnellere Fahrt, mehr Felsen, mehr Krabben"},
-    {"Jedes Stück im Karren zählt, die schweren drei. Am Strand liegen Kristalle.", "mehr Krabben zwicken sich etwas"},
-    {"Jede Muschel zählt zwei, die große vier. Unten glitzern Kristalle.", "weniger Luft und schnellere Quallen"},
-    {"Je schneller das Licht den Kristall trifft, desto besser.", "die Motten kommen viel öfter"},
-    {"Jedes Boot, das heimfindet, bringt drei Kristalle.", "mehr und schnellere Boote, das Feuer brennt kürzer"},
-    {"Jeder Treffer zählt, Schätze drei, Türme fünf.", "schnellere Fahrt, die Türme schießen öfter"},
-    {"Jede Mauer, die hält, zählt. Ein gerettetes Kind zwei.", "weniger Zeit zum Bauen, höhere Wellen"},
-    {"Sammelt Kristalle und rettet die Mäuse!", "die Lava ist schneller, mehr Brocken fallen"},
-    {"Jeder Feuerstein ist ein Kristall.", "schnellere Loren, mehr Fledermäuse"},
-    {"Je schneller alles gelöscht ist, desto besser.", "die Steine werden schneller wieder heiß"},
-    {"Je schneller alle Spuren weg sind, desto besser.", "mehr Geister, kältere Füße"},
-    {"Jeder gefangene Funke zählt, die goldenen drei.", "mehr und schnellere Funken, kleinere Leuchtkugeln"},
-    {"Je schneller alle drei Dinge gleichzeitig klappen, desto besser.", "Eis und Glut halten kürzer"},
-    {"Kitzelt Fusseln weg und fangt Kristalle in der Luft!", "mehr Fusseln, mehr Wind, weniger Pausen"},
+    {"Jeder Apfel an den Baum bringt drei Kristalle. Ein Apfel auf den Kopf kostet einen.", "mehr Zeit, mehr Äpfel auf einmal"},
+    {"Jeder Schleim im Brunnen zählt, mehrere kurz hintereinander noch mehr.", "mehr Zeit, dazu Knochlinge"},
+    {"Je schneller alle Wagen weg sind, desto besser. Daneben schießen und Rammen kosten Zeit.", "mehr Runden, mehr und schnellere Wagen"},
+    {"Bringt heile Kuchen ins Tal! Jeder zählt vier. Jeder Rums kostet sechs Kristalle.", "viel längere Fahrt, schneller, mehr im Weg"},
+    {"Je schneller ihr alle Fahnen habt, desto besser. Umgeworfen werden kostet Zeit.", "mehr Kobolde, sie halten mehr aus"},
+    {"Je schneller die Krake abtaucht, desto besser. Gepackt werden kostet Zeit.", "mehr Runden, die Arme schlagen öfter"},
+    {"Leckereien zählen 2, Torten 4, eine überlistete Eule 3. Erwischt sie euch, sind drei weg.", "längerer Weg, schnellere Eulen, mehr Wächter"},
+    {"Je schneller alle Brücken stehen, desto besser. Ins Wasser fallen kostet Zeit.", "breitere Bäche, die Flut kommt früher"},
+    {"Fahrt durch die Tore und sammelt! Jeder Rums kostet zwei Kristalle.", "viel längere Fahrt, engere Tore"},
+    {"Je schneller Funkel am Ziel ist, desto besser. Geht er aus, kostet das fünf Sekunden.", "längerer Weg, mehr Wind, weniger Funken"},
+    {"Je schneller die Mauern fallen, desto besser. Schmilzt die Kugel, kostet das Zeit.", "mehr Mauern, mehr Gegner, heiße Sonne"},
+    {"Je schneller alle Tore offen sind, desto besser. Wer Schneemann wird, kostet Zeit.", "längerer Weg, mehr Burgen"},
+    {"Jeder Ton zählt, genau im Takt zwei. Falsche und verpasste kosten.", "mehr Strophen, schneller"},
+    {"Die Uhr läuft: Schießt viele Tore! Gegentore werden abgezogen.", "mehr Zeit, besserer Torwart, mehr Knochlinge"},
+    {"Jedes Würmchen in der Laterne zählt. Geklaute werden abgezogen.", "mehr Zeit, scheuere Würmchen, mehr Falter"},
+    {"Jeder Ton bringt fünf. Ein Fass am Kopf kostet zwei.", "mehr Zeit, schnellere Scheibe"},
+    {"Rollt über die Noten und kegelt alles um! Rempler und Stürze kosten.", "längerer Weg, steiler, mehr im Weg"},
+    {"Jeder richtige Ton zählt, die ganze Melodie drei dazu. Ein falscher kostet drei.", "mehr Zeit, längere Melodien"},
+    {"Jeder Ton zählt, genau getroffen zwei. Geklaute Noten kosten zwei.", "mehr Runden, schneller"},
+    {"Jede Torte, die am Ende noch da ist, zählt.", "mehr und schnellere Diebe, weniger Bauzeit"},
+    {"Jeder Treffer zählt, ein ganzes Schloss drei. Verlorene Steine kosten.", "mehr Runden, mehr Gegner, weniger Steine"},
+    {"Trefft viele, die Goldenen bringen fünf. Niesen kostet drei!", "mehr Zeit, schneller, sie werfen mehr"},
+    {"Jeder Kobold zählt, die Dicken drei. Ein Huhn kostet drei!", "mehr Zeit, sie schauen nur ganz kurz heraus"},
+    {"Je schneller die Mauer weg ist, desto besser. Fällt die Kugel, kostet das Zeit.", "dickere Mauer, schnellere Bälle"},
+    {"Jede Zutat zählt, jede fertige Suppe drei. Falsches und Überkochen kosten.", "mehr Zeit, kocht schneller über"},
+    {"Jeder Teller im Stapel zählt, die großen drei. Scherben kosten zwei.", "mehr Zeit, sie fliegen schneller"},
+    {"Jeder Ring zählt, gute Stöße zwei bis vier. Stürze kosten drei.", "mehr Anritte, schnellere Pferde"},
+    {"Jede Note zählt, ein verwirrter Geist zwei. Erwischt werden kostet vier.", "mehr Zeit, schnellere Geister"},
+    {"Je schneller ihr drüben seid, desto besser. Ins Wasser fallen kostet Zeit.", "längerer Weg, Planken sinken schneller"},
+    {"Sammelt Kristalle und läutet die Glocken! Jeder Rums kostet vier.", "längere Fahrt, mehr Felsen und Krabben"},
+    {"Alles im Karren zählt, Schweres drei. Was Krabben oder Wellen holen, kostet.", "mehr Zeit, mehr Krabben"},
+    {"Jede Muschel zählt zwei, die große vier. Geht die Luft aus, kostet es vier.", "mehr Zeit, weniger Luft, mehr Quallen"},
+    {"Je schneller das Licht am Kristall ist, desto besser.", "mehr Rätsel, mehr Motten"},
+    {"Jedes Boot daheim bringt drei. Geht das Feuer aus, kostet es drei.", "mehr Zeit, mehr Boote, das Feuer brennt kürzer"},
+    {"Jeder Treffer zählt, Schätze drei, Türme fünf. Rempler und Lecks kosten.", "längere Fahrt, die Türme schießen öfter"},
+    {"Jede Mauer, die hält, zählt. Ein Kind zwei. Zerbrochene kosten zwei.", "mehr Fluten, weniger Zeit zum Bauen"},
+    {"Sammelt Kristalle und rettet die Mäuse! Heiße Füße kosten zwei.", "längerer Weg, schnellere Lava"},
+    {"Jeder Feuerstein zählt. Rempler und Diebe kosten.", "längere Fahrt, mehr Fledermäuse"},
+    {"Je schneller alle Mäuse da sind, desto besser. Verlorene Eimer kosten Zeit.", "mehr Brücken, Steine werden schnell heiß"},
+    {"Je schneller alle Spuren weg sind, desto besser. Festfrieren kostet Zeit.", "mehr Geister, kältere Füße"},
+    {"Jeder Funke zählt, goldene drei. Was daneben fällt, kostet.", "mehr Wellen, mehr und schnellere Funken"},
+    {"Je schneller alles zugleich klappt, desto besser. Autsch kostet Zeit.", "Eis und Glut halten kürzer"},
+    {"Kitzelt Fusseln weg und fangt Kristalle! Herunterfallen kostet zwei.", "mehr Fusseln, mehr Wind"},
     {"", ""},
-    {"Fliegt durch die Kristalle! Ringe zählen drei, verscheuchte Geier zwei.", "schnellerer Flug, engere Lücken, weniger Fäden"},
-    {"Jeder richtige Krug bringt zwei Kristalle. Liegen alle richtig, gibt es drei dazu.", "mehr leere Krüge, mehr und schnellere Züge"}};
+    {"Fliegt durch die Kristalle! Ringe zählen drei. Rempler und Geier kosten drei.", "längerer Flug, engere Lücken"},
+    {"Jeder richtige Krug bringt zwei, alle richtig drei dazu. Falsche kosten.", "mehr Zeit, mehr und schnellere Züge"}};
 static const Color KRISTALL_LILA{190, 140, 255, 255}, KRISTALL_GOLD{255, 214, 96, 255};
 static void kristall2d(float x, float y, float g, bool gold) {  // geschliffener Stein mit vier Flächen
     const Color c[4] = {gold ? Color{255, 240, 170, 255} : Color{232, 206, 255, 255}, gold ? KRISTALL_GOLD : KRISTALL_LILA, gold ? Color{232, 160, 50, 255} : Color{140, 92, 220, 255},
@@ -95,15 +95,18 @@ static bool wertEreignis(const Welt& w, const Ereignis& e) {
         case EA::WertPunkt: {
             const int wer = int(e.nach.z);
             for (auto& z : wertZahlen)  // gleiche Stelle, gleicher Augenblick: zusammenzählen
-                if (w.takt - z.start < 8 && laenge(z.o - e.pos) < 1.2f) return z.n += int(e.wert), true;
+                if (w.takt - z.start < 8 && laenge(z.o - e.pos) < 1.2f) if (z.n > 0) return z.n += int(e.wert), true;
             if (wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.f, int(e.wert), w.takt, wer >= 0 && wer < 4 ? wer : -1});
             if (e.nach.x > 0) plus(FA::Ring, e.pos, .3f, 2.2f, 16, KRISTALL_LILA), ringsum(FA::Stern, e.pos, .7f, e.wert > 1 ? 10 : 5, .5f, 24, e.wert > 1 ? KRISTALL_GOLD : Color{226, 200, 255, 255}, .06f, .06f);
             return true;
         }
+        case EA::WertFehler:
+            if (e.wert > 0 && wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.9f, -int(e.wert), w.takt, -1});
+            return true;
         case EA::WertLos: {
             const auto& r = w.wertung.regel;
             const std::string zeit = uhrzeit(r.dauer[size_t(w.stufe)] * TAKT);
-            melden(r.art == WA::Zeit ? "So schnell ihr könnt!" : r.art == WA::Strecke ? "Sammelt unterwegs Staubkristalle!" : w.wertung.art == SA::Fussball ? (zeit + " Minuten: Schießt viele Tore!").c_str() : (zeit + " Minuten: Sammelt, so viel ihr könnt!").c_str(), GOLDGELB, 200);
+            melden(r.art == WA::Zeit ? "Schnell und ohne Fehler!" : r.art == WA::Strecke ? "Sammelt Kristalle! Fehler kosten welche" : w.wertung.art == SA::Fussball ? (zeit + " Minuten: Schießt viele Tore!").c_str() : (zeit + " Minuten: Sammelt, so viel ihr könnt!").c_str(), GOLDGELB, 200);
             return true;
         }
         case EA::WertKnapp:
@@ -122,7 +125,8 @@ static void wertKopf(const Welt& w) {
     for (auto& z : wertZahlen) {
         const float t = float(w.takt - z.start), v = std::clamp((46 - t) / 14, 0.f, 1.f);
         const Vector2 m = bildOrt({z.o.x, z.h + .6f + t * .035f, z.o.z}, kam);
-        viewText(TextFormat("+%d", z.n), m.x, m.y - 16, (z.n >= 5 ? 44.f : z.n > 1 ? 36.f : 30.f) * (1 + .4f * std::max(0.f, 1 - t / 8)), mitA(z.wer >= 0 ? SPF[z.wer] : GOLDGELB, v), 1);
+        const int n = std::abs(z.n);
+        viewText(z.n > 0 ? TextFormat("+%d", n) : w.wertung.regel.art == WA::Zeit ? TextFormat("+%d s", n) : TextFormat("-%d", n), m.x, m.y - 16, (n >= 5 ? 44.f : n > 1 ? 36.f : 30.f) * (1 + .4f * std::max(0.f, 1 - t / 8)), mitA(z.n < 0 ? Color{255, 110, 96, 255} : z.wer >= 0 ? SPF[z.wer] : GOLDGELB, v), 1);
     }
     const auto& s = w.wertung;
     const int art = int(s.art), n = w.sterne();
@@ -132,15 +136,18 @@ static void wertKopf(const Welt& w) {
     const float X = std::find(LINKS.begin(), LINKS.end(), s.art) != LINKS.end() ? 12.f : 1086.f;
     DrawRectangleRounded({X, 6, B, zeit ? 76.f : 112.f}, .2f, 8, {40, 30, 62, 210});
     float y = 8;
-    const int takte = frist ? std::max(0, s.rest + TAKT - 1) : w.spielTakte;
+    const int takte = frist ? std::max(0, s.rest + TAKT - 1) : zeit ? w.wert() : w.spielTakte;
     const bool eilt = frist && s.rest < 10 * TAKT;
-    viewText(uhrzeit(takte).c_str(), X + B / 2, y, eilt ? 38 + 4 * sinf(w.takt * .2f) : 36, eilt ? Color{255, 150, 130, 255} : WHITE, 1), y += 36;
+    static int fehler = 0, rot = 0;  // kurz rot, wenn etwas danebenging
+    if (s.fehler != fehler) rot = s.fehler > fehler ? w.takt : -99, fehler = s.fehler;
+    const bool weh = w.takt - rot >= 0 && w.takt - rot < 36;
+    viewText(uhrzeit(takte).c_str(), X + B / 2, y, eilt ? 38 + 4 * sinf(w.takt * .2f) : 36, eilt || (weh && zeit) ? Color{255, 150, 130, 255} : WHITE, 1), y += 36;
     if (!zeit) {
         static int letzte = 0, seit = 0;
         if (s.punkte != letzte) letzte = s.punkte, seit = w.takt;
         const float g = 42 * (1 + .25f * std::max(0.f, 1 - float(w.takt - seit) / 12));
-        if (SA(art) == SA::Fussball) viewText(TextFormat("%d %s", s.punkte, wertWort(art, s.punkte)), X + B / 2, y, g, GOLDGELB, 1);
-        else kristall2d(X + 46, y + 20, 15, false), viewText(TextFormat("%d", s.punkte), X + 74, y, g, GOLDGELB);
+        if (SA(art) == SA::Fussball) viewText(TextFormat("%d %s", s.punkte, wertWort(art, s.punkte)), X + B / 2, y, g, weh ? Color{255, 130, 112, 255} : GOLDGELB, 1);
+        else kristall2d(X + 46, y + 20, 15, false), viewText(TextFormat("%d", s.punkte), X + 74, y, g, weh ? Color{255, 130, 112, 255} : GOLDGELB);
         y += 40;
     }
     dreiSterne(X + 42, y + 13, 9, n, 24);

@@ -658,6 +658,40 @@ const char* spielName(SA a) {
                                     "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen"};
     return N[int(a)];
 }
+void LevelPlan::laenger(int platz, int stufe) {
+    if (platz < 0 || platz >= int(kampf.size())) return;
+    auto& k = kampf[size_t(platz)];
+    if (k.mehr) return;  // „Noch einmal": ist schon länger
+    k.mehr = wertRegel(k.spiel).mehr[size_t(std::clamp(stufe, 0, 3))];
+    const float je = k.spiel == SA::Talfahrt ? FAHRT_RUNDE : k.spiel == SA::Schlitten ? SCHL_RUNDE : k.spiel == SA::Busch ? BUSCH_RUNDE : k.spiel == SA::Kugel ? SK_RUNDE : k.spiel == SA::Floss ? FL_RUNDE
+                     : k.spiel == SA::Flucht ? FU_RUNDE : k.spiel == SA::Planken ? PL_RUNDE : k.spiel == SA::Rollen ? RO_RUNDE : k.spiel == SA::Licht ? LI_RUNDE : k.spiel == SA::Schlacht ? SB_RUNDE : 0;
+    if (je <= 0 || !k.mehr) return;  // die anderen spielen auf der Stelle
+    // Kurz vor dem Ende des Platzes wird ein Stück eingesetzt, alles rechts davon rückt weiter
+    const float ab = k.f.b.x - 8, um = je * float(k.mehr);
+    auto x = [&](float& q) { if (q > ab && q < 1e8f) q += um; };
+    auto v = [&](V2& q) { x(q.x); };
+    auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
+    v(ziel), v(uhrOrt), v(schrank), v(ball), v(laden);
+    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &tischAb, &tischBis}) x(*q);
+    for (auto* l : {&boden, &eis, &meer, &watt, &steg})
+        for (auto& q : *l) f(q);
+    for (auto* l : {&weg, &schlote, &portale})
+        for (auto& q : *l) v(q);
+    for (auto& q : kampf) {
+        f(q.f), v(q.lager), v(q.heim), v(q.tor), v(q.kraftOrt);
+        for (auto& b : q.berge) v(b);
+    }
+    for (auto& d : dinge) v(d.pos), v(d.loch);
+    for (auto& q : treibsand) v(q.pos);
+    for (auto& q : zwei) v(q.griff[0]), v(q.griff[1]), v(q.ort);
+    for (auto& q : seil) {
+        f(q.f);
+        for (auto& p : q.pfosten) v(p);
+    }
+    for (auto& q : leute) v(q.pos);
+    for (auto* l : {&haeuser, &gedeck})
+        for (auto& q : *l) v(q.pos);
+}
 void Welt::nurSpielen(int platz, bool werten) {
     if (platz < 0 || platz >= int(plan.kampf.size())) return;
     if (werten) wertungStarten(plan.kampf[size_t(platz)].spiel);
@@ -708,8 +742,8 @@ int Welt::dingBei(int i) const {
         auto& d = dinge[k];
         if (d.art == DA::Steine || d.art == DA::Katapult) {
             const bool geht = d.art == DA::Steine ? d.nr > 0 && !sp[i].stein : !d.nr && sp[i].stein;
-            if (geht && katapultHier(d) && wellenPause <= 0 && laenge(d.pos - sp[i].pos) < nah + .2f)
-                nah = laenge(d.pos - sp[i].pos), b = int(k);
+            const float l = laenge(d.pos - sp[i].pos);
+            if (geht && katapultHier(d) && wellenPause <= 0 && l < (d.art == DA::Steine ? 2.6f : KAT_R) && (b < 0 || l < nah)) nah = std::min(nah, l), b = int(k);
             continue;
         }
         if (d.art == DA::Feuerschale) {
@@ -909,6 +943,14 @@ void Welt::unterwegs() {
         if (karren.nr != wegNr || karren.halt == KH::Faehrt) ohneWeiter = 0;
         wegNr = karren.nr;
     }
+    // Nach einem langen Minispiel sind alle schon viel weiter, als hier gezählt wurde: Sonst zeigt der Pfeil zurück
+    if (!karren.da && kampf < 0)
+        for (auto& p : sp)
+            for (int k = int(plan.weg.size()) - 1; p.aktiv && p.z != SZ::Blase && k > wegNr; k--) {
+                const V2 a = plan.weg[size_t(k - 1)], v = plan.weg[size_t(k)] - a;
+                const float f = std::clamp(punkt(p.pos - a, v) / std::max(.01f, punkt(v, v)), 0.f, 1.f);
+                if (laenge(a + v * f - p.pos) < 2.5f) wegNr = k, ohneWeiter = 0;
+            }
     for (auto& p : sp)
         if (!karren.da && p.aktiv && wegNr < int(plan.weg.size())) {
             bool da = laenge(plan.weg[wegNr] - p.pos) < 3;

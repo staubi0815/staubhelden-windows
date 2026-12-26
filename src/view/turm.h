@@ -288,7 +288,7 @@ static void turmZeichen(const Welt& w) {
     if (w.spLaeuft() && !w.spiegel.fertig && !w.spiegel.pause) {
         const auto& s = w.spiegel;
         if (frei) {
-            viewText(TextFormat("Rätsel %d von %d", w.spiel.runde, SP_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+            viewText(TextFormat("Rätsel %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
             int hell = 0;
             for (size_t k = 0; k < s.glas.size(); k++) hell += std::any_of(s.strahl.begin(), s.strahl.end(), [&](auto& q) { return q.bei == 100 + int(k); });
             viewText(TextFormat("Kristalle: %d von %d", hell, int(s.glas.size())), 150, 48, 24, WHITE, 1);

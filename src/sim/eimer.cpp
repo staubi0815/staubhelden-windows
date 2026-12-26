@@ -283,7 +283,7 @@ bool Welt::eiSpiel() {
     for (auto& h : s.kr.halt)  // jetzt hält sie
         if (h) h = KR_FEST;
     s.kr.stand++;
-    if (spiel.runde < EI_RUNDEN) {
+    if (!letzteRunde(EI_RUNDEN)) {
         haltepunkt = spiel.runde;
         melde(EA::EiBruecke, lavaOrt({EI_STROM + eiBreit(spiel.runde) / 2, s.weg}), float(s.maeuse));
         return true;

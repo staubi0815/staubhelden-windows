@@ -110,7 +110,7 @@ static const char* NAMEN[] = {
     "fell",      "fell-gross",    "pfahl",      "donner",    "sog",      "mut",        "eule",      "knack",
     "quak",      "robbe",         "pluff",      "rutsch",    "schelle",  "sturm",      "fauchen",   "pfft",
     "pust",      "tauen",         "knirsch",    "kichern",   "troete",   "klangstab",  "bimm",      "krug-bricht", "holz-bricht", "sternchen",
-    "hopp",      "tapp", "pfiff", "pfeife"};
+    "hopp",      "tapp", "pfiff", "pfeife", "miau", "muh", "maeh", "wuff", "richtig", "daneben"};
 static_assert(std::size(NAMEN) == size_t(K::Zahl));
 const char* name(K k) { return NAMEN[int(k)]; }
 
@@ -496,6 +496,20 @@ static Probe baue(K k) {
             for (float t : {0.f, .15f})
                 b.tonn(t, .11f, 210, 290, 1, 1, .012f, .05f).rausch(t, .1f, 900, 1500, .3f, .5f, .02f);
             return b.fertig(.55f);
+        case K::Miau:
+            return b.tonn(0, .16f, 420, 720, .8f, 1, .03f).tonn(.14f, .34f, 720, 430, .9f, 1, .02f, .01f).tonn(.05f, .36f, 1300, 900, .2f, 0, .05f).fertig(.5f);
+        case K::Muh:
+            return b.tonn(0, .7f, 150, 118, 1, 1, .12f, .012f).tonn(.04f, .6f, 300, 238, .5f, 1, .12f, .012f).rausch(.05f, .5f, 500, 300, .15f, .4f, .2f).fertig(.6f);
+        case K::Maeh:
+            for (float t : {0.f, .09f, .18f, .27f, .36f}) b.tonn(t, .1f, 370 - t * 90, 330 - t * 90, .9f, 1, .015f).tonn(t, .09f, 740, 640, .35f, 1, .015f);
+            return b.fertig(.5f);
+        case K::Wuff:
+            for (float t : {0.f, .24f}) b.tonn(t, .14f, 340, 170, 1, 1, .008f).rausch(t, .1f, 1200, 500, .45f, .6f, .008f);
+            return b.fertig(.55f);
+        case K::Richtig:
+            return b.glocke(0, 88, .5f, .3f).glocke(.07f, 95, .7f, .5f).fertig(.42f);
+        case K::Daneben:
+            return b.tonn(0, .11f, 230, 200, .8f, 1, .006f).tonn(.13f, .2f, 175, 140, .9f, 1, .006f).fertig(.38f);
         case K::Robbe:  // „Öh! Öh!“
             for (float t : {0.f, .19f})
                 b.tonn(t, .15f, 330, 235, 1, 1, .015f, .03f)

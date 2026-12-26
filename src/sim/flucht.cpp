@@ -11,13 +11,15 @@ constexpr float TEMPO[STUFEN] = {2.3f, 3.4f, 4, 4.6f}, WEIT = 13;
 constexpr int DARF[STUFEN] = {999, 5, 3, 1}, HAELT[STUFEN] = {2, 3, 4, 5}, BROCKEN_ALLE[STUFEN] = {150, 105, 75, 50};
 constexpr int WARTE = 130, PAUSE = 130, FLIEGEN = FU_FLIEGT;
 constexpr const char* PLAN[FU_RUNDEN] = {"SGSBG", "GSBSG", "SBGBS"};
+const char* plan3(int r) { return PLAN[r % FU_RUNDEN]; }  // wird es länger, wechseln sie sich ab
+int teileVon(const Flaeche& f) { return FU_RUNDEN + int(std::lround((f.b.x - f.a.x - FU_LANG) / FU_RUNDE)); }
 float strecke(int r) { return FU_AB + float(r) * FU_RUNDE; }
 }  // namespace
 std::vector<Flaeche> fuSpalten(const Flaeche& feld) {
     std::vector<Flaeche> L;
-    for (int r = 0; r < FU_RUNDEN; r++) {
+    for (int r = 0; r < teileVon(feld); r++) {
         float x = feld.a.x + strecke(r) + 2.5f;
-        for (const char* c = PLAN[r]; *c; c++) {
+        for (const char* c = plan3(r); *c; c++) {
             const float breit = *c == 'G' ? 1.5f : *c == 'B' ? FU_BREIT : FU_SPALT;
             x += *c == 'B' ? 7.2f : 4.5f;
             if (*c != 'G') L.push_back({{x, feld.a.z}, {x + breit, feld.b.z}});
@@ -27,7 +29,7 @@ std::vector<Flaeche> fuSpalten(const Flaeche& feld) {
     return L;
 }
 bool Welt::fuLaeuft() const { return spiel.art == SA::Flucht && kampf >= 0 && !gewonnen; }
-V2 Welt::fuOrt(V2 o) const { return V2{feldMitte().x - FU_LANG / 2, feldMitte().z} + o; }
+V2 Welt::fuOrt(V2 o) const { return V2{feldMitte().x - feldHalb().x, feldMitte().z} + o; }
 V2 Welt::fuO(int i) const { return sp[size_t(i)].pos - fuOrt({}); }
 float Welt::fuBogen(int i) const {
     const float u = float(flucht.fliegt[size_t(i)]) / float(std::max(1, flucht.dauer[size_t(i)]));
@@ -41,10 +43,10 @@ void Welt::fuRand(V2& p, float r) const {
         if (k.spiel != SA::Flucht || !k.f.drin(p, -1)) continue;
         const float x = p.x - k.f.a.x, z = p.z - k.f.mitte().z;
         if (!fuLaeuft()) {  // vorher ist hier Schluss, danach liegt die Lava da
-            if (x > FU_AB && x < strecke(3) + 1) p.x = x < FU_LANG / 2 ? k.f.a.x + FU_AB : p.x + std::min(strecke(3) + 1 - x, .45f);  // rechts gleitet, wer am Ende noch in der Luft war
+            if (x > FU_AB && x < strecke(k.teile()) + 1) p.x = x < k.f.halb().x ? k.f.a.x + FU_AB : p.x + std::min(strecke(k.teile()) + 1 - x, .45f);  // rechts gleitet, wer am Ende noch in der Luft war
             continue;
         }
-        if (spiel.runde < FU_RUNDEN && x > strecke(spiel.runde) + 5) p.x -= std::min(x - strecke(spiel.runde) - 5, .3f);  // hier warten alle aufeinander
+        if (spiel.runde < teile() && x > strecke(spiel.runde) + 5) p.x -= std::min(x - strecke(spiel.runde) - 5, .3f);  // hier warten alle aufeinander
         for (auto& d : flucht.dinge)
             if (d.art == FU_GEROELL && !d.weg && std::fabs(z - d.o.z) < FU_BROCKEN / 2 + .1f && std::fabs(x - d.o.x) < .75f + r)
                 p.x += std::clamp(d.o.x + (x < d.o.x ? -1.f : 1.f) * (.75f + r) - x, -.2f, .2f);  // sanft, auch wer daraufspringt
@@ -55,7 +57,7 @@ void Welt::fuStrecke() {  // alle drei Strecken auf einmal, damit man sie schon 
     s.dinge.clear(), s.stein.clear();
     std::erase_if(schlote, [](auto& q) { return q.eilig; });
     const int n = spielerzahl(), haelt = std::max(1, HAELT[int(stufe)] + (n > 2) - std::min(s.versuch, 2));
-    for (int r = 0; r < FU_RUNDEN; r++) {
+    for (int r = 0; r < teile(); r++) {
         float x = strecke(r) + 2.5f;
         int maus = 0;
         auto lege = [&](int art, V2 o, float halb = 0) {
@@ -64,9 +66,9 @@ void Welt::fuStrecke() {  // alle drei Strecken auf einmal, damit man sie schon 
             if (art == FU_GEROELL) d.leben = d.voll = haelt;
             s.dinge.push_back(d);
         };
-        for (const char* c = PLAN[r]; *c; c++) {
+        for (const char* c = plan3(r); *c; c++) {
             const float frei = *c == 'B' ? 7.2f : 4.5f;
-            if (maus < 3 && c != PLAN[r] + 1) maus++, lege(FU_MAUS, {x + 1.6f + zufall.f(-.3f, .3f), (zufall.n() % 2 ? 1.f : -1.f) * zufall.f(3, 5.6f)});
+            if (maus < 3 && c != plan3(r) + 1) maus++, lege(FU_MAUS, {x + 1.6f + zufall.f(-.3f, .3f), (zufall.n() % 2 ? 1.f : -1.f) * zufall.f(3, 5.6f)});
             x += frei;
             if (*c == 'G') {
                 for (int k = 0; k < 4; k++) lege(FU_GEROELL, {x + .75f + (k % 2 ? .12f : -.12f), (float(k) - 1.5f) * FU_BROCKEN});
@@ -83,7 +85,7 @@ void Welt::fuStrecke() {  // alle drei Strecken auf einmal, damit man sie schon 
 }
 void Welt::fuStarten() {
     flucht = Flucht{};
-    spiel.runde = std::min(haltepunkt, FU_RUNDEN - 1) + 1;
+    spiel.runde = std::min(haltepunkt, teile() - 1) + 1;
     fuStrecke();
     const float ab = strecke(spiel.runde - 1);
     flucht.lava = ab - 10, flucht.warte = WARTE;
@@ -162,7 +164,7 @@ bool Welt::fuSpiel() {
             if (m.art == FU_MAUS && !m.weg && laenge(m.o - o) < 1.25f && sp[i].y < 1.4f) {
                 m.weg = true, m.t = 0, m.wer = i, s.maeuse++;
                 gutschrift(i, 4), teamPunkte++;
-                melde(EA::FuMaus, sp[i].pos, float(i), El::Kein, {float(s.maeuse), float(3 * FU_RUNDEN)});
+                melde(EA::FuMaus, sp[i].pos, float(i), El::Kein, {float(s.maeuse), float(3 * teile())});
             }
     };
     const float ab = strecke(spiel.runde - 1), ende = strecke(spiel.runde);
@@ -232,7 +234,7 @@ bool Welt::fuSpiel() {
             if (sp[i].aktiv) gutschrift(i, 6);
         teamPunkte += 2 * anteil(Art::Knochling);
         s.patzer = s.versuch = 0, s.stein.clear();
-        if (spiel.runde == FU_RUNDEN) {
+        if (spiel.runde == teile()) {
             s.fertig = 1, s.lava = ende - 1;
             melde(EA::FuFertig, fuOrt({ende, 0}), float(s.maeuse));
             return true;

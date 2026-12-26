@@ -275,7 +275,7 @@ bool Welt::lrSpiel() {
     teamPunkte += 2 * anteil(Art::Knochling);
     s.versuch = 0, s.maus.fill({});
     for (auto& l : s.lore) l.raus = 0, l.mit = -1, l.wackelt = 0;
-    if (spiel.runde == LR_RUNDEN) {
+    if (letzteRunde(LR_RUNDEN)) {
         s.fertig = 1, s.dinge.clear();
         return melde(EA::LrFertig, m, float(s.steine)), true;
     }

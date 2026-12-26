@@ -165,6 +165,11 @@ bool Welt::glockenSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 10);
     l.versuch = 0;
+    if (l.eis == 1 && !letzteRunde(3)) {  // aus dem Menü auf den höheren Stufen: noch eine lange Strophe
+        melde(EA::GsSchmilzt, grosseGlocke(), 1, El::Kein, {gut, 0});
+        l.pause = RUHE;
+        return true;
+    }
     melde(EA::GsSchmilzt, grosseGlocke(), float(--l.eis), El::Kein, {gut, 0});
     if (l.eis == 0) {
         l.fertig = 1;

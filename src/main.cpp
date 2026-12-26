@@ -159,12 +159,14 @@ static std::vector<MiniSpiel> miniSpiele() {
     std::stable_partition(m.begin(), m.end(), [](auto& q) { return q.level[0] == 'S'; });  // was gleich offen ist, steht vorn
     return m;
 }
-static std::string wertName(SA a) { return std::string(spielName(a)) + (wertRegel(a).art == WA::Zeit ? "" : "_p"); }  // Eintrag im Spielstand
+// Einträge im Spielstand. Die Zwei: Seit 0.53.0 kosten Fehler etwas und die Strecken sind länger, die alten Rekorde und Sterne wären nicht vergleichbar. Sie stehen noch da, zählen aber nicht mehr
+static std::string wertStamm(SA a) { return std::string(spielName(a)) + "_2"; }
+static std::string wertName(SA a) { return wertStamm(a) + (wertRegel(a).art == WA::Zeit ? "" : "_p"); }
 static std::vector<SpielFeld> spielFelder(const std::vector<MiniSpiel>& m, const stand::Stand& s) {
     std::vector<SpielFeld> f;
     for (auto& q : m) {
         SpielFeld k{int(q.art), q.level[0] == 'S' || s.geschafft(q.level), q.level, {}, {}};
-        for (int st = 0; st < STUFEN; st++) k.best[size_t(st)] = s.wert(wertName(q.art), st), k.sterne[size_t(st)] = s.wert(std::string(spielName(q.art)) + "_s", st);
+        for (int st = 0; st < STUFEN; st++) k.best[size_t(st)] = s.wert(wertName(q.art), st), k.sterne[size_t(st)] = s.wert(wertStamm(q.art) + "_s", st);
         f.push_back(k);
     }
     return f;
@@ -675,7 +677,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(221, "e1-los", an && !k.schiebt && k.zeit == 20);
             mach(222, "e2-rollt", an && k.nr == 0 && mitte && k.r > 1.05f);
             mach(223, "e3-klebt", an && k.gefangen > 4 && mitte && w.takt % 30 == 0);
-            mach(224, "e4-passt", an && k.nr == 0 && k.passt() && w.rollMauer(0) - k.pos.x < 9);
+            mach(224, "e4-passt", an && k.nr == 0 && w.rollPasst() && w.rollMauer(0) - k.pos.x < 9);
             mach(227, "e7-gross", k.nr == 2 && k.r > 2.3f && mitte);
             mach(228, "e8-schmilzt", an && k.frist && k.zeit == k.frist + 60);
             mach(229, "e9-durch", k.fertig == 50);
@@ -1439,12 +1441,12 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(146, "v5-erwischt", an && b.erwischt == 60);
             for (auto& q : b.waechter) mach(147, "v6-waechter", an && q.stutzt == 30);
             for (int i = 0; i < 4; i++)
-                if (an && b.nies[i] > 0 && !da[148]) {
-                    const int alt = std::exchange(viewArt[i], 1);
-                    mach(148, "v7-nase", b.nies[i] < 120);
-                    viewArt[i] = alt;
+                if (an && b.ruft[i] > 25 && !da[148]) {
+                    const int alt = std::exchange(viewArt[1 - (i == 1)], 1);
+                    mach(148, "v7-ruft", b.eule == EU::Schaut);
+                    viewArt[1 - (i == 1)] = alt;
                 }
-            mach(149, "v8-raus", an && b.fertig == 40);
+            mach(149, "v8-raus", an && b.fertig == BUSCH_HATSCHI + 14);
             for (auto& q : w.sp) mach(150, "v9-zeitlupe", q.kraft == Kr::Zeit && q.kraftZeit == 400);
         }
         if (plan.nummer == "2-3") {  // Moorkrake
@@ -1578,6 +1580,13 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         const float v = float(b.t) / std::max(1, b.ansage);
         mach(12, "m01-auftritt", b.z == Z::Auftritt && b.t == 52);
         mach(13, "m02-laeuft", b.z == Z::Laeuft && b.t == 30);
+        // Jemand steht genau dahinter: Der Boss muss trotzdem gut zu sehen sein
+        static int hinten = 0;
+        if (hinten < 60 && b.teil[0] >= 0 && !b.luft && (b.z == Z::Laeuft || b.z == Z::Angriff || b.z == Z::Wanken) && w.takt > 0) {
+            hinten++;
+            w.sp[0].pos = w.ge[b.teil[0]].pos + V2{0, -1.7f}, w.sp[0].schutz = 60;
+            mach(14, "m03-dahinter", hinten == 60);
+        }
         for (int a = 0; a < 6; a++)
             for (int ph = 0; ph < 2; ph++) {
                 if (b.angriff != a || b.phase != ph || b.z != Z::Angriff) continue;
@@ -2106,27 +2115,29 @@ static int spielBilder() {
 }
 // Jedes Minispiel aus dem Menü mitten im Spiel, mit Uhr, Zähler und Sternen. teil: jedes dritte ab hier
 static int wertBilder(int teil) {
+    const char* wie = getenv("STUFE");  // 0 bis 3
+    const Stufe st = Stufe(wie ? std::clamp(atoi(wie), 0, 3) : 1);
     int nr = 0;
     for (auto& m : miniSpiele()) {
         if (nr++ % 3 != teil) continue;
         waehle(m.level);
+        plan.laenger(m.platz, int(st)), viewBuehne(&plan);
         Welt w;
         std::array<int, 4> h{0, 1, 2, 3};
         for (int i = 2 + int(m.art) % 3; i < 4; i++) h[size_t(i)] = -1;
-        w.starteLevel(werte, plan, Stufe::Mittel, h, 9);
+        w.starteLevel(werte, plan, st, h, 9);
         w.nurSpielen(m.platz, true);
         viewKamera(w, true);
         for (int t = 0; w.spielTakte < 20 * TAKT && !w.gewonnen; t++) rechne(w, 1, .7f);
         for (int t = 0; t < 8 * TAKT && !w.gewonnen && w.wertung.k.empty(); t++) rechne(w, 1, .7f);  // möglichst mit Kristall im Bild
         zweimal(std::string(TextFormat("wert-%02d", int(m.art))).c_str(), [&] { viewZeichne(w, {}, true); });
-        if (m.art != SA::Fussball && m.art != SA::Scheibe) continue;
         for (int t = 0; t < 240 * TAKT && !w.gewonnen; t++) {
             rechne(w, 1, .7f);
             if (w.wertung.rest == 7 * TAKT) zweimal(std::string(TextFormat("wert-%02d-knapp", int(m.art))).c_str(), [&] { viewZeichne(w, {}, true); });
         }
         rechne(w, 40);
         zweimal(std::string(TextFormat("wert-%02d-schluss", int(m.art))).c_str(), [&] { viewZeichne(w, {}, true); });
-        zweimal(std::string(TextFormat("wert-%02d-ergebnis", int(m.art))).c_str(), [&] { viewSpielErgebnis(w, {}, 3, int(m.art), w.wertung.punkte, true); });
+        zweimal(std::string(TextFormat("wert-%02d-ergebnis", int(m.art))).c_str(), [&] { viewSpielErgebnis(w, {}, 3, int(m.art), w.wert(), true); });
     }
     return 0;
 }
@@ -2159,7 +2170,8 @@ static int bossBilder(int nur) {
             viewKamera(w, true);
             std::set<std::string> da;
             std::set<int> tafeln;
-            int nr = 0, wart = 0, sprung = 0;
+            int nr = 0, wart = 0, sprung = 0, antwortBis = -1, antwortArt = 0;
+            std::array<int, 2> antworten{};
             viewArt[0] = viewArt[2] = 1, viewArt[1] = 2;
             for (int t = 0; t < 60 * 240 && w.boss.z != BZ::Befreit; t++) {
                 for (auto& p : w.sp) p.leben = std::max(p.leben, p.maxLeben), p.computer = false;
@@ -2171,6 +2183,8 @@ static int bossBilder(int nur) {
                 const std::string rat = viewRatNun(w);
                 wart = rat.empty() || da.count(rat) ? 0 : wart + 1;
                 if (wart == 14) da.insert(rat), printf("%s%02d: %s\n", n.c_str(), nr, rat.c_str()), zweimal((n + TextFormat("%02d", nr++)).c_str(), [&] { viewZeichne(w, {}, true); });
+                if (const int a = std::exchange(viewAntwort, 0)) antwortBis = t + 8, antwortArt = a;
+                if (t == antwortBis && ++antworten[size_t(antwortArt & 1)] <= 5) zweimal((n + (antwortArt & 1 ? "ja" : "nein") + std::to_string(antworten[size_t(antwortArt & 1)])).c_str(), [&] { viewZeichne(w, {}, true); });
                 if (viewSpringt && w.takt % 9 == 0 && sprung < 3 && ++sprung) zweimal((n + "sprung" + std::to_string(sprung)).c_str(), [&] { viewZeichne(w, {}, true); });
                 if (w.tauLaeuft() && w.tau.runde == 2 && w.tau.t == 30) zweimal((n + (w.tau.z == TZ::Stemmt ? "tau1" : "tau2")).c_str(), [&] { viewZeichne(w, {}, true); });
                 if (w.tauLaeuft() && w.tau.z == TZ::Da && w.tau.t == 16) zweimal((n + "tau0").c_str(), [&] { viewZeichne(w, {}, true); });
@@ -2748,6 +2762,7 @@ int main(int c, char** v) {
             std::array<int, 4> h;
             for (int i = 0; i < 4; i++) h[i] = platz[i].dabei ? platz[i].held : -1;
             uint32_t saat = uint32_t(jetzt * 1000) | 1;
+            if (mini >= 0) plan.laenger(minis[size_t(mini)].platz, int(stufe));  // schwerer heißt auch länger
             viewBuehne(&plan);
             w.starteLevel(werte, plan, stufe, h, saat);
             if (arena) {
@@ -3258,6 +3273,7 @@ int main(int c, char** v) {
                 viewEreignisse(w);
                 viewTakt(w);
                 tonEreignisse(w, viewMitte());
+                if (const int a = std::exchange(viewAntwort, 0)) ton::spiel(a & 1 ? ton::K::Richtig : ton::K::Daneben, a & 1 ? .8f : .6f);
                 ruettel::takt(w);
             }
             viewDorf(w, e, platz, dorfBild, float(jetzt - seiteAb));
@@ -3417,6 +3433,7 @@ int main(int c, char** v) {
                 viewEreignisse(w);
                 viewTakt(w);
                 tonEreignisse(w, viewMitte());
+                if (const int a = std::exchange(viewAntwort, 0)) ton::spiel(a & 1 ? ton::K::Richtig : ton::K::Daneben, a & 1 ? .8f : .6f);
                 ruettel::takt(w);
                 tonTakt(w, viewMitte());
             }
@@ -3454,10 +3471,10 @@ int main(int c, char** v) {
                 ernten(), sichern();
             else if (w.gewonnen && mini >= 0 && siegZeit == 0) {
                 const SA art = minis[size_t(mini)].art;
-                miniNeu = wertRegel(art).art == WA::Zeit ? st.rekord(spielName(art), int(stufe), w.spielTakte) : st.punkte(spielName(art), int(stufe), w.wertung.punkte);
-                const std::string stern = std::string(spielName(art)) + "_s";
+                miniNeu = wertRegel(art).art == WA::Zeit ? st.rekord(wertStamm(art), int(stufe), w.wert()) : st.punkte(wertStamm(art), int(stufe), w.wert());
+                const std::string stern = wertStamm(art) + "_s";
                 const int hatte = st.wert(stern, int(stufe));
-                st.sterneMerke(spielName(art), int(stufe), w.sterne());
+                st.sterneMerke(wertStamm(art), int(stufe), w.sterne());
                 geerntet = st.torStand(0).offen ? std::max(0, st.wert(stern, int(stufe)) - hatte) * EDEL_SPIELSTERN : 0;
                 st.diamanten += geerntet;
                 sichern();

@@ -242,6 +242,10 @@ static void ratZeichen(const Welt& w) {
     ratZeigt = true;
     if (ist.pfeil) hinPfeil(ist.ort, ist.hoch, ist.art == RA::Weg ? Color{255, 120, 110, 255} : ist.art == RA::Trick ? GOLDGELB : Color{130, 240, 140, 255}, w.takt * 1.4f);
 }
+static void haken(Vector2 m, float g, Color c);
+static void kreuz(Vector2 m, float g, float breit, Color c);
+extern int viewAntwort;
+static int ratUrteil(int& gut);
 static void ratBand(const Welt& w) {  // zuletzt, damit nichts darüberliegt
     if (!ratZeigt) return;
     const Rat& ist = ratIst;
@@ -256,4 +260,11 @@ static void ratBand(const Welt& w) {  // zuletzt, damit nichts darüberliegt
     if (ist.taste[0] == 'S') stickBild(x + 32 * g, 118, 15 * g, float(w.takt) / 60);
     else viewTasten(ist.taste, x + (34 + zwei / 2) * g, 118 - 16 * g, 32 * g, WHITE, 1);
     viewText(ist.text, x + (64 + zwei) * g, 118 - 17 * g, gr, WHITE);
+    int gut = 0;
+    if (const int t = ratUrteil(gut); t > 0) {  // so ging sein letzter Angriff aus: Haken heißt ausgewichen
+        const Vector2 m{x + b + 34, 118};
+        const float s = 24 * (1 + .6f * std::max(0.f, float(t - 52) / 8));
+        DrawCircleV(m, s + 5, {40, 30, 62, 235}), DrawCircleV(m, s, gut > 0 ? Color{70, 196, 96, 255} : Color{246, 236, 236, 255});
+        gut > 0 ? haken(m, s, WHITE) : kreuz(m, s * .42f, 8, {232, 62, 62, 255});
+    }
 }
