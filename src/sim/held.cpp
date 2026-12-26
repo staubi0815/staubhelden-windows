@@ -34,7 +34,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -47,7 +47,7 @@ void Welt::betaeube(int i, int dauer) {
 
 void Welt::einfrieren(int i, int von) {
     auto& g = ge[i];
-    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g)) return;
+    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g) || loeweSitzt(g)) return;
     if (g.art == Art::Teil) {  // friert nicht ein, wankt aber und glitzert
         g.kaelte = 0;
         g.frost = 90;
@@ -68,7 +68,7 @@ void Welt::einfrieren(int i, int von) {
 
 void Welt::element(int i, El el, int von) {
     auto& g = ge[i];
-    if (!g.lebt || steht(g.art) || g.flach || kugelt(g.art) || unten(g)) return;
+    if (!g.lebt || steht(g.art) || g.flach || kugelt(g.art) || unten(g) || loeweSitzt(g)) return;
     if (el == El::Feuer) {
         if (!g.brand) melde(EA::Brand, g.pos);
         g.brand = int(w.k.feuer_brand) * 40;
@@ -136,6 +136,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     auto& g = ge[i];
     if (g.lebt && unten(g) && art == Ha::Knall) buddlerRaus(i, 140);  // eine Bombe holt ihn aus dem Sand
     if (!g.lebt || g.z == GZ::Entsteht || dahin(g)) return;
+    if (nurLuft(g)) return trugPlatzt(i);
     weck(i);
     int held = wer(von);
     if (el == El::Eis && gluehend(g)) kaeferKalt(i, 90);  // zisch!
@@ -205,7 +206,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     float f = kombi(i, von, art, el);
     if (g.art == Art::Golem) f *= schnauft(g) ? 1.5f : .7f;
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
-    if (g.sand > 0 || stachelSteckt(g)) f *= 2;  // steckt fest oder liegt auf dem Rücken
+    if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Kipp) f *= .5f;  // auf den Rücken springen hilft viel mehr
     if (taumel && f == 1 && (g.z == GZ::Betaeubt || g.eis > 0)) f = 1.5f;
     if (ganz && ritterTreffer(i, held, richtung, art, f)) {
@@ -300,6 +301,7 @@ void Welt::heile(int i, int um, int von) {
 
 void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     auto& p = sp[i];
+    if (angreifer >= 0 && nurLuft(ge[angreifer])) return trugPlatzt(angreifer);  // tut nie weh
     if (p.aktiv && p.z == SZ::Haufen && !p.voll && p.fest <= 0 && angreifer >= 0) p.geblockt++, gutschrift(i, 2), melde(EA::Block, p.pos);  // sie hauen auf leere Knochen
     if (!p.aktiv || p.z == SZ::Blase || p.schutz > 0) return;
     V2 d = norm(von - p.pos);
@@ -845,6 +847,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (sfHeld(i, e, neuA)) neuA = losA = e.angriff = false;
         neuS = e.spezial = false;
         if (p.held != Held::Ritter) neuB = e.abwehr = false;
+    }
+    if (huLaeuft()) {  // laufen und springen, beim Wählen Y oder A
+        huHeld(i, neuA || neuY);
+        neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
     if (teLaeuft())  // nur laufen und springen, gefangen wird von selbst
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;

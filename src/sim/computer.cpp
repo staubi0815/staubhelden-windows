@@ -284,6 +284,12 @@ static Eingabe laufen(const Welt& w, int i) {
             hin(s.pos, .3f);
             return e;
         }
+    if (!w.torOffen && w.oasenDa()) {  // zur nächsten Oase, ob sie echt ist, wissen sie auch nicht. Mit einem Menschen dabei sucht der
+        const Ding* o = nullptr;
+        for (auto& d : w.dinge)
+            if (d.art == DA::Oase && !d.fertig && (!o || weit(d.pos) < weit(o->pos))) o = &d;
+        if (o && weit(o->pos) < 30 && mensch < 0) return hin(o->pos, .5f), e;
+    }
     if (!w.torOffen) {  // jeder auf eine Klangplatte, auf der noch niemand steht
         int nr = 0;
         const Ding* frei = nullptr;
@@ -464,7 +470,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.spiel.art == SA::Bruecke && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) &&
         w.brueckeComputer(i, k, e))
         return e;
-    if (w.tpComputer(i, k, e)) return e;
+    if (w.tpComputer(i, k, e) || w.huComputer(i, k, e) || w.loeweComputer(i, k, e)) return e;
     if (w.lichtComputer(i, k, e) || w.rollComputer(i, k, e) || w.schlachtComputer(i, k, e) ||
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
@@ -557,6 +563,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             s -= 2.f * k;
         s -= q.dieb == 4 ? -6.f : q.dieb * 3.f;  // den Kuchendieb zuerst, wer flieht, darf laufen
         if (q.art == Art::Kipp) s += kippLiegt(q) ? -2.f * k : 4.f;  // im Stehen lohnt es sich nicht
+        if (loeweSitzt(q)) s += 40;  // prallt alles ab
         if (q.art == Art::Kessel) s -= 3.f * k;  // erst die Quelle
         if (q.art == Art::Schuetz || q.art == Art::Schatz) s -= 2.f * k;
         if (q.art == Art::Trommelmaus) s += q.bange ? 3.f : -4.f * k;

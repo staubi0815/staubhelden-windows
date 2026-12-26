@@ -2,11 +2,11 @@
 static bool bruchDing(const Welt& w, const Ding& d) {
     if (d.art != DA::Bruch) return false;
     if (d.fertig || !imBlick(d.pos, 36)) return true;
-    static const float GROSS[4] = {1.12f, 1.05f, 1.08f, 1.12f};
+    static const float GROSS[5] = {1.12f, 1.05f, 1.08f, 1.12f, 1.2f};
     const bool schnee = d.pos.x > bPlan.schneeAb;
     const float z = d.pos.x * 1.7f + d.pos.z * 2.3f;  // jeder steht ein bisschen anders
     const bool eckig = d.nr == int(BR::Kiste);
-    auto& l = stelle(T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
+    auto& l = stelle(d.nr == int(BR::Sandball) ? T_OA_BALL : T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
                      GROSS[d.nr] * (1 + .08f * sinf(z * 3)));
     if (d.nr == int(BR::Strauch)) {  // raschelt, wenn jemand vorbeiläuft
         float nah = 9;
@@ -60,15 +60,15 @@ static bool bruchEreignis(const Welt& w, const Ereignis& e) {
         return true;
     }
     if (e.art != EA::Bruch) return false;
-    const int nr = std::clamp(int(e.wert), 0, 3), was = nr == 0 ? T_SCHERBE : nr == 3 ? T_BLATT : T_LATTE;
-    static const Color STAUB[4] = {{240, 206, 176, 255}, {232, 210, 170, 255}, {232, 210, 170, 255}, {190, 226, 140, 255}};
-    for (int i = 0, n = nr == 3 ? 12 : 8; i < n && scherben.size() < 90; i++) {
+    const int nr = std::clamp(int(e.wert), 0, 4), was = nr == 0 ? T_SCHERBE : nr == 3 ? T_BLATT : T_LATTE;
+    static const Color STAUB[5] = {{240, 206, 176, 255}, {232, 210, 170, 255}, {232, 210, 170, 255}, {190, 226, 140, 255}, {246, 212, 146, 255}};
+    for (int i = 0, n = nr == 4 ? 0 : nr == 3 ? 12 : 8; i < n && scherben.size() < 90; i++) {
         const float a = i * 6.283f / n + zf(), v = 1.6f + zf() * 2.6f;
         scherben.push_back({was, 0, e.pos + V2{sinf(a), cosf(a)} * .22f, V2{sinf(a), cosf(a)} * v, .3f + zf() * .5f,
                             (nr == 3 ? 2.2f : 3.2f) + zf() * 2.6f, zf() * 6.28f, .8f + zf() * .6f});
     }
     plus(FA::Funke, e.pos, .5f, 2.2f, 9, WHITE);
-    ringsum(FA::Staub, e.pos, .3f, 6, .9f, 26, STAUB[nr], .05f, .02f);
+    ringsum(FA::Staub, e.pos, .3f, nr == 4 ? 16 : 6, .9f, 26, STAUB[nr], nr == 4 ? .09f : .05f, .02f);
     if (int(e.nach.x) != int(Fund::Nichts)) ringsum(FA::Stern, e.pos, .7f, 6, .36f, 32, WHITE, .05f, .1f);
     return true;
 }

@@ -540,6 +540,7 @@ enum {
     T_FLASCHE,
     T_STAUBKRISTALL, T_STAUBGOLD,
     T_WU_BAHN1, T_WU_BAHN2, T_WU_BLITZ, T_WU_DUENE1, T_WU_DUENE2, T_WU_DUENE3, T_WU_FELS1, T_WU_FELS2, T_WU_FELS3, T_WU_FLUEGEL, T_WU_GEIER, T_WU_GRAS, T_WU_KAKTUS1, T_WU_KAKTUS2, T_WU_KAKTUS3, T_WU_KAMEL, T_WU_MAUS, T_WU_NADEL, T_WU_PALME, T_WU_RAD, T_WU_RING, T_WU_SAND, T_WU_SANDRING, T_WU_SAUM, T_WU_SCHWANZ, T_WU_SKORPION, T_WU_TEICH, T_WU_WAGEN, T_WU_WOLKE, T_WU_ZAPFEN, T_WU_ZELT, T_WU_PODEST1, T_WU_PODEST2, T_WU_PODEST3,
+    T_OA_BALL, T_OA_DATTEL, T_OA_FUCHS, T_OA_KISSEN, T_OA_KRUG, T_OA_LOEWE, T_OA_MAST, T_OA_STAND1, T_OA_STAND2, T_OA_STIEL, T_OA_TEPPICH, T_OA_TRICHTER, T_OA_ZANGE1, T_OA_ZANGE2,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -1365,7 +1366,8 @@ static void ladeDinge() {
                              "chest_gold",
                              "chest_gold_deckel",
                              "bottle_A_brown", "staubkristall", "staubgold",
-                             "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3"};
+                             "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3",
+                             "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -1378,8 +1380,6 @@ static void ladeDinge() {
 static Camera3D kam{{0, 22, 19}, {0, 0, 0}, {0, 1, 0}, 30, CAMERA_PERSPECTIVE};
 static V2 kMitte;
 static float kWeit = 29, wackel = 0;
-static bool tpWar = false;  // der Teppich fliegt, und zwar so hoch
-static float tpHoch = 0;
 int viewWackeln = 2;
 bool viewZeichenGross = false;
 enum class FA { Staub, Funke, Ring, Stern, Leer, Kette };  // Kette: v ist das Ende
@@ -1453,7 +1453,7 @@ static void riesenTakt(const Welt& w);
 static bool torNah(const Welt& w);
 static bool rollWeg();  // ging der Versuch verloren, weil die Kugel schmolz?
 static bool torNeu();   // ging der Versuch verloren, weil das Tor brach?
-static char banner[64], banner2[64];
+static char banner[96], banner2[128];
 static float bannerZeit = 0;
 static bool bannerOben = false;  // stellt einen neuen Gegner vor, ohne ihn zu verdecken
 struct Wort {                    // kurzer Text über dem Geschehen
@@ -1738,7 +1738,7 @@ void viewKamera(const Welt& w, bool sofort) {
 }
 float viewMitte() { return kMitte.x; }
 bool viewImBild(V2 p) {
-    const float y = kSchwenk > .5f ? kHoch - .4f : tpWar ? tpHoch : 0;  // auf der Steinkugel stehen alle weit oben, auf dem Teppich fliegen sie
+    const float y = kSchwenk > .5f ? kHoch - .4f : 0;  // auf der Steinkugel stehen alle weit oben
     Vector2 a = bildOrt({p.x, y, p.z}, kam), b = bildOrt({p.x, y + 1.8f, p.z}, kam);
     return a.x > 20 && a.x < 1260 && b.y > 5 && a.y < 632;
 }
@@ -1922,7 +1922,7 @@ void viewEreignisse(const Welt& w) {
                 break;
             case EA::Aufstieg:
                 snprintf(banner, 64, "Stufe %d!", int(e.wert));
-                snprintf(banner2, 64, "Alle wieder gesund, Blasen geplatzt, ein Herz mehr");
+                snprintf(banner2, sizeof banner2, "Alle wieder gesund, Blasen geplatzt, ein Herz mehr");
                 bannerOben = false;
                 bannerZeit = 130;
                 for (auto& p : w.sp)
@@ -2083,7 +2083,7 @@ void viewEreignisse(const Welt& w) {
                 staubWeg[std::clamp(int(e.wert), 0, SCHLEIER - 1)] = true;
                 if (w.plan.uhr) staubWeg[SCHLEIER - 1] = true;
                 snprintf(banner, 64, "Geschafft!");
-                snprintf(banner2, 64,
+                snprintf(banner2, sizeof banner2,
                          w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Busch
                              ? (w.busch.patzer ? "Am Ende war es doch nur ein Busch" : "Niemand hat etwas gemerkt")
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Bruecke   ? "Alle sind trocken drüben"
@@ -2112,6 +2112,7 @@ void viewEreignisse(const Welt& w) {
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Sandburg  ? "Alle Krebskinder sind trocken"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Flucht    ? "Puh! Die Lava bleibt liegen und kühlt ab"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Loren     ? "Alle gelandet. Die Mäuse jubeln!"
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Huetchen  ? "Fips hat verloren, und zwar mit Anstand"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Teppich   ? "Weich gelandet, mitten in der Oase!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Eimer     ? "Drei Mäuse sagen Danke. Und Piep!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Frost     ? "Die Geister schlafen, der Hang ist kalt"
@@ -2173,7 +2174,7 @@ void viewEreignisse(const Welt& w) {
                 break;
             case EA::AlleHell:
                 snprintf(banner, 64, "Alle Laternen an!");
-                snprintf(banner2, 64, "%s", w.spiel.art != SA::Wuermchen ? "Jetzt kommt keiner mehr aus der Erde"
+                snprintf(banner2, sizeof banner2, "%s", w.spiel.art != SA::Wuermchen ? "Jetzt kommt keiner mehr aus der Erde"
                                             : w.spiel.runde < 2       ? "Aber was braust denn da heran?"
                                                                       : "So schön hell war es im Wald noch nie");
                 bannerOben = false;
@@ -2181,7 +2182,7 @@ void viewEreignisse(const Welt& w) {
                 break;
             case EA::Wind:
                 if (w.spiel.art == SA::Wuermchen)
-                    snprintf(banner, 64, "Pffft!"), snprintf(banner2, 64, "Alle Laternen aus! Gleich noch einmal!"),
+                    snprintf(banner, 64, "Pffft!"), snprintf(banner2, sizeof banner2, "Alle Laternen aus! Gleich noch einmal!"),
                         bannerZeit = 130, bannerOben = true;
                 else
                     melden("Pffft! Der Staubwind pustet die Laternen aus", {214, 188, 250, 255}, 150);
@@ -2346,6 +2347,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Flucht   ? "Lauf!"
                              : w.spiel.art == SA::Loren    ? "Lorenfahrt!"
                              : w.spiel.art == SA::Teppich  ? "Fliegender Teppich!"
+                             : w.spiel.art == SA::Huetchen ? "Das Hütchenspiel!"
                              : w.spiel.art == SA::Eimer    ? "Eimerkette!"
                              : w.spiel.art == SA::Frost    ? "Kalte Füße!"
                              : w.spiel.art == SA::Feuerwerk ? "Feuerwerk!"
@@ -2375,7 +2377,7 @@ void viewEreignisse(const Welt& w) {
                              : tennis  ? "Apfel-Tennis!"
                              : stein   ? "Die Rammwagen kommen!"
                                        : "Schleimbillard!");
-                    snprintf(banner2, 64,
+                    snprintf(banner2, sizeof banner2,
                              w.spiel.art == SA::Geschwader ? (w.spielerzahl() > 1 ? "Schießt sie ab, bevor sie an der Mauer sind!" : "Schieß sie ab, bevor sie an der Mauer sind!")
                              : w.spiel.art == SA::Jux ? (w.jux.art == JU_KRUEGE ? "Reiner Spaß: Haut alles kaputt!" : w.jux.art == JU_TORTEN ? "Reiner Spaß: Allen eine ins Gesicht!" : "Reiner Spaß: Hüpft und lasst Ballons platzen!")
                              : w.spiel.art == SA::Suppe ? "Mit Y holen, mit A in den Kessel werfen!"
@@ -2391,6 +2393,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Flucht ? (w.spielerzahl() > 1 ? "Rennt nach rechts, die Lava kommt!" : "Renn nach rechts, die Lava kommt!")
                              : w.spiel.art == SA::Loren ? "Weicht aus und sammelt Edelsteine fürs Tor!"
                              : w.spiel.art == SA::Teppich ? (w.spielerzahl() > 1 ? "Gebt mit B Schwung, jeder an seinem Platz!" : "Gib mit B Schwung und weich den Felsen aus!")
+                             : w.spiel.art == SA::Huetchen ? (w.spielerzahl() > 1 ? "Merkt euch, wo eure Dattel steckt!" : "Merk dir, wo deine Dattel steckt!")
                              : w.spiel.art == SA::Eimer ? "Wasser macht Lava zu Stein: Baut eine Brücke!"
                              : w.spiel.art == SA::Frost ? "Mit Eisschuhen über die Lava, alles kühlt ab!"
                              : w.spiel.art == SA::Feuerwerk ? (w.spielerzahl() > 1 ? "Fangt die Funken, bevor sie die Häuser treffen!" : "Fang die Funken, bevor sie die Häuser treffen!")
@@ -2449,9 +2452,9 @@ void viewEreignisse(const Welt& w) {
                         auto v = vorstellung(n);
                         if (!w.dunkel()) snprintf(banner, 64, "%s", v.name);
                         if (w.dunkel())
-                            snprintf(banner2, 64, "Und %s Raus aus dem roten Kreis!", v.name);
+                            snprintf(banner2, sizeof banner2, "Und %s Raus aus dem roten Kreis!", v.name);
                         else
-                            snprintf(banner2, 64, "%s", v.rat);
+                            snprintf(banner2, sizeof banner2, "%s", v.rat);
                         bannerZeit = w.dunkel() ? 170 : 280, bannerOben = !w.dunkel();
                     }
                 }
@@ -2464,7 +2467,7 @@ void viewEreignisse(const Welt& w) {
                 if (w.verloren) {
                     snprintf(banner, 64, w.plan.arena ? "Das war knapp!" : "Von vorn!");
                     bannerOben = false;
-                    snprintf(banner2, 64,
+                    snprintf(banner2, sizeof banner2,
                              w.plan.arena                   ? "Alle Versuche sind verbraucht"
                              : torNeu()                     ? "Das Tor ist zerbrochen"
                              : w.spiel.art == SA::Talfahrt  ? "Der Karren ist umgekippt"
@@ -2487,7 +2490,7 @@ void viewEreignisse(const Welt& w) {
                 snprintf(banner, 64, "Noch einmal!");
                 bannerOben = false;
                 bannerZeit = 150;
-                snprintf(banner2, 64,
+                snprintf(banner2, sizeof banner2,
                          w.plan.arena                   ? (w.leben ? TextFormat("Danach habt ihr noch %d %s", w.leben, w.leben == 1 ? "Versuch" : "Versuche") : "Das ist euer letzter Versuch!")
                          : torNeu()                     ? "Das Tor ist zerbrochen. Jetzt hält es mehr aus!"
                          : w.spiel.art == SA::Talfahrt  ? "Der Karren ist umgekippt. Gleich weiter!"
@@ -2643,6 +2646,7 @@ struct Auftrag {
     int kleid;
     float form[4] = {1, 1, 1, 0};  // Streckung je Achse
     int wer = 0;                   // Spielernummer ab 1: bekommt einen Umriss
+    bool luft = false;             // Trugbild: wirft keinen Schatten
 };
 static std::vector<Auftrag> auf;
 static void pose(Figur& f, Bild& b, int anim, float bild, bool schleife, float blendTempo = .2f) {
@@ -2763,7 +2767,7 @@ static Auftrag& ein(Figur& f, Bild& b, V2 p, float y, V2 blick, float skal, Colo
 static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  // 1: alle außer den Spielern, 2: nur sie
     rlEnableShader(p);
     for (auto& a : auf) {
-        if (welche && (welche == 2) != (a.wer > 0)) continue;
+        if ((welche && (welche == 2) != (a.wer > 0)) || (!licht && a.luft)) continue;
         if (licht) {
             rlActiveTextureSlot(0);
             rlEnableTexture((a.kleid && a.f->kleid[a.kleid - 1].id ? a.f->kleid[a.kleid - 1] : a.f->bild).id);
@@ -2835,6 +2839,7 @@ struct Lage {  // ein Ding mit eigener Lage
     float ton[4];
     float form[4] = {1, 1, 1, 0};  // Streckung je Achse, Neigung zur Seite
     float durch = 0;               // so durchscheinend, damit man Helden dahinter sieht
+    bool luft = false;             // Trugbild: wirft keinen Schatten
 };
 static std::vector<Lage> lagen;
 static float versunken = 0;  // so tief steckt der Gegner im Treibsand, der gerade gemalt wird
@@ -2855,6 +2860,7 @@ static bool verstaubt(int was) { return was == T_SCHILD || was == T_TOR || was =
 static void dinge(const Orte& o, bool licht, int staub = -1) {
     for (auto& l : lagen) {
         if (staub >= 0 && verstaubt(l.was) != (staub == 1)) continue;
+        if (!licht && l.luft) continue;
         if (licht) rlSetUniform(o.ton, l.ton, RL_SHADER_UNIFORM_VEC4, 1);
         if (licht && rProben.id)
             kernDeckung(1 - l.durch);
@@ -3056,7 +3062,7 @@ static void schattenGrund(bool ganz) {
     const auto dick = [](const float* f) { return std::max({1.f, f[0], f[1], f[2]}); };
     for (size_t i = 0; i < lagenWar.size() && !ganz; i++) {
         const auto& l = lagenWar[i];
-        if (i < lagen.size() && ruht(l, lagen[i])) continue;
+        if (l.luft || (i < lagen.size() && ruht(l, lagen[i]))) continue;
         if (std::none_of(lagen.begin(), lagen.end(), [&](auto& q) { return ruht(l, q); })) fleck(l.ort, 0, dingWeit[l.was] * l.skal * dick(l.form));
     }
     lagenWar = lagen;
@@ -3208,6 +3214,7 @@ static Color kraftFarbe(Kr k);
 #include "einsiedler.h"
 #include "glut.h"
 #include "wueste.h"
+#include "oasen.h"
 #include "bruch.h"
 #include "tragen.h"
 #include "fallen.h"
@@ -3468,7 +3475,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Skorpion)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Loewe)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -3512,11 +3519,11 @@ static void effekte(const Welt* w) {
         }
         for (auto& d : w->dinge) {
             if (d.fertig) continue;
-            if (d.art == DA::Truhe || d.art == DA::Goldtruhe)
+            if (d.art == DA::Truhe || d.art == DA::Goldtruhe || (d.art == DA::Luft && d.nr < 2))  // Trugbilder leuchten genauso, ihnen fehlt nur der Schatten
                 flach(zei(6), d.pos, .05f, 2.2f + .2f * sinf(w->takt * .07f), 0, {255, 224, 120, 190});
             if (d.art == DA::Klangkiste)
                 flach(zei(6), d.pos, .05f, 2.2f + .3f * sinf(w->takt * .05f), 0, {130, 210, 255, 200});
-            if (d.art == DA::Saft)
+            if (d.art == DA::Saft || (d.art == DA::Luft && d.nr == 2))
                 flach(zei(6), d.pos, .05f, 1.3f + .1f * sinf(w->takt * .07f), 0, {255, 150, 160, 200});
         }
         for (auto& s : w->stuecke)
@@ -3777,7 +3784,7 @@ static void effekte(const Welt* w) {
                 steht({h.pos.x, (h.saft ? 1.75f : 1.15f) + .08f * sinf(w->takt * .08f), h.pos.z}, h.saft ? .5f : .34f,
                       0, zuv(0), WHITE);
         for (auto& d : w->dinge)
-            if (d.art == DA::Saft && !d.fertig)
+            if ((d.art == DA::Saft || (d.art == DA::Luft && d.nr == 2)) && !d.fertig)
                 steht({d.pos.x, 1.75f + .08f * sinf(w->takt * .08f), d.pos.z}, .5f, 0, zuv(0), WHITE);
         rlEnd();
     }
@@ -4730,7 +4737,7 @@ static void dingeBild(const Welt& w) {  // alles, was im Level steht
             nr += d.art == DA::Platte;
             continue;
         }
-        if (bruchDing(w, d) || fallenDing(w, d) || podestDing(w, d) || schneeDing(w, d) || lichtDing(w, d) || rollenDing(w, d) || schlachtDing(w, d) || yetiDing(w, d) ||
+        if (oaDing(w, d) || bruchDing(w, d) || fallenDing(w, d) || podestDing(w, d) || schneeDing(w, d) || lichtDing(w, d) || rollenDing(w, d) || schlachtDing(w, d) || yetiDing(w, d) ||
             riesenDing(w, d) || waldDing(w, d) || ballDing(w, d) || katapultDing(w, d))
             continue;
         switch (d.art) {
@@ -4861,6 +4868,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                       : g.frost > 0 ? .35f
                                     : 0);
         if (const float k = plattheit(g); k > 0) a.form[0] = a.form[2] = 1 + .5f * k, a.form[1] = 1 - .8f * k;
+        if (nurLuft(g)) a.luft = true, a.form[0] *= 1 + .05f * sinf(w.takt * .13f + i) + .04f * sinf(w.takt * .31f + i * 2);  // flimmert, ohne Schatten
         if (g.riese) a.ton[3] = std::min(a.ton[3], .42f);
         if (zwilling && a.ton[3] < .3f) a.ton[0] = .66f, a.ton[1] = .54f, a.ton[2] = .8f, a.ton[3] = .62f;
         if (zwilling && g.z == GZ::Entsteht) a.form[1] = std::min(1.f, .05f + g.t / 40.f), a.form[0] = a.form[2] = 1.3f - .3f * std::min(1.f, g.t / 40.f);
@@ -4913,7 +4921,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 strandTier(w, i);
             else if (w.ge[i].lebt && (w.ge[i].art == Art::Murmel || w.ge[i].art == Art::Kaefer))
                 glTier(w, i);
-            else if (w.ge[i].lebt && w.ge[i].art == Art::Skorpion)
+            else if (w.ge[i].lebt && (w.ge[i].art == Art::Skorpion || w.ge[i].art == Art::Loewe))
                 wsTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Troll && w.ge[i].art <= Art::Schatz)
                 grosseTier(w, i);

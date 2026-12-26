@@ -21,7 +21,7 @@ int Welt::mitspieler() const {
 }
 int Welt::gegnerzahl() const {
     int n = 0;
-    for (auto& g : ge) n += g.lebt && !steht(g.art) && g.z != GZ::Schlaeft;
+    for (auto& g : ge) n += g.lebt && !steht(g.art) && g.z != GZ::Schlaeft && !nurLuft(g);
     return n;
 }
 
@@ -55,6 +55,7 @@ void Welt::welleStarten(int n) {
     for (int a = 0; a < ARTEN; a++) {
         int m = wl[n][a] ? std::max(1, int(std::lround(wl[n][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
+        if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
         warteschlange.insert(warteschlange.end(), m, Art(a));
     }
     bool wind = false;  // zu jeder Welle pustet der Staubwind die Laternen aus
@@ -71,6 +72,7 @@ void Welt::welleStarten(int n) {
         if (g.art == Art::Berg || g.art == Art::Ball || g.art == Art::Wagen) g.lebt = false;
     for (auto& f : fahnen)  // nach einer Niederlage bleibt, was schon daheim steht
         if (f.z != FZ::Daheim) f = Fahne{};
+    trugAlle(), trugStarten();
     starke.clear();
     if (arenaDa())  // die Starken: zu dritt und zu viert ist es öfter einer mehr
         for (int a = 0; a < ARTEN; a++)
@@ -352,7 +354,7 @@ void Welt::gegner(int i) {
             }
         }
     for (int k = 0; k < MAX_GEGNER; k++)
-        if (k != i && ge[k].lebt && !ge[k].flach && !g.gekickt && !dahin(ge[k]) && !g.rutscht && !ge[k].rutscht &&
+        if (k != i && ge[k].lebt && !ge[k].flach && !loeweSitzt(g) && !g.gekickt && !dahin(ge[k]) && !g.rutscht && !ge[k].rutscht &&
             g.dieb + ge[k].dieb != 11) {  // Tortendiebe auf dem Hin- und auf dem Rückweg (5 und 6) schieben sich sonst fest
             V2 d = g.pos - ge[k].pos;
             float l = laenge(d);
@@ -728,7 +730,9 @@ void Welt::ablauf() {
             if (int g = erzeuge(Art::Knochling, offenesLoch()->loch); g >= 0) ge[g].matt = true;
         return;
     }
+    trugTakt();
     if (da == 0 && starke.empty()) {
+        trugAlle();
         bool mehr = welle + 1 < int(wellen().size());
         const bool weiter = nurPlatz < 0 && (mehr || (level && kampf + 1 < int(plan.kampf.size())));
         // Arena: feste Aufstiege nach der zweiten Welle und nach dem Boss, dann passt es auch beim späteren Einsteigen
@@ -977,7 +981,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     kraftTakt();
     if (taschen) helfertierTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (int i = 0; i < MAX_SPIELER; i++)

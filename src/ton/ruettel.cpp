@@ -285,6 +285,16 @@ void takt(const Welt& w) {
             case EA::SandRaus: nur(e.wert, .1f, .3f, 7); break;
             case EA::RadKlonk: nur(e.wert, .2f, .35f, 6); break;
             case EA::RadKippt: rings(e.pos, 3.5f, .3f, .15f, 9); break;
+            case EA::OaseEcht: alle(.1f, .25f, 14); break;
+            case EA::SogZieht: rings(e.pos, 5, .22f, .05f, 26); break;
+            case EA::Schnapp: nur(e.wert, .5f, .3f, 12); break;
+            case EA::KlumpenDa: rings(e.pos, 2.4f, .25f, .08f, 7); break;
+            case EA::LoeweKlonk: nur(e.wert, .2f, .35f, 6); break;
+            case EA::LoeweRaus: rings(e.pos, 5, .35f, .2f, 12); break;
+            case EA::HuWaehlt: nur(e.wert, .05f, .2f, 5); break;
+            case EA::HuRichtig: nur(e.wert, .1f, .35f, 10); break;
+            case EA::HuFalsch: nur(e.wert, .3f, .05f, 14); break;
+            case EA::HuFertig: alle(.3f, .12f, 18); break;
             case EA::TpLos: alle(.12f, .2f, 40); break;
             case EA::TpKristall: alle(0, .08f, 2); break;
             case EA::TpRing: alle(.08f, .25f, 8); break;

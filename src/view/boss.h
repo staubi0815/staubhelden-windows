@@ -13,6 +13,7 @@ static float kopf(const Gegner& g) {
            : g.art == Art::Flatterling                           ? (fliegt(g) ? 2.5f : 1.3f)
            : g.art == Art::Krabbe || unten(g)                    ? 1.5f
            : g.art == Art::Skorpion                              ? 1.9f
+           : g.art == Art::Loewe                                 ? (g.zahl == 4 ? 1.7f : 1.3f)
            : g.art == Art::Guckguck                              ? 2.5f
            : g.art == Art::Topfling || g.art == Art::Trommelmaus ? 2.f
            : g.art == Art::Pustepilz || g.art == Art::Socke      ? 1.8f

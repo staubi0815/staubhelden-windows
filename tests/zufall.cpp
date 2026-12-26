@@ -130,7 +130,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             !(g.art == Art::Teil && x.boss.heu && x.boss.luft) && !x.plan.kampf[x.kampf].f.drin(g.pos, -1.6f))
             return "Gegner außerhalb";
         bool lauert = std::any_of(x.dinge.begin(), x.dinge.end(),
-                                  [](auto& d) { return (d.art == DA::Busch || d.art == DA::Schlaefer) && d.fertig; });
+                                  [](auto& d) { return (d.art == DA::Busch || d.art == DA::Schlaefer || d.art == DA::Oase) && d.fertig; });
         if (!steht(g.art) && g.art != Art::Wurzel && x.kampf < 0 && !lauert) return "Gegner ohne Kampf";
     }
     if (x.gesammelt > x.zuSammeln || x.gesammelt < vor.gesammelt || x.kampfZahl < vor.kampfZahl || x.wegNr < vor.wegNr)
@@ -155,6 +155,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
     }
     int an = 0;
     for (size_t k = 0; k < x.dinge.size(); k++) {
+        if (k >= vor.dinge.size() || (x.dinge[k].art == DA::Bruch && x.dinge[k].nr == int(BR::Sandball))) continue;  // die werfen die Ameisenlöwen immer neu
         auto &d = x.dinge[k], &v = vor.dinge[k];
         if (d.auf < 0 || d.auf > 1.2f) return "Balken falsch";
         bool trug = false;  // heil wieder abgestellt
@@ -430,7 +431,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

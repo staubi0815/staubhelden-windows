@@ -23,6 +23,7 @@ WertRegel wertRegel(SA a) {
         case SA::Loecher: return frist(75, 90, 90, 120);
         case SA::Suppe: return frist(120, 150, 150, 180);
         case SA::Teller: return frist(90, 120, 120, 150);
+        case SA::Huetchen: return frist(120, 120, 150, 150);
         case SA::Garten: return frist(90, 120, 120, 150);
         case SA::Strandgut: return frist(90, 120, 120, 150, WK::Feld);
         case SA::Tauchen: return frist(90, 120, 120, 150, WK::Feld);
@@ -84,6 +85,8 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::FuBricht: return 1;
         case EA::LrStein: return 1;
         case EA::LrMausWeg: return 2;
+        case EA::HuRichtig: return 2;
+        case EA::HuVoll: return 3;
         case EA::TpKristall: return 1;
         case EA::TpRing: return 3;
         case EA::TpGeierWeg: return 2;

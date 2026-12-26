@@ -5,7 +5,7 @@
 namespace sim {
 constexpr float HEB_WEIT = 1.55f;
 static float staerke(const KampfWerte& k, int nr) {  // je schwerer, desto kräftiger
-    return nr == int(BR::Fass) ? k.last_fass : nr == int(BR::Kiste) ? k.last_kiste : k.last_krug;
+    return nr == int(BR::Fass) ? k.last_fass : nr == int(BR::Kiste) || nr == int(BR::Sandball) ? k.last_kiste : k.last_krug;
 }
 int Welt::lastBei(int i) const {  // was er gerade hochheben kann, sonst -1
     const auto& p = sp[i];

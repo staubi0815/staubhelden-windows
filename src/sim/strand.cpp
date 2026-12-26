@@ -172,6 +172,7 @@ void Welt::krabbeSchnappt(int i) {  // springt mit den letzten Takten der Ansage
 // ---------- Buddler ----------
 void Welt::buddlerRaus(int i, int benommen) {
     auto& g = ge[i];
+    if (g.art == Art::Loewe) return loeweRaus(i, -1);
     g.z = GZ::Pause, g.t = 0, g.dauer = 1, g.frist = 0;
     for (auto& f : gf)
         if (f.von == i) f.lebt = false;

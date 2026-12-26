@@ -2,10 +2,11 @@
 static std::array<int, 4> hebZahl{}, wurfZahl{};  // so oft schon getan: Danach braucht es kein Tastenbild mehr
 static int lastModell(const Welt& w, const Ding& d) {
     (void)w;
+    if (d.nr == int(BR::Sandball)) return T_OA_BALL;
     return T_KRUG + d.nr + (d.pos.x > bPlan.schneeAb ? 4 : 0);
 }
 static void lastBild(const Welt& w) {
-    static const float GROSS[4] = {1.12f, 1.05f, 1.08f, 1};
+    static const float GROSS[5] = {1.12f, 1.05f, 1.08f, 1, 1.2f};
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.last < 0) continue;

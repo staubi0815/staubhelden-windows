@@ -298,6 +298,8 @@ static int kartenBilder() {
     mach("k13-karte-glut", 25, 60);
     for (auto* n : {"6-1", "6-2", "6-3", "6-4", "6-5"}) s.merke(n, {true, true, true}, 1);
     mach("k14-karte-wueste", 30, 60);
+    s.merke("7-1", {true, true, false}, 1);
+    mach("k15-karte-oasen", 31, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -979,6 +981,23 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                     zweimal("7-1-wu2-sinkt", [&] { viewZeichne(q, e, true); });
                 }
                 for (int k = 0; k < 5; k++) mach(1311 + k, TextFormat("wu%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{12.f, 34.f, 62.f, 96.f, 130.f}[size_t(k)]);
+            }
+            if (w.plan.nummer == "7-2") {
+                static int pffft = 0, echt = 0, schnapp = 0, raus = 0, da_ = 0;
+                for (auto& q : w.ereignisse) pffft = q.art == EA::LuftWeg ? w.takt : pffft, echt = q.art == EA::OaseEcht ? w.takt : echt, schnapp = q.art == EA::Schnapp ? w.takt : schnapp, raus = q.art == EA::LoeweRaus ? w.takt : raus, da_ = q.art == EA::KlumpenDa ? w.takt : da_;
+                mach(1350, "oa0-pffft", pffft && w.takt == pffft + 7), mach(1351, "oa1-echt", echt && w.takt == echt + 30), mach(1352, "oa2-schnapp", schnapp && w.takt == schnapp + 6), mach(1353, "oa3-raus", raus && w.takt == raus + 25), mach(1354, "oa4-klumpen", da_ && w.takt == da_ + 5);
+                for (auto& q : w.ge) {
+                    if (!q.lebt || q.art != Art::Loewe) continue;
+                    mach(1355, "oa5-sitzt", q.zahl == 1 && q.z == GZ::Laeuft && q.t > 20), mach(1356, "oa6-zielt", q.zahl == 2 && q.t == 22), mach(1357, "oa7-wirft", q.zahl == 2 && q.t == q.dauer - 12), mach(1358, "oa8-sog", q.zahl == 3 && q.t == 70), mach(1359, "oa9-graebt", q.zahl == 5 && q.t == 14);
+                }
+                mach(1360, "oa10-luft", w.kampf == 1 && !w.trugOffen && w.wellenPause == 0 && std::count_if(w.ge.begin(), w.ge.end(), [](auto& q) { return nurLuft(q) && q.z == GZ::Laeuft; }) > 2);
+                for (int k = 0; k < 5; k++) mach(1361 + k, TextFormat("oa%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{6.f, 24.f, 78.f, 90.f, 150.f}[size_t(k)]);
+            }
+            if (w.spiel.art == SA::Huetchen && w.kampf >= 0) {
+                const auto& s = w.huetchen;
+                const int r = w.spiel.runde;
+                mach(1370, "hu0-bereit", w.wellenPause == 40), mach(1371, "hu1-zeigt", r == 1 && s.phase == HU_ZEIGT && s.t == 70), mach(1372, "hu2-mischt", r == 1 && s.phase == HU_MISCHT && s.zug == 1 && s.t == s.dauer / 2), mach(1373, "hu3-waehlt", s.phase == HU_WAEHLT && s.sicher == 20), mach(1374, "hu4-hoch", r == 1 && s.phase == HU_HOCH && s.t == 60);
+                mach(1375, "hu5-alle", s.phase == HU_HOCH && s.t == 128), mach(1376, "hu6-drei", r == 3 && s.phase == HU_ZEIGT && s.t == 70), mach(1377, "hu7-kreis", r == 3 && s.phase == HU_MISCHT && s.zug == 2 && s.t == s.dauer / 2), mach(1378, "hu8-fertig", s.fertig == 60);
             }
             if (w.spiel.art == SA::Teppich && w.kampf >= 0) {
                 const auto& s = w.teppich;

@@ -27,6 +27,8 @@ static Vorstellung vorstellung(int art) {
             return {"Glutkäfer!", "Glüht einer, dann Abstand! Ist er schwarz, haut drauf."};
         case Art::Skorpion:
             return {"Rollskorpione!", "Schwanz hoch? Zur Seite! Dann klemmt der Stachel fest."};
+        case Art::Loewe:
+            return {"Ein Ameisenlöwe!", "Hauen nützt nichts. Heb seinen Sandball auf und wirf ihn hinein!"};
         case Art::Lunte:
             return {"Bombenträger!", "Haut sie weg, dann knallt es bei ihren Freunden!"};
         case Art::Kipp:

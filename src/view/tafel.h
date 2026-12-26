@@ -410,6 +410,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                           {"", "Ringe schenken einen neuen Faden, Felsen reißen einen heraus"},
                                           {"A", "Geier verscheuchen, sie klauen Kristalle"}}}};
     if (nr == int(SA::Teppich)) return &TEPPICH[allein];
+    static const Anleitung HUETCHEN[] = {{"Das Hütchenspiel!",
+                                          "Findet eure Datteln wieder!",
+                                          {{"", "Jede Dattel hat eine Farbe und eine Nummer: Merkt euch nur eure eigene"},
+                                           {"", "Fips schiebt die Krüge durcheinander. Augen auf!"},
+                                           {"Y", "Lauft zu eurem Krug und wählt ihn. Stehen alle, gehen sie hoch"}}},
+                                         {"Das Hütchenspiel!",
+                                          "Finde deine Dattel wieder!",
+                                          {{"", "Schau genau, unter welchem Krug sie steckt"},
+                                           {"", "Fips schiebt die Krüge durcheinander. Augen auf!"},
+                                           {"Y", "Lauf zu deinem Krug und wähl ihn"}}}};
+    if (nr == int(SA::Huetchen)) return &HUETCHEN[allein];
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];

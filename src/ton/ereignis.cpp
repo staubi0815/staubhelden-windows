@@ -1226,6 +1226,73 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::ZgKnall:
                 ton::spiel(K::Explosion, .8f, 0, .8f), ton::spiel(K::Rums, .9f, 0, .7f), ton::spiel(K::Splittern, .6f, 0, .6f);
                 break;
+            // ----- 7-2: Trugbilder, Ameisenlöwe und Hütchenspiel
+            case EA::LuftWeg:
+                s(K::Pfft, .8f, 1.1f * z), s(K::Wind, .25f, 1.6f);
+                break;
+            case EA::OaseLuft:
+                s(K::Pfft, .9f, .7f), s(K::Schwindel, .5f, .9f);
+                break;
+            case EA::OaseEcht:
+                ton::spiel(K::Heilung, .8f), ton::spiel(K::Kombi, .6f, 0, 1.1f), s(K::Blubber, .6f, 1.2f);
+                break;
+            case EA::LoeweGraebt:
+                s(K::Rascheln, .7f, .6f * z), s(K::Staub, .5f, .8f);
+                break;
+            case EA::SogAnsage:
+                s(K::Fauchen, .5f, .8f), s(K::Rascheln, .6f, .8f * z);
+                break;
+            case EA::SogZieht:
+                s(K::Sog, .9f, .7f), s(K::Wind, .4f, .7f);
+                break;
+            case EA::Schnapp:
+                s(K::Klappern, .8f, .8f), s(K::Plopp, .8f, .8f * z);
+                break;
+            case EA::KlumpenWurf:
+                s(K::SchwungGross, .5f, .8f * z);
+                break;
+            case EA::KlumpenDa:
+                s(K::Haufen, .7f, .9f * z), s(K::Staub, .4f, .9f);
+                break;
+            case EA::LoeweKlonk:
+                s(K::Klonk, .6f, 1.1f * z);
+                break;
+            case EA::LoeweRaus:
+                s(K::Plopp, .9f, .6f), s(K::Rums, .6f, 1.2f), s(K::Schwindel, .6f, 1.2f);
+                break;
+            case EA::HuDeckel:
+                s(K::Klonk, .6f, .8f), s(K::Bereit, .5f);
+                break;
+            case EA::HuTausch:
+                s(K::Schwung, .55f, 1.2f * z), s(K::Rascheln, .35f, 1.3f * z);
+                break;
+            case EA::HuWahl:
+                ton::spiel(K::Frage, .7f, 0, 1.2f);
+                break;
+            case EA::HuWaehlt:
+                s(K::Klangstab, .6f, 1 + .12f * e.wert);
+                break;
+            case EA::HuHoch:
+                s(K::SchwungGross, .5f, 1.4f);
+                break;
+            case EA::HuRichtig:
+                s(K::Bimm, .8f, 1 + .1f * e.wert), s(K::Klangstab, .5f, 1.4f);
+                break;
+            case EA::HuFalsch:
+                s(K::Quak, .4f, 1.8f * z), s(K::Pfft, .4f, 1.5f);
+                break;
+            case EA::HuVoll:
+                ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::HuNochmal:
+                ton::spiel(K::Frage, .6f);
+                break;
+            case EA::HuRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::HuFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .7f, 0, 1.2f);
+                break;
             // ----- 7-1: Treibsand, Skorpione und der fliegende Teppich
             case EA::SandZieht:
                 s(K::Rascheln, .7f, .7f * z), s(K::Blubber, .5f, .6f);

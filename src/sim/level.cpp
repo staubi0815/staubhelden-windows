@@ -97,7 +97,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("Kampfplatz liegt nicht auf begehbarem Boden");
             for (auto& x : k.value("wellen", json::array())) {
                 if (!j.value("arena", false)) {
-                    q.wellen.push_back(schar(x));
+                    q.wellen.push_back(schar(x)), q.luft.push_back(x.value("luft", 0));
                     continue;
                 }
                 ArenaWelle a;  // jede Welle darf einen Boss, eine Regel oder das Tor haben
@@ -189,7 +189,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             "laterne",  "keks",  "baum",         "busch",      "glocke",  "schlaefer",  "blume",    "wimpel",
             "bewohner", "brett", "wurzel",       "wurfbaum",   "brunnen", "bande",      "katapult", "steine",
             "seil",     "krake", "schneehaufen", "eisfels",    "muetze",  "gloeckchen", "flocke",
-            "feuerschale", "bruch", "-", "-", "piekser", "maul"};
+            "feuerschale", "bruch", "-", "-", "piekser", "maul", "luft", "oase"};
         int platten = 0, haufen = 0;
         std::vector<int> laternen(p.kampf.size());
         p.nacht = j.value("nacht", 0.f);
@@ -263,10 +263,16 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                     d.loch = d.pos + norm(p.kampf[d.platz].f.mitte() - d.pos) * 2.6f;
                 }
             }
+            if (d.art == DA::Luft) {
+                static const char* const LN[] = {"truhe", "goldtruhe", "saft", "palme", "karren"};
+                const std::string als = x.value("als", "truhe");
+                d.nr = int(std::find(LN, LN + 5, als) - LN);
+                if (d.nr == 5) throw std::runtime_error("unbekanntes Trugbild: " + als);
+            }
             d.gefangen = x.value("gefangen", false);
             d.pendelt = d.art == DA::Glocke && x.contains("bis");
             if (d.pendelt) d.loch = ort(x.at("bis"));
-            if (d.art == DA::Busch || d.art == DA::Schlaefer) d.schar = schar(x.at("schar"));
+            if (d.art == DA::Busch || d.art == DA::Schlaefer || d.art == DA::Oase) d.schar = schar(x.at("schar"));
             if (d.art == DA::Piekser || d.art == DA::Maul) {
                 d.nr = x.value("versatz", 0);
                 const V2 halb = d.art == DA::Piekser ? ort(x.value("halb", json::array({1.3, 1.3}))) : V2{x.value("lang", 12.f), 0};
@@ -302,8 +308,9 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                     p.dinge.push_back(d);
                 }
             }
-        if (zu && (platten != MAX_SPIELER || !tor))
-            throw std::runtime_error("Klangplatten: 4 Platten und ein Tor nötig");
+        const auto oasen = std::count_if(p.dinge.begin(), p.dinge.end(), [](auto& d) { return d.art == DA::Oase; });
+        if (zu && !(tor && (platten == MAX_SPIELER || oasen > 1)))
+            throw std::runtime_error("nach platten: 4 Platten oder mehrere Oasen, und ein Tor nötig");
         for (auto& k : p.kampf) {
             int baeume = 0, brunnen = 0, wurf = 0, steine = 0;
             for (auto& d : p.dinge) {
@@ -352,6 +359,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("die Flucht braucht 150 mal 14 m");
             if (k.spiel == SA::Loren && (std::fabs(k.f.b.x - k.f.a.x - LR_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LR_QUER) > .1f))
                 throw std::runtime_error("die Lorenfahrt braucht 44 mal 20 m");
+            if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
+                throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
             if (k.spiel == SA::Teppich && (std::fabs(k.f.b.x - k.f.a.x - TP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TP_QUER) > .1f))
                 throw std::runtime_error("der fliegende Teppich braucht 40 mal 16 m");
             if (k.spiel == SA::Eimer && (std::fabs(k.f.b.x - k.f.a.x - EI_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - EI_QUER) > .1f))
@@ -567,7 +576,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     lichtBauen();
     rollBauen();
     schlachtBauen();
-    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, koenig = {}, teppich = {};
+    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, koenig = {}, teppich = {}, huetchen = {};
     schlote.clear();
     for (V2 q : plan.schlote) schlote.push_back({q});
     if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();
@@ -609,13 +618,14 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         karren.pos = plan.start + V2{0, -2.4f};
         imFeld(karren.pos, 1);
     }
+    oasenStarten();
     ereignisse.clear();
 }
 
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen"};
     return N[int(a)];
 }
 void Welt::nurSpielen(int platz, bool werten) {

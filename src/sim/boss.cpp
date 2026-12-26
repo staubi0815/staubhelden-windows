@@ -68,7 +68,7 @@ void Welt::gefahrenTakt() {
         f.t++;
         const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
         if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
-            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Skorpion)) {  // getroffen: fällt aus
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Loewe)) {  // getroffen: fällt aus
             auto& g = ge[f.von];
             if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
             if (!g.lebt || g.z != GZ::Ansage) {
