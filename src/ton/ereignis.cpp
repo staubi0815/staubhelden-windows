@@ -1226,6 +1226,18 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::ZgKnall:
                 ton::spiel(K::Explosion, .8f, 0, .8f), ton::spiel(K::Rums, .9f, 0, .7f), ton::spiel(K::Splittern, .6f, 0, .6f);
                 break;
+            // ----- Diamanten: je wertvoller, desto tiefer und voller. Viele Blaue hintereinander klettern die Tonleiter hoch
+            case EA::DiaDa:
+                s(K::Klangstab, .3f, 1.9f - .3f * e.wert);
+                break;
+            case EA::DiaGeholt: {
+                static int reihe = 0, war = 0;
+                reihe = w.takt >= war && w.takt - war < 90 ? std::min(reihe + 1, 7) : 0, war = w.takt;
+                static const float T[8] = {1, 1.122f, 1.26f, 1.335f, 1.498f, 1.682f, 1.888f, 2};
+                s(K::Klangstab, .55f, (e.nach.x > 1.5f ? .75f : 1.2f) * T[reihe]);
+                if (e.nach.x > .5f) s(K::Stueck, .7f, e.nach.x > 1.5f ? .9f : 1.1f);
+                break;
+            }
             // ----- 7-2: Trugbilder, Ameisenlöwe und Hütchenspiel
             case EA::LuftWeg:
                 s(K::Pfft, .8f, 1.1f * z), s(K::Wind, .25f, 1.6f);

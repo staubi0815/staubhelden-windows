@@ -401,7 +401,7 @@ bool Welt::goldZurueck(Geschoss& s) {
         
         s.v = (da ? norm(ge[z].pos - s.pos) : p.blick) * 10.f;
         s.besitzer = k, s.schaden *= 3, s.ttl = 120, s.durch = 2, s.getroffen = 0;
-        p.energie = std::min(100, p.energie + 10);
+        sterneDazu(k, 10);
         gutschrift(k, 8);
         melde(EA::GoldZurueck, s.pos, float(k));
         return true;
@@ -421,11 +421,13 @@ void Welt::geschosseUndZonen() {
             else {
                 melde(EA::Explosion, s.pos, w.k.eis_radius * r, s.el);
                 pfaehleTreffen(s.pos, w.k.eis_radius * r, s.besitzer);
+                ksQuelle = Quelle::A;
                 for (int g = 0; g < MAX_GEGNER; g++)
                     if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], s.pos) < w.k.eis_radius * r + .3f) {
                         schadeGegner(g, s.schaden, {}, 0, still(s.besitzer), Ha::Neben);
                         einfrieren(g, s.besitzer);
                     }
+                ksQuelle = Quelle::Raten;
             }
             s.lebt = false;
         };
@@ -461,7 +463,7 @@ void Welt::geschosseUndZonen() {
                     s.schaden *= perfekt ? 5 : 3;
                     s.ttl = 90;
                     p.geblockt++;
-                    p.energie = std::min(100, p.energie + (perfekt ? 15 : 6));
+                    sterneDazu(int(&p - sp.data()), perfekt ? 15 : 6);
                     gutschrift(k, 6);
                     melde(perfekt ? EA::PerfekterBlock : EA::Block, s.pos);
                 } else if (p.schutz <= 0) {
@@ -530,6 +532,7 @@ void Welt::geschosseUndZonen() {
                 if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], z.pos) < z.r) tu(g);
         };
         int von = still(z.besitzer);
+        ksQuelle = z.art == ZA::Feuer || z.art == ZA::Pfeilregen ? Quelle::X : Quelle::Raten;
         switch (z.art) {
             case ZA::Kuppel:
                 if (sp[z.besitzer].z == SZ::Blase) z.lebt = false;
@@ -575,6 +578,7 @@ void Welt::geschosseUndZonen() {
                 break;
         }
     }
+    ksQuelle = Quelle::Raten;
 }
 
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
@@ -980,6 +984,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     pfaehleTakt();
     kraftTakt();
     if (taschen) helfertierTakt();
+    if (edel) diaTakt();
     if (roll.da) rollPhysik();
     if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();

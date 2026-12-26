@@ -98,6 +98,7 @@ test_wald
 test_wilde
 test_wueste 7
 test_oasen 6
+test_steine
 test_wuerm
 test_yeti 2
 zufall 25 1-1

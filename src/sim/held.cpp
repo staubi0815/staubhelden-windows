@@ -87,7 +87,7 @@ void Welt::kombiMelden(int i, Ko k, int vorbereitet, int von) {
         if (p < 0) continue;
         gutschrift(p, 5);
         sp[p].kombis++;
-        sp[p].energie = std::min(100, sp[p].energie + 6);
+        sterneDazu(p, 6);
         if (vorbereitet == von) break;
     }
 }
@@ -149,7 +149,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         gesammelt += plan.sammeln == DA::Haufen;
         for (auto& d : dinge)
             if (d.art == DA::Haufen && d.wer == i) d.fertig = true;
-        if (von >= 0) sp[von].energie = std::min(100, sp[von].energie + 3);
+        if (von >= 0) sterneDazu(von, 3);
         melde(EA::Haufen, g.pos);
         return;
     }
@@ -157,7 +157,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (art == Ha::Neben || g.blitz > 0) return;
         g.blitz = 10;
         melde(EA::Treffer, g.pos, 1);
-        if (von >= 0) sp[von].energie = std::min(100, sp[von].energie + 3);
+        if (von >= 0) sterneDazu(von, 3);
         if (--g.leben > 0) return;
         g.lebt = false;
         gesammelt += plan.sammeln == DA::Baum;
@@ -175,7 +175,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (art == Ha::Neben || g.blitz > 0) return;
         g.blitz = 9;
         melde(EA::Treffer, g.pos, 1);
-        if (von >= 0) sp[von].energie = std::min(100, sp[von].energie + 3);
+        if (von >= 0) sterneDazu(von, 3);
         if (--g.leben > 0) return;
         g.lebt = false;
         for (int k = 0; k < MAX_GEFAHREN; k++)
@@ -221,7 +221,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
     if (taumel && held >= 0 && sp[held].mut > 0) f *= w.k.mut_kraft;
-    schaden = mal(schaden * f);
+    schaden = ksSchaden(von, mal(schaden * f), art);
     if (!g.matt) gutschrift(held, std::min(schaden, ganz ? boss.leben : g.leben));
     if (!ganz) g.leben -= schaden;
     if (ganz && taumel) boss.treffer++;
@@ -230,7 +230,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (taumel) g.geschubst = held;
     if (!ganz) g.schub = g.schub + norm(richtung) * (schwer(g.art) ? stoss * .4f : stoss);
     melde(EA::Treffer, g.pos, float(schaden), el);
-    if (von >= 0) sp[von].energie = std::min(100, sp[von].energie + 3);
+    if (von >= 0) sterneDazu(von, 3);
     if (ganz) {
         element(i, el, held);
         bossTreffer(schaden);
@@ -283,9 +283,11 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
 
 void Welt::knall(V2 pos, float r, int schaden, El el, float stoss, int von) {
     melde(EA::Explosion, pos, r, el);
+    ksQuelle = el == El::Bombe ? Quelle::Sonst : Quelle::A;  // sonst knallt nur Pimms geladene Kugel
     for (int g = 0; g < MAX_GEGNER; g++)
         if (ge[g].lebt && abstand(ge[g], pos) < r + .3f)
             schadeGegner(g, schaden, ge[g].pos - pos, stoss, still(von), Ha::Knall, el);
+    ksQuelle = Quelle::Raten;
     if (von >= 0) pfaehleTreffen(pos, r, von);
 }
 
@@ -308,7 +310,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     auto gehalten = [&](int wer, bool perfekt) {
         auto& r = sp[wer];
         r.geblockt++;
-        r.energie = std::min(100, r.energie + (perfekt ? 15 : 4));
+        sterneDazu(int(&r - sp.data()), perfekt ? 15 : 4);
         r.wut = std::min(8, r.wut + (perfekt ? 2 : 1));
         gutschrift(wer, perfekt ? 6 : 3);
         if (angreifer >= 0 && ge[angreifer].lebt && kugelt(ge[angreifer].art))
@@ -440,7 +442,7 @@ void Welt::angriffStarten(int i, V2 weg) {
                 p.blick = norm(g.pos - p.pos), stick = false;
     int z = p.anvisiert;
     if (z < 0)
-        z = zielFuer(p.pos, p.blick, p.held == Held::Ritter ? a.reichweite + .8f : h.reichweite + (nah ? .6f : 0),
+        z = zielFuer(p.pos, p.blick, (p.held == Held::Ritter ? a.reichweite + .8f : h.reichweite + (nah ? .6f : 0)) * (1 + ksWert(i, KS::Weit)),
                      p.halten ? .9f
                      : nah    ? (stick ? .1f : -1.1f)
                               : .9f);  // ohne Anvisieren nur ein kleines Stück, sonst fliegt der Schuss, wohin man schaut
@@ -459,7 +461,7 @@ void Welt::angriffStarten(int i, V2 weg) {
 void Welt::kraftschlag(int i) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
-    float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], gr = 1 + .12f * p.vb[int(Vb::Laden)];
+    float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], fern = 1 + ksWert(i, KS::Weit), gr = (1 + .12f * p.vb[int(Vb::Laden)]) * fern;
     El el = elementVon(p);
     melde(EA::Kraftschlag, p.pos, float(i), el, p.blick);
     if (p.held == Held::Schnitzer) return trommeln(i);
@@ -502,7 +504,7 @@ void Welt::kraftschlag(int i) {
                 if (k != i && sp[k].aktiv && laenge(sp[k].pos - p.pos) < w.k.licht_radius * gr)
                     heile(k, mal(w.k.licht_heilt * st), i);
         }  // dazu eine dicke Kugel, die beim ersten Treffer oder am Ende platzt
-        schiesse(GA::Zauber, p.pos + p.blick * .7f, p.blick * (ZAUBER_TEMPO * .9f), 50,
+        schiesse(GA::Zauber, p.pos + p.blick * .7f, p.blick * (ZAUBER_TEMPO * .9f), int(50 * fern),
                  mal((el == El::Feuer   ? w.k.feuer_schaden
                       : el == El::Eis   ? w.k.eis_schaden
                       : el == El::Licht ? w.k.licht_schaden
@@ -512,13 +514,13 @@ void Welt::kraftschlag(int i) {
         melde(EA::Zauber, p.pos, 1, el);
     } else {
         bool scharf = ist(i, Held::Schuetze, SCHARF);
-        schiesse(GA::Pfeil, p.pos + p.blick * .6f, p.blick * (scharf ? 27.f : 21.f), scharf ? 62 : 48,
+        schiesse(GA::Pfeil, p.pos + p.blick * .6f, p.blick * (scharf ? 27.f : 21.f), int((scharf ? 62 : 48) * fern),
                  mal(h.schaden * (scharf ? w.k.scharf_kraft : w.k.pfeil_kraft) * st), i, scharf ? 9 : 3, El::Kein,
                  true);
         const V2 quer{p.blick.z, -p.blick.x};
         for (int s : {-1, 1})  // Dreifachschuss
             if (!scharf)
-                schiesse(GA::Pfeil, p.pos + p.blick * .6f, norm(p.blick + quer * (s * w.k.faecher_winkel)) * 21.f, 44, mal(h.schaden * w.k.faecher_kraft * st), i, 1,
+                schiesse(GA::Pfeil, p.pos + p.blick * .6f, norm(p.blick + quer * (s * w.k.faecher_winkel)) * 21.f, int(44 * fern), mal(h.schaden * w.k.faecher_kraft * st), i, 1,
                          El::Kein, true);
         melde(EA::Schuss, p.pos, 1);
     }
@@ -552,7 +554,7 @@ void Welt::sprung(int i, V2 weg) {
     p.rolle = laenge(weg) > 0 ? norm(weg) : p.blick;
     if (!p.halten) p.blick = p.rolle;
     p.ladung = p.yFrisch = 0;
-    p.sprungPause = int(w.k.sprung_pause);
+    spurtPause(i);
     if (darfGraben(i)) return eingraben(i, weg);
     if (p.held == Held::Magier) {
         melde(EA::Teleport, p.pos);
@@ -724,7 +726,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         const float boden = unter(p.pos, p.y);
         p.vy = 0, p.luft = 0;
         if (p.z == SZ::Frei && p.y > boden + .3f)
-            p.z = SZ::Luft, p.luft = 1, p.kante = 6, p.schlag = p.gesaust = false, p.saust = 0;
+            p.z = SZ::Luft, p.luft = 1, p.kante = 6, p.schlag = p.gesaust = false, p.saust = 0, p.nochSaus = mehrSpurts(i);
         else
             p.y = std::max(boden, p.y - 9 * DT);
     }
@@ -887,8 +889,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
         else
             e.weg = p.schub = {}, e.sprung = e.renn = neuY = neuR = neuH = false;
     }
-    for (int* z : {&p.schutz, &p.abwehrPause, &p.sprungPause, &p.merken, &p.xMerken, &p.yMerken, &p.bMerken, &p.grabPause})
+    for (int* z : {&p.schutz, &p.abwehrPause, &p.sprungPause, &p.merken, &p.xMerken, &p.yMerken, &p.bMerken, &p.grabPause, &p.spurtZeit})
         if (*z > 0) --*z;
+    if (!p.spurtZeit) p.spurt = 0;
     if (p.graebt && p.z != SZ::Rolle) p.graebt = 0;
     if (p.taucht && p.z != SZ::Luft) p.taucht = false;
     if (p.hMerken > 0) p.hMerken--;
@@ -901,7 +904,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         p.komboZeit--;
     else
         p.kombo = 0;
-    if (takt % 30 == 0 && p.energie < 100) p.energie++;
+    if (takt % 30 == 0 && p.energie < 100) sterneDazu(i, 1);
     if (p.gelernt && ruhig() && p.z == SZ::Frei) {  // umlernen, solange kein Gegner da ist
         int neu = neuN || (e.kreuz == 2 && v.kreuz != 2)  ? (p.wahl + 1) % RICHTUNGEN
                   : e.kreuz == 0 && v.kreuz != 0 ? (p.wahl + RICHTUNGEN - 1) % RICHTUNGEN
@@ -1078,25 +1081,26 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 kraftschlag(i);
             else if (p.t == wirk && ritter) {
                 bool letzter = p.kombo == 3;
+                const float weit = a.reichweite * (1 + ksWert(i, KS::Weit));
                 melde(EA::Schwung, p.pos, std::atan2(p.blick.x, p.blick.z));
                 if (letzter || p.wahl == HAMMER) melde(EA::Wucht, p.pos + p.blick * 1.3f);
                 for (int g = 0; g < MAX_GEGNER; g++) {
                     V2 d = ge[g].pos - p.pos;
-                    if (!ge[g].lebt || abstand(ge[g], p.pos) >= a.reichweite + .35f ||
+                    if (!ge[g].lebt || abstand(ge[g], p.pos) >= weit + .35f ||
                         punkt(norm(d), p.blick) <= a.kegel)
                         continue;
                     schadeGegner(g, a.schaden + (letzter ? a.letzter : 0), d, letzter ? a.stoss + 5 : a.stoss, i,
                                  Ha::Nah);
                     if (a.betaeubt) betaeube(g, a.betaeubt), ge[g].haltVon = i;
                 }
-                pfaehleTreffen(p.pos, a.reichweite, i, p.blick, a.kegel);
+                pfaehleTreffen(p.pos, weit, i, p.blick, a.kegel);
             } else if (p.t == wirk && p.held == Held::Schnitzer)
                 trommeln(i);
             else if (p.t == wirk && p.held == Held::Klapper)
                 armWerfen(i, false);
             else if (p.t == wirk) {
                 bool m = p.held == Held::Magier;
-                schiesse(m ? GA::Zauber : GA::Pfeil, p.pos + p.blick * .6f, p.blick * (m ? ZAUBER_TEMPO : 17.f), m ? 48 : 50,
+                schiesse(m ? GA::Zauber : GA::Pfeil, p.pos + p.blick * .6f, p.blick * (m ? ZAUBER_TEMPO : 17.f), int((m ? 48 : 50) * (1 + ksWert(i, KS::Weit))),
                          h.schaden, i, 0, elementVon(p));
                 melde(m ? EA::Zauber : EA::Schuss, p.pos, 0, elementVon(p));
             }
@@ -1205,7 +1209,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             if (p.t > 28) p.z = SZ::Frei;
             break;
         case SZ::Luft:
-            if ((neuR || (neuY && !nurHilfe)) && !p.gesaust && !p.schlag) {
+            if ((neuR || (neuY && !nurHilfe) || (p.gesaust && p.yMerken > 0)) && (!p.gesaust || (p.nochSaus > 0 && p.saust <= 0 && !p.taucht)) && !p.schlag) {
                 if (darfGraben(i) && p.y - unter(p.pos, p.y) > .25f) {  // Klapper: kopfüber hinein
                     p.taucht = p.gesaust = true, p.kante = 0, p.saust = 0;
                     p.rolle = laenge(e.weg) > 0 ? norm(e.weg) : p.blick;
@@ -1218,6 +1222,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             else if (p.hagel > 0) tempo *= .25f;
             else if (p.schlag && p.held != Held::Klapper) tempo *= .3f;  // Klapper zielt auf den nächsten Kopf
             else if (p.puff) tempo *= 1.25f;  // vom Dampf getragen kommt er weiter
+            tempo *= 1 + .6f * ksWert(i, KS::Feder);
             inDerLuft(i, e, neuA, neuH);
             break;
         case SZ::Stampf:

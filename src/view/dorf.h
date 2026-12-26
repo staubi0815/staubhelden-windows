@@ -40,6 +40,7 @@ static void dorfLeute(const Welt& w) {
         dorfBild(q.wer, q.wer == "riese" ? "freut" : tut, q.pos, dreh, zeit);
     }
     stelle(T_SCHRANK, w.plan.schrank, 0, -.12f, 1.12f);
+    ladenLage(w);
     auto& b_ = w.ball;
     float roll = (b_.pos.x + b_.pos.z) / .4f;
     auto& l = stelle(T_BALL, b_.pos, b_.y + .4f, atan2f(b_.v.x, b_.v.z), 1, roll);
@@ -120,13 +121,14 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
     viewZeichne(w, e, false);
     dorf = nullptr;
     bool uhr = false, schrank = false;
-    int uhrWer = 0;
+    int uhrWer = 0, ladenWer = -1;
     std::vector<std::pair<int, int>> reden;  // Nachbar, wer daneben steht
     for (int i = 0; i < 4; i++) {
         if (!w.sp[i].aktiv || w.sp[i].computer) continue;
         auto [was, nr] = w.dorfOrt(i);
         if (was == DorfOrt::Uhr) uhr = true, uhrWer = i;
         if (was == DorfOrt::Schrank) schrank = true;
+        if (was == DorfOrt::Laden) ladenWer = i;
         if (was == DorfOrt::Nachbar &&
             std::none_of(reden.begin(), reden.end(), [&, n = nr](auto& q) { return q.first == n; }))
             reden.push_back({nr, i});
@@ -143,6 +145,7 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
         sprechblase(q.pos, hoch, w.sp[i].pos, q.sagt[size_t(d.satz[n]) % q.sagt.size()], viewArt[i] == 2 ? 2 : 1,
                     q.sagt.size() > 1);
     }
+    if (ladenWer >= 0) sprechblase(w.plan.laden + V2{2.15f, .75f}, 5.f, w.sp[ladenWer].pos, "Kraftsteine! Frisch aus der Wüste! Drück Y.", 0, false);
     if (uhr && d.lied < 0) {                                       // die Notenblätter, gefundene leuchten
         const float o = schrank ? 12 : d.noten >= 10 ? 482 : 540;  // unten, sonst verdeckt die Tafel die Spieluhr
         // je Lied eine Reihe, die zweite erst, wenn die erste voll ist

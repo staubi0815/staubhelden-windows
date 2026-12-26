@@ -63,6 +63,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         };
         if ((p.dorf = j.value("dorf", false))) {
             p.schrank = ort(j.at("schrank")), p.ball = ort(j.at("ball"));
+            if (j.contains("laden")) p.laden = ort(j.at("laden")), p.ladenDa = true;
             for (auto& x : j.at("leute")) {
                 Nachbar n{x.at("wer"), x.at("ab"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("dick", .6f), {}};
                 for (auto& s : x.at("sagt")) n.sagt.push_back(s);
@@ -762,6 +763,7 @@ void Welt::oeffne(int k) {
     }
     melde(EA::Truhe, d.pos);
     if (d.art == DA::Goldtruhe) itemFuerAlle();
+    diaLegen(d.pos + V2{0, .6f}, d.art == DA::Goldtruhe ? Dia::Rot : Dia::Gruen);
     int n = 0, alle = spielerzahl();
     for (int i = 0; i < MAX_SPIELER; i++) {
         if (!sp[i].aktiv) continue;

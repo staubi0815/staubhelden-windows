@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Das Dorf. leute: wohnen hier, sobald das Level ab geschafft ist, dick = Umfang als Hindernis, sagt: ein Satz je Druck auf Y, tipp: nur solange das Kostüm kleid noch fehlt. haeuser sind Kulisse, Vorderseite nach unten.",
+  "_hinweis": "Das Dorf. leute: wohnen hier, sobald das Level ab geschafft ist, dick = Umfang als Hindernis, laden: Fips mit den Kraftsteinen, erst wenn das Sterntor offen ist, sagt: ein Satz je Druck auf Y, tipp: nur solange das Kostüm kleid noch fehlt. haeuser sind Kulisse, Vorderseite nach unten.",
   "dorf": true,
   "nummer": "Dorf",
   "name": "Lichtental",
@@ -7,6 +7,7 @@
   "ziel": [0, 1.5],
   "uhr": [0, -5.6],
   "schrank": [6.6, -4.2],
+  "laden": [-12.0, 3.0],
   "ball": [0, 4.6],
   "boden": [{"x": [-15.5, 15.5], "z": [-4.6, 7.2]}],
   "weg": [[-24, 2.6], [-15, 2.2], [-6, 0.4], [0, 1.2], [6, -0.4], [15, 1.6], [24, 1]],

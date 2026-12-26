@@ -541,6 +541,7 @@ enum {
     T_STAUBKRISTALL, T_STAUBGOLD,
     T_WU_BAHN1, T_WU_BAHN2, T_WU_BLITZ, T_WU_DUENE1, T_WU_DUENE2, T_WU_DUENE3, T_WU_FELS1, T_WU_FELS2, T_WU_FELS3, T_WU_FLUEGEL, T_WU_GEIER, T_WU_GRAS, T_WU_KAKTUS1, T_WU_KAKTUS2, T_WU_KAKTUS3, T_WU_KAMEL, T_WU_MAUS, T_WU_NADEL, T_WU_PALME, T_WU_RAD, T_WU_RING, T_WU_SAND, T_WU_SANDRING, T_WU_SAUM, T_WU_SCHWANZ, T_WU_SKORPION, T_WU_TEICH, T_WU_WAGEN, T_WU_WOLKE, T_WU_ZAPFEN, T_WU_ZELT, T_WU_PODEST1, T_WU_PODEST2, T_WU_PODEST3,
     T_OA_BALL, T_OA_DATTEL, T_OA_FUCHS, T_OA_KISSEN, T_OA_KRUG, T_OA_LOEWE, T_OA_MAST, T_OA_STAND1, T_OA_STAND2, T_OA_STIEL, T_OA_TEPPICH, T_OA_TRICHTER, T_OA_ZANGE1, T_OA_ZANGE2,
+    T_ED_BLAU, T_ED_FASSUNG, T_ED_GITTER, T_ED_GRUEN, T_ED_ROT, T_ED_STEIN, T_ED_STERN, T_ED_TOR,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -1367,7 +1368,8 @@ static void ladeDinge() {
                              "chest_gold_deckel",
                              "bottle_A_brown", "staubkristall", "staubgold",
                              "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3",
-                             "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2"};
+                             "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2",
+                             "ed_blau", "ed_fassung", "ed_gitter", "ed_gruen", "ed_rot", "ed_stein", "ed_stern", "ed_tor"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -1404,6 +1406,7 @@ static void bossTaktBild(const Welt& w);
 static void schleimTakt(const Welt& w);
 static bool schleimEreignis(const Welt& w, const Ereignis& e);
 static bool waldEreignis(const Welt& w, const Ereignis& e);
+static bool edelEreignis(const Welt& w, const Ereignis& e);  // edel.h
 static bool bandeEreignis(const Welt& w, const Ereignis& e);
 static bool strandEreignis(const Welt& w, const Ereignis& e);  // strand.h
 static void strandTakt(const Welt& w);
@@ -2516,7 +2519,7 @@ void viewEreignisse(const Welt& w) {
                     !rucksackEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
-                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !wsEreignis(w, e))
+                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e))
                     bossEreignis(w, e);
                 break;
         }
@@ -3222,6 +3225,7 @@ static Color kraftFarbe(Kr k);
 #include "schlitten.h"
 #include "tafel.h"
 #include "rat.h"
+#include "edel.h"
 #include "dorf.h"
 
 // Trommelpfähle: Farbe je Richtung. Ein Pfahl, der wieder antwortet, leuchtet am Boden
@@ -3440,7 +3444,7 @@ static void effekte(const Welt* w) {
         skBoden(*w);
         krBoden(*w), ogBoden(*w), hofBoden(*w), abBoden(*w);
         yetiBoden(*w);
-        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w);
+        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w), ksScheine(*w);
         rittBoden(*w);
         krakeBoden(*w);
         buschBoden(*w);
@@ -4248,7 +4252,7 @@ static void spielerBild(const Welt& w, int i) {
         a.form[2] = .88f + .4f * vor, a.form[0] = 1.28f - .4f * vor, a.form[1] = .9f;
         static int strich[4] = {};
         if (strich[i] != w.takt) strich[i] = w.takt, plus(FA::Staub, p.pos - p.rolle * .5f, y + .35f + .5f * zf(), .42f, 16, {255, 252, 240, 220}, {p.rolle.x * -.02f, .004f, p.rolle.z * -.02f}, zf() * 360), plus(FA::Funke, p.pos - p.rolle * .3f, y + .6f, .5f, 12, SPF[i]);
-    } else if (p.z == SZ::Luft && p.luft == 2 && !p.schlag)  // beim Doppelsprung dreht er sich einmal
+    } else if (p.z == SZ::Luft && p.luft >= 2 && !p.schlag)  // beim Doppelsprung dreht er sich einmal
         a.ort[3] += 6.283f * std::min(1.f, (w.takt - doppelTakt[i]) / 20.f);
     if (w.juLaeuft() && w.jux.art == JU_HUEPFEN) {  // Drehtritt, und beim Aufkommen gehen die Knie in den Stoff
         if (w.jux.tritt[size_t(i)] > 4) a.ort[3] += 12.566f * float(24 - w.jux.tritt[size_t(i)]) / 20;
@@ -4951,7 +4955,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         kroneFrei(w);
         aepfelBild(w);
         sternschnuppen(w), klTorten(w);
-        arenaLicht(w), portalBild(w), starkBild(w), grosseFlug(w);
+        arenaLicht(w), portalBild(w), starkBild(w), grosseFlug(w), diamanten(w), kraftsteine(w);
     }
     helferBild(w);
     if (w.imDorf()) dorfLeute(w);
@@ -5041,6 +5045,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                      da >= w.zuSammeln ? Color{160, 255, 160, 255} : WHITE);
             DrawTexturePro(tWelt, wfeld(4), {1226, 6, 44, 44}, {}, 0, w.note ? WHITE : Color{168, 158, 205, 190});
         }
+        beuteAnzeige(w);
         if (w.kampf >= 0) laternenZahl(w);
         bossLeiste(w);
         torLeiste(w);
@@ -5357,7 +5362,7 @@ void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeiche
 #include "titel.h"
 // ---------- Levelkarte ----------
 void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
-               const Einstellung& e, float zeit, float dt, bool sofort, int dorf, float schloss) {
+               const Einstellung& e, float zeit, float dt, bool sofort, int dorf, float schloss, float torAuf) {
     static float wo = 0, blickX = 0;     // wo: Meter auf dem Weg, blickX: Mitte des Bildes
     static std::array<float, 64> licht;  // so weit ist der Staub je Station weg
     static bool laeuft = false, links = false;
@@ -5435,10 +5440,14 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
     lampenZahl = 0;
     for (size_t i = 0; i < f.size(); i++)
         stelle(f[i].ziele[0] ? T_PLATTE_AN : T_PLATTE, k.stationen[i].ort, 0, 0, 1.5f);
+    for (size_t i = 1; i < f.size(); i++)
+        if (f[i].tor.da) torAufKarte(f[i].tor.nr, punktBei(bis(k.stationen[i].ort) * .5f + bis(k.stationen[i - 1].ort) * .5f), .62f, f[i].tor.offen, sofort && torAuf > 90, zeit, torAuf < 1 ? 0 : dt);
     Einstellung ohne = e;
     ohne.unschaerfe = false;
     szene(nullptr, ohne);
     viewText(welt.empty() ? k.name.c_str() : welt.c_str(), 640, 14, 64, {255, 238, 170, 255}, 1);
+    for (size_t i = 1; i < f.size(); i++)
+        if (f[i].tor.da && !f[i].tor.offen) torSchild(f[i].tor, punktBei(bis(k.stationen[i].ort) * .5f + bis(k.stationen[i - 1].ort) * .5f));
     for (size_t i = 0; i < f.size(); i++) {
         auto& s = f[i];
         bool hier = int(i) == wahl;
@@ -5453,7 +5462,8 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
             DrawTexturePro(tWelt, wfeld(11), {m.x - r, m.y - r, 2 * r, 2 * r}, {}, 0,
                            s.gebaut ? WHITE : Color{200, 190, 225, 200});
             if (naechst) {
-                const std::string t = "Erst " + f[size_t(wahl)].nummer + " schaffen!";
+                const bool tor = s.tor.da && !s.tor.offen && f[size_t(wahl)].ziele[0];
+                const std::string t = tor ? "Das Sterntor ist zu!" : "Erst " + f[size_t(wahl)].nummer + " schaffen!";
                 const float x = std::clamp(m.x, 150.f, 1130.f), v = std::min(1.f, (2.4f - schloss) * 3), y = m.y < 180 ? m.y + 92 : m.y - 84;  // oben steht der Name der Welt
                 DrawRectangleRounded({x - 136, y, 272, 46}, .5f, 8, mitA({214, 88, 80, 255}, v * .95f));
                 viewText(t.c_str(), x, y + 6, 31, mitA(WHITE, v), 1);
@@ -5471,6 +5481,13 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
             DrawTexturePro(tZeichen, zei(s.ziele[z] ? 3 : 4), {m.x + (z - 1.5f) * 26 * b, m.y + 18 * b, 26 * b, 26 * b},
                            {}, 0, WHITE);
     }
+    if (torAuf < 6) {  // gerade aufgegangen
+        const float v = std::min(1.f, torAuf * 2) * std::min(1.f, 6 - torAuf);
+        DrawRectangleRounded({640 - 400, 96, 800, 100}, .4f, 8, mitA({92, 70, 150, 255}, v * .95f));
+        viewText("Das Sterntor ist offen!", 640, 98, 54, mitA({255, 238, 170, 255}, v), 1);
+        viewText("Überall gibt es jetzt Diamanten. Im Dorf wartet Fips mit seinem Laden!", 640, 156, 27, mitA(WHITE, v), 1);
+    }
+    if (const size_t n = size_t(wahl) + 1; n < f.size() && f[n].tor.da && !f[n].tor.offen && f[size_t(wahl)].ziele[0] && schloss < 9) return torTafel(f[n].tor);  // wer davorsteht, sieht, was noch fehlt
     auto& s = f[wahl];
     DrawRectangleRounded({150, 528, 980, 178}, .16f, 8, {40, 30, 62, 225});
     viewText(TextFormat("%s  %s", s.nummer.c_str(), s.name.c_str()), 640, 536, 46, {255, 238, 170, 255}, 1);

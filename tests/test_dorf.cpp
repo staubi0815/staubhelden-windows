@@ -27,7 +27,7 @@ static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}) {
 }
 static bool heil(const Welt& w) {  // Zahlen in Ordnung, alle auf dem Platz, niemand im Hindernis
     auto frei = [&](V2 p, float r) {
-        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.schrank) < 1.5f + r) return false;
+        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.schrank) < 1.5f + r || laenge(p - w.plan.laden) < 1.9f + r) return false;
         for (auto& n : w.plan.leute)
             if (laenge(p - n.pos) < n.r + r) return false;
         return true;
@@ -66,6 +66,7 @@ int main() {
         };
         PRUEFE(geh(plan.schrank, DorfOrt::Schrank, -1));
         PRUEFE(geh(plan.uhrOrt, DorfOrt::Uhr, -1));
+        PRUEFE(plan.ladenDa && geh(plan.laden, DorfOrt::Laden, -1));
         for (size_t n = 0; n < plan.leute.size(); n++) {
             bool da = geh(plan.leute[n].pos, DorfOrt::Nachbar, int(n));
             if (!da) printf("  %s nicht erreichbar\n", plan.leute[n].wer.c_str());
@@ -79,7 +80,7 @@ int main() {
         auto frei = [&](int k) {
             V2 p{-15.5f + k % B * S, -4.6f + k / B * S};
             if (!w.begehbar(p, .5f)) return false;
-            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.schrank) < 1.5f + R) return false;
+            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.schrank) < 1.5f + R || laenge(p - plan.laden) < 1.9f + R) return false;
             for (auto& n : plan.leute)
                 if (laenge(p - n.pos) < n.r + R) return false;
             return true;

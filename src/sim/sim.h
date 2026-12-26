@@ -1576,6 +1576,8 @@ struct LevelPlan {
     std::vector<Haus> haeuser;  // Kulisse
     std::vector<Haus> gedeck;   // riesige Becher und Kerzen auf der Tafel, da geht es nicht durch
     V2 schrank, ball;           // Kleiderschrank, Anstoßpunkt
+    V2 laden;                   // hier steht Fips mit den Kraftsteinen, sobald das Sterntor offen ist
+    bool ladenDa = false;
     static LevelPlan lade(const std::string& jsonText, const std::string& datei);  // wirft std::runtime_error
 };
 struct Karte {  // Levelauswahl: ein kleines Stück Land mit einem Weg durch alle Stationen
@@ -1610,6 +1612,19 @@ struct Eingabe {
 };  // Zustand „gehalten"
 
 enum class SZ : uint8_t { Frei, Angriff, Schild, Spezial, Rolle, Getroffen, Blase, Stoss, Wurf, Kuppel, Setzen, Stampf, Luft, Haufen, Kegeln };  // Haufen und Kegeln: Klapper
+// Diamanten und Kraftsteine, steine.cpp
+enum class Dia : uint8_t { Blau, Gruen, Rot };
+constexpr int DIA_WERT[3] = {1, 10, 20};
+struct Diamant {
+    bool lebt = false;
+    Dia art = Dia::Blau;
+    V2 von, nach, pos;
+    int t = 0, wer = -1, fliegt = 0;
+};
+enum class KS : uint8_t { Herz, Kraft, Weit, Funken, Blitz, Feder, Wolken, Wind };
+constexpr int KRAFTSTEINE = 8, KS_STUFEN = 3;
+extern const char* const KS_NAMEN[KRAFTSTEINE];
+extern const float KS_WERT[KRAFTSTEINE][KS_STUFEN + 1];
 struct Spieler {
     float y = 0, vy = 0;                // Höhe über dem Boden
     int spuelt = 0, flutNr = 0;                     // so lange trägt ihn die Flutwelle noch
@@ -1619,6 +1634,9 @@ struct Spieler {
     bool puff = false;                  // ein Dampfschlot hat ihn hochgepufft
     int sinkTief = 0, sinkt = 0, sinkAus = -1, sandRuhe = 0;  // Treibsand: so tief schon, seit wann unterwegs, wo heraus, so lange trägt er ihn danach
     int fixHalten = 0, fixWeg = 0;      // so lange ist L schon gedrückt, so lange ist das Ziel gerade nicht zu treffen
+    std::array<int, KRAFTSTEINE> ks{};  // Stufe je Kraftstein, 0: trägt er nicht
+    std::array<float, 3> ksUebrig{};    // was beim Runden übrig blieb: A, X, Sterne
+    int spurt = 0, spurtZeit = 0, nochSaus = 0;  // Windstein: so oft schon hintereinander, so lange noch, und so oft in der Luft
     int saust = 0;                      // Luftsprint: so viele Takte noch
     bool gesaust = false;               // nur einmal je Sprung
     // Jeder kann in der Luft etwas anderes. sturz: Runas Sturzhieb, von so hoch. hagel: Finns Pfeilregen, Takte noch.
@@ -2451,7 +2469,7 @@ enum class EA : uint16_t {
     SfZielt, SfEinschlag, SfPurzelt, SfLeck, SfFlickt, SfDicht,
     SfRumst, SfSchatz, SfFestung, SfKnapp, SfVoll, SfNochmal, SfRunde, SfGeschafft, SfFertig,
     SandZieht, SandSinkt, SandRaus, SandSteckt,  // wert = Held, Steckt: Gegner
-    HuDeckel, HuTausch, HuWahl, HuWaehlt, HuHoch, HuRichtig, HuFalsch, HuVoll, HuNochmal, HuRunde, HuFertig,  // Hütchenspiel, wert = Held oder Zahl
+    HuDeckel, HuTausch, HuWahl, HuWaehlt, HuHoch, HuRichtig, HuFalsch, HuVoll, HuNochmal, HuRunde, HuFertig, DiaDa, DiaGeholt,  // Hütchenspiel, wert = Held oder Zahl
     LuftWeg, OaseLuft, OaseEcht,                 // wert = Sorte des Trugbilds, -1 ein Gegner, 9 eine Oase
     LoeweGraebt, SogAnsage, SogZieht, Schnapp, KlumpenWurf, KlumpenDa, LoeweKlonk, LoeweRaus,  // wert = Gegner, Klonk und Schnapp: Held
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
@@ -2537,7 +2555,7 @@ struct Ball {  // im Dorf zum gemeinsamen Spielen
     float y = 0, vy = 0;  // Höhe
     int wer = -1, ruhe = 0, paesse = 0, best = 0, still = 0;  // ruhe: gerade erst getreten
 };
-enum class DorfOrt { Nichts, Schrank, Uhr, Nachbar };
+enum class DorfOrt { Nichts, Schrank, Uhr, Nachbar, Laden };
 struct Welt {
     Werte w;
     Stufe stufe = Stufe::Mittel;
@@ -2619,6 +2637,17 @@ struct Welt {
     int nurPlatz = -1, spielTakte = 0;  // Minispiel aus dem Menü: nur dieser Kampfplatz, und wie lange er schon dauert
     bool neuland = false;  // zum ersten Mal hier: Wer es schafft, bekommt ein Item
     bool computerTaschen = false;  // nur für Messungen: Sonst benutzen Computerfreunde nichts
+    bool edel = false;     // Diamanten an? Erst hinter dem Sterntor
+    std::array<Diamant, 24> dia;
+    std::array<int, 3> diaZahl{};  // so viele von jeder Farbe eingesammelt
+    int beute = 0, diaNr = 0, diaBesiegt = 0, diaBlau = 0, diaGruen = 0, diaKruege = 0;
+    void steineTragen(int i, const std::array<int, KRAFTSTEINE>& stufen);
+    int ksStufe(int i, KS k) const, ksBund(int i, KS k) const;  // Bund: der Freund, der den gleichen trägt und nah ist, oder -1
+    float ksWert(int i, KS k) const;
+    static int ksRest(float genau, float& rest);
+    enum class Quelle : uint8_t { Raten, A, X, Sonst } ksQuelle = Quelle::Raten;  // woher der Treffer kommt, wo man es ihm nicht ansieht
+    int ksSchaden(int von, int schaden, Ha art), maxSpruenge(int i) const, mehrSpurts(int i) const, diaKasse() const;
+    void sterneDazu(int i, int n), spurtPause(int i), diaLegen(V2 o, Dia a, int n = 1), diaGegner(int i), diaKrug(V2 o), diaTakt();
     bool taschen = false;  // Rucksack an? Messungen und Prüfungen laufen ohne
     std::array<Helfertier, MAX_SPIELER> helfertier;
     int nachschub = 0;     // so viele schwache Gegner kommen noch, damit die Kraft Spaß macht

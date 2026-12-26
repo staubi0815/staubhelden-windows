@@ -14,6 +14,15 @@ struct Level {
 constexpr int KLEIDER = 4;  // Kostüme je Held, 0 ist immer das normale
 constexpr int TASCHE = 6;   // so viele verschiedene Items
 constexpr int NOTEN_FUER_STERNE = 6;
+constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
+constexpr int STEIN_PREIS[STEIN_STUFEN] = {40, 90, 180};
+constexpr int TOR_STERNE[2] = {65, 80}, TOR_LEVEL[2] = {30, 5};  // Sterntore vor Welt 7 und 8: so viele Sterne, oder so viele Level auf Schwer
+constexpr int TORE_DA = 1;  // so viele Sterntore stehen schon auf der Karte. Das zweite kommt mit Welt 8
+struct Tor {  // wie weit die Gruppe vor einem Sterntor ist
+    int sterne = 0, schwer = 0;   // gesammelt, auf Schwer geschafft
+    std::string fehlt;            // im ersten Level, in dem noch ein Stern zu holen ist
+    bool offen = false;
+};
 struct Platz {
     int held = 0;
     std::array<int, 5> wahl{-1, -1, -1, -1, -1};  // je Held die gelernte Richtung, -1 = noch keine
@@ -45,6 +54,19 @@ struct Stand {
     bool punkte(const std::string& spiel, int schwer, int wert);     // Minispiele, bei denen das Größere zählt, eigener Eintrag „…_p"
     bool sterneMerke(const std::string& spiel, int schwer, int n);   // „…_s"
     int wert(const std::string& eintrag, int schwer) const;         // 0: noch keiner
+    std::array<bool, 2> tor{};             // Sterntor offen: vor Welt 7, vor Welt 8. Einmal offen bleibt offen
+    int diamanten = 0;                     // gemeinsame Kasse
+    std::array<int, STEINE> steine{};      // gekaufte Stufe je Kraftstein, gilt für alle Helden
+    std::array<std::array<int, PLAETZE>, 5> traegt{{{-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}}};  // je Held die Steine in seinen Plätzen, -1: leer
+    bool ladenGesehen = false;             // Fips hat schon erklärt, wie es geht
+    Tor torStand(int nr) const;
+    bool torPruefen();                     // ja: gerade ist eines aufgegangen
+    int plaetze() const;                   // so viele Plätze hat jeder Held
+    int preis(int stein) const;            // für die nächste Stufe, 0: schon ganz ausgebaut
+    bool kaufe(int stein);
+    bool stecke(int held, int platz, int stein);  // steckt der Stein schon woanders, tauschen die beiden. -1 leert den Platz
+    int anlegen(int held, int stein);      // im Laden: hinein, oder wieder heraus. Ist alles voll, geht der älteste heraus. 0: ging nicht, 1: trägt ihn, 2: abgelegt
+    std::array<int, STEINE> stufen(int held) const;  // was dieser Held gerade trägt
     int arena(int schwer) const;                   // so viele Wellen der Arena sind auf dieser Stufe geschafft, nach dem Durchspielen auch über 30
     bool arenaMerke(int schwer, int wellen);
     int arenaWeiter(int schwer) const;             // angefangener Lauf: geschaffte Karten * 10 + übrige Versuche, 0: keiner

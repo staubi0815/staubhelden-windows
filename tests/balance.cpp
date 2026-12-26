@@ -39,6 +39,13 @@ static Summe spiele(int st, float k, int runden, const std::function<std::array<
             Welt x;
             if (imLevel) {
                 x.starteLevel(w, plan, Stufe(st), h, 1000 + r * 31);
+                // STEINE=1 bis 3: Jeder trägt drei Kraftsteine dieser Stufe, Herz, Kraft und einen dritten, der reihum wechselt
+                if (const char* q = std::getenv("STEINE"))
+                    for (int i = 0; i < MAX_SPIELER; i++) {
+                        std::array<int, KRAFTSTEINE> t{};
+                        t[0] = t[1] = t[size_t(2 + (r + i) % 6)] = std::atoi(q);
+                        x.steineTragen(i, t);
+                    }
                 if (getenv("RUCKSACK")) {  // Vergleich: jeder hat einen Herztrank und zwei weitere Items dabei
                     x.taschen = x.computerTaschen = true;
                     for (int i = 0; i < 4; i++) x.itemGeben(i, It::Herztrank);

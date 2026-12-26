@@ -16,6 +16,61 @@ bool Stand::geschafft(const std::string& nummer) const {
     return l != level.end() && l->second.geschafft;
 }
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
+Tor Stand::torStand(int nr) const {
+    Tor t;
+    const int welt[2] = {7, 8}, ab[2] = {1, 7};  // Welt 8 schaut auf alle Sterne, aber auf Schwer nur auf Welt 7
+    for (int a = 1; a < welt[nr]; a++)
+        for (int b = 1; b <= 5; b++) {
+            const std::string n = std::to_string(a) + "-" + std::to_string(b);
+            const auto l = level.find(n);
+            const int s = l == level.end() ? 0 : l->second.ziele[0] + l->second.ziele[1] + l->second.ziele[2];
+            t.sterne += s, t.schwer += a >= ab[nr] && l != level.end() && l->second.stufe >= 2;
+            if (s < 3 && t.fehlt.empty()) t.fehlt = n;
+        }
+    t.offen = tor[size_t(nr)] || t.sterne >= TOR_STERNE[nr] || t.schwer >= TOR_LEVEL[nr] || geschafft(std::to_string(welt[nr]) + "-1");  // wer schon drüben war, bleibt es
+    return t;
+}
+bool Stand::torPruefen() {
+    bool neu = false;
+    for (int n = 0; n < TORE_DA; n++)
+        if (!tor[size_t(n)] && torStand(n).offen) tor[size_t(n)] = neu = true;
+    return neu;
+}
+int Stand::plaetze() const { return !tor[0] ? 0 : 1 + geschafft("7-3") + geschafft("7-5"); }
+int Stand::preis(int stein) const { return steine[size_t(stein)] >= STEIN_STUFEN ? 0 : STEIN_PREIS[steine[size_t(stein)]]; }
+bool Stand::kaufe(int stein) {
+    const int p = preis(stein);
+    if (!tor[0] || !p || p > diamanten) return false;
+    diamanten -= p, steine[size_t(stein)]++;
+    return true;
+}
+bool Stand::stecke(int held, int platz, int stein) {
+    auto& t = traegt[size_t(held)];
+    if (platz < 0 || platz >= plaetze() || stein >= STEINE || (stein >= 0 && !steine[size_t(stein)])) return false;
+    if (stein >= 0)
+        for (int& q : t)
+            if (q == stein) q = t[size_t(platz)];
+    t[size_t(platz)] = stein;
+    return true;
+}
+int Stand::anlegen(int held, int stein) {
+    const int n = plaetze();
+    if (stein < 0 || stein >= STEINE || !steine[size_t(stein)] || !n) return 0;
+    auto& t = traegt[size_t(held)];
+    if (auto da = std::find(t.begin(), t.end(), stein); da != t.end()) {  // die anderen rücken auf
+        std::rotate(da, da + 1, t.end()), t.back() = -1;
+        return 2;
+    }
+    if (auto frei = std::find(t.begin(), t.begin() + n, -1); frei != t.begin() + n) return *frei = stein, 1;
+    std::rotate(t.begin(), t.begin() + 1, t.begin() + n), t[size_t(n - 1)] = stein;
+    return 1;
+}
+std::array<int, STEINE> Stand::stufen(int held) const {
+    std::array<int, STEINE> n{};
+    for (int k = 0; k < plaetze(); k++)
+        if (const int s = traegt[size_t(held)][size_t(k)]; s >= 0) n[size_t(s)] = steine[size_t(s)];
+    return n;
+}
 bool Stand::kleidFrei(int k) const {
     if (k == 1) return geschafft("1-5");
     if (k == 2) return geschafft("2-5");
@@ -84,6 +139,7 @@ std::string alsText(const Stand& s) {
     for (auto& p : s.platz)
         j["platz"].push_back({{"held", p.held}, {"wahl", p.wahl}, {"engel", p.engel}, {"kleid", p.kleid}, {"tasche", p.tasche}, {"item", p.item}});
     j["best"] = s.best;
+    j["steine"] = {{"tor", s.tor}, {"diamanten", s.diamanten}, {"stufe", s.steine}, {"traegt", s.traegt}, {"gesehen", s.ladenGesehen}};
     const auto& u = s.wunsch;
     j["wunsch"] = {{"musik", u.musik}, {"klang", u.klang}, {"wackeln", u.wackeln}, {"ruettel", u.ruettel}, {"zeichen", u.zeichen}, {"tafeln", u.tafeln}};
     std::string t = j.dump(1) + "\n";
@@ -113,6 +169,16 @@ std::optional<Stand> ausText(const std::string& t) {
             u.musik = std::clamp(o->value("musik", 10), 0, 10), u.klang = std::clamp(o->value("klang", 10), 0, 10);
             u.wackeln = std::clamp(o->value("wackeln", 2), 0, 2), u.ruettel = std::clamp(o->value("ruettel", 2), 0, 2);
             u.zeichen = o->value("zeichen", false), u.tafeln = o->value("tafeln", true);
+        }
+        if (auto o = j.find("steine"); o != j.end()) {  // seit 0.51
+            const auto t = o->value("tor", std::vector<bool>{});
+            for (size_t n = 0; n < t.size() && n < s.tor.size(); n++) s.tor[n] = t[n];
+            s.diamanten = std::clamp(o->value("diamanten", 0), 0, 9999), s.ladenGesehen = o->value("gesehen", false);
+            const auto k = o->value("stufe", std::vector<int>{});
+            for (size_t n = 0; n < k.size() && n < s.steine.size(); n++) s.steine[n] = std::clamp(k[n], 0, STEIN_STUFEN);
+            const auto h = o->value("traegt", std::vector<std::vector<int>>{});
+            for (size_t a = 0; a < h.size() && a < s.traegt.size(); a++)
+                for (size_t n = 0; n < h[a].size() && n < PLAETZE; n++) s.traegt[a][n] = h[a][n] < STEINE && h[a][n] >= 0 && s.steine[size_t(h[a][n])] ? h[a][n] : -1;
         }
         for (size_t i = 0; i < 4; i++) {
             auto& v = j.at("platz").at(i);

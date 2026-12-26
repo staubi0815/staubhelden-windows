@@ -47,7 +47,7 @@ void Welt::ballGetroffen(int i, V2 richtung, float stoss, int held, Ha art) {
     g.blick = norm(g.schub);
     g.z = GZ::Pause, g.t = 0, g.blitz = 8, g.haltVon = held;
     g.eis = g.netz = g.brand = g.kaelte = 0;
-    if (held >= 0) sp[held].energie = std::min(100, sp[held].energie + 3);
+    if (held >= 0) sterneDazu(held, 3);
     melde(EA::BallSchuss, g.pos, float(held), El::Kein, {float(int(g.sorte)), 0});
     if (g.sorte == BS::Dick && --g.leben <= 0) dickPlatzt(i);
 }
@@ -501,7 +501,7 @@ void Welt::apfelZurueck(int i, int held) {
     g.von = g.pos, g.nach = dinge[g.quelle].pos + V2{0, .4f};
     g.z = GZ::Laeuft, g.t = 0, g.blitz = 8, g.haltVon = held;
     g.dauer = std::max(12, int(laenge(g.nach - g.von) / 15 * TAKT));
-    if (held >= 0) sp[held].energie = std::min(100, sp[held].energie + 6);
+    if (held >= 0) sterneDazu(held, 6);
     gutschrift(held, 4);
     melde(EA::BallSchuss, g.pos, float(held), El::Kein, {float(int(g.sorte)), float(spiel.schlaege)});
 }

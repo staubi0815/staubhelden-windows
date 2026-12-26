@@ -26,16 +26,22 @@ void viewBuehne(const sim::LevelPlan* plan);  // Kulisse aufbauen, nullptr = Are
 void viewEreignisse(const sim::Welt& w);      // nach jedem Takt aufrufen
 void viewTakt(const sim::Welt& w);            // Effekte und Kamera um einen Takt weiter
 void viewZeichne(const sim::Welt& w, const Einstellung& e, bool anzeige);
+struct TorBild {  // Sterntor vor einer Station
+    bool da = false, offen = false;
+    int nr = 0, sterne = 0, vonSterne = 1, schwer = 0, vonSchwer = 1;
+    std::string fehlt;  // im ersten Level, in dem noch ein Stern zu holen ist
+};
 struct KartenFeld {  // eine Station auf der Levelkarte
     std::string nummer, name;
     bool gebaut = false, offen = false, frisch = false;  // frisch: gerade freigespielt, der Staub fliegt davon
     std::array<bool, 3> ziele{};
     std::array<std::string, 3> text;
     int bild = 7, stufe = -1;  // bild: Zeichen fürs dritte Ziel
+    TorBild tor;
 };
 // Levelkarte. wo: Weg der Gruppe in Metern, stellt sich beim Zeichnen auf die gewählte Station ein
 void viewKarte(const sim::Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
-               const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0, float schloss = 99);  // dorf: 1 offen, 2 mit Neuem. schloss: so lange ist es her, dass jemand gegen das nächste Schloss lief
+               const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0, float schloss = 99, float torAuf = 99);  // dorf: 1 offen, 2 mit Neuem. schloss: so lange ist es her, dass jemand gegen das nächste Schloss lief. torAuf: so lange, dass ein Sterntor aufging
 void viewTitel(const Einstellung& e, float zeit, int art);  // Startbild. art: 0 kein Controller da, 1 ja, 2 nur das Bild fürs Symbol
 void viewMenue(const std::array<Platz, 4>& p, sim::Stufe s, const std::string& abenteuer, int modus,
                const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit);
@@ -62,6 +68,14 @@ struct DorfBild {
     std::array<int, 32> satz{};             // je Nachbar der Satz, den er gerade sagt
 };
 void viewDorf(const sim::Welt& w, const Einstellung& e, const std::array<Platz, 4>& p, const DorfBild& d, float zeit);
+struct LadenBild {  // Fips' Laden
+    int diamanten = 0, plaetze = 1, wahl = 0, held = 0, erklaert = 0;  // erklaert: Seite 1 bis 3, 0 = fertig
+    std::array<int, sim::KRAFTSTEINE> stufe{}, preis{};                // preis der nächsten Stufe, 0: ganz ausgebaut
+    std::array<int, 3> traegt{-1, -1, -1};
+    float seitKauf = 99;
+};
+void viewLaden(const LadenBild& d, float zeit);
+void viewErnte(int geerntet, int kasse, float zeit);  // auf den Schlussseiten: so viele Diamanten gab es
 void viewUmziehen(const sim::Welt& w, int i);  // Sternchen beim Kostümwechsel
 void viewWesen(bool bande = false);            // Übersicht aller Modelle, zum Prüfen
 void viewKamera(const sim::Welt& w, bool sofort);

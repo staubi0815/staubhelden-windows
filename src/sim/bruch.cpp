@@ -37,7 +37,7 @@ void Welt::bruchTreffer(int k, int von) {
     d.fertig = true, d.t = 0;
     if (d.wer >= 0) ge[d.wer].lebt = false;
     d.wer = -1;
-    if (von >= 0) sp[von].energie = std::min(100, sp[von].energie + 2);
+    if (von >= 0) sterneDazu(von, 2);
     if (d.fund == Fund::Wuerfeln) {
         static const float JE_STUFE[STUFEN] = {1.4f, 1, .8f, .5f};
         bool not_ = false;  // wer nur noch wenig Herzen hat, findet eher eines
@@ -54,6 +54,7 @@ void Welt::bruchTreffer(int k, int von) {
         if (item < 0) d.fund = Fund::Nichts;
     }
     if (d.fund != Fund::Nichts) lege(d.pos, false, d.fund, It(std::max(0, item)));
+    diaKrug(d.pos);
     melde(EA::Bruch, d.pos, float(d.nr), El::Kein, {float(d.fund), 0});
 }
 }  // namespace sim

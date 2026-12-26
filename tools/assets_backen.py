@@ -3456,10 +3456,60 @@ def grosse():
     L += [ei((x, 2.0, z), (.11, .07, .11), GO, 8) for x, z in ((-.12, -.4), (.1, -.34), (.02, -.52), (-.02, -.28))] + [ei((.16, 2.02, -.48), (.09, .12, .08), (120, 220, 240), 7)]
     bau('gr_schatz', L)
 
+def edelsteine():
+    """0.51: Diamanten in drei Farben, Kraftsteine und das Sterntor auf der Karte"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def schliff(stufen, n, farben, mitte, dreh=0.):
+        """Geschliffener Stein aus waagrechten Vielecken (Höhe, Radius), jede Fläche mit eigenem Ton, damit er beim Drehen funkelt"""
+        L, m = [], np.array((0, mitte, 0.))
+        def flaeche(e, f):
+            for t in ((0, 1, 2), (0, 2, 3)) if len(e) == 4 else ((0, 1, 2),):
+                q = [e[i] for i in t]; v = np.cross(q[1] - q[0], q[2] - q[0]); l = np.linalg.norm(v)
+                if l < 1e-9: continue
+                v = v / l
+                if np.dot(v, sum(q) / 3 - m) < 0: q, v = q[::-1], -v
+                L.append((q, [v] * 3, [f + (255,)] * 3))
+        punkt = lambda y, r, k: np.array((math.cos(dreh + k * math.tau / n) * r, y, math.sin(dreh + k * math.tau / n) * r))
+        for a, ((y1, r1), (y2, r2)) in enumerate(zip(stufen, stufen[1:])):
+            for k in range(n): flaeche([punkt(y1, r1, k), punkt(y2, r2, k), punkt(y2, r2, k + 1), punkt(y1, r1, k + 1)], farben[(k * 2 + a * 3) % len(farben)])
+        for y, r in (stufen[0], stufen[-1]):
+            for k in range(n): flaeche([np.array((0, y, 0.)), punkt(y, r, k), punkt(y, r, k + 1)], farben[-1] if y > mitte else farben[0])
+        return L
+    # Jede Farbe hat ihre eigene Form und Größe, falls jemand Farben schlecht unterscheidet
+    bau('ed_blau', schliff([(.0, .0), (.2, .19), (.46, .0)], 4, [(70, 150, 246), (120, 200, 255), (52, 116, 226), (170, 226, 255), (92, 176, 252)], .2))
+    bau('ed_gruen', schliff([(.0, .2), (.12, .33), (.36, .33), (.48, .2)], 4, [(46, 186, 108), (96, 226, 140), (34, 150, 96), (160, 246, 180), (70, 206, 124)], .24, math.pi / 4))
+    bau('ed_rot', schliff([(.0, .0), (.34, .42), (.46, .42), (.6, .26)], 10, [(232, 56, 88), (255, 116, 128), (196, 34, 78), (255, 176, 176), (244, 84, 104)], .36))
+    # Kraftstein: weiß, bekommt seine Farbe im Spiel. Die goldene Fassung ist ein eigenes Teil
+    GO, GD, ST, S2, S3, WE = (255, 206, 92), (222, 156, 56), (196, 176, 150), (228, 208, 176), (150, 128, 116), (255, 250, 238)
+    bau('ed_stein', schliff([(.06, .2), (.2, .3), (.32, .3), (.46, .16)], 8, [(214, 214, 226), (246, 246, 252), (190, 190, 210), (255, 255, 255), (230, 230, 240)], .26, math.pi / 8))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))  # Stab ohne Kugeln an den Enden
+    bau('ed_fassung', [glatt((math.cos(w) * .32, .25, math.sin(w) * .32), (math.cos(w + math.tau / 12) * .32, .25, math.sin(w + math.tau / 12) * .32), .05, .05, GO, 6) for w in (q * math.tau / 12 for q in range(12))] + [glatt((math.cos(w) * .33, .25, math.sin(w) * .33), (math.cos(w) * .24, .42, math.sin(w) * .24), .045, .03, GD, 5) for w in (q * math.tau / 4 + .4 for q in range(4))])
+    # Das Sterntor: zwei Pfeiler, ein Bogen, schaut nach z. Durchgang 2,6 m breit
+    def stern(m, r, d, f1, f2):  # dicker Stern, von vorn und hinten gleich
+        L, m = [], np.array(m, float); e = [m + np.array((math.sin(k * math.pi / 5) * r * (1 if k % 2 == 0 else .48), math.cos(k * math.pi / 5) * r * (1 if k % 2 == 0 else .48), 0)) for k in range(10)]
+        for v in (-1, 1):
+            for k in range(10):
+                q = [m + np.array((0, 0, v * d)), e[k], e[(k + 1) % 10]]; n = np.cross(q[1] - q[0], q[2] - q[0]); n = n / np.linalg.norm(n)
+                if n[2] * v < 0: q, n = q[::-1], -n
+                L.append((q, [n] * 3, [(f1 if k % 2 else f2) + (255,)] * 3))
+        return L
+    L = []
+    for v in (-1, 1):
+        L += [kasten((v * 1.75, .16, 0), (.56, .16, .56), S3), kasten((v * 1.75, .4, 0), (.46, .1, .46), ST), scheibe(.5, 2.3, .36, .32, S2, None, 12, 1, (v * 1.75, 0, 0)), kasten((v * 1.75, 2.9, 0), (.46, .12, .46), ST), ei((v * 1.75, 3.14, 0), (.2, .22, .2), GO, 10)]
+        L += [scheibe(y, .1, .39, .39, GO, None, 12, 1, (v * 1.75, 0, 0)) for y in (.62, 2.6)] + stern((v * 1.75, 1.6, .33), .2, .06, GO, GD) + stern((v * 1.75, 1.6, -.33), .2, .06, GO, GD)
+    n = 14
+    for k in range(n):  # der Bogen aus Steinen, abwechselnd hell und dunkel
+        w = math.pi * (k + .5) / n; x, y = math.cos(w) * 1.75, 2.95 + math.sin(w) * 1.15
+        L.append(ei((x, y, 0), (.27, .27, .34), (S2, ST)[k % 2], 9))
+    bau('ed_tor', L)
+    # Das Gitter: goldene Stäbe mit Riegel, fährt beim Öffnen nach oben weg. Der Stern darüber bekommt seine Farbe im Spiel
+    bau('ed_gitter', [ast((x, .05, 0), (x, 2.75 + .5 * (1 - (x / 1.3) ** 2), 0), .055, .055, GD, 6) for x in (-1.2, -.8, -.4, 0, .4, .8, 1.2)] + [ast((-1.34, y, 0), (1.34, y, 0), .06, .06, GO, 6) for y in (.6, 2.3)] + [ei((0, 1.45, 0), (.46, .46, .14), GO, 14)] + stern((0, 1.45, 0), .34, .2, WE, (255, 236, 170)))
+    bau('ed_stern', stern((0, 0, 0), .8, .24, (255, 255, 255), (226, 226, 232)))
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine()

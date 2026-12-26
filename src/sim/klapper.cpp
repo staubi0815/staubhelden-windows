@@ -17,7 +17,7 @@ void Welt::armWerfen(int i, bool voll) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
     const bool werfer = ist(i, Held::Klapper, WERFER), schelm = ist(i, Held::Klapper, SCHELM);
-    const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], weit = voll ? werfer ? w.k.arm_weit_voll : h.reichweite * 1.25f : h.reichweite;
+    const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], weit = (voll ? werfer ? w.k.arm_weit_voll : h.reichweite * 1.25f : h.reichweite) * (1 + ksWert(i, KS::Weit));
     const int dauer = int(weit / (ARM_TEMPO * DT));
     auto los = [&](V2 richtung) {
         schiesse(GA::Arm, p.pos + p.blick * .5f, richtung * ARM_TEMPO, dauer, voll ? mal(h.schaden * w.k.arm_kraft * st) : h.schaden, i, 99, El::Kein, voll);
@@ -126,7 +126,7 @@ void Welt::graben(int i, const Eingabe& e) {
     if (p.graebt > 5) p.pos = p.pos + p.rolle * (w.k.grab_tempo * DT);  // erst eintauchen, dann los
     const bool will = p.merken > 0 || p.xMerken > 0 || p.yMerken > 0 || p.bMerken > 0 || p.hMerken > 0;  // jede andere Taste holt ihn sofort heraus und gilt dann
     if (p.graebt < int(w.k.grab_lang) && (will ? p.graebt < 8 : e.renn || p.graebt < int(w.k.grab_kurz))) return;
-    p.graebt = 0, p.grabPause = int(w.k.grab_pause);
+    p.graebt = 0, p.grabPause = int(w.k.grab_pause * (1 - .15f * float(ksStufe(i, KS::Wind))));
     melde(EA::KnGraebt, p.pos, float(i), El::Kein, {3, w.k.grab_radius});
     grabStoss(i, w.k.grab_radius, w.k.grab_schaden * (1 + w.k.besser_kraft * p.vb[int(Vb::Laden)]), 7);
     p.z = SZ::Frei, p.t = 0;  // der Satz aus der Erde ist nur im Bild, so geht jeder Druck gleich

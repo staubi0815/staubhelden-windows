@@ -7,10 +7,11 @@ void Welt::springen(int i) {
     auto& p = sp[i];
     const bool doppelt = p.z == SZ::Luft && p.kante <= 0;  // gerade erst von der Kante gelaufen: noch der erste Sprung
     p.kante = 0;
-    p.vy = doppelt ? std::max(p.vy, w.k.luft_doppelt) : w.k.luft_ab;  // der Dampf trägt weiter als der zweite Sprung
-    p.luft = doppelt ? 2 : 1;
+    const float hoch = std::sqrt(1 + ksWert(i, KS::Feder));
+    p.vy = doppelt ? std::max(p.vy, w.k.luft_doppelt * hoch) : w.k.luft_ab * hoch;  // der Dampf trägt weiter als der zweite Sprung
+    p.luft = doppelt ? p.luft + 1 : 1;
     p.hMerken = 0, p.schlag = false;
-    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = 0;
+    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = 0, p.nochSaus = mehrSpurts(i);
     p.saust = p.hagel = 0, p.sturz = 0;
     if (!doppelt) p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = false;
     melde(EA::Sprung, p.pos, float(i), El::Kein, {doppelt ? 1.f : 0.f, 0});
@@ -20,14 +21,15 @@ void Welt::luftsprint(int i, V2 weg) {
     auto& p = sp[i];
     p.rolle = laenge(weg) > 0 ? norm(weg) : p.blick;
     if (!p.halten) p.blick = p.rolle;
-    p.gesaust = true, p.saust = LUFT_SAUST, p.kante = 0;
+    p.nochSaus -= p.gesaust;
+    p.gesaust = true, p.saust = LUFT_SAUST, p.kante = p.yMerken = 0;  // der Druck ist verbraucht, sonst rollt er beim Landen gleich noch einmal
     p.schutz = std::max(p.schutz, LUFT_SAUST);
     melde(EA::Luftsprint, p.pos, float(i), El::Kein, p.rolle);
 }
 void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     auto& p = sp[i];
     if (p.kante > 0) p.kante--;
-    if (neuH && p.luft < 2 && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
+    if (neuH && p.luft < maxSpruenge(i) && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
         springen(i);
     else if (neuH)  // kurz vor dem Boden ist der nächste Sprung gemeint
         p.hMerken = 8;
@@ -67,7 +69,9 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         if (!p.schlag) return;
         p.saust = 0;
     }
-    const float zieht = p.schlag ? 62 : p.vy > 0 && !e.hoch && p.luft < 2 && !p.puff ? w.k.luft_schwer / w.k.luft_kurz : w.k.luft_schwer;
+    const float zieht = p.schlag ? 62 : p.vy > 0 && !e.hoch && p.luft < 2 && !p.puff ? w.k.luft_schwer / w.k.luft_kurz
+                        : p.vy < 0 && e.hoch && ksStufe(i, KS::Wolken) > 1        ? w.k.luft_schwer * .6f  // mit dem Wolkenstein sinkt er langsamer, solange B gedrückt bleibt
+                                                                                  : w.k.luft_schwer;
     p.vy -= zieht * DT;
     p.y += p.vy * DT;
     const float boden = unter(p.pos, p.y - std::min(0.f, p.vy) * DT);
@@ -81,7 +85,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         melde(EA::KnGraebt, p.pos, float(i), El::Kein, {2, w.k.luft_radius});
         grabStoss(i, w.k.luft_radius, w.k.grab_welle, 5);
         if (darfGraben(i)) eingraben(i, p.rolle);
-        else p.grabPause = int(w.k.grab_pause);
+        else p.grabPause = int(w.k.grab_pause * (1 - .15f * float(ksStufe(i, KS::Wind))));
     }
     p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = 0;
 }

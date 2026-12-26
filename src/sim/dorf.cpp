@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 namespace sim {
-constexpr float DORFBALL_R = .4f, UHR_R = 2.3f, SCHRANK_R = 1.5f;
+constexpr float DORFBALL_R = .4f, UHR_R = 2.3f, SCHRANK_R = 1.5f, LADEN_R = 1.9f;
 
 std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
     if (!imDorf() || !sp[i].aktiv) return {DorfOrt::Nichts, -1};
@@ -15,6 +15,7 @@ std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
     };
     pruefe(plan.schrank, SCHRANK_R, DorfOrt::Schrank, -1);
     pruefe(plan.uhrOrt, UHR_R, DorfOrt::Uhr, -1);
+    if (plan.ladenDa) pruefe(plan.laden, LADEN_R, DorfOrt::Laden, -1);
     for (size_t n = 0; n < plan.leute.size(); n++) pruefe(plan.leute[n].pos, plan.leute[n].r, DorfOrt::Nachbar, int(n));
     return was;
 }
@@ -22,6 +23,7 @@ std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
 void Welt::dorfTakt() {
     auto feste = [&](auto f) {
         f(plan.schrank, SCHRANK_R), f(plan.uhrOrt, UHR_R);
+        if (plan.ladenDa) f(plan.laden, LADEN_R);
         for (auto& n : plan.leute) f(n.pos, n.r);
     };
     for (auto& p : sp) {

@@ -67,6 +67,7 @@ void Welt::schlagPfahl(int k, int von) {
                           : art == MUT    ? w.k.mut_schaden
                                           : w.k.pfahl_schaden;
     int traf = 0;
+    ksQuelle = q.riese && selbst ? Quelle::X : Quelle::A;  // das Riesentotem trommelt von selbst, alles andere weckt A
     for (int g = 0; g < MAX_GEGNER; g++) {
         auto& o = ge[g];
         if (!o.lebt || o.z == GZ::Entsteht || o.flach || abstand(o, q.pos) > r + .3f) continue;
@@ -91,6 +92,7 @@ void Welt::schlagPfahl(int k, int von) {
             o.haltVon = b, o.donnerRuhe = int(w.k.donner_ruhe);
         }
     }
+    ksQuelle = Quelle::Raten;
     if (q.riese && selbst) {  // heilt alle, die bei ihm stehen, Tamo selbst nur bei jeder zweiten Welle: Er ist für die anderen da
         q.welle++;
         for (int i = 0; i < MAX_SPIELER; i++)
@@ -108,8 +110,8 @@ void Welt::schlagPfahl(int k, int von) {
     sp[b].pfahl++;
     if (von >= 0 && von != b) {  // zwei Helden, eine Welle: das ist Zusammenspiel
         gutschrift(von, 2), gutschrift(b, 2);
-        sp[von].energie = std::min(100, sp[von].energie + 4);
-        sp[b].energie = std::min(100, sp[b].energie + 4);
+        sterneDazu(von, 4);
+        sterneDazu(b, 4);
     }
 }
 
@@ -119,7 +121,7 @@ void Welt::trommeln(int i) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
     const float st = p.voll ? 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)] : 1.f;
-    const float r = p.voll ? w.k.trommel_radius : h.reichweite;
+    const float r = (p.voll ? w.k.trommel_radius : h.reichweite) * (1 + ksWert(i, KS::Weit));
     melde(EA::Trommelschlag, p.pos, r, El::Kein, {p.voll ? 1.f : 0.f, 0});
     int k = totemNah(i);
     if (k < 0 && p.abwehrPause == 0) {

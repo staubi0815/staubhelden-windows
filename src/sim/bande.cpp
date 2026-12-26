@@ -30,7 +30,7 @@ void Welt::geschafft(int i, int held) {  // zerfällt zu Staub und zählt
     g.lebt = false;
     if (g.art == Art::Krabbe && g.jagt >= 0) krabbeLos(i, held);
     kuchenZurueck(g);
-    besiegt++;
+    besiegt++, diaGegner(i);
     if (held >= 0) sp[held].besiegt++;
     // Punkte zählen im Verhältnis zur Gegnermenge, damit vier Spieler nicht schneller aufsteigen als einer
     if (!g.matt) teamPunkte += anteil(g.art);

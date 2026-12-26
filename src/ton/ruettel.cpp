@@ -286,6 +286,7 @@ void takt(const Welt& w) {
             case EA::RadKlonk: nur(e.wert, .2f, .35f, 6); break;
             case EA::RadKippt: rings(e.pos, 3.5f, .3f, .15f, 9); break;
             case EA::OaseEcht: alle(.1f, .25f, 14); break;
+            case EA::DiaGeholt: nur(e.wert, e.nach.x > .5f ? .12f : 0, e.nach.x > .5f ? .3f : .08f, e.nach.x > .5f ? 8 : 2); break;
             case EA::SogZieht: rings(e.pos, 5, .22f, .05f, 26); break;
             case EA::Schnapp: nur(e.wert, .5f, .3f, 12); break;
             case EA::KlumpenDa: rings(e.pos, 2.4f, .25f, .08f, 7); break;

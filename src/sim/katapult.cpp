@@ -252,7 +252,7 @@ void Welt::wagenGetroffen(int i, int schaden, int held, Ha art) {
     g.leben -= schaden;
     if (art != Ha::Neben) g.blitz = 5;
     melde(EA::Treffer, g.pos, float(schaden));
-    if (held >= 0 && art != Ha::Neben) sp[held].energie = std::min(100, sp[held].energie + 2);
+    if (held >= 0 && art != Ha::Neben) sterneDazu(held, 2);
     if (g.leben <= 0) wagenBricht(i, held);
 }
 // Runde 1: einzelne Wagen. Runde 2: schneller und mit Begleitung. Runde 3: der Turm auf Rädern

@@ -294,6 +294,7 @@ void Welt::bossTreffer(int schaden) {
     ruhe();
     boss.von = ge[boss.vorn()].pos;
     boss.nach = ge[boss.vorn()].blick;
+    diaLegen(boss.von, plan.arena && arenaWelle() % 10 ? Dia::Gruen : Dia::Rot);  // in der Arena kommen viel mehr Bosse, Rot gibt es nur bei jeder zehnten Welle
     for (auto& g : ge)  // mit dem Boss zerfällt auch sein Gefolge
         if (g.lebt && !steht(g.art)) {
             if (g.art != Art::Teil) melde(EA::Staub, g.pos, 1);

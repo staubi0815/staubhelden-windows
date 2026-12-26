@@ -18,7 +18,7 @@
 #include <rlgl.h>
 #include <stdexcept>
 using namespace sim;
-enum class Bildschirm { Titel, Menue, Karte, Dorf, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung };
+enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung };
 // Je Ort drei Sekunden mit jeder Einstellung. einzeln: nach jedem Malschritt auf die Grafik warten und die Zeiten notieren
 struct MessPunkt {
     const char *name, *ort;  // Level, leer: 20 Gegner auf dem Kampfplatz
@@ -116,6 +116,7 @@ static bool wagt(const char* was) {
     if (geht) schreibe("probe.txt", zeile.c_str(), true);
     return geht;
 }
+constexpr int EDEL_LEVELSTERN = 10, EDEL_SPIELSTERN = 5;  // Diamanten für jeden neuen Stern
 static void waehle(const std::string& nummer) {
     plan = alleLevel.at(nummer);
     viewBuehne(&plan);
@@ -128,7 +129,12 @@ static std::vector<KartenFeld> felder(const stand::Stand& s) {
         auto l = alleLevel.find(q.nummer);
         auto g = s.level.find(q.nummer);
         k.gebaut = l != alleLevel.end();
-        k.offen = k.gebaut && offen;
+        if (q.nummer == "7-1" || q.nummer == "8-1") {  // davor steht ein Sterntor
+            const int nr = q.nummer[0] - '7';
+            const auto t = s.torStand(nr);
+            k.tor = {true, t.offen, nr, t.sterne, stand::TOR_STERNE[nr], t.schwer, stand::TOR_LEVEL[nr], t.fehlt};
+        }
+        k.offen = k.gebaut && offen && (!k.tor.da || k.tor.offen);
         if (k.gebaut) {
             k.text = l->second.ziele;
             k.bild = viewZeichen(l->second.sammeln);
@@ -167,6 +173,7 @@ static std::vector<SpielFeld> spielFelder(const std::vector<MiniSpiel>& m, const
 static LevelPlan dorfJetzt(const stand::Stand& s) {
     LevelPlan p = dorfPlan;
     std::erase_if(p.leute, [&](auto& n) { return !s.geschafft(n.ab); });
+    p.ladenDa = p.ladenDa && s.torStand(0).offen;  // Fips kommt aus der Wüste
     for (auto& n : p.leute)  // Hinweise auf Kostüme, die noch fehlen
         if (!n.tipp.empty() && !s.kleidFrei(n.kleid)) n.sagt.push_back(n.tipp);
     return p;
@@ -257,6 +264,36 @@ static int dorfBilder() {
     viewPlus = 3, viewSchlaeft[1] = true;
     raus += mach("d11-zwei-lieder", {V2{-1.4f, -2.6f}, {0, -2.4f}, {1.4f, -2.6f}, {3, 3}}, {3, 3, 3, 3}, -1, nichts);
     viewPlus = 1, viewSchlaeft[1] = false;
+    s.tor[0] = true;
+    raus += mach("d12-laden", {V2{-13, 6}, {-11.4f, 6.2f}, {-4, 2}, {-2, 3}}, {}, -1, nichts);
+    LadenBild l;
+    l.diamanten = 63, l.preis = {40, 40, 40, 90, 40, 180, 40, 40}, l.stufe = {0, 0, 0, 1, 0, 2, 0, 0}, l.traegt = {3, -1, -1}, l.held = 1;
+    zweimal("d13-laden-kaufen", [&] { viewLaden(l, 9); });
+    l.wahl = 5, l.diamanten = 1240, l.plaetze = 3, l.traegt = {3, 5, 6}, l.stufe[6] = 3, l.preis[6] = 0, l.seitKauf = .4f;
+    zweimal("d14-laden-voll", [&] { viewLaden(l, 9); });
+    l.wahl = 6, l.seitKauf = 99;
+    zweimal("d15-laden-fertig", [&] { viewLaden(l, 9); });
+    for (int k = 1; k < 4; k++) l.erklaert = k, zweimal(("d1" + std::to_string(5 + k) + "-laden-erklaert").c_str(), [&] { viewLaden(l, 9.3f); });
+    // Diamanten und Freundschaftsleuchten in einem Level
+    waehle("7-1");
+    for (int art = 0; art < 3; art++) {
+        Welt w;
+        w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 4}, 3);
+        w.edel = true, w.beute = 37;
+        for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = plan.start + V2{3 + float(i % 2) * 2.2f + (i > 1 ? 6.f : 0.f), float(i / 2) * 1.4f - .8f}, w.steineTragen(i, i < 2 ? std::array{0, 2, 0, 0, 0, 1, 0, 0} : std::array{1, 0, 0, int(i == 2), 0, 0, 2, int(i == 3)});
+        viewKamera(w, true);
+        for (int t = 0; t < (art == 0 ? 60 : 330); t++) {
+            if (art && t == 300)
+                for (int q = 0; q < 6; q++) {
+                    Diamant d{true, Dia(q % 3), plan.start + V2{7, 2}, plan.start + V2{5 + float(q) * 1.1f, 3.6f}, plan.start + V2{7, 2}, 0, -1, 0};
+                    w.dia[size_t(q)] = d;
+                }
+            w.tick({}), viewEreignisse(w), viewTakt(w);
+            if (art == 1 && t == 312) break;
+        }
+        zweimal(std::array{"d20-steine-start", "d21-diamanten-fliegen", "d22-diamanten"}[size_t(art)], [&] { viewZeichne(w, {}, true); });
+        if (art == 2) zweimal("d23-ernte", [&] { viewErgebnis(w, {}, 4, 1, "7-2 Drei Oasen"), viewErnte(63, 412, 4); });
+    }
     printf("Dorf: %d Spieler außerhalb des Bildes\n", raus);
     return raus > 0;
 }
@@ -265,13 +302,13 @@ static int kartenBilder() {
     std::array<Platz, 4> p;
     for (int i = 0; i < 3; i++) p[i] = {true, true, false, i};
     viewBuehne(&karte.plan);
-    float schloss = 99;
+    float schloss = 99, torAuf = 99;
     auto mach = [&](const char* n, int wahl, int bis, int dorf = 0) {
         for (int i = 0; i < bis; i++) {
             BeginDrawing();
             auto f = felder(s);
             f[wahl].frisch = wahl;
-            viewKarte(karte, f, wahl, p, {}, i / 60.f, 1 / 60.f, i == 0 && bis > 20, dorf, schloss);
+            viewKarte(karte, f, wahl, p, {}, i / 60.f, 1 / 60.f, i == 0 && bis > 20, dorf, schloss, torAuf);
             if (i == bis - 1) bildSpeichern(n);
             EndDrawing();
         }
@@ -297,6 +334,12 @@ static int kartenBilder() {
     for (auto* n : {"5-1", "5-2", "5-3", "5-4", "5-5"}) s.merke(n, {true, true, true}, 1);
     mach("k13-karte-glut", 25, 60);
     for (auto* n : {"6-1", "6-2", "6-3", "6-4", "6-5"}) s.merke(n, {true, true, true}, 1);
+    // Sterntor: zu, gerade aufgegangen, offen
+    s.level["6-3"].ziele[1] = s.level["6-2"].ziele[2] = false;
+    for (int k = 0; k < 24; k++) s.level[std::to_string(k / 5 + 1) + "-" + std::to_string(k % 5 + 1)].ziele[2] = false;
+    mach("k14-tor-zu", 29, 60);
+    schloss = .35f, mach("k14-tor-schloss", 29, 30), schloss = 99;
+    s.tor[0] = true, torAuf = 1.4f, mach("k14-tor-auf", 29, 70), torAuf = 99;
     mach("k14-karte-wueste", 30, 60);
     s.merke("7-1", {true, true, false}, 1);
     mach("k15-karte-oasen", 31, 60);
@@ -2511,7 +2554,8 @@ int main(int c, char** v) {
         st.stufe = int(stufe), st.musik = ton::musikAn();
         alt.zaehler = st.zaehler;
         if (st.level == alt.level && st.platz == alt.platz && st.stufe == alt.stufe && st.musik == alt.musik &&
-            st.zuletzt == alt.zuletzt && st.gesehen == alt.gesehen && st.best == alt.best && st.wunsch == alt.wunsch)
+            st.zuletzt == alt.zuletzt && st.gesehen == alt.gesehen && st.best == alt.best && st.wunsch == alt.wunsch && st.tor == alt.tor &&
+            st.diamanten == alt.diamanten && st.steine == alt.steine && st.traegt == alt.traegt && st.ladenGesehen == alt.ladenGesehen)
             return true;
         bool gut = ablage.sichere(st);
         if (gut)
@@ -2536,6 +2580,11 @@ int main(int c, char** v) {
     bool karteNeu = false;  // Karte wurde gerade geöffnet
     bool weiter = false;    // nach einem Sieg: die Gruppe läuft zur nächsten Station
     double schlossAb = -9;  // da wollte jemand über ein Schloss laufen
+    double torAb = -99;     // da ging ein Sterntor auf
+    LadenBild laden;
+    double kaufAb = -99;
+    int geerntet = 0;       // Diamanten aus diesem Durchgang, für die Schlussseite
+    int edelGut = 0;        // so viele davon liegen schon in der Kasse
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
     double frageAb = 0;
@@ -2646,7 +2695,11 @@ int main(int c, char** v) {
             for (int i = 0; i < 4; i++) j |= neu(i, f);
             return j;
         };
+        auto ernten = [&] {  // Gesammelte Diamanten in die Kasse. Auch wer abbricht oder verliert, behält sie
+            if (w.edel) st.diamanten += w.diaKasse() - edelGut, geerntet += w.diaKasse() - edelGut, edelGut = w.diaKasse();
+        };
         auto start = [&] {  // Spiel aufbauen
+            ernten();
             std::array<int, 4> h;
             for (int i = 0; i < 4; i++) h[i] = platz[i].dabei ? platz[i].held : -1;
             uint32_t saat = uint32_t(jetzt * 1000) | 1;
@@ -2673,6 +2726,9 @@ int main(int c, char** v) {
                     if (!st.geschafft("1-1")) t.tasche[0] = std::max(t.tasche[0], 1);  // einer zum Kennenlernen, danach muss man ihn finden
                     w.sp[i].tasche = t.tasche, w.sp[i].item = t.item;
                 }
+            w.edel = st.torStand(0).offen && mini < 0, edelGut = geerntet = 0;
+            for (int i = 0; i < 4 && w.edel; i++)
+                if (platz[i].dabei) w.steineTragen(i, st.stufen(platz[i].held));  // auch die Computerfreunde
             if (mini >= 0) w.nurSpielen(minis[size_t(mini)].platz, true);
             if (amZiel && !arena && mini < 0)
                 for (int i = 0; i < 4; i++)
@@ -2736,6 +2792,7 @@ int main(int c, char** v) {
             mini = -1, modus = 0, arena = false;  // ab hier ist es sicher das Abenteuer
             viewBuehne(&karte.plan);
             karteNeu = true;
+            if (st.torPruefen()) torAb = jetzt, sichern(), ton::spiel(ton::K::Motiv);
         };
         auto insDorf = [&] {
             wo = Bildschirm::Dorf;
@@ -2904,7 +2961,7 @@ int main(int c, char** v) {
             viewKarte(karte, f, station, platz, e, float(jetzt), float(std::min(dt, .1)), karteNeu,
                       !offenesDorf                ? 0
                       : st.kleider() > st.gesehen ? 2
-                                                  : 1, float(jetzt - schlossAb));
+                                                  : 1, float(jetzt - schlossAb), float(jetzt - torAb));
             bool los = !karteNeu && einer(A), weg = !karteNeu && einer(B), dorf = !karteNeu && offenesDorf && einer(Y);
             karteNeu = false;
             if (weiter) weiter = false, station += station + 1 < int(f.size()) && f[size_t(station) + 1].offen;  // vom geschafften Level zum nächsten laufen
@@ -2962,6 +3019,7 @@ int main(int c, char** v) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             const auto& m = minis[size_t(mini)];
             viewSpielErgebnis(w, e, float(jetzt - seiteAb), int(m.art), st.wert(wertName(m.art), int(stufe)), miniNeu);
+            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 1.2) {
                 if (einer(B))
                     sichern(), zumMenue();
@@ -3085,6 +3143,7 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::ArenaErgebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewArenaErgebnis(w, e, float(jetzt - seiteAb), st.arena(int(stufe)), arenaVor);
+            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 1.5 && einer(A)) {
                 if (w.gewonnen)  // endlos: dieselben Helden, von vorn, aber alle sind stärker
                     viewBuehne(&plan), w.arenaWeiter(), siegZeit = 0, viewKamera(w, true), wo = Bildschirm::Spiel;
@@ -3121,6 +3180,7 @@ int main(int c, char** v) {
                     platz[i].kostuem = viewKostuem[i] = kleid;
                 }
                 if (was == DorfOrt::Schrank && st.gesehen != st.kleider()) st.gesehen = st.kleider();
+                if (was == DorfOrt::Laden) laden.held = platz[i].held, laden.erklaert = !st.ladenGesehen, kaufAb = -99, wo = Bildschirm::Laden, seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
             }
             if (dorfBild.lied >= 0) {
                 dorfBild.lied += float(dt);
@@ -3147,7 +3207,49 @@ int main(int c, char** v) {
             viewDorf(w, e, platz, dorfBild, float(jetzt - seiteAb));
             for (int i = 0; i < 4; i++)  // speichern, sobald jemand fertig umgezogen ist
                 if (umgezogen[i] && w.dorfOrt(i).first != DorfOrt::Schrank) umgezogen[i] = false, sichern();
-            if (einer(P) && jetzt - seiteAb > .4) sichern(), zurKarte();
+            if (wo == Bildschirm::Dorf && einer(P) && jetzt - seiteAb > .4) sichern(), zurKarte();
+        } else if (wo == Bildschirm::Laden) {
+            auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
+            auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
+            auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.5f || q.spiel.kreuz == 0; };
+            auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .5f || q.spiel.kreuz == 2; };
+            auto naechst = [](const Knoepfe& q) { return q.schulterR; };  // R und L, quer SR und SL: anderer Held
+            auto davor_ = [](const Knoepfe& q) { return q.schulterL; };
+            const bool bereit = jetzt - seiteAb > .3;
+            if (laden.erklaert) {
+                if (bereit && einer(A)) {
+                    seiteAb = jetzt, ton::spiel(ton::K::Blatt);
+                    if (++laden.erklaert > 3) laden.erklaert = 0, st.ladenGesehen = true;
+                }
+            } else {
+                const int davor = laden.wahl, wer = laden.held;
+                const int x = std::clamp(laden.wahl % 4 + einer(re) - einer(li), 0, 3), z_ = std::clamp(laden.wahl / 4 + einer(runter) - einer(hoch), 0, 1);
+                laden.wahl = z_ * 4 + x;
+                if (einer(naechst) || einer(davor_)) {
+                    const int um = einer(davor_) ? HELDEN - 1 : 1;
+                    do laden.held = (laden.held + um) % HELDEN;
+                    while (!st.frei(laden.held));
+                }
+                if (laden.wahl != davor || laden.held != wer) ton::spiel(ton::K::Knopf, .6f);
+                if (bereit && einer(A)) {
+                    if (st.kaufe(laden.wahl)) {
+                        kaufAb = jetzt, ton::spiel(ton::K::Kombi, .8f);
+                        auto& t = st.traegt[size_t(laden.held)];  // der erste Stein kommt gleich in einen freien Platz
+                        if (std::find(t.begin(), t.end(), laden.wahl) == t.end() && std::find(t.begin(), t.begin() + st.plaetze(), -1) != t.begin() + st.plaetze()) st.anlegen(laden.held, laden.wahl);
+                    } else
+                        ton::spiel(ton::K::Leer);
+                } else if (bereit && einer(X)) {
+                    const int ging = st.anlegen(laden.held, laden.wahl);
+                    ton::spiel(ging == 1 ? ton::K::Bereit : ging ? ton::K::Blatt : ton::K::Leer);
+                }
+            }
+            laden.diamanten = st.diamanten, laden.plaetze = st.plaetze(), laden.stufe = st.steine, laden.traegt = st.traegt[size_t(laden.held)], laden.seitKauf = float(jetzt - kaufAb);
+            for (int n = 0; n < KRAFTSTEINE; n++) laden.preis[size_t(n)] = st.preis(n);
+            viewLaden(laden, float(jetzt));
+            if (bereit && !laden.erklaert && (einer(B) || einer(P))) {
+                sichern(), wo = Bildschirm::Dorf, seiteAb = jetzt;
+                for (int n = 0; n < 4; n++) w.sp[size_t(n)].vorher = k[n].spiel;
+            }
         } else if (wo == Bildschirm::Vorher) {
             blaettern(plan.vor, Bildschirm::Spiel);
         } else if (wo == Bildschirm::Nachher) {
@@ -3155,6 +3257,7 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Ergebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewErgebnis(w, e, float(jetzt - seiteAb), gespeichert, frisch, neuerHeld, neuesKleid);
+            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 2 && einer(B))
                 zumMenue();
             else if (jetzt - seiteAb > 2 && einer(Y))
@@ -3225,11 +3328,11 @@ int main(int c, char** v) {
             if (bHalten > 1) {
                 bHalten = 0;
                 if (arena)
-                    sichern(), zurArena();
+                    ernten(), sichern(), zurArena();
                 else if (mini >= 0)
                     zurAuswahl();
                 else
-                    gelernt(), sichern(), zurKarte();
+                    ernten(), gelernt(), sichern(), zurKarte();
             }
             // Neue Aufgaben und Bosse gleich am Anfang erklären. In der Arena die Meister erst, wenn es einmal schiefging
             const int tafelNun = tafelNr(w);
@@ -3289,20 +3392,33 @@ int main(int c, char** v) {
             if (arena) {  // jede geschaffte Welle zählt, gesichert wird nach jeder Runde
                 st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft());
                 const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + w.leben;
-                if (wert != arenaLief && (karten || w.verloren)) arenaLief = wert, st.arenaHalt(int(stufe), wert), gespeichert = sichern();
+                if (wert != arenaLief && (karten || w.verloren)) arenaLief = wert, st.arenaHalt(int(stufe), wert), ernten(), gespeichert = sichern();
             }
             if (arena && w.gewonnen && siegZeit == 0)
-                sichern();
+                ernten(), sichern();
             else if (w.gewonnen && mini >= 0 && siegZeit == 0) {
                 const SA art = minis[size_t(mini)].art;
                 miniNeu = wertRegel(art).art == WA::Zeit ? st.rekord(spielName(art), int(stufe), w.spielTakte) : st.punkte(spielName(art), int(stufe), w.wertung.punkte);
+                const std::string stern = std::string(spielName(art)) + "_s";
+                const int hatte = st.wert(stern, int(stufe));
                 st.sterneMerke(spielName(art), int(stufe), w.sterne());
+                geerntet = st.torStand(0).offen ? std::max(0, st.wert(stern, int(stufe)) - hatte) * EDEL_SPIELSTERN : 0;
+                st.diamanten += geerntet;
                 sichern();
             } else if (w.gewonnen && w.level && siegZeit == 0) {  // gleich sichern, nicht erst nach dem Buch
                 auto vorher = felder(st);
                 const bool kannte = st.frei(int(Held::Schnitzer)), kannte2 = st.frei(int(Held::Klapper));
                 const int kleider = st.kleider();
+                auto sterne = [&] {
+                    const auto l = st.level.find(plan.nummer);
+                    return l == st.level.end() ? 0 : int(std::count(l->second.ziele.begin(), l->second.ziele.end(), true));
+                };
+                const int hatte = sterne();
                 st.merke(plan.nummer, w.ziele(), int(stufe));
+                if (w.edel) {  // Schwer und Hardcore bringen mehr, und jeder neue Stern noch etwas dazu
+                    const int mehr = w.diaKasse() * (stufe == Stufe::Hardcore ? 2 : stufe == Stufe::Schwer ? 1 : 0) / 2 + (sterne() - hatte) * EDEL_LEVELSTERN;
+                    ernten(), st.diamanten += mehr, geerntet += mehr;
+                }
                 neuerHeld = !kannte && st.frei(int(Held::Schnitzer)) ? "Tamo, der Totem-Hexer" : !kannte2 && st.frei(int(Held::Klapper)) ? "Klapper, der Knochling" : "";
                 neuesKleid = st.kleider() > kleider;
                 gelernt();
@@ -3314,7 +3430,7 @@ int main(int c, char** v) {
             siegZeit = w.gewonnen ? siegZeit + float(dt) : 0;
             verlorenZeit = w.verloren ? verlorenZeit + (pause ? 0 : float(dt)) : 0;
             if (verlorenZeit > 3 && arena)  // alle Versuche verbraucht: So weit seid ihr gekommen
-                sichern(), wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt, verlorenZeit = 0;
+                ernten(), sichern(), wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt, verlorenZeit = 0;
             else if (verlorenZeit > 3)
                 start(), hilfe = false, verlorenZeit = 0;  // Hardcore: alles auf Anfang
             if (arena) {  // auch die Arena läuft als Level, darum zuerst fragen
@@ -3383,7 +3499,7 @@ int main(int c, char** v) {
                 ton::leiser(wo == Bildschirm::Spiel ? 1 : .8f);
                 if (wo != Bildschirm::Spiel)
                     ton::musik(wo == Bildschirm::Messung ? ton::M::Aus
-                               : wo == Bildschirm::Dorf  ? ton::M::Dorf
+                               : wo == Bildschirm::Dorf || wo == Bildschirm::Laden ? ton::M::Dorf
                                                          : ton::M::Schlaflied);
             }
             tonWo = wo;
@@ -3467,6 +3583,7 @@ int main(int c, char** v) {
         if (startBild == 240) remove(merker.c_str()), pfSpur("Start geschafft");
     }
     for (int i = 0; i < 4; i++) pfRuettel(i, 0, 0);
+    if (w.edel) st.diamanten += w.diaKasse() - edelGut;  // mitten im Level beendet: Die Diamanten bleiben
     sichern();  // falls im Dorf über Home beendet wurde
     tonEnde();
     CloseWindow();
