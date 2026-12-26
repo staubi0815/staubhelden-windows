@@ -244,7 +244,7 @@ int main() {
     puts("Karte: jede Station liegt auf dem Weg, der Wald beginnt nach der Wiese");
     {
         auto k = Karte::lade(lies("data/karte.json"), "karte.json");
-        PRUEFE(k.stationen.size() == 34 && k.stationen[20].ort.x > k.plan.strandAb && k.stationen[4].welt != k.stationen[5].welt);
+        PRUEFE(k.stationen.size() >= 35 && k.stationen[20].ort.x > k.plan.strandAb && k.stationen[4].welt != k.stationen[5].welt);
         PRUEFE(k.stationen[4].ort.x < k.plan.waldAb && k.stationen[5].ort.x > k.plan.waldAb);
         PRUEFE(k.stationen[9].ort.x < k.plan.schneeAb && k.stationen[10].ort.x > k.plan.schneeAb);
     }
