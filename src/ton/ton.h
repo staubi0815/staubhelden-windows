@@ -152,6 +152,7 @@ enum class M {
     BossRitter,
     Strand,
     Glut,
+    Wueste,
     Still,
     Orchester,
     Jux,

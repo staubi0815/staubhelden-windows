@@ -62,6 +62,7 @@ enum class Art : uint8_t {
     Hexe,      // stellt einen Kessel auf, aus dem Schleime hüpfen
     Kessel,    // steht nur da und kocht
     Schatz,    // Schatzkobold, rennt mit der Beute davon
+    Skorpion,  // Rollskorpion, sticht. Von Weitem rollt er als Rad im Bogen heran
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -70,7 +71,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 26;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 27;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -176,8 +177,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 45;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 46;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -974,6 +975,28 @@ struct Flucht {
     float lava = -4;
     int warte = 0, versuch = 0, patzer = 0, maeuse = 0, uhr = 0, pause = 0, fertig = 0, kommt = 0;
 };
+// 7-1 Fliegender Teppich, von der Seite: x ist die Strecke in Metern, y die Höhe über dem Sand. Er selbst steht bei TP_X, die Wüste zieht vorbei
+constexpr float TP_LANG = 40, TP_QUER = 16, TP_X = -5.5f, TP_HALB = 2.5f, TP_UNTEN = 1.1f, TP_OBEN = 10;
+constexpr int TP_RUNDEN = 3, TP_LAND = 200, TP_FERTIG = 270, TP_HAENGT = 170;
+enum { TP_KRISTALL, TP_RING, TP_NADEL, TP_ZAPFEN, TP_WOLKE };  // Nadel: Fels von unten bis y. Zapfen: hängt herab bis y. Wolke: schwebt um y auf und ab
+struct TpDing {
+    int art = 0, t = 0;  // t: Takte, seit es weg ist
+    float x = 0, y = 0;
+    bool weg = false, vorbei = false;
+};
+struct TpGeier {
+    int z = 0, t = 0;  // 0 fort, 1 kommt, 2 pickt nach Kristallen, 3 fliegt davon
+    float x = 0, y = 0;  // vom Teppich aus
+};
+struct Teppich {
+    float fahrt = 0, bis = 0, y = TP_UNTEN, vy = 0, neig = 0, vneig = 0;  // neig: Steigung, vorn höher ist über 0
+    std::vector<TpDing> dinge;
+    std::vector<V2> pfad;  // hier hindurch geht es immer. x, z = Höhe
+    std::array<TpGeier, 2> geier;
+    std::array<int, 4> haengt{}, druck{-99, -99, -99, -99}, schlag{-99, -99, -99, -99};  // haengt: so lange hängt er noch an der Franse
+    std::array<V2, 4> von;
+    int faden = 0, voll = 0, kristalle = 0, ringe = 0, wackelt = 0, ein = 0, versuch = 0, uhr = 0, pause = 0, fertig = 0, kommt = 0, gerumst = 0;
+};
 // 6-1 Lorenfahrt. Die Loren stehen, der Berg zieht vorbei. x der Dinge: Meter ab dem Anfang der Strecke
 constexpr float LR_LANG = 44, LR_QUER = 20, LR_UFER = 8, LR_GLEIS = 3;
 constexpr int LR_RUNDEN = 3, LR_GLEISE = 4, LR_HALT = 3, LR_FERTIG = 260, LR_LAND = 190;
@@ -1347,6 +1370,12 @@ struct ArenaWelle {  // was an dieser Welle besonders ist
     bool tor = false;
     std::array<int, ARTEN> grosse{};  // einzelne Starke: anderthalbmal so groß, viel zäher, lassen sicher etwas fallen
 };
+struct Treibsand {  // Welt 7: zieht zur Mitte, unten geht es zum Partnerfeld. -1: kommt hier wieder heraus
+    V2 pos;
+    int partner = -1;
+};
+constexpr float SAND_R = 2.1f;
+constexpr int SAND_WEG = 20, SAND_DAUER = 52;  // so lange verschwindet er, so lange dauert die ganze Rutsche
 struct Kampfplatz {
     Flaeche f;
     std::vector<ArenaWelle> arena;  // nur in der Arena, je Welle eine
@@ -1508,6 +1537,9 @@ struct LevelPlan {
     bool grau = false;                // im Staubschloss: alles grau und still, bis die Klangsteine klingen
     bool glut = false;                // Welt 6: aus Sand wird Fels, aus Wasser Lava
     std::vector<V2> schlote;          // Dampfschlote
+    bool wueste = false;              // Welt 7: Dünen statt Meer
+    float wuesteAb = 1e9f;            // nur Levelkarte: hier beginnt die Wüste
+    std::vector<Treibsand> treibsand;
     std::vector<Flaeche> meer, watt, steg;  // Wasser fürs Bild, nasser Sand mit Flutwelle, Holz über dem Sand
     int soll = 0;             // so viele Gegner gehören in die Schneehaufen
     int mindestens = 0;       // so viele Bewohner müssen am Ziel dabei sein
@@ -1554,6 +1586,7 @@ struct Eingabe {
     V2 ziel;                                                                // rechter Stick: dorthin schauen
     int kreuz = -1;   // Steuerkreuz: 0 oben, 1 rechts, 2 unten, 3 links
     bool ok = false;  // bestätigen bei der Auswahl
+    bool taucht = false;  // nur Computerfreunde: will hinein in den Treibsand, weil es drüben weitergeht
     bool item = false, stick = false;  // ZR: Item benutzen. Halber Controller: Stick kurz eindrücken benutzt, lange wählt
 };  // Zustand „gehalten"
 
@@ -1565,6 +1598,7 @@ struct Spieler {
     bool schlag = false;                // Sprungschlag: saust herunter
     int regt = 0;                       // Takt der letzten Eingabe
     bool puff = false;                  // ein Dampfschlot hat ihn hochgepufft
+    int sinkTief = 0, sinkt = 0, sinkAus = -1, sandRuhe = 0;  // Treibsand: so tief schon, seit wann unterwegs, wo heraus, so lange trägt er ihn danach
     int fixHalten = 0, fixWeg = 0;      // so lange ist L schon gedrückt, so lange ist das Ziel gerade nicht zu treffen
     int saust = 0;                      // Luftsprint: so viele Takte noch
     bool gesaust = false;               // nur einmal je Sprung
@@ -1666,11 +1700,18 @@ struct Gegner {
     int geschubst = -1;                       // wer ihn zuletzt angestoßen hat
     int spuelt = 0, flutNr = 0;                           // so lange trägt ihn die Flutwelle noch
     int hops = 0;                             // so lange fliegt er noch, vom Dampfschlot hochgepufft
+    int sand = 0, sandRuhe = 0;               // steckt bis zum Hals im Treibsand, danach hält der ihn eine Weile nicht
+    float rad = 0;                            // Rollskorpion: so weit ist er im Bogen, zahl: 1 sticht, 2 Stachel steckt, 3 Rad, 4 auf dem Rücken
+    int radTraf = 0;
     bool frosch = false;                      // Schleim, der ein Staubfrosch ist: schwimmt, will zu den Steinträgern
 };
 constexpr float KAEFER_WELLE = 2.1f, MURMEL_R[4] = {0, .75f, 1.f, 1.35f};
 constexpr int KAEFER_KALT = 210, KAEFER_WARNT = 45, KAEFER_HEISS = 230, HOPS_DAUER = 46;
 inline bool gluehend(const Gegner& g) { return g.art == Art::Kaefer && g.eis <= 0 && g.zahl >= KAEFER_KALT; }
+inline bool stachelSteckt(const Gegner& g) { return g.art == Art::Skorpion && ((g.z == GZ::Pause && g.zahl == 2) || (g.z == GZ::Betaeubt && g.zahl == 4)); }
+V2 radOrt(const Gegner& g, float s);  // dort ist das Rad nach s Metern
+float radLang(const Gegner& g);
+float tpWolke(const TpDing& d, int uhr);  // so hoch schwebt sie gerade
 constexpr float LUNTE_R = 2.7f, GOLEM_STAMPF = 2.4f;
 constexpr int KIPP_HOPS = 40, KIPP_LUFT = 22;  // ein Hüpfer, davon so lange in der Luft
 inline bool kippLiegt(const Gegner& g) { return g.art == Art::Kipp && g.z == GZ::Pause && g.dauer > 60; }
@@ -2387,6 +2428,10 @@ enum class EA : uint16_t {
     SfTrifft, SfTurmWeg, SfFestungWeg,     // Trifft: nach = Art, so viel hält es noch aus
     SfZielt, SfEinschlag, SfPurzelt, SfLeck, SfFlickt, SfDicht,
     SfRumst, SfSchatz, SfFestung, SfKnapp, SfVoll, SfNochmal, SfRunde, SfGeschafft, SfFertig,
+    SandZieht, SandSinkt, SandRaus, SandSteckt,  // wert = Held, Steckt: Gegner
+    StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
+    TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
+    TpRunde, TpNochmal, TpSprung, TpFertig,
     SchlotBlubbert, SchlotPufft, SchlotHebt,  // Hebt: wert = Held oder -1 für einen Gegner
     MurmelTeilt, MurmelKlebt,              // wert = neue Größe
     KaeferGlueht, KaeferKalt, KaeferHeiss, // Heiss: wert = Held, der sich die Finger verbrannt hat
@@ -2519,6 +2564,9 @@ struct Welt {
     Staubkoenig koenig;
     Sandburg burg;
     std::vector<Schlot> schlote;
+    Teppich teppich;
+    int sandBei(V2 p, float r) const, sandAus(int k) const;  // Treibsand: welches Feld, und wo es herausgeht
+    void sandComputer(int i, Eingabe& e) const;
     Flucht flucht;
     Eimerkette eimer;
     Frost frost;
@@ -2677,6 +2725,10 @@ struct Welt {
     float eiBlaseReif() const;                       // 1: gleich platzt sie
     bool eiGussOrt(int i, V2& wo) const;
     bool eiComputer(int i, float koennen, Eingabe& e) const, frComputer(int i, float koennen, Eingabe& e) const;
+    bool tpLaeuft() const;                          // Fliegender Teppich
+    float tpTempo() const, tpSitz(int i) const;     // Sitz: so weit vorn auf dem Teppich, von seiner Mitte aus
+    V2 tpOrt(float x) const;                        // Meter der Strecke, von der Platzmitte aus gesehen
+    bool tpComputer(int i, float koennen, Eingabe& e) const;
     bool lrLaeuft() const;                          // Lorenfahrt
     V2 lrOrt(V2 o) const;                           // von der Platzmitte aus
     float lrSpalte(int i) const, lrTempo() const;   // Spalte: so weit vorn steht seine Lore
@@ -2793,6 +2845,7 @@ struct Welt {
         return !karren.da || (std::max(d.x, -d.x) < KARREN_X && std::max(d.z, -d.z) < KARREN_Z);
     }
     bool gerade(V2 a, V2 b) const;
+    V2 trocken(V2 von, V2 nach, bool& geht) const;  // wie wegZu, aber nie durch den Treibsand
     V2 wegZu(V2 von, V2 nach) const;  // dorthin, notfalls das nächste Zwischenziel um die Ecke
     const Ding* fehlender() const;    // am Ende des Wegs: der nächste Bewohner, der noch fehlt
     bool gegnerBei(V2 p, float weit, bool sichtbar = false) const;  // steht da jemand, der kämpfen will?
@@ -2842,6 +2895,7 @@ struct Welt {
     void bossTest() { bossTreffer(boss.leben); }  // nur für Tests und Prüfbilder: zur zweiten Hälfte
     void lzTest(int runde) { spiel.runde = runde, haltepunkt = runde - 1, lanze.richtung = runde % 2 ? 1 : -1, lzAnritt(); }  // nur für Tests und Prüfbilder
     void golemPruef(V2 o) { golem.kugel = {}, golemKugel(0, ge[size_t(boss.teil[0])].pos + o); }  // nur für Tests: Golem 0 legt eine Kugel dorthin
+    void wuestePruef(int was, int i = 0) { was == 0 ? skorpionKippt(i) : was == 1 ? tpRumst(0, 3) : tpStrecke(); }  // nur für Tests
     void glutPruef(int was, int i = 0) { was == 0 ? murmelTeilt(i, {1, 0}) : was == 1 ? lrRumst(i) : lrStrecke(); }  // nur für Tests
     void bossTest(int angriff) { bossZiel(), bossAnsage(angriff, w.br.gross); }  // nur für Tests und Prüfbilder
     V2 tauPlatz(int k) const;
@@ -3435,6 +3489,10 @@ private:
     bool klunker(int a);
     bool fwSpiel(), zgSpiel();
     void zgStarten(), zgRunde(), zgKopfAb(), zgGibt(int f, int wer), zgWirft(int i, int k), zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH);
+    void sandTakt(), sandFaengt(int i, int k), skorpion(int i, int ziel, float weit), skorpionKippt(int i), skorpionSagtAn(int i);  // wueste.cpp
+    bool sandHeld(int i), skorpionGetroffen(int i, float stoss, int held, Ha art);
+    void tpStarten(), tpStrecke(), tpMehr(float ab, float bis), tpRumst(float wo, float vy);
+    bool tpSpiel(), tpHeld(int i, bool neuA, bool neuB);
     void lrStarten(), lrStrecke(), lrMehr(float ab, float bis, bool nurSteine), lrRumst(int i), lrRand(V2& p, float r) const;
     bool lrSpiel(), lrHeld(int i, const Eingabe& e, bool neuA, bool neuH);
     void krabbe(int i, int ziel, float weit), krabbeSchnappt(int i), krabbeLos(int i, int held), buddler(int i, int ziel, float weit), buddlerRaus(int i, int benommen);

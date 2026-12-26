@@ -88,13 +88,14 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  float ti=max(-flut.y,0.),d=(ka.a-.5)*8.+9.*ti+flut.z+.11*sin(p.x*1.7+p.z*1.3+zeit.x)+.10*k;
  float na=1.-smoothstep(.84,.97,n);
  vec3 s=mix(vec3(.93,.82,.60),vec3(.985,.91,.72),smoothstep(-.6,.7,sin(p.x*.5+1.3*sin(p.z*.4))+1.4*k))+k*.09;
- s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k)); s=mix(s,vec3(.78,.66,.47)+k*.05,.72*max(na,1.-smoothstep(.1,1.1,d))); s=mix(g.rgb,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
+ s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k)); float wu=step(flut.w,-.5); s=mix(s,vec3(.78,.66,.47)+k*.05,.72*mix(max(na,1.-smoothstep(.1,1.1,d)),.5*na,wu)); s*=mix(vec3(1.),vec3(1.01,.955,.86),wu); s=mix(g.rgb,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
  float t=clamp(-d*.25,0.,1.); vec3 m=mix(mix(vec3(.60,.92,.86),vec3(.17,.66,.80),smoothstep(0.,.42,t)),vec3(.11,.50,.74),smoothstep(.42,1.,t));
  float zx=p.x+zeit.y,zz=p.z+zeit.z,q=sin(zx*1.25+1.6*sin(zz*.9+zeit.x)+zeit.x*.4)+sin(zz*1.45+1.5*sin(zx*.7-zeit.x*.7)-zeit.x*.3); float li=smoothstep(.16,.02,abs(q)); m+=vec3(.15,.13,.09)*li*(1.-.45*t);
- s=mix(s,s*vec3(.80,.90,.96),ti); s+=vec3(.13,.15,.12)*li*ti; float f=max(flut.y,0.)*smoothstep(.0,.03,flut.x-n)*step(n,.985); s=mix(s,vec3(.50,.86,.85)+.12*li,f*.8);
- s=mix(s,vec3(1.),flut.w*na*smoothstep(.09,.01,abs(flut.x-n-.05))*(.75+.5*k)); s=mix(s,vec3(.97,1.,1.),f*.35*smoothstep(.25,.0,abs(q-.7)));
+ s=mix(s,s*vec3(.80,.90,.96),ti); s+=vec3(.13,.15,.12)*li*ti;   float dw=sin(zx*.9+1.7*sin(zz*.35)+zz*.6); vec3 du=mix(vec3(.90,.64,.37),vec3(.98,.79,.51),smoothstep(-.9,1.,dw+1.3*k)); du-=.05*smoothstep(.45,.95,sin(zz*3.4+1.3*sin(zx*.7)+2.*k)); m=mix(m,du,wu);
+  float f=max(flut.y,0.)*smoothstep(.0,.03,flut.x-n)*step(n,.985); s=mix(s,vec3(.50,.86,.85)+.12*li,f*.8);
+ s=mix(s,vec3(1.),max(flut.w,0.)*na*smoothstep(.09,.01,abs(flut.x-n-.05))*(.75+.5*k)); s=mix(s,vec3(.97,1.,1.),f*.35*smoothstep(.25,.0,abs(q-.7)));
  float ufer=max(smoothstep(.30,.05,abs(d+.16+.10*sin(zeit.x+p.x*.6))),.6*smoothstep(.16,.02,abs(d+1.05+.35*sin(zeit.x*.5+p.x*.4+p.z*.3)+.6*k)));
- vec3 e=mix(s,m,smoothstep(.05,-.05,d)); e=mix(e,vec3(1.),.85*ufer); e*=e;
+ vec3 e=mix(s,m,mix(smoothstep(.05,-.05,d),smoothstep(.45,-.35,d),wu)); e=mix(e,vec3(1.),.85*ufer*(1.-wu)); e*=1.-.13*wu*smoothstep(.55,0.,abs(d+.35)); e*=e;
  o=vec4(fertig(e*nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2))),1.); })";
 // Glutberg: heller Fels mit Aschepfad statt Sand, Lava statt Meer. flut.x: Lavafront der Flucht, flut.y: ihr Anfang links, flut.z wie oben
 static const char* F_GLUT = F_KOPF R"(
@@ -104,7 +105,7 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  vec3 s=mix(vec3(.50,.42,.48),vec3(.64,.55,.59),smoothstep(-.7,.8,sin(p.x*.45+1.2*sin(p.z*.5))+1.3*k))+k*.10;
  float r=sin(p.x*.95+1.7*sin(p.z*.6+.4))+sin(p.z*1.15+1.4*sin(p.x*.5)); s*=1.-.20*smoothstep(.11,.02,abs(r)); float gl=smoothstep(.075,.0,abs(r))*smoothstep(.1,.9,sin(p.x*.21+1.3)+sin(p.z*.33-p.x*.12))*(.62+.2*sin(zeit.x*.7+p.x*.4)); s+=.05*smoothstep(.10,.2,r)*smoothstep(.34,.2,r);
  float na=(1.-smoothstep(.84,.97,ka.r))*smoothstep(.62,.74,ka.r); s=mix(s,vec3(.79,.70,.66)+k*.07,.85*na); s=mix(vec3(.96,.87,.67)+k*.08,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
- float ei=smoothstep(.62,.05,ka.r),ri=smoothstep(.10,.0,abs(sin(p.x*2.1+1.3*sin(p.z*1.7))+sin(p.z*2.4+p.x*.6)-.2)); s=mix(s,vec3(.70,.88,.97)+.14*k+.12*ri,ei*.92); gl*=1.-smoothstep(.0,.2,ei);
+ float ei=smoothstep(.62,.05,ka.r),ri=smoothstep(.10,.0,abs(sin(p.x*2.1+1.3*sin(p.z*1.7))+sin(p.z*2.4+p.x*.6)-.2)); s=mix(s,vec3(.70,.88,.97)+.14*k+.12*ri,ei*.92); gl*=(1.-smoothstep(.0,.2,ei))*smoothstep(.3,.8,c.a);
  s=mix(s,vec3(.90,.45,.30),.55*(1.-ei)*smoothstep(1.5,.15,d)); s=mix(s,mix(vec3(.36,.20,.24),vec3(.93,.99,1.),ei),.85*smoothstep(.32,.10,d));
  float zx=p.x+zeit.y,zz=p.z+zeit.z,q=sin(zx*.75+1.5*sin(zz*.6+zeit.x*.2)+zeit.x*.2)+sin(zz*.9+1.4*sin(zx*.5-zeit.x*.2)-zeit.x*.1)+.35*k,a=abs(q);
  vec3 m=mix(vec3(1.,.64,.16),vec3(.97,.40,.10),smoothstep(.1,.8,a)); m=mix(m,vec3(.70,.24,.17)+.12*k,smoothstep(.95,1.12,a)); m=mix(m,vec3(1.,.90,.46),smoothstep(.20,.03,a));
@@ -174,7 +175,7 @@ struct Block {  // Kulisse in Kacheln, damit nur gezeichnet wird, was im Bild is
     V2 a, b;
 };
 static std::vector<Block> kulisse;
-static Fest boden, bStrand, bGlut;  // bStrand: das Stück Küste auf der Levelkarte
+static Fest boden, bStrand, bGlut, bWueste;  // bStrand: das Stück Küste auf der Levelkarte
 enum {
     T_HAUFEN,
     T_KRUG,
@@ -533,6 +534,7 @@ enum {
     T_GOLDDECKEL,
     T_FLASCHE,
     T_STAUBKRISTALL, T_STAUBGOLD,
+    T_WU_BAHN1, T_WU_BAHN2, T_WU_BLITZ, T_WU_DUENE1, T_WU_DUENE2, T_WU_DUENE3, T_WU_FELS1, T_WU_FELS2, T_WU_FELS3, T_WU_FLUEGEL, T_WU_GEIER, T_WU_GRAS, T_WU_KAKTUS1, T_WU_KAKTUS2, T_WU_KAKTUS3, T_WU_KAMEL, T_WU_MAUS, T_WU_NADEL, T_WU_PALME, T_WU_RAD, T_WU_RING, T_WU_SAND, T_WU_SANDRING, T_WU_SAUM, T_WU_SCHWANZ, T_WU_SKORPION, T_WU_TEICH, T_WU_WAGEN, T_WU_WOLKE, T_WU_ZAPFEN, T_WU_ZELT, T_WU_PODEST1, T_WU_PODEST2, T_WU_PODEST3,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -704,6 +706,8 @@ static Vector3 kRechts{1, 0, 0}, kOben{0, .6f, -.8f};  // danach richten sich al
 #include "tisch.h"
 template <class S, class G>
 static void strandKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh);  // strand.h
+template <class S, class G>
+static void wuesteKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh);  // wueste.h
 static void strandKarte(const LevelPlan& p, std::vector<unsigned char>& karte, int bx, int bz, V2 a, float px, const std::vector<V2>* weg = nullptr);
 static std::vector<Flaeche> strandLand(const LevelPlan& p);
 static float landTiefe(const std::vector<Flaeche>& L, V2 p);
@@ -716,6 +720,7 @@ void viewBuehne(const LevelPlan* plan) {
     if (boden.vao) rlUnloadVertexArray(boden.vao), rlUnloadVertexBuffer(boden.vbo), UnloadTexture(tKarte);
     if (bStrand.vao) rlUnloadVertexArray(bStrand.vao), rlUnloadVertexBuffer(bStrand.vbo), bStrand = {};
     if (bGlut.vao) rlUnloadVertexArray(bGlut.vao), rlUnloadVertexBuffer(bGlut.vbo), bGlut = {};
+    if (bWueste.vao) rlUnloadVertexArray(bWueste.vao), rlUnloadVertexBuffer(bWueste.vbo), bWueste = {};
     bLevel = plan != nullptr;
     bPlan = plan ? *plan : LevelPlan{};
     if (!bLevel)
@@ -754,7 +759,7 @@ void viewBuehne(const LevelPlan* plan) {
     LevelPlan kueste;  // auf der Levelkarte nur die Flächen am Strand
     const bool amMeer = bPlan.strandAb < 1e8f;
     if (amMeer) {
-        kueste.strandAb = bPlan.strandAb, kueste.glutAb = bPlan.glutAb;
+        kueste.strandAb = bPlan.strandAb, kueste.glutAb = bPlan.glutAb, kueste.wuesteAb = bPlan.wuesteAb;
         for (auto& f : F)
             if (f.a.x >= bPlan.strandAb) kueste.boden.push_back(f);
     }
@@ -830,7 +835,7 @@ void viewBuehne(const LevelPlan* plan) {
     if (bPlan.tischAb < 1e8f)  // tief unter der Tafel liegt der Küchenboden
         for (int z = 0; z < bz; z++)
             for (int x = std::max(0, int((bPlan.tischAb + 6 - a.x) * PX)); x < bx; x++) karte[(size_t(z) * bx + x) * 2 + 1] = 122;  // nur ein Schimmer
-    if (bPlan.strand) strandKarte(bPlan, karte, bx, bz, a, PX, bPlan.glut ? &weg : nullptr);
+    if (bPlan.strand) strandKarte(bPlan, karte, bx, bz, a, PX, bPlan.glut || bPlan.wueste ? &weg : nullptr);
     if (amMeer) strandKarte(kueste, karte, bx, bz, a, PX, &weg);
     Image im{karte.data(), bx, bz, 1, PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA};
     tKarte = LoadTextureFromImage(im);
@@ -842,7 +847,7 @@ void viewBuehne(const LevelPlan* plan) {
             for (float l = laenge(weg[i + 1] - weg[i]), t = rest; t < l || (rest = t - l, false); t += .85f)
                 if (const V2 p = weg[i] + (weg[i + 1] - weg[i]) * (t / l); !nass(p)) bSpuren.push_back(p);
     // Bodengitter: der Staubschleier wird je Ecke gerechnet
-    std::vector<FV> g, gs, gg;
+    std::vector<FV> g, gs, gg, gw;
     const float K = 2;
     for (float x = a.x; x < b.x; x += K)
         for (float z = a.z; z < b.z; z += K)
@@ -850,16 +855,17 @@ void viewBuehne(const LevelPlan* plan) {
                 float X = std::min(x + dx, b.x), Z = std::min(z + dz, b.z);
                 const float taut = std::clamp((X - bPlan.strandAb + 16) / 7, 0.f, 1.f);  // zum Meer hin schmilzt der Schnee, dann kommt Sand
                 float m = std::clamp((X - bPlan.waldAb) / 5, 0.f, 1.f) * (1 - taut);  // Moos: dunkler und blauer als die Wiese
-                (x >= bPlan.glutAb ? gg : x >= bPlan.strandAb ? gs : g).push_back(
+                (x >= bPlan.wuesteAb ? gw : x >= bPlan.glutAb ? gg : x >= bPlan.strandAb ? gs : g).push_back(
                     {{X, X > bPlan.tischAb + 2.5f ? -15.f : -bPlan.tief, Z},
                      {0, 1, 0},
                      {(X - a.x) / (b.x - a.x), (Z - a.z) / (b.z - a.z)},
                      {(unsigned char)(255 - 96 * m), (unsigned char)(255 - 50 * m), (unsigned char)(255 - 18 * m),
-                      (unsigned char)(x >= bPlan.glutAb ? 255 * std::clamp((X - bPlan.glutAb) / 6, 0.f, 1.f) : bPlan.glut ? 255 : x >= bPlan.strandAb ? 255 * std::clamp((X - bPlan.strandAb) / 6, 0.f, 1.f) : 255 - 255 * std::clamp((X - bPlan.schneeAb) / 4, 0.f, 1.f) * (1 - taut))}});
+                      (unsigned char)(x >= bPlan.wuesteAb ? 255 : x >= bPlan.glutAb ? 255 * std::clamp(std::min(X - bPlan.glutAb, bPlan.wuesteAb - X) / 6, 0.f, 1.f) : bPlan.glut ? 255 : x >= bPlan.strandAb ? 255 * std::clamp((X - bPlan.strandAb) / 6, 0.f, 1.f) : 255 - 255 * std::clamp((X - bPlan.schneeAb) / 4, 0.f, 1.f) * (1 - taut))}});
             }
     boden = fertig(g, tGras);
     if (!gs.empty()) bStrand = fertig(gs, tGras);
     if (!gg.empty()) bGlut = fertig(gg, tGras);
+    if (!gw.empty()) bWueste = fertig(gw, tGras);
     // Kulisse
     const float KA = 16;
     int kx = int((b.x - a.x) / KA) + 1, kz = int((b.z - a.z) / KA) + 1;
@@ -891,7 +897,11 @@ void viewBuehne(const LevelPlan* plan) {
         }
     }
     const auto& F2 = bPlan.ohneWiese() || bPlan.burg || bPlan.strand ? KEINE : F;
-    if (bPlan.strand || amMeer)
+    auto weit = [&](const char* n, float x, float y, float dreh, float s, float hoch) {
+        teil(na[size_t(std::clamp(int((x - a.x) / KA), 0, kx - 1) + kx * std::clamp(int((y - a.z) / KA), 0, kz - 1))], n, x, y, dreh, s, hoch);
+    };
+    if (bPlan.wueste || bPlan.wuesteAb < 1e8f) wuesteKulisse(bPlan, a, b, z, weit, geh);
+    if ((bPlan.strand && !bPlan.wueste) || amMeer)
         strandKulisse(amMeer ? kueste : bPlan, amMeer ? V2{bPlan.strandAb - 1, a.z} : a, b, z, [&](const char* n, float x, float y, float dreh, float s, float hoch) {
             teil(na[size_t(std::clamp(int((x - a.x) / KA), 0, kx - 1) + kx * std::clamp(int((y - a.z) / KA), 0, kz - 1))], n, x, y, dreh, s, hoch);
         }, geh);
@@ -1349,12 +1359,13 @@ static void ladeDinge() {
                              "chest_deckel",
                              "chest_gold",
                              "chest_gold_deckel",
-                             "bottle_A_brown", "staubkristall", "staubgold"};
+                             "bottle_A_brown", "staubkristall", "staubgold",
+                             "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
         for (auto& q : v) dingWeit[i] = std::max(dingWeit[i], sqrtf(q.p[0] * q.p[0] + q.p[1] * q.p[1] + q.p[2] * q.p[2]));
-        ding[i] = fertig(v, i >= T_TOR ? tBurg : tWeiss);
+        ding[i] = fertig(v, i >= T_TOR && i < T_STAUBKRISTALL ? tBurg : tWeiss);
     }
 }
 
@@ -1408,7 +1419,10 @@ static bool sfEreignis(const Welt& w, const Ereignis& e), golemEreignis(const We
 static void esBild(const Welt& w), esTakt(const Welt& w), sandburgKamera(const Welt& w, V2& ziel, float& weit);  // einsiedler.h
 static bool sandburgEreignis(const Welt& w, const Ereignis& e), esEreignis(const Welt& w, const Ereignis& e), sandburgZeile(const Welt& w);
 static void glLava(const Welt* w, float* flut, float* zeit), glBild(const Welt& w), glTakt(const Welt& w), glKamera(const Welt& w, V2& ziel, float& weit);  // glut.h
-static bool glEreignis(const Welt& w, const Ereignis& e), glZeile(const Welt& w), glDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit), lrFaehrt(const Welt& w), dfFliegt(const Welt& w);
+static bool glEreignis(const Welt& w, const Ereignis& e), glZeile(const Welt& w), glDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit), lrFaehrt(const Welt& w), dfFliegt(const Welt& w), tpFliegt(const Welt& w), wsZeile(const Welt& w), wsEreignis(const Welt& w, const Ereignis& e), wsDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static void wsTakt(const Welt& w), wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& hoch), wsFlut(const Welt* w, float* flut, float* zeit);  // wueste.h
+static float wsDeck(const Welt& w, int i), wsTief(const Gegner& g);
+static const char* wsPose(const Welt& w, int i);
 static float buchGrau = 0;  // so grau ist die Bilderbuchseite
 static bool stkEng(const Welt& w), stkZwilling(const Welt& w), stkRing(const Gefahr& f, int takt);  // koenig.h
 static void stkLichter(const Welt& w), stkLeiste(const Welt& w);
@@ -1686,7 +1700,7 @@ void viewKamera(const Welt& w, bool sofort) {
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Loecher) ziel = w.plan.kampf[0].f.mitte() + V2{0, .9f}, weit = 43;
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Mauer) ziel = w.plan.kampf[0].f.mitte() + V2{0, .5f}, weit = 45, steil = .55f;
     gaKamera(w, ziel, weit, steil);
-    strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit);
+    strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit), wsKamera(w, ziel, weit, steil, hoch);
     if (w.spiel.art == SA::Teller) steil = -.45f;
     if (w.spiel.art == SA::Jux) ziel = w.feldMitte() + V2{0, w.jux.art == JU_HUEPFEN ? -.6f : .2f}, weit = 45;
     if (w.spiel.art == SA::Kugel) skKamera(w, ziel, weit, schwenk, hoch);
@@ -2091,6 +2105,7 @@ void viewEreignisse(const Welt& w) {
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Sandburg  ? "Alle Krebskinder sind trocken"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Flucht    ? "Puh! Die Lava bleibt liegen und kühlt ab"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Loren     ? "Alle gelandet. Die Mäuse jubeln!"
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Teppich   ? "Weich gelandet, mitten in der Oase!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Eimer     ? "Drei Mäuse sagen Danke. Und Piep!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Frost     ? "Die Geister schlafen, der Hang ist kalt"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Feuerwerk ? "Das hat man im ganzen Land gesehen!"
@@ -2323,6 +2338,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Sandburg ? "Sandburg!"
                              : w.spiel.art == SA::Flucht   ? "Lauf!"
                              : w.spiel.art == SA::Loren    ? "Lorenfahrt!"
+                             : w.spiel.art == SA::Teppich  ? "Fliegender Teppich!"
                              : w.spiel.art == SA::Eimer    ? "Eimerkette!"
                              : w.spiel.art == SA::Frost    ? "Kalte Füße!"
                              : w.spiel.art == SA::Feuerwerk ? "Feuerwerk!"
@@ -2367,6 +2383,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Sandburg ? "Die Flut kommt! Baut einen Wall um das Nest"
                              : w.spiel.art == SA::Flucht ? (w.spielerzahl() > 1 ? "Rennt nach rechts, die Lava kommt!" : "Renn nach rechts, die Lava kommt!")
                              : w.spiel.art == SA::Loren ? "Weicht aus und sammelt Edelsteine fürs Tor!"
+                             : w.spiel.art == SA::Teppich ? (w.spielerzahl() > 1 ? "Gebt mit B Schwung, jeder an seinem Platz!" : "Gib mit B Schwung und weich den Felsen aus!")
                              : w.spiel.art == SA::Eimer ? "Wasser macht Lava zu Stein: Baut eine Brücke!"
                              : w.spiel.art == SA::Frost ? "Mit Eisschuhen über die Lava, alles kühlt ab!"
                              : w.spiel.art == SA::Feuerwerk ? (w.spielerzahl() > 1 ? "Fangt die Funken, bevor sie die Häuser treffen!" : "Fang die Funken, bevor sie die Häuser treffen!")
@@ -2489,7 +2506,7 @@ void viewEreignisse(const Welt& w) {
                     !rucksackEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
-                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e))
+                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !wsEreignis(w, e))
                     bossEreignis(w, e);
                 break;
         }
@@ -2598,7 +2615,7 @@ void viewTakt(const Welt& w) {
     ballSpur(w);
     katapultSpur(w);
     fahrtSpur(w), schlSpur(w), schneeSpur(w), lichtTakt(w), rollenTakt(w), schlachtTakt(w), glockenTakt(w), fussTakt(w), wuTakt(w), dsTakt(w), gwTakt(w), kuTakt(w), teTakt(w), loTakt(w), mbTakt(w), gaTakt(w), skTakt(w), ogTakt(w), hofTakt(w), abTakt(w),
-        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w);
+        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w);
     rucksackTaktBild(w);
     rittSpur(w);
     krakeSpur(w);
@@ -2813,8 +2830,9 @@ struct Lage {  // ein Ding mit eigener Lage
     float durch = 0;               // so durchscheinend, damit man Helden dahinter sieht
 };
 static std::vector<Lage> lagen;
+static float versunken = 0;  // so tief steckt der Gegner im Treibsand, der gerade gemalt wird
 static Lage& stelle(int was, V2 p, float y, float dreh, float skal, float kipp = 0, Color ton = WHITE, float ts = 0) {
-    lagen.push_back({was, {p.x, y, p.z, dreh}, skal, kipp, {ton.r / 255.f, ton.g / 255.f, ton.b / 255.f, ts}});
+    lagen.push_back({was, {p.x, y - versunken, p.z, dreh}, skal, kipp, {ton.r / 255.f, ton.g / 255.f, ton.b / 255.f, ts}});
     return lagen.back();
 }
 static const float GERADE[4] = {1, 1, 1, 0};
@@ -3182,6 +3200,7 @@ static Color kraftFarbe(Kr k);
 #include "schiff.h"
 #include "einsiedler.h"
 #include "glut.h"
+#include "wueste.h"
 #include "bruch.h"
 #include "tragen.h"
 #include "fallen.h"
@@ -3407,7 +3426,7 @@ static void effekte(const Welt* w) {
         skBoden(*w);
         krBoden(*w), ogBoden(*w), hofBoden(*w), abBoden(*w);
         yetiBoden(*w);
-        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w);
+        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w);
         rittBoden(*w);
         krakeBoden(*w);
         buschBoden(*w);
@@ -3442,7 +3461,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Schatz)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Skorpion)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -3515,7 +3534,7 @@ static void effekte(const Welt* w) {
         for (int i = 0; i < 4; i++) {
             auto& p = w->sp[i];
             if (!p.aktiv || p.z == SZ::Blase || p.z == SZ::Spezial) continue;
-            int n = w->plan.dorf || w->lichtTraegt() == i ? 0 : p.energie / 50;
+            int n = w->plan.dorf || w->lichtTraegt() == i || tpFliegt(*w) ? 0 : p.energie / 50;
             float neu = std::clamp((bereitZeit[i] - 120) / 30.f, 0.f, 1.f),
                   y = 2.35f * p.gross + sinf(w->takt * .08f + i) * .06f;
             for (int k = 0; k < n; k++) {
@@ -3715,7 +3734,7 @@ static void effekte(const Welt* w) {
         rlSetTexture(tWelt.id);
         rlBegin(RL_QUADS);
         rlNormal3f(0, 1, 0);
-        for (size_t i = 0; i < bSpuren.size() && !bPlan.dorf && !bPlan.arena && !bPlan.ohneWiese() && !bPlan.burg && !bodenWeg && !(w && gaDa(*w)); i++) {  // kleine Fußspuren, abwechselnd links und rechts
+        for (size_t i = 0; i < bSpuren.size() && !bPlan.dorf && !bPlan.arena && !bPlan.ohneWiese() && !bPlan.burg && !bodenWeg && !(w && (gaDa(*w) || tpFliegt(*w))); i++) {  // kleine Fußspuren, abwechselnd links und rechts
             V2 p = bSpuren[i], r = norm(bSpuren[std::min(i + 1, bSpuren.size() - 1)] - bSpuren[i ? i - 1 : 0]);
             if (laenge(p - V2{kam.target.x, kam.target.z}) > 26) continue;
             welt(0, p + V2{-r.z, r.x} * (i % 2 ? .26f : -.26f), .035f, .27f, atan2f(-r.x, -r.z), {142, 104, 190, 200});
@@ -3770,7 +3789,7 @@ static void effekte(const Welt* w) {
 static bool ohneBoden = false, ohneBurg = false, ohneRand = false, ohneStrand = false, ohneGlut = false;  // kann die Grafik der Konsole nicht
 bool (*viewWagt)(const char*) = [](const char*) { return true; };
 static float kartenZeit = 0;
-static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false) {
+static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false, bool wueste = false) {
     glut = glut && !ohneGlut;
     const Orte& o = glut ? oGlut : oStrand;
     licht(glut ? pGlut : pStrand, o, vp, schatten);
@@ -3782,6 +3801,7 @@ static void strandMalen(const Matrix& vp, bool schatten, const float* staub, con
     if (w) sfWasser(*w, zeit);
     strandFlut(w, flut);
     if (glut) glLava(w, flut, zeit);
+    if (w ? w->plan.wueste : wueste || bPlan.wueste) wsFlut(w, flut, zeit);
     rlSetUniform(uKarte[2 + glut], &t3, RL_SHADER_UNIFORM_INT, 1);
     rlSetUniform(uFlut[glut], flut, RL_SHADER_UNIFORM_VEC4, 1);
     rlSetUniform(uZeit[glut], zeit, RL_SHADER_UNIFORM_VEC3, 1);
@@ -3866,7 +3886,7 @@ static void szene(const Welt* w, const Einstellung& e) {
     BeginTextureMode(rProben.id ? rProben : rBild);
     const bool freies = w && stkEng(*w);  // der Staubriese: unter den Helden liegt ganz Lichtental
     const Color himmel = freies ? Color{150, 196, 120, 255} : bLevel && bPlan.burg ? Color{44, 36, 66, 255}  // drinnen gibt es keinen Himmel
-                                              : ColorLerp(bLevel && bodenWeg ? Color{250, 170, 158, 255} : bLevel && bPlan.glut ? Color{244, 188, 150, 255} : Color{176, 214, 236, 255}, {34, 40, 84, 255}, std::min(1.f, dunkel * 1.2f));
+                                              : ColorLerp(bLevel && bodenWeg ? Color{250, 170, 158, 255} : bLevel && bPlan.glut ? Color{244, 188, 150, 255} : bLevel && bPlan.wueste ? Color{160, 214, 238, 255} : Color{176, 214, 236, 255}, {34, 40, 84, 255}, std::min(1.f, dunkel * 1.2f));
     ClearBackground(himmel);
     if (bLevel && bodenWeg) DrawRectangleGradientV(0, 0, rBild.texture.width, rBild.texture.height, {176, 160, 220, 255}, {255, 206, 176, 255}), rlDrawRenderBatchActive();  // Abendhimmel, von oben gesehen
     BeginMode3D(kam);
@@ -3921,6 +3941,7 @@ static void szene(const Welt* w, const Einstellung& e) {
         bodenMalen(vp, e.schatten, st, freies ? 1e9f : bPlan.burg ? -1e9f : bPlan.burgAb);  // rechts davon Steinboden
     if (bPlan.strandAb < 1e8f && !ohneStrand) strandMalen(vp, e.schatten, st, w, bStrand);
     if (bGlut.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bGlut, true);
+    if (bWueste.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bWueste, false, true);
     spur("Bild: Boden");
     if (!ohneRand) umrisse(vp);
     if (viewMisst) spur("Bild: Raender");
@@ -4156,6 +4177,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("Cheer"), w.takt * .9f + i * 9, true, .3f);  // rudert mit den Armen
     else if (const char* q = glPose(w, i))
         pose(f, b, A(q), w.takt * .6f + i * 9, true, .3f);
+    else if (const char* t = wsPose(w, i))
+        pose(f, b, A(t), w.takt * .6f + i * 9, true, .3f);
     else if (w.spiel.art == SA::Ritt && !w.gewonnen && w.wellenPause < 70) {
         const auto& r = w.ritt.reiter[i];  // Hände hoch beim großen Hüpfer, sonst sitzt er
         pose(f, b, A(r.h.t >= 0 && r.gross ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
@@ -4167,7 +4190,7 @@ static void spielerBild(const Welt& w, int i) {
     if (p.held == Held::Klapper) klArme(w, i, f, b);
     if (p.taucht) klKopfueber(f, b);
     if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b)) return;
-    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i);
+    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i);
     V2 wo = p.pos;
     if (!schlSitzt(w, i, wo, y)) return;
     rollSitzt(w, i, wo, y);
@@ -4185,7 +4208,8 @@ static void spielerBild(const Welt& w, int i) {
     bool blink = p.schutz > 0 && p.z != SZ::Rolle && p.z != SZ::Spezial && p.z != SZ::Haufen && (p.schutz / 5) % 2;
     auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross, blink ? WHITE : SPF[i],
                   blink ? .45f : 0, viewKostuem[i]);
-    a.wer = i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;
+    a.wer = p.sinkt ? 0 : i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;  // unter dem Sand hat er keinen Umriss
+    if (p.sinkt) a.ort[3] += .35f * float(p.sinkt);
     static float wippe[4] = {};  // streckt sich in der Luft, staucht sich beim Landen
     wippe[i] = p.z == SZ::Luft ? std::clamp(p.vy * .016f, -.05f, .13f) : wippe[i] < 0 ? wippe[i] * .8f : 0;
     if (p.z == SZ::Frei && landTakt[i] >= 0 && w.takt - landTakt[i] < 12 && w.takt >= landTakt[i])
@@ -4759,7 +4783,7 @@ static void dingeBild(const Welt& w) {  // alles, was im Level steht
     }
 }
 void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
-    kulissenWeg = sfSegelt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w), bodenWeg = dfFliegt(w);
+    kulissenWeg = sfSegelt(w) || tpFliegt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w), bodenWeg = dfFliegt(w);
     auf.clear();
     baender.clear();
     for (int i = 0; i < 4; i++)
@@ -4816,7 +4840,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             pose(f, b, A("Walking_D_Skeletons"), schritt[4 + i] + i * 5, true);
         bool ans = g.z == GZ::Ansage && g.dauer - g.t < 14 && g.eis <= 0;
         if (g.blitz > 0) gr *= 1 + .16f * sinf(g.blitz * .39f);  // Treffer: Gegner bläht sich kurz auf
-        auto& a = ein(f, b, g.pos, hopsHoch(g), g.blick, gr,
+        auto& a = ein(f, b, g.pos, hopsHoch(g) - wsTief(g), g.blick, gr,
                       g.blitz > 0                     ? WHITE
                       : ans                           ? Color{255, 110, 80, 255}
                       : g.brand && !g.frost && !g.eis ? Color{255, 130, 50, 255}
@@ -4858,7 +4882,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         skBild(w), juBild(w), kristallBild(w);
         krBild(w), ogBild(w), hofBild(w), abBild(w);
         scherbenBild();
-        yetiGefahren(w), lzBild(w), ritterBild(w), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w);
+        yetiGefahren(w), lzBild(w), ritterBild(w), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w), wsBild(w);
         schlBild(w);
         if (w.spiel.art == SA::Talfahrt)
             fahrtBild(w);
@@ -4867,6 +4891,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         for (int i = 0; i < MAX_GEGNER; i++) {
             const size_t vorher = lagen.size();
             if (w.ge[i].lebt && w.ge[i].steckt > 0) continue;  // davon sieht man nur die Beine
+            versunken = w.ge[i].lebt ? wsTief(w.ge[i]) : 0;
             if (w.ge[i].lebt && (w.ge[i].art == Art::Robbe || w.ge[i].art == Art::Wicht))
                 schneeGegner(w, i);
             else if (w.ge[i].lebt && w.ge[i].frosch)
@@ -4879,6 +4904,8 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 strandTier(w, i);
             else if (w.ge[i].lebt && (w.ge[i].art == Art::Murmel || w.ge[i].art == Art::Kaefer))
                 glTier(w, i);
+            else if (w.ge[i].lebt && w.ge[i].art == Art::Skorpion)
+                wsTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Troll && w.ge[i].art <= Art::Schatz)
                 grosseTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Lunte && w.ge[i].art <= Art::Golem)
@@ -4895,6 +4922,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 wagenBild(w, i);
             if (w.ge[i].lebt) plattDruecken(w.ge[i], vorher), gegnerMal(w.ge[i], vorher);
         }
+        versunken = 0;
         steinBild(w);
         lastBild(w);
         lagerBild(w);
@@ -5021,7 +5049,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             schilder(w), truhenBild(w), kuchenZeichen(w), waldZeichen(w), torZeichen(w), katapultZeichen(w),
                 fahrtZeichen(w), rittZeichen(w), krakeZeichen(w), buschZeichen(w), brueckeZeichen(w), tauZeichen(w),
                 schlZeichen(w), kroneZeichen(w), lichtZeichen(w), rollenZeichen(w), schlachtZeichen(w),
-                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w);
+                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w);
         totemZeichen(w);
         lastZeichen(w);
         ratZeichen(w);
@@ -5312,9 +5340,9 @@ void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeiche
 #include "titel.h"
 // ---------- Levelkarte ----------
 void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
-               const Einstellung& e, float zeit, float dt, bool sofort, int dorf) {
+               const Einstellung& e, float zeit, float dt, bool sofort, int dorf, float schloss) {
     static float wo = 0, blickX = 0;     // wo: Meter auf dem Weg, blickX: Mitte des Bildes
-    static std::array<float, 32> licht;  // so weit ist der Staub je Station weg
+    static std::array<float, 64> licht;  // so weit ist der Staub je Station weg
     static bool laeuft = false, links = false;
     const auto& weg = k.plan.weg;
     kartenZeit = zeit;
@@ -5402,8 +5430,17 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
         m.y += hier ? 5 * sinf(zeit * 4) : 0;
         if (m.x < -60 || m.x > 1340) continue;
         if (!s.offen) {
-            DrawTexturePro(tWelt, wfeld(11), {m.x - 26, m.y - 26, 52, 52}, {}, 0,
+            const bool naechst = int(i) == wahl + 1 && schloss < 2.4f;  // das hier war gemeint
+            const float r = naechst ? 26 + 12 * std::max(0.f, 1 - schloss * 2) : 26;
+            if (naechst) m.x += 9 * sinf(schloss * 38) * std::max(0.f, 1 - schloss * 1.8f);
+            DrawTexturePro(tWelt, wfeld(11), {m.x - r, m.y - r, 2 * r, 2 * r}, {}, 0,
                            s.gebaut ? WHITE : Color{200, 190, 225, 200});
+            if (naechst) {
+                const std::string t = "Erst " + f[size_t(wahl)].nummer + " schaffen!";
+                const float x = std::clamp(m.x, 150.f, 1130.f), v = std::min(1.f, (2.4f - schloss) * 3), y = m.y < 180 ? m.y + 92 : m.y - 84;  // oben steht der Name der Welt
+                DrawRectangleRounded({x - 136, y, 272, 46}, .5f, 8, mitA({214, 88, 80, 255}, v * .95f));
+                viewText(t.c_str(), x, y + 6, 31, mitA(WHITE, v), 1);
+            }
             continue;
         }
         float b = hier ? 1.18f : 1;

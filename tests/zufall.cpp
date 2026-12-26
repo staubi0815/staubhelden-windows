@@ -51,6 +51,9 @@ static void fluten() {
         while (!q.empty()) {
             int a = q.front();
             q.pop();
+            for (auto& s : plan.treibsand)  // unter dem Sand hindurch
+                if (s.partner >= 0 && laenge(s.pos - mitte(a)) < .6f)
+                    if (const V2 o = plan.treibsand[size_t(s.partner)].pos; !da[raster(o)] && !k.f.drin(o, 1)) da[raster(o)] = 1, q.push(raster(o));
             for (int d : {1, -1, RB, -RB}) {
                 int m = a + d;
                 if (m < 0 || m >= RB * RH || da[m] || std::abs(m % RB - a % RB) > 1) continue;
@@ -86,6 +89,8 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= (p.saust > 0 || vor.sp[i].saust > 0) && laenge(p.pos - vor.sp[i].pos) < 1.7f;  // Luftsprint an einer Kante, die ihn dazu noch hinausschiebt
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
+            ok |= (x.teppich.fertig >= TP_LAND && vor.teppich.fertig < TP_LAND) || x.tpLaeuft();  // sitzt auf dem Teppich, hängt an der Franse oder steigt ab
+            ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
             ok |= x.esFliegt(i) || vor.esFliegt(i);  // der Moorkrake wirft ihn aufs Dach
             for (auto& e : x.ereignisse)  // wer beim Ende noch über dem Wasser hüpft, landet am Ufer
                 ok |= e.art == EA::PlatzFrei && x.plan.kampf[size_t(std::max(0, int(e.wert)))].spiel == SA::Planken;
@@ -268,10 +273,15 @@ static V2 richtung(const Welt& x, V2 von, V2 nach, bool herum = true) {  // heru
             her[m] = k;
             q.push(m);
         }
+        for (auto& s : x.plan.treibsand)  // durch den Treibsand auf eine Insel
+            if (const int m = nr(s.pos); s.partner >= 0 && nr(x.plan.treibsand[size_t(s.partner)].pos) == k && her[m] < 0) her[m] = k, q.push(m);
     }
     if (her[z] < 0) return herum ? richtung(x, von, nach, false) : V2{};
     int k = z;
-    for (int i = 0; i < 3 && k != a; i++) k = her[k];
+    for (int i = 0; i < 3 && k != a; i++) {
+        if (laenge(ort(her[k]) - ort(k)) > 2) return laenge(ort(k) - von) < .6f ? V2{} : norm(ort(k) - von);  // hier hineinsinken
+        k = her[k];
+    }
     return norm((k == a ? nach : ort(k)) - von);
 }
 // So viele Rasterschritte ist jeder Punkt entfernt, -1 = nicht erreichbar
@@ -295,6 +305,9 @@ static std::vector<int> schritte(const Welt& x, V2 von) {
             weit[m] = weit[k] + 1;
             q.push(m);
         }
+        for (auto& s : x.plan.treibsand)
+            if (raster(s.pos) == k && s.partner >= 0)
+                if (const int m = raster(x.plan.treibsand[size_t(s.partner)].pos); weit[m] < 0) weit[m] = weit[k] + 12, q.push(m);
     }
     return weit;
 }
@@ -343,10 +356,10 @@ static void sammler(int r) {
                 if (nah > 1.5f || holen)
                     q.weg = gibAuf % (TAKT * 8) > TAKT * 6 ? norm(d.pos - p.pos) : richtung(x, p.pos, d.pos);  // hängt er fest, geradewegs hin
                 else if (truhe)
-                    q.sprung = true;
+                    q.sprung = gibAuf % 200 > 3;  // zwischendurch loslassen, falls er beim ersten Druck gerade noch zuschlug
                 else
                     q.weg = norm(d.pos - p.pos) * .4f, q.angriff = x.takt % 20 < 4;
-                if (!truhe && !holen && (h[0] == 1 || h[0] == 2) && nah < 6)
+                if (!truhe && !holen && (h[0] == 1 || h[0] == 2) && nah < 6 && x.gerade(p.pos, d.pos))
                     q.weg = norm(d.pos - p.pos) * (nah > 3 ? .5f : .3f), q.angriff = x.takt % 20 < 4;
                 for (auto& b : x.dinge)  // ein Krug steht im Weg: zerschlagen, wie es jeder tun würde
                     if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.35f &&
@@ -417,7 +430,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

@@ -30,7 +30,7 @@ WertRegel wertRegel(SA a) {
         case SA::Busch: case SA::Floss: case SA::Flucht: return strecke(WK::Weg);
         case SA::Drachenflug: return strecke(WK::Feld);
         case SA::Talfahrt: case SA::Schlitten: case SA::Glocken: case SA::Kugel: case SA::Orgel: case SA::Hof: case SA::Armbrust: case SA::Lanze:
-        case SA::Schiff: case SA::Sandburg: case SA::Loren: case SA::Feuerwerk: return strecke();
+        case SA::Schiff: case SA::Sandburg: case SA::Loren: case SA::Feuerwerk: case SA::Teppich: return strecke();
         default: return ZEIT;
     }
 }
@@ -84,6 +84,9 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::FuBricht: return 1;
         case EA::LrStein: return 1;
         case EA::LrMausWeg: return 2;
+        case EA::TpKristall: return 1;
+        case EA::TpRing: return 3;
+        case EA::TpGeierWeg: return 2;
         case EA::FwFaengt: return 1;
         case EA::FwGold: return 3;
         case EA::DfFluse: return e.wert >= 0;
@@ -94,7 +97,7 @@ int wertPunkte(SA a, const Ereignis& e) {
 // Wer eine Strecke noch einmal anfangen muss, bekommt für dieselben Kristalle nicht doppelt
 static bool nochmal(EA a) {
     return a == EA::Neustart || a == EA::GsNochmal || a == EA::LzFast || a == EA::SfNochmal || a == EA::LrNochmal || a == EA::LrSchleife || a == EA::WlNochmal ||
-           a == EA::FuNochmal || a == EA::FlNochmal || a == EA::FwDunkel;
+           a == EA::FuNochmal || a == EA::TpNochmal || a == EA::FlNochmal || a == EA::FwDunkel;
 }
 bool Welt::frist() const { return wertung.an && wertung.regel.art == WA::Frist; }
 bool Welt::letzteRunde(int n) {

@@ -206,6 +206,12 @@ void Welt::gegner(int i) {
     if (g.art == Art::Wurzel) return wurzel(i);
     if (g.art == Art::Krabbe && krabbeHaelt(i)) return;
     if (g.spuelt > 0) return;
+    if (g.sandRuhe > 0) g.sandRuhe--;
+    if (g.sand > 0) {
+        g.schub = {};
+        if (g.z != GZ::Betaeubt) g.sand = 1;
+        if (!--g.sand) g.sandRuhe = 260;
+    }
     if (g.hops > 0 && --g.hops) return;  // noch in der Luft
     bool starr = g.eis > 0;
     if (starr) g.eis--, g.t--;
@@ -971,7 +977,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     kraftTakt();
     if (taschen) helfertierTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (int i = 0; i < MAX_SPIELER; i++)

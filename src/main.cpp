@@ -265,12 +265,13 @@ static int kartenBilder() {
     std::array<Platz, 4> p;
     for (int i = 0; i < 3; i++) p[i] = {true, true, false, i};
     viewBuehne(&karte.plan);
+    float schloss = 99;
     auto mach = [&](const char* n, int wahl, int bis, int dorf = 0) {
         for (int i = 0; i < bis; i++) {
             BeginDrawing();
             auto f = felder(s);
             f[wahl].frisch = wahl;
-            viewKarte(karte, f, wahl, p, {}, i / 60.f, 1 / 60.f, i == 0 && bis > 20, dorf);
+            viewKarte(karte, f, wahl, p, {}, i / 60.f, 1 / 60.f, i == 0 && bis > 20, dorf, schloss);
             if (i == bis - 1) bildSpeichern(n);
             EndDrawing();
         }
@@ -281,7 +282,7 @@ static int kartenBilder() {
     mach("k3-karte-nacht", 1, 60);
     s.merke("1-2", {true, false, true}, 2);
     mach("k4-karte-weiter", 2, 90);
-    mach("k6-karte-bald", int(karte.stationen.size()) - 1, 60);
+    schloss = .35f, mach("k6-karte-schloss", 2, 30), schloss = 99;
     for (auto* n : {"1-3", "1-4", "1-5", "2-1"}) s.merke(n, {true, true, true}, 2);
     mach("k7-karte-wiese", 1, 60, 1);  // alles geschafft: über der Wiese liegt kein Staub mehr
     mach("k8-karte-wald", 6, 60, 2);
@@ -295,6 +296,8 @@ static int kartenBilder() {
     mach("k12-karte-strand", 20, 60);
     for (auto* n : {"5-1", "5-2", "5-3", "5-4", "5-5"}) s.merke(n, {true, true, true}, 1);
     mach("k13-karte-glut", 25, 60);
+    for (auto* n : {"6-1", "6-2", "6-3", "6-4", "6-5"}) s.merke(n, {true, true, true}, 1);
+    mach("k14-karte-wueste", 30, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -346,7 +349,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1000> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1400> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -962,6 +965,24 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 mach(780, "wl0-blende", w.wellenPause == 80), mach(781, "wl1-bereit", w.wellenPause == 30), mach(782, "wl2-schaufelt", r == 1 && s.uhr == 200), mach(783, "wl3-baut", baut && w.takt == baut + 8 && s.uhr > 500), mach(784, "wl4-gleich", r == 1 && s.welle == 1 && s.frist == 100);
                 mach(785, "wl5-rollt", r > 1 && s.flut == WL_DA - 30), mach(786, "wl6-stemmt", gestemmt && w.takt == gestemmt + 6), mach(787, "wl7-bricht", bricht && w.takt == bricht + 14), mach(788, "wl8-fort", std::any_of(s.kind.begin(), s.kind.end(), [](auto& q) { return q.z == 1 && q.t == 40; })), mach(789, "wl9-traegt", std::any_of(s.kind.begin(), s.kind.end(), [](auto& q) { return q.z == 2 && q.t == 20; }));
                 mach(790, "wl10-daheim", daheim && w.takt == daheim + 10), mach(791, "wl11-drei", r == 3 && s.frist == 60), mach(792, "wl12-fertig", s.fertig == 70);
+            }
+            if (w.plan.wueste) {
+                static int zieht = 0, sinkt = 0, raus = 0, steckt = 0, sitzt = 0, daneben = 0, kippt = 0, klonk = 0;
+                for (auto& q : w.ereignisse) zieht = q.art == EA::SandZieht ? w.takt : zieht, sinkt = q.art == EA::SandSinkt ? w.takt : sinkt, raus = q.art == EA::SandRaus ? w.takt : raus, steckt = q.art == EA::SandSteckt ? w.takt : steckt, sitzt = q.art == EA::StichSitzt ? w.takt : sitzt, daneben = q.art == EA::StichSteckt ? w.takt : daneben, kippt = q.art == EA::RadKippt ? w.takt : kippt, klonk = q.art == EA::RadKlonk ? w.takt : klonk;
+                mach(1300, "wu0-anfang", w.takt == 40), mach(1301, "wu1-zieht", zieht && w.takt == zieht + 24), mach(1302, "wu2-sinkt", sinkt && w.takt == sinkt + 10), mach(1303, "wu3-raus", raus && w.takt == raus + 12), mach(1304, "wu4-steckt", steckt && w.takt == steckt + 30);
+                mach(1305, "wu5-stich", sitzt && w.takt == sitzt + 2), mach(1306, "wu6-daneben", daneben && w.takt == daneben + 14), mach(1307, "wu7-kippt", kippt && w.takt == kippt + 20), mach(1308, "wu8-klonk", klonk && w.takt == klonk + 4);
+                for (auto& q : w.ge) mach(1309, "wu9-ansage", q.lebt && q.art == Art::Skorpion && q.z == GZ::Ansage && q.t == q.dauer - 6), mach(1310, "wu10-rollt", q.lebt && q.rad > 2.5f);
+                for (int k = 0; k < 5; k++) mach(1311 + k, TextFormat("wu%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{12.f, 34.f, 62.f, 96.f, 130.f}[size_t(k)]);
+            }
+            if (w.spiel.art == SA::Teppich && w.kampf >= 0) {
+                const auto& s = w.teppich;
+                const int r = w.spiel.runde;
+                static int ring = 0, rumst = 0, haengt = 0, geier = 0, sprung = 0;
+                for (auto& q : w.ereignisse) ring = q.art == EA::TpRing ? w.takt : ring, rumst = q.art == EA::TpRumst ? w.takt : rumst, haengt = q.art == EA::TpHaengt ? w.takt : haengt, geier = q.art == EA::TpGeierWeg ? w.takt : geier, sprung = q.art == EA::TpSprung ? w.takt : sprung;
+                mach(1330, "tp0-bereit", w.wellenPause == 40), mach(1331, "tp1-ein", s.ein == 60), mach(1332, "tp2-start", r == 1 && s.uhr == 60), mach(1333, "tp3-fliegt", r == 1 && s.uhr == 420), mach(1334, "tp4-hoch", s.y > 7 && s.vy > 0);
+                mach(1335, "tp5-ring", ring && w.takt == ring + 4), mach(1336, "tp6-rumst", rumst && w.takt == rumst + 5), mach(1337, "tp7-haengt", haengt && w.takt == haengt + 60), mach(1338, "tp8-geier-weg", geier && w.takt == geier + 6);
+                for (auto& q : s.geier) mach(1339, "tp9-geier", q.z == 2 && q.t == 20);
+                mach(1340, "tp10-zwei", r == 2 && s.uhr == 400), mach(1341, "tp11-drei", r == 3 && s.uhr == 400), mach(1342, "tp12-sprung", sprung && w.takt == sprung + 40), mach(1343, "tp13-fertig", s.fertig == 60), mach(1344, "tp14-da", s.fertig == TP_LAND + 40);
             }
             if (w.plan.glut) {
                 static int teilt = 0, hebt = 0, klebt = 0, kalt = 0, welle = 0;
@@ -2482,6 +2503,7 @@ int main(int c, char** v) {
     std::array<bool, 4> umgezogen{};
     bool karteNeu = false;  // Karte wurde gerade geöffnet
     bool weiter = false;    // nach einem Sieg: die Gruppe läuft zur nächsten Station
+    double schlossAb = -9;  // da wollte jemand über ein Schloss laufen
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
     double frageAb = 0;
@@ -2839,16 +2861,21 @@ int main(int c, char** v) {
             auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
             auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
             int davor = station;
-            if (!karteNeu) station = std::clamp(station + einer(re) - einer(li), 0, int(f.size()) - 1);
-            if (station != davor) ton::spiel(ton::K::Knopf, .6f);
+            while (station && !f[size_t(station)].offen) station--;
+            const int schritt = karteNeu ? 0 : einer(re) - einer(li);
+            if (schritt && station + schritt >= 0 && station + schritt < int(f.size())) {
+                if (f[size_t(station + schritt)].offen) station += schritt;
+                else schlossAb = jetzt, ton::spiel(ton::K::Leer);  // an einem Schloss kommt niemand vorbei
+            }
+            if (station != davor) ton::spiel(ton::K::Knopf, .6f), schlossAb = -9;
             const bool offenesDorf = st.geschafft("1-1");
             viewKarte(karte, f, station, platz, e, float(jetzt), float(std::min(dt, .1)), karteNeu,
                       !offenesDorf                ? 0
                       : st.kleider() > st.gesehen ? 2
-                                                  : 1);
+                                                  : 1, float(jetzt - schlossAb));
             bool los = !karteNeu && einer(A), weg = !karteNeu && einer(B), dorf = !karteNeu && offenesDorf && einer(Y);
             karteNeu = false;
-            if (weiter) station++, weiter = false;  // vom geschafften Level zum nächsten laufen
+            if (weiter) weiter = false, station += station + 1 < int(f.size()) && f[size_t(station) + 1].offen;  // vom geschafften Level zum nächsten laufen
             if (weg)
                 zumMenue();
             else if (dorf)
@@ -2858,8 +2885,7 @@ int main(int c, char** v) {
                 st.zuletzt = f[station].nummer;
                 start();
                 wo = Bildschirm::Vorher;
-            } else if (los)
-                ton::spiel(ton::K::Leer);  // noch verstaubt
+            }
         } else if (wo == Bildschirm::Spiele) {
             const auto f = spielFelder(minis, st);
             const int n = int(f.size()), davor = miniWahl;

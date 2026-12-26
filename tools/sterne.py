@@ -14,7 +14,7 @@ def wert(a, st, n):
         if (a, q, n) in S: return S[a, q, n] * ((1.15 if a in ZEIT else .85) ** (st - q))
     return 0
 print('// Erzeugt von tools/sterne.py aus tests/messe_spiele.cpp, nicht von Hand ändern. Je Spiel, Stufe und Spielerzahl: ab wann es zwei und drei Sterne gibt.\n// Bei Zeitspielen Takte, sonst Kristalle oder Tore\nconstexpr int STERNE[SPIELE][4][4][2] = {')
-for a in range(45):
+for a in range(46):
     Z = []
     for st in range(4):
         P = []

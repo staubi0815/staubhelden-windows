@@ -399,6 +399,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
     if (allein && nr == int(SA::Feuerwerk)) return &ALLEIN[15];
     if (allein && nr == int(SA::Zugleich)) return &ALLEIN[16];
     if (allein && nr == int(SA::Drachenflug)) return &ALLEIN[17];
+    static const Anleitung TEPPICH[] = {{"Fliegender Teppich!",
+                                         "Fliegt bis zur Oase, bevor er zerfranst!",
+                                         {{"B", "Schwung nach oben, dort wo ihr sitzt: Vorn hebt sich die Nase"},
+                                          {"", "Ringe schenken einen neuen Faden, Felsen reißen einen heraus"},
+                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}}},
+                                        {"Fliegender Teppich!",
+                                         "Flieg bis zur Oase, bevor er zerfranst!",
+                                         {{"B", "Kurz drücken: Schwung nach oben. Loslassen: sinken"},
+                                          {"", "Ringe schenken einen neuen Faden, Felsen reißen einen heraus"},
+                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}}}};
+    if (nr == int(SA::Teppich)) return &TEPPICH[allein];
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];

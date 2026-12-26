@@ -261,6 +261,10 @@ static Eingabe laufen(const Welt& w, int i) {
     auto hin = [&](V2 q, float nah) {
         if (weit(q) <= nah) return;
         e.weg = norm(w.wegZu(p.pos, q) - p.pos);
+        if (!w.plan.treibsand.empty()) {
+            bool geht;
+            w.trocken(p.pos, q, geht), e.taucht = !geht;
+        }
     };
     int mensch = -1;
     float md = 1e9f, spread = 0;
@@ -460,6 +464,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.spiel.art == SA::Bruecke && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) &&
         w.brueckeComputer(i, k, e))
         return e;
+    if (w.tpComputer(i, k, e)) return e;
     if (w.lichtComputer(i, k, e) || w.rollComputer(i, k, e) || w.schlachtComputer(i, k, e) ||
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
@@ -713,6 +718,14 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
                 if (!w.begehbar(p + weg, .5f)) weg = weg * -1.f;
                 e.weg = weg;
             }
+    for (auto& g : w.ge)  // ein Skorpion rollt heran: weg von seinem Bogen
+        if (g.lebt && g.art == Art::Skorpion && g.z == GZ::Ansage && g.zahl == 3 && (g.rutscht || g.t > g.dauer / 2) && w.sp[i].z == SZ::Frei && float((w.takt / 80 * 37 + i * 61) % 100) < 25 + 75 * k)
+            for (float s = g.rad; s < std::min(radLang(g), g.rad + 6); s += .5f)
+                if (const V2 q = radOrt(g, s), weg = p - q; laenge(weg) < 1.7f) {
+                    e.weg = laenge(weg) > .05f ? norm(weg) : V2{0, 1}, e.angriff = false;
+                    if (!w.begehbar(p + e.weg, .5f)) e.weg = {-e.weg.z, e.weg.x};
+                    break;
+                }
     for (auto& d : w.dinge)  // steht ein Krug im Weg, wird er zerschlagen
         if (d.art == DA::Bruch && d.wer >= 0 && !d.fertig && laenge(d.pos - p) < 1.35f &&
             punkt(norm(e.weg), norm(d.pos - p)) > .6f && laenge(e.weg) > .3f && !e.sprung)
@@ -747,6 +760,7 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
             e.weg = norm(quer * seite - n * .15f);
         }
     if (w.plan.burg) w.fallenComputer(i, k, e);
+    if (!w.plan.treibsand.empty()) w.sandComputer(i, e);
     w.flutComputer(i, k, e);
     return e;
 }

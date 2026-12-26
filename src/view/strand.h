@@ -20,19 +20,20 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     std::vector<Flaeche> L;
     float erst = 1e9f, letzt = -1e9f;
     for (auto& k : p.kampf)
-        if (k.spiel == SA::Planken || k.spiel == SA::Floss || k.spiel == SA::Tauchen || k.spiel == SA::Feuer || k.spiel == SA::Schiff || k.spiel == SA::Loren) erst = std::min(erst, k.f.a.x), letzt = std::max(letzt, k.f.b.x);
+        if (k.spiel == SA::Planken || k.spiel == SA::Floss || k.spiel == SA::Tauchen || k.spiel == SA::Feuer || k.spiel == SA::Schiff || k.spiel == SA::Loren || k.spiel == SA::Teppich) erst = std::min(erst, k.f.a.x), letzt = std::max(letzt, k.f.b.x);
     auto gleich = [](const Flaeche& a, const Flaeche& b) { return laenge(a.a - b.a) + laenge(a.b - b.b) < .5f; };
     for (auto& f : p.boden) {
         bool nass = std::any_of(p.steg.begin(), p.steg.end(), [&](auto& s) { return gleich(s, f); });
-        for (auto& k : p.kampf) nass |= (k.spiel == SA::Sandburg || k.spiel == SA::Planken || k.spiel == SA::Floss || k.spiel == SA::Tauchen || k.spiel == SA::Feuer || k.spiel == SA::Schiff || k.spiel == SA::Loren) && gleich(k.f, f);
+        for (auto& k : p.kampf) nass |= (k.spiel == SA::Sandburg || k.spiel == SA::Planken || k.spiel == SA::Floss || k.spiel == SA::Tauchen || k.spiel == SA::Feuer || k.spiel == SA::Schiff || k.spiel == SA::Loren || k.spiel == SA::Teppich) && gleich(k.f, f);
         if (nass) continue;
-        const float rand = p.glut ? 3.4f : 1.5f;  // am Glutberg ist Platz für Bäume und Säulen
+        const float rand = p.glut ? 3.4f : p.wueste ? 1.1f : 1.5f;  // am Glutberg ist Platz für Bäume und Säulen
         Flaeche q{f.a - V2{rand, rand}, f.b + V2{rand, rand}};
         if (p.glut) q.b.x = f.b.x + 1.5f, q.a.x = f.a.x - 1.5f;
-        else if (f.b.x < erst || f.a.x > letzt - 6) q.b.z += 40;
+        else if (!p.wueste && (f.b.x < erst || f.a.x > letzt - 6)) q.b.z += 40;
         L.push_back(q);
     }
     if (p.strandAb < 1e8f) L.push_back({{p.strandAb - 30, -60}, {p.strandAb + 7, 60}});  // Levelkarte: hier hört die Burg auf
+    if (p.wuesteAb < 1e8f) L.push_back({{p.wuesteAb - 6, -60}, {p.wuesteAb + 6, 60}});  // hinter dem Berg fängt der Sand an
     if (p.glutAb < 1e8f) L.push_back({{p.glutAb - 5, -60}, {p.glutAb + 5, 60}});       // und hier das Meer
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken)
@@ -40,8 +41,8 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     for (auto& k : p.kampf)
         if (k.spiel == SA::Sandburg) L.push_back({{k.f.a.x - 1.5f, k.f.mitte().z + WL_Z - 1.7f}, {k.f.b.x + 1.5f, k.f.b.z + 26}});  // vor dem Wall liegt das Meer
     for (auto& k : p.kampf)
-        if (k.spiel == SA::Tauchen || k.spiel == SA::Schiff || k.spiel == SA::Loren) {
-            const float u = k.spiel == SA::Schiff ? SF_UFER : k.spiel == SA::Loren ? LR_UFER : TA_UFER;
+        if (k.spiel == SA::Tauchen || k.spiel == SA::Schiff || k.spiel == SA::Loren || k.spiel == SA::Teppich) {
+            const float u = k.spiel == SA::Schiff ? SF_UFER : k.spiel == SA::Loren ? LR_UFER : k.spiel == SA::Teppich ? TP_LANG / 2 + 1 : TA_UFER;
             L.push_back({k.f.a - V2{1, 1}, {k.f.a.x + u, k.f.b.z + 1}}), L.push_back({{k.f.b.x - u, k.f.a.z - 1}, k.f.b + V2{1, 1}});
         }
     return L;
@@ -114,6 +115,7 @@ static void strandKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setzen, G
         if (k.spiel == SA::Eimer)
             for (auto [von, breit] : {std::pair{EI_G1, EI_GRABEN}, {EI_G2, EI_GRABEN}, {EI_STROM, eiBreit(3)}}) spalten.push_back({{k.f.a.x + von, 0}, {k.f.a.x + von + breit, 1}});
     auto setz = [&](const char* n, float x, float y, float dreh, float s, float hoch) {
+        if (x > p.wuesteAb - 1) return;  // dort setzt wuesteKulisse
         const bool glut = p.glut || x > p.glutAb;
         if (glut && std::any_of(spalten.begin(), spalten.end(), [&](auto& q) { return fabsf(x - q.mitte().x) < q.halb().x + 1.1f; })) return;
         setzen(glut ? glutTeil(n, uint32_t(fabsf(x * 7.3f + y * 3.1f))) : n, x, y, dreh, s, hoch);

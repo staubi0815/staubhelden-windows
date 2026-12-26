@@ -20,7 +20,7 @@ static bool podestDing(const Welt& w, const Ding& d) {
     if (d.art != DA::Podest) return false;
     if (!imBlick(d.pos, 36)) return true;
     const bool schnee = d.pos.x > bPlan.schneeAb;
-    stelle((bPlan.glut ? T_GL_PODEST1 : schnee ? T_PODEST1_SCHNEE : T_PODEST1) + d.nr - 1, d.pos, 0, 0, 1);
+    stelle((bPlan.wueste ? T_WU_PODEST1 : bPlan.glut ? T_GL_PODEST1 : schnee ? T_PODEST1_SCHNEE : T_PODEST1) + d.nr - 1, d.pos, 0, 0, 1);
     if (d.fund == Fund::Nichts) return true;
     const float weg = d.fertig ? std::max(0.f, 1 - d.t / 20.f) : 1, y = PODEST_H[d.nr];
     if (weg <= 0) return true;

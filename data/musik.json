@@ -109,6 +109,26 @@
       ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
       ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
     ]},
+    "karawane": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.58, 0, "x.......x.......|x.....x.x.......", {"f8": "x...x...x.x.x...", "still": true}],
+      ["djembe", "immer", 0.44, -0.25, "x.o.o.oxx.o.o.oo|x.o.o.oxx.oxo.xo", {"f8": "x.oxx.xxx.xxxxxx", "still": true}],
+      ["conga", "weg", 0.29, 0.3, "..x...xx..x...x.|..x...xx..x.x.x."],
+      ["schellen", "immer", 0.22, 0.4, "..x...x...x...x.", {"still": true}],
+      ["klatsch", "immer", 0.33, -0.1, "....x..x....x...", {"teile": "BC", "still": true}],
+      ["bass", "immer", 0.7, -0.04, "0..0..0.0..5..0.|0..0..0.0..6..5.", {"ab": 28, "bass": true, "still": true}],
+      ["banjo", "immer", 0.35, 0.3, "0.1.2.1.0.12..1.|0.1.2.1.3.2.1.0.", {"ab": 52}],
+      ["gitarre", "weg", 0.36, -0.35, "x..x..x...x..x..", {"ab": 57}],
+      ["snare", "kampf", 0.51, 0.05, "....x..o....x..o", {"f4": "....x..o..o.x.xx", "f8": "x.xxx.xx.xxxx.xx"}],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."],
+      ["chug", "kampf", 0.34, 0.3, "g..g..g.g..g..g.", {"ab": 40}],
+      ["geigen", "kampf", 0.25, -0.3, "0.0.1.0.2.0.1.0.|0.1.2.3.2.1.0.1.", {"ab": 57}],
+      ["posaun", "kampf", 0.3, 0.2, "x..x............|x..x..x...x.....", {"ab": 48}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x.........|......x..x..x.x.", {"ab": 60}],
+      ["tomt", "hitze", 0.4, -0.1, "x..x..x.x..x.xxx"],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
     "uhrwerk": {"takt": 8, "spuren": [
       ["kick", "immer", 0.59, 0, "x.....x.x.......|x.....x.x...x...", {"still": true}],
       ["snare", "immer", 0.51, 0.05, "....x..o....x.oo", {"f4": "....x..o..o.x.xx", "f8": "x.x.xxx.x.xxxxxx"}],
@@ -919,6 +939,23 @@
       "C": {
         "melodie": "c6 g5 c6 e6 ~ d6 c6.2 | b5 g5 b5 d6 ~ c6 b5.2 | a5 f5 a5 d6 ~ c6 a5.2 | c6 a5 e5 a5 ~.2 -.2 | f6.2 c6 a5 ~ c6 f6 c6 | e6.2 c6 g5 ~ c6 e6 c6 | d6.2 a5 f5 ~ a5 d6 f6 | e6 d6 b5 g#5 ~ b5 e6.2 |",
         "akkorde": "C G Dm Am F C Dm E7"
+      }
+    }
+  },
+  "wueste": {
+    "tempo": 150, "takt": 8, "tonart": 0, "stil": "karawane", "stimme": "floete akkord-12", "kampfstimme": "trompl-12 fiedel", "folge": "A A B A C B A+2 B+2", "eile": 0.06, "pegel": 0.92,
+    "teile": {
+      "A": {
+        "melodie": "d6.2 c6 bb5 ~ a5 f#5 a5 | a5.2 bb5 a5 ~ g5 f#5 d5 | eb5 g5 bb5 g5 ~ eb5 g5 bb5 | a5.2 f#5 d5 ~.2 -.2 | g5.2 bb5 d6 ~ c6 bb5 g5 | c6.2 eb6 c6 ~ bb5 g5 eb5 | g5 bb5 eb6 bb5 ~ g5 bb5 eb6 | d6 c6 a5 f#5 d5.2 -.2 |",
+        "akkorde": "D D Eb D Gm Cm Eb D"
+      },
+      "B": {
+        "melodie": "d6.3 bb5.3 g5.2 | eb6.3 c6.3 g5.2 | g6.3 eb6.3 bb5.2 | a5.2 d6 f#6 ~.2 -.2 | g6 d6 bb5 g5 ~ bb5 d6.2 | eb6 c6 g5 c6 ~ eb6 c6.2 | bb5 eb6 g6 eb6 bb5 g5 bb5 eb6 | d6 c6 a5 f#5 d5.2 -.2 |",
+        "akkorde": "Gm Cm Eb D Gm Cm Eb D"
+      },
+      "C": {
+        "melodie": "d5 d5 - f#5 ~ a5 d6.2 | d6 c6 a5 bb5 ~ a5 f#5.2 | eb5 eb5 - g5 ~ bb5 eb6.2 | d6 a5 f#5 a5 ~ f#5 d5.2 | c6 c6 - eb6 ~ g6 eb6.2 | d6 d6 - bb5 ~ g5 bb5.2 | g5 bb5 eb6 g6 ~ eb6 bb5 g5 | a5 f#5 d5 f#5 a5.2 d6.2 |",
+        "akkorde": "D D Eb D Cm Gm Eb D"
       }
     }
   }

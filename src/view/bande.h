@@ -25,6 +25,8 @@ static Vorstellung vorstellung(int art) {
             return {"Eine Magmurmel!", "Sie zerplatzt in kleine. Fegt sie weg, bevor sie wieder kleben!"};
         case Art::Kaefer:
             return {"Glutkäfer!", "Glüht einer, dann Abstand! Ist er schwarz, haut drauf."};
+        case Art::Skorpion:
+            return {"Rollskorpione!", "Schwanz hoch? Zur Seite! Dann klemmt der Stachel fest."};
         case Art::Lunte:
             return {"Bombenträger!", "Haut sie weg, dann knallt es bei ihren Freunden!"};
         case Art::Kipp:

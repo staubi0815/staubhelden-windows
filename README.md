@@ -5,7 +5,7 @@ den Staub aus den Kleidern. Niemand stirbt: Besiegte Gegner zerfallen zu Staub, 
 
 ![Staubhelden](bilder/titel.jpg)
 
-- **Abenteuer:** 30 Level mit Geschichte, Bossen und einem Dorf
+- **Abenteuer:** 31 Level mit Geschichte, Bossen und einem Dorf
 - **Minispiele:** über 40, alle gemeinsam statt gegeneinander, jedes auf vier Stufen mit eigenen Zielen und Sternen
 - **Arena:** 31 Wellen am Stück mit einem großen Endboss, dazwischen Spaß-Level mit Torten und Hüpfburg. Wie weit kommt ihr?
 - **Vier Stufen** von Leicht bis Hardcore, Schutzengel für die Jüngsten

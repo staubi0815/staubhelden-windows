@@ -35,7 +35,7 @@ struct KartenFeld {  // eine Station auf der Levelkarte
 };
 // Levelkarte. wo: Weg der Gruppe in Metern, stellt sich beim Zeichnen auf die gewählte Station ein
 void viewKarte(const sim::Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
-               const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0);  // dorf: 1 offen, 2 mit Neuem
+               const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0, float schloss = 99);  // dorf: 1 offen, 2 mit Neuem. schloss: so lange ist es her, dass jemand gegen das nächste Schloss lief
 void viewTitel(const Einstellung& e, float zeit, int art);  // Startbild. art: 0 kein Controller da, 1 ja, 2 nur das Bild fürs Symbol
 void viewMenue(const std::array<Platz, 4>& p, sim::Stufe s, const std::string& abenteuer, int modus,
                const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit);

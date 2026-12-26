@@ -3169,6 +3169,150 @@ def staubkristalle():
     for name, F in (('staubkristall', ((206, 158, 255), (244, 226, 255), (166, 112, 246), (224, 190, 255), (150, 98, 232))), ('staubgold', ((255, 214, 96), (255, 246, 190), (246, 176, 58), (255, 230, 140), (232, 156, 44)))):
         bau(name, spitze((0, 0, 0), .3, .52, .4, F) + spitze((.27, -.12, .1), .13, .26, .2, F, (.05, .02)) + spitze((-.24, -.16, -.12), .11, .22, .18, F, (-.05, -.02)))
 
+def wueste():
+    """Welt 7, die Flimmerwüste: Treibsand, Rollskorpion, Teppich mit Fransen, Geier, Kamel Trudi, Wüstenmaus und die Kulisse"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def an(L, m): return [([np.array(p) + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    def ry(L, w): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array((p[0] * c + p[2] * s_, p[1], -p[0] * s_ + p[2] * c)); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    def netz2(f, n, m, farbe):  # Fläche aus f(u, v), beide 0 bis 1. Glatte Normalen, farbe(u, v, Punkt)
+        P, N, C = [], [], []; e = .5 / max(n, m)
+        def nn(u, v):
+            a = np.array(f(min(1, u + e), v)) - np.array(f(max(0, u - e), v)); b = np.array(f(u, min(1, v + e))) - np.array(f(u, max(0, v - e))); k = np.cross(b, a); l = np.linalg.norm(k); k = k / l if l > 1e-9 else np.array((0, 1., 0)); return k if k[1] >= 0 else -k
+        for i in range(n):
+            for k in range(m):
+                q = [(i / n, k / m), ((i + 1) / n, k / m), ((i + 1) / n, (k + 1) / m), (i / n, (k + 1) / m)]; p = [np.array(f(*x), float) for x in q]; no = [nn(*x) for x in q]
+                for t in ((0, 1, 2), (0, 2, 3)):
+                    if np.dot(np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]]), no[t[0]]) < 0: t = t[::-1]
+                    for z in t: P.append(p[z]); N.append(no[z]); C.append(tuple(int(max(0, min(255, c))) for c in farbe(*q[z], p[z])) + (255,))
+        return P, N, C
+    S1, S2, S3, S4 = (246, 212, 146), (232, 190, 122), (255, 232, 178), (214, 166, 104)  # Sand
+    F1, F2, F3, F4 = (226, 150, 92), (204, 122, 78), (244, 184, 122), (182, 102, 72)  # Sandstein
+    V1, V2, V3, V4 = (128, 88, 176), (170, 128, 212), (96, 62, 142), (206, 176, 236)  # Skorpion
+    GO, GD, WE, DU, RO, TU = (255, 206, 92), (226, 160, 58), (255, 250, 238), (52, 40, 66), (232, 88, 84), (66, 178, 178)
+    H1, H2 = (166, 116, 78), (124, 84, 62)
+    # Treibsand: flacher Trichter mit Spirale, Radius 2,1. Der Rand liegt etwas höher, die Mitte ist dunkel
+    def trichter(u, v): r = 2.35 * v; w = u * 6.2832; return math.cos(w) * r, .02 + .17 * math.exp(-((r - 1.98) / .2) ** 2) + .012 * v, math.sin(w) * r
+    def wirbel(u, v, p):
+        r = 2.35 * v; s = .5 + .5 * math.sin(3 * u * 6.2832 + 5.2 * math.sqrt(max(r, 0))); t = min(1, r / 1.9); s = s * s * (3 - 2 * s); a = np.array(F4) * .7 * (1 - t) + np.array(F2) * t; b = np.array(F1) * (1 - t) + np.array(S3) * t
+        return np.array(S1) if r > 2.2 else a * (1 - s) + b * s
+    bau('wu_sand', [netz2(trichter, 48, 14, wirbel)])
+    bau('wu_sandring', [ei((math.cos(w) * .62, .05, math.sin(w) * .62), (.27, .16, .24), (S1, S3, S2)[q % 3], 7) for q in range(9) for w in (q * .698,)])  # Sandkragen um alles, was steckt
+    # Rollskorpion: flacher Leib, Scheren, acht Beine. Der Schwanz ist ein eigenes Teil und dreht sich um seine Wurzel
+    L = [ei((0, .36, .05), (.5, .27, .52), V1, 14), ei((0, .43, .1), (.42, .25, .42), V2, 12)] + [ei((0, .4 - q * .025, -.3 - q * .2), (.4 - q * .07, .21 - q * .02, .17), (V1, V3, V1)[q], 11) for q in range(3)] + [ast((-.3 + q * .03, .6 - q * .05, -.05 - q * .2), (.3 - q * .03, .6 - q * .05, -.05 - q * .2), .03, .03, V4, 5) for q in range(2)]
+    L += augen(.17, .63, .38, .15) + mund(.4, .57, .13, 'böse') + [ei((v * .33, .45, .47), (.08, .05, .04), (244, 150, 178), 7) for v in (-1, 1)] + [ast((v * .27, .82, .42), (v * .1, .76, .52), .035, .03, V3, 5) for v in (-1, 1)]
+    for v in (-1, 1):
+        L += [ast((v * .36, .3, .36), (v * .66, .34, .62), .09, .08, V1, 7), ei((v * .72, .36, .84), (.2, .17, .25), V2, 10), ast((v * .62, .37, .98), (v * .6, .37, 1.24), .1, .03, V1, 7), ast((v * .82, .37, .98), (v * .72, .37, 1.28), .09, .03, V1, 7)]
+        for q, z in enumerate((.24, .04, -.16, -.36)): L += [ast((v * .4, .3, z), (v * .74, .42, z * 1.5), .05, .04, V3, 5), ast((v * .74, .42, z * 1.5), (v * .92, .03, z * 1.9), .04, .025, V3, 5)]
+    bau('wu_skorpion', L)
+    B = [(0, 0, 0), (0, .24, -.26), (0, .56, -.4), (0, .92, -.38), (0, 1.22, -.18), (0, 1.36, .12)]
+    L = [ei(b, (.2 - q * .012, .19 - q * .01, .2 - q * .012), V2 if q % 2 else V1, 10) for q, b in enumerate(B)] + [ei((0, 1.35, .32), (.21, .2, .22), GD, 11), ast((0, 1.32, .44), (0, 1.12, .72), .11, .015, GO, 8), kugel((.07, 1.46, .36), .05, WE, 1, 6)]
+    bau('wu_schwanz', L)
+    # Eingerollt: ein Rad um die x-Achse, die Mitte liegt im Nullpunkt
+    L = [ei((0, math.cos(w) * .5, math.sin(w) * .5), (.44, .27, .27), (V1, V2)[q % 2], 11) for q in range(8) for w in (q * .7854,)] + [t for q in range(8) for w in (q * .7854 + .39,) for t in (ast((-.3, math.cos(w) * .73, math.sin(w) * .73), (.3, math.cos(w) * .73, math.sin(w) * .73), .055, .055, GO if q % 2 else V4, 6),)]
+    L += [ei((v * .32, 0, 0), (.2, .36, .36), V3, 12) for v in (-1, 1)] + [t for v in (-1, 1) for t in (ei((v * .5, .1, .1), (.07, .13, .13), WE, 9), ei((v * .56, .1, .12), (.04, .065, .065), DU, 7))] + [ast((0, .72, 0), (0, .98, .16), .12, .02, GO, 8)]
+    bau('wu_rad', L)
+    # Teppich: Bahnen von 0,5 m, quer zur Flugrichtung x. Damit wellt er sich
+    TR, TB, TC = (196, 58, 78), (52, 96, 160), (255, 226, 160)
+    for nr, (f, g, h) in enumerate(((TR, TB, GO), (TB, TR, TC))):
+        L = [kasten((0, 0, 0), (.262, .045, .92), f), kasten((0, .012, 0), (.262, .045, .66), g), kasten((0, .022, 0), (.262, .045, .5), f)] + [kasten((0, .03, z), (.262, .045, .035), GO) for z in (-.79, .79)] + [kasten((0, .035, z), (.15, .045, .15), h, .785) for z in (-.24, .24)] + [kasten((0, .042, z), (.075, .045, .075), WE, .785) for z in (-.24, .24)]
+        bau(f'wu_bahn{nr + 1}', L)
+    bau('wu_saum', [kasten((.06, .01, 0), (.09, .055, .94), GD)] + [t for q in range(10) for z in (-.85 + q * .189,) for t in (ast((.14, 0, z), (.34, -.04, z), .045, .035, GO, 5), ast((.34, -.04, z), (.6, -.15, z * 1.03), .035, .06, TC if q % 2 else GO, 5))])
+    # Felsnadel: Spitze im Nullpunkt, 13 m nach unten. Breite wie in der Regel: 0,5 + 0,09 je Meter. Der Zapfen ist sie auf den Kopf gestellt
+    for name, vz in (('wu_nadel', -1), ('wu_zapfen', 1)):
+        z = np.random.default_rng(5 + vz); L = []; y = 0.; q = 0
+        while y < 13:
+            h = .7 + .55 * z.random(); r = .47 + .09 * y; r2 = r + .09 * h; f = (F1, F3, F2, F1, F4)[q % 5]; a, b = (y * vz, (y + h) * vz)
+            L += [scheibe(min(a, b), h * 1.02, r * z.uniform(.95, 1.06) if vz > 0 else r2 * z.uniform(.95, 1.04), r2 * z.uniform(.95, 1.04) if vz > 0 else r * z.uniform(.95, 1.06), f, F3, 9, 1, (z.uniform(-.05, .05), 0, z.uniform(-.05, .05)))]; y += h; q += 1
+        L += [ei((0, 0, 0), (.44, .2, .44), F3 if vz < 0 else F1, 9)]
+        bau(name, L)
+    W1, W2, W3 = (128, 128, 164), (160, 160, 194), (100, 98, 138)
+    L = [ei(m, g, f, 11) for m, g, f in (((0, 0, 0), (.95, .62, .7), W1), ((-.68, -.08, .05), (.55, .42, .52), W3), ((.7, -.06, .05), (.56, .44, .52), W1), ((-.3, .42, -.05), (.56, .46, .5), W2), ((.38, .4, 0), (.5, .42, .48), W2), ((0, -.3, .1), (.8, .3, .55), W3))]
+    L += augen(.24, .08, .66, .15, 'böse') + mund(-.2, .7, .16, 'böse') + [ei((v * .46, -.1, .66), (.1, .06, .05), (190, 150, 190), 7) for v in (-1, 1)]
+    bau('wu_wolke', L)
+    bau('wu_blitz', [ast(a, b, r1, r2, GO, 6) for a, b, r1, r2 in (((0, 0, 0), (.22, -.42, 0), .09, .08), ((.22, -.42, 0), (-.08, -.5, 0), .08, .08), ((-.08, -.5, 0), (.16, -1.1, 0), .08, .015))])
+    # Ring, quer zur Flugrichtung x, Radius 1,75. Mit Schleife, damit man ihn als Geschenk der Mäuse erkennt
+    L = [tuple(x[:36] for x in ast((0, math.cos(w) * 1.75, math.sin(w) * 1.75), (0, math.cos(w + .2618) * 1.75, math.sin(w + .2618) * 1.75), .13, .13, (GO, (255, 236, 160), GD)[q // 2 % 3], 7)) for q in range(24) for w in (q * .2618,)]
+    L += [ei((0, 1.9, v * .24), (.1, .16, .24), RO, 8) for v in (-1, 1)] + [ei((0, 1.88, 0), (.13, .12, .11), (255, 140, 130), 7)] + [ast((0, 1.86, v * .1), (0, 1.52, v * .34), .06, .04, RO, 5) for v in (-1, 1)]
+    bau('wu_ring', L)
+    # Geier: krummer Hals, Halskrause, viel zu großer Schnabel. Schaut nach z, Flügel einzeln
+    G1, G2, G3, HA = (92, 78, 104), (124, 106, 136), (70, 58, 82), (246, 176, 160)
+    L = [ei((0, .1, -.1), (.36, .33, .5), G1, 12), ei((0, .0, .02), (.3, .26, .4), G2, 10), ei((0, .28, .3), (.3, .17, .2), WE, 10), ast((0, .3, .34), (0, .42, .62), .11, .1, HA, 7), ast((0, .42, .62), (0, .66, .66), .1, .11, HA, 7), ei((0, .78, .7), (.2, .19, .21), HA, 10)]
+    L += augen(.1, .84, .84, .09, 'böse') + [ast((0, .73, .88), (0, .68, 1.16), .09, .06, GO, 7), ast((0, .68, 1.16), (0, .52, 1.24), .06, .015, GD, 6)] + [ast((v * .05, .95, .66), (v * .1, 1.1, .56), .03, .015, G3, 5) for v in (-1, 0, 1)]
+    L += [ast((v * .1, .08, -.5), (v * .24, .02, -.95), .1, .05, G3, 6) for v in (-1, 0, 1)] + [t for v in (-1, 1) for t in (ast((v * .15, -.18, 0), (v * .16, -.42, .08), .045, .035, GD, 5), ast((v * .16, -.42, .08), (v * .16, -.45, .26), .035, .02, GD, 5))]
+    bau('wu_geier', L)
+    bau('wu_fluegel', [ei((.45, .02, 0), (.52, .07, .28), G1, 10)] + [ast((.3 + q * .19, 0, -.08), (.5 + q * .27, -.02, -.52 + q * .06), .1, .05, (G3, G2)[q % 2], 6) for q in range(4)] + [ast((.8, 0, .02), (1.3, 0, -.12), .1, .04, G3, 6)])
+    # Kamel Trudi: zwei Höcker, Wimpern, bunte Decke. Schaut nach z, Schulter bei 1,5
+    K1, K2, K3 = (222, 168, 110), (244, 206, 156), (176, 120, 80)
+    L = [ei((0, 1.15, -.1), (.5, .46, .86), K1, 14), ei((0, 1.0, -.05), (.44, .36, .72), K2, 11), ei((0, 1.62, .22), (.28, .4, .28), K1, 10), ei((0, 1.62, -.46), (.28, .4, .28), K1, 10), kugel((0, 1.98, .22), .13, K3, 1, 8), kugel((0, 1.98, -.46), .13, K3, 1, 8)]
+    L += [ei((0, 1.24, -.12), (.545, .4, .3), RO, 12), ei((0, 1.24, -.12), (.55, .37, .2), TU, 12)] + [kugel((v * .5, .93, -.12 + q * .12), .05, GO, 1, 6) for v in (-1, 1) for q in (-1, 0, 1)]
+    L += [ast((0, 1.2, .62), (0, 1.45, 1.0), .24, .18, K1, 9), ast((0, 1.45, 1.0), (0, 2.0, 1.12), .18, .16, K1, 9), ei((0, 2.16, 1.2), (.26, .25, .3), K1, 12), ei((0, 2.05, 1.47), (.22, .17, .22), K2, 11)] + [ei((v * .07, 2.09, 1.67), (.03, .02, .02), K3, 6) for v in (-1, 1)] + [ei((0, 2.4, 1.1), (.15, .1, .14), K3, 8)]
+    L += augen(.15, 2.27, 1.39, .1) + [ast((v * .15 + (q - .5) * .08, 2.38, 1.45), (v * .19 + (q - .5) * .16, 2.45, 1.5), .015, .01, DU, 4) for v in (-1, 1) for q in (0, 1)] + mund(1.97, 1.66, .1) + [ei((v * .27, 2.31, 1.08), (.12, .07, .05), K1, 7) for v in (-1, 1)]
+    L += [t for v in (-1, 1) for z in (.42, -.62) for t in (ast((v * .27, .9, z), (v * .29, .5, z + .02), .15, .1, K1, 7), kugel((v * .29, .48, z + .02), .11, K3, 1, 7), ast((v * .29, .48, z + .02), (v * .29, .1, z), .09, .08, K2, 7), ei((v * .29, .07, z + .06), (.14, .08, .18), K3, 8))] + [ast((0, 1.3, -.92), (0, .9, -1.1), .05, .04, K1, 5), kugel((0, .84, -1.12), .09, K3, 1, 6)]
+    L += [ast((0, 1.68, .98), (0, 1.63, 1.26), .05, .05, GO, 6), kugel((0, 1.54, 1.27), .09, GD, 1, 8)]
+    bau('wu_kamel', L)
+    # Wüstenmaus: riesige Ohren, Turban mit Feder, Schal, langer Schwanz mit Quaste
+    M1, M2, OH = (236, 196, 140), (255, 236, 204), (250, 176, 166)
+    L = [ei((0, .3, 0), (.24, .28, .21), M1, 11), ei((0, .26, .07), (.17, .21, .16), M2, 9), ei((0, .72, .04), (.26, .23, .24), M1, 12), ei((0, .66, .23), (.13, .1, .12), M2, 9), kugel((0, .69, .36), .045, (240, 110, 120), 1, 7)]
+    L += [t for v in (-1, 1) for t in (ei((v * .34, .94, -.04), (.17, .27, .05), M1, 10), ei((v * .34, .94, 0), (.115, .2, .035), OH, 9))] + augen(.105, .76, .235, .068) + mund(.6, .33, .06) + [ast((v * .06, .66, .33), (v * .25, .68 + .04 * q, .31), .008, .006, H2, 4) for v in (-1, 1) for q in (-1, 1)]
+    L += [ei((0, .93, .0), (.25, .13, .25), TU, 12), ei((0, 1.02, -.01), (.18, .11, .18), (110, 206, 200), 10), ast((-.22, .9, .1), (.2, .98, .14), .055, .055, WE, 6), kugel((0, .96, .22), .055, RO, 1, 7), ast((0, 1.0, .19), (.06, 1.26, .1), .035, .012, GO, 5)]
+    L += [ei((0, .5, .03), (.21, .09, .19), RO, 10), ast((.1, .48, .17), (.14, .27, .23), .06, .05, RO, 6)] + [ei((v * .1, .05, .08), (.08, .055, .15), M2, 7) for v in (-1, 1)] + [ast((v * .2, .42, .06), (v * .26, .27, .17), .05, .045, M1, 6) for v in (-1, 1)] + [ast(a, b, .025, .02, M1, 5) for a, b in (((0, .12, -.18), (.1, .07, -.42)), ((.1, .07, -.42), (.02, .16, -.62)), ((.02, .16, -.62), (-.08, .36, -.64)))] + [ei((-.09, .42, -.63), (.06, .1, .06), H2, 7)]
+    bau('wu_maus', L)
+    # Kulisse. Dünen haben eine runde Seite und eine Kante, an der der Wind den Sand hinunterwirft
+    def duene(b, h, t, saat):
+        z = np.random.default_rng(saat); a1, a2 = z.uniform(0, 6, 2)
+        def f(u, v):
+            x, q = (u * 2 - 1), (v * 2 - 1); rand = max(0, 1 - x * x) ** 1.1; kamm = .22 * math.sin(x * 2.2 + a1); s = q - kamm; prof = max(0, 1 + s / (1 + kamm)) if s < 0 else max(0, 1 - s / (1 - kamm)) ** 1.9
+            prof = prof * prof * (3 - 2 * prof) if s < 0 else prof
+            return x * b, h * rand * prof * (1 + .12 * math.sin(x * 5 + a2)) - .06, q * t
+        def farbe(u, v, p): x, q = (u * 2 - 1), (v * 2 - 1); s = q - .22 * math.sin(x * 2.2 + a1); w = .5 + .5 * math.sin(s * 34 + 2 * math.sin(x * 4)); a = np.array(S3 if s < 0 else S1, float); return a * (1 - .07 * w) - np.array((0, 8, 18)) * (0 if s < 0 else 1)
+        return netz2(f, 16, 14, farbe)
+    bau('wu_duene1', [duene(4.6, 1.7, 2.6, 1)]); bau('wu_duene2', [duene(3.2, 1.0, 2.0, 2)]); bau('wu_duene3', [duene(9, 3.6, 4.4, 3)])
+    def fels(orte, saat):
+        z = np.random.default_rng(saat); L = []
+        for x, zz, r, h in orte:
+            y = -.1; q = int(z.integers(5)); k = 0
+            while y < h: d = z.uniform(.28, .5) * (1 + h * .12); g = r * (1 - .32 * max(0, y) / h) * z.uniform(.9, 1.08); L += ry([scheibe(y, d, g, g * .95, (F1, F3, F2, F1, F4)[(q + k) % 5], F3 if y + d >= h else F1, 9)], z.uniform(0, 1)) and an(ry([scheibe(y, d, g, g * .95, (F1, F3, F2, F1, F4)[(q + k) % 5], F3 if y + d >= h else F1, 9)], z.uniform(0, 1)), (x, 0, zz)); y += d; k += 1
+        return L
+    bau('wu_fels1', fels(((0, 0, .95, 2.2), (1.05, .35, .6, 1.2), (-.8, .5, .5, .7)), 1)); bau('wu_fels2', fels(((0, 0, .7, .7), (.75, .2, .42, .4)), 2)); bau('wu_fels3', fels(((0, 0, 1.5, 4.6), (1.7, .5, 1.0, 2.6), (-1.5, .3, .9, 3.2)), 3))
+    KA, KB, KC, BL = (94, 170, 112), (70, 142, 98), (150, 206, 130), (255, 128, 156)
+    def saeule(a, b, r): return [ast(a, b, r, r * .94, KA, 10)] + [ast(np.array(a) + (math.cos(w) * r * .93, 0, math.sin(w) * r * .93), np.array(b) + (math.cos(w) * r * .86, 0, math.sin(w) * r * .86), .03, .03, KC, 4) for w in (q * 1.047 + .3 for q in range(6))]
+    def bluete(m, g=.12): m = np.array(m, float); return [ei(m + (math.cos(w) * g, .02, math.sin(w) * g), (g * .7, g * .45, g * .7), BL, 6) for w in (q * 1.2566 for q in range(5))] + [kugel(m + (0, .05, 0), g * .5, GO, 1, 6)]
+    bau('wu_kaktus1', saeule((0, 0, 0), (0, 2.1, 0), .3) + saeule((.3, .95, 0), (.72, 1.0, 0), .17) + saeule((.72, 1.0, 0), (.74, 1.7, 0), .17) + saeule((-.28, .65, .05), (-.62, .7, .08), .15) + saeule((-.62, .7, .08), (-.64, 1.2, .08), .15) + bluete((0, 2.42, 0)) + bluete((.74, 1.88, 0), .09) + [ei((0, .02, 0), (.5, .1, .46), S1, 9)])
+    bau('wu_kaktus2', [ei((0, .36, 0), (.42, .4, .42), KA, 12)] + [ast((math.cos(w) * .38, .12, math.sin(w) * .38), (math.cos(w) * .22, .7, math.sin(w) * .22), .035, .03, KC, 4) for w in (q * .7854 for q in range(8))] + bluete((0, .76, 0), .13) + [ei((.42, .2, .22), (.22, .21, .22), KB, 9)] + bluete((.42, .4, .22), .07))
+    bau('wu_kaktus3', [ei((x, y, z), (g, g * 1.25, g * .45), f, 10) for x, y, z, g, f in ((0, .36, 0, .32, KA), (.24, .86, .02, .24, KB), (-.27, .82, .04, .22, KC), (.02, 1.18, .03, .18, KA))] + bluete((.3, 1.17, .02), .08) + bluete((-.32, 1.1, .04), .07))
+    # Palme mit Datteln
+    st = [(0, 0, 0), (.1, .75, 0), (.26, 1.45, .02), (.5, 2.1, .04), (.8, 2.7, .06)]; o = np.array(st[-1], float)
+    L = [ast(a, b, .2 - q * .025, .17 - q * .025, (H1, (186, 136, 92))[q % 2], 8) for q, (a, b) in enumerate(zip(st, st[1:]))]
+    for q in range(9):
+        w = q * .698; d = np.array((math.cos(w), 0, math.sin(w))); quer = np.array((-d[2], 0, d[0])); p = [o, o + d * .6 + (0, .3, 0), o + d * 1.2 + (0, .12, 0), o + d * 1.65 + (0, -.38, 0)]
+        for k in range(3):
+            br = (.1, .24, .2, .02); f = (KA, KB, KC)[(q + k) % 3]; a, b = p[k], p[k + 1]; e = [a - quer * br[k], a + quer * br[k], b + quer * br[k + 1], b - quer * br[k + 1]]; ho = np.array((0, .06, 0))
+            for t in ((0, 1, 2), (0, 2, 3)): L += [([e[i] for i in t], [np.array((0, 1., 0))] * 3, [f + (255,)] * 3), ([e[i] - ho * .1 for i in t[::-1]], [np.array((0, 1., 0))] * 3, [KB + (255,)] * 3)]
+            L += [ast(a, b, .025, .02, KC, 4)]
+    L += [kugel(o + (math.cos(w) * .2, -.14 - .07 * (q % 2), math.sin(w) * .2), .1, (206, 116, 58), 1, 7) for q in range(6) for w in (q * 1.047,)]
+    bau('wu_palme', L)
+    bau('wu_gras', [ast((x, 0, z), (x * 2.6, h, z * 2.6), .035, .01, f, 4) for x, z, h, f in ((0, 0, .5, (206, 186, 104)), (.09, .03, .44, (228, 206, 128)), (-.09, .04, .42, (184, 162, 88)), (.02, .1, .36, (228, 206, 128)), (-.05, -.09, .4, (206, 186, 104)), (.11, -.07, .32, (184, 162, 88)), (-.12, -.03, .3, (228, 206, 128)))])
+    # Versunkener Wagen der Karawane, Zelt, Wasser der Oase
+    L = [([np.array((p[0] * .92 - p[1] * .39, p[0] * .39 + p[1] * .92, p[2])) for p in P], [np.array((n[0] * .92 - n[1] * .39, n[0] * .39 + n[1] * .92, n[2])) for n in N], C) for P, N, C in [kasten((0, .55, 0), (.95, .07, .55), H1), kasten((0, .82, .52), (.95, .2, .05), H2), kasten((0, .82, -.52), (.95, .2, .05), H2), kasten((-.92, .82, 0), (.05, .2, .55), H1)] + [ei((0, 1.15, 0), (.9, .52, .5), WE, 12), ei((0, 1.17, 0), (.3, .53, .51), RO, 12)]]
+    L += [ast((.62 + math.cos(w) * .42, .85 + math.sin(w) * .42, .7), (.62 + math.cos(w + .524) * .42, .85 + math.sin(w + .524) * .42, .7), .055, .055, H2, 5) for w in (q * .524 for q in range(12))] + [ast((.62 - math.cos(w) * .4, .85 - math.sin(w) * .4, .7), (.62 + math.cos(w) * .4, .85 + math.sin(w) * .4, .7), .035, .035, H1, 5) for w in (0, 1.047, 2.094)] + [ei((-.6, .0, 0), (.95, .3, .9), S1, 11), ei((.6, -.02, .5), (.6, .2, .4), S3, 9)]
+    bau('wu_wagen', L)
+    L = []
+    for q in range(8):
+        a, b = q * .7854, (q + 1) * .7854; f = (WE, RO)[q % 2]; A, B, O = [np.array((math.cos(w) * 1.35, 1.0, math.sin(w) * 1.35)) for w in (a, b)] + [np.array((0, 2.1, 0))]; n = np.array((math.cos((a + b) / 2) * .6, .8, math.sin((a + b) / 2) * .6))
+        L += [([A, O, B], [n] * 3, [f + (255,)] * 3)]
+        if q not in (1, 2): n2 = np.array((math.cos((a + b) / 2), .1, math.sin((a + b) / 2))); u = np.array((0, -1.0, 0)); L += [([A, B, B + u], [n2] * 3, [f + (255,)] * 3), ([A, B + u, A + u], [n2] * 3, [f + (255,)] * 3)]
+        else: L += [([A, B, B + (0, -.18, 0)], [n] * 3, [f + (255,)] * 3), ([A, B + (0, -.18, 0), A + (0, -.18, 0)], [n] * 3, [f + (255,)] * 3)]
+        L += [kugel(A, .07, GO, 1, 6)]
+    L += [scheibe(0, .02, 1.3, 1.3, (120, 84, 110), None, 16), ast((0, 2.05, 0), (0, 2.45, 0), .04, .03, H2, 5), ei((.18, 2.36, 0), (.2, .09, .03), TU, 7)] + [ei((x, .14, z), (.32, .15, .3), f, 9) for x, z, f in ((-.4, .1, TU), (.35, -.2, GO), (.05, .45, RO))] + [ast((math.cos(w) * 1.33, 0, math.sin(w) * 1.33), (math.cos(w) * 1.33, 1, math.sin(w) * 1.33), .05, .05, H1, 5) for w in (.785, 2.356)]
+    bau('wu_zelt', L)
+    for nr, h in ((1, .95), (2, 1.75), (3, 2.9)):  # Hinaufspringen: Sandsteinsockel. Auf den höchsten hilft nur der Treibsand
+        y = 0; L = []; k = 0
+        while y < h - .12: d = min(h - .1 - y, .34 + .1 * (k % 2)); L += [scheibe(y, d, 1.32 - .04 * (k % 3), 1.26 - .04 * (k % 3), (F1, F3, F2)[k % 3], None, 14)]; y += d; k += 1
+        L += [scheibe(h - .1, .1, 1.3, 1.24, F3, S3, 20), scheibe(h, .006, .92, .92, F1, F1, 20), scheibe(h + .006, .006, .8, .8, S3, S3, 20), scheibe(h + .012, .006, .5, .5, F1, F1, 18), scheibe(h + .018, .006, .38, .38, S1, S1, 16)]
+        L += [zacken((0, .5 + q * .62 + (0 if nr == 1 else -.02), 1.26), .32, .5, .12, WE if nr < 3 else GO, 3) for q in range(nr)] + [ei((math.sin(w) * 1.35, .03, math.cos(w) * 1.35), (.42, .13, .26), S1 if q % 2 else S3, 8) for q, w in enumerate((.8, 1.9, 2.8, 4.1, 5.4))]
+        bau(f'wu_podest{nr}', L)
+    bau('wu_teich', [scheibe(.0, .03, 2.5, 2.4, S4, S4, 26), scheibe(.02, .03, 2.15, 2.12, (86, 190, 206), (86, 190, 206), 26), scheibe(.04, .02, 1.5, 1.45, (60, 162, 194), (60, 162, 194), 22, 1, (.1, 0, -.05))] + [ei((math.cos(w) * 2.3, .05, math.sin(w) * 2.3), (.26, .16, .22), (F3, F1, F2)[q % 3], 7) for q in range(13) for w in (q * .4833,)] + [ei((x, .07, z), (.3, .015, .28), KA, 9) for x, z in ((.9, .7), (-1.1, .3), (-.4, -1.2))] + bluete((.9, .11, .7), .1))
+
 def grosse():
     """Arena: Troll, großer Magier, großer Bogenschütze, Kesselhexe mit Kessel und Schatzkobold"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -3249,4 +3393,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole()

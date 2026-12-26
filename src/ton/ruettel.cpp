@@ -280,6 +280,18 @@ void takt(const Welt& w) {
             case EA::LrZerfaellt: nur(e.wert, .55f, .3f, 22); break;
             case EA::LrSprung:
             case EA::LrFertig: alle(.3f, .12f, 18); break;
+            case EA::SandZieht: nur(e.wert, .3f, .05f, 18); break;
+            case EA::SandSinkt: nur(e.wert, .4f, .1f, 16); break;
+            case EA::SandRaus: nur(e.wert, .1f, .3f, 7); break;
+            case EA::RadKlonk: nur(e.wert, .2f, .35f, 6); break;
+            case EA::RadKippt: rings(e.pos, 3.5f, .3f, .15f, 9); break;
+            case EA::TpLos: alle(.12f, .2f, 40); break;
+            case EA::TpKristall: alle(0, .08f, 2); break;
+            case EA::TpRing: alle(.08f, .25f, 8); break;
+            case EA::TpRumst: alle(.45f, .2f, 14); break;
+            case EA::TpStreift: alle(.2f, .05f, 6); break;
+            case EA::TpKlaut: alle(.2f, .25f, 10); break;
+            case EA::TpFertig: alle(.3f, .12f, 18); break;
             case EA::WlSchaufelt: nur(e.wert, .14f, .08f, 4); break;
             case EA::WlBaut: nur(e.wert, .25f, .1f, 7); break;
             case EA::WlKlopft: nur(e.wert, .18f, .14f, 4); break;

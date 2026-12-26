@@ -205,6 +205,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     float f = kombi(i, von, art, el);
     if (g.art == Art::Golem) f *= schnauft(g) ? 1.5f : .7f;
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
+    if (g.sand > 0 || stachelSteckt(g)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Kipp) f *= .5f;  // auf den Rücken springen hilft viel mehr
     if (taumel && f == 1 && (g.z == GZ::Betaeubt || g.eis > 0)) f = 1.5f;
     if (ganz && ritterTreffer(i, held, richtung, art, f)) {
@@ -257,7 +258,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         melde(EA::Staub, g.pos, g.art == Art::Golem || g.art == Art::Troll ? 1.8f : g.art == Art::Krieger ? 1.4f : 1.f);
     } else if (geholt) {
         betaeube(i, 80);
-    } else if (taumel && !schwer(g.art) && g.z != GZ::Betaeubt && !(g.art == Art::Topfling && ungedeckt(g))) {
+    } else if (taumel && !schwer(g.art) && g.z != GZ::Betaeubt && !stachelSteckt(g) && !(g.art == Art::Topfling && ungedeckt(g))) {
         g.z = GZ::Pause;
         g.t = 0;
         g.dauer = 22;
@@ -732,6 +733,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Busch && !gewonnen) return buschHeld(i, e, neuA);
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
+    if (sandHeld(i)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
     if (juLaeuft() && jux.art == JU_TORTEN) {  // A wirft Torten, sonst wird nur gelaufen, gesprungen und gerollt
         juHeld(i, e, neuA);

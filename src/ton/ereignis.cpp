@@ -1226,6 +1226,91 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::ZgKnall:
                 ton::spiel(K::Explosion, .8f, 0, .8f), ton::spiel(K::Rums, .9f, 0, .7f), ton::spiel(K::Splittern, .6f, 0, .6f);
                 break;
+            // ----- 7-1: Treibsand, Skorpione und der fliegende Teppich
+            case EA::SandZieht:
+                s(K::Rascheln, .7f, .7f * z), s(K::Blubber, .5f, .6f);
+                break;
+            case EA::SandSinkt:
+                s(K::Sog, .7f, .8f), s(K::Plopp, .6f, .5f);
+                break;
+            case EA::SandRaus:
+                s(K::Plopp, .8f, 1.2f * z), s(K::Staub, .5f, 1.1f);
+                break;
+            case EA::SandSteckt:
+                s(K::Plopp, .7f, .7f * z), s(K::Rascheln, .5f, .8f);
+                break;
+            case EA::StichAnsage:
+                s(K::Klappern, .6f, 1.5f * z);
+                break;
+            case EA::StichSitzt:
+                s(K::Stoss, .8f, 1.3f * z), s(K::Pfft, .4f, 1.4f);
+                break;
+            case EA::StichSteckt:
+                s(K::Stoss, .6f, .8f), s(K::Klangstab, .5f, .7f * z);
+                break;
+            case EA::RadAnsage:
+                s(K::Klappern, .7f, .9f * z), s(K::Fauchen, .3f, 1.5f);
+                break;
+            case EA::RadRollt:
+                s(K::Rolle, .9f, .7f), s(K::Knirsch, .5f, .9f * z);
+                break;
+            case EA::RadKippt:
+                s(K::Klonk, .7f, .7f * z), s(K::Schwindel, .7f, 1.1f);
+                break;
+            case EA::RadSteht:
+                s(K::Staub, .6f, z);
+                break;
+            case EA::RadKlonk:
+                s(K::Klonk, .7f, 1.2f * z);
+                break;
+            case EA::TpLos:
+                ton::spiel(K::Wind, .8f), ton::spiel(K::Motiv, .5f, 0, 1.2f);
+                break;
+            case EA::TpSchwung:  // wer mit Schwung hüpft, klingt höher, wer hängt, zappelt nur
+                s(K::SchwungGross, .5f, (e.nach.x > 0 ? 1.7f : 1.15f) * z);
+                break;
+            case EA::TpSchlag:
+                s(K::Schwung, .5f, 1.1f * z);
+                break;
+            case EA::TpKristall:
+                s(K::Klangstab, .45f, 1 + .07f * float(int(e.nach.x) % 12));
+                break;
+            case EA::TpRing:
+                s(K::Bimm, .8f, 1.1f), s(K::Heilung, .4f, 1.2f);
+                break;
+            case EA::TpRumst:
+                s(K::Rums, .7f, 1.1f * z), s(K::Splittern, .3f, .6f);
+                break;
+            case EA::TpHaengt:
+                s(K::Schwindel, .4f, 1.4f);
+                break;
+            case EA::TpHoch:
+                s(K::Plopp, .6f, 1.4f * z);
+                break;
+            case EA::TpStreift:
+                s(K::Staub, .4f, 1.3f * z);
+                break;
+            case EA::TpGeier:
+                s(K::Quak, .5f, .7f * z);
+                break;
+            case EA::TpGeierWeg:
+                s(K::Treffer, .6f, 1.2f * z), s(K::Quak, .5f, 1.4f);
+                break;
+            case EA::TpKlaut:
+                s(K::Geklaut, .8f, 1);
+                break;
+            case EA::TpRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::TpNochmal:
+                ton::spiel(K::Frage, .7f);
+                break;
+            case EA::TpSprung:
+                ton::spiel(K::Wind, .9f, 0, 1.2f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::TpFertig:
+                ton::spiel(K::Kombi, 1), ton::spiel(K::Troete, .7f, 0, 1.1f);
+                break;
             // ----- 6-1: Glutberg, Flucht und Lorenfahrt
             case EA::SchlotBlubbert:
                 s(K::Blubber, .5f, .8f * z);

@@ -167,7 +167,7 @@ static void turmBoden(const Welt& w) {
 }
 static void turmTakt(const Welt& w) {
     const bool oben = tuPlatz(w) >= 0 && (w.lfLaeuft() || w.kampfZahl > tuPlatz(w));
-    if (const float soll = oben ? TU_TIEF : sfSegelt(w) ? SF_TIEF : lrFaehrt(w) ? LR_TIEF : 0; soll != tuTief) tuWisch = 1, tuTief = soll;
+    if (const float soll = oben ? TU_TIEF : sfSegelt(w) ? SF_TIEF : lrFaehrt(w) ? LR_TIEF : 0.f; soll != tuTief) tuWisch = 1, tuTief = soll;
     tuWisch = std::max(0.f, tuWisch - .02f), tuBlank = std::max(0.f, tuBlank - .05f);
     if (!w.kampfZahl && w.kampf < 0) std::fill(tuGedreht, tuGedreht + 4, 0), std::fill(tuGewischt, tuGewischt + 4, 0);
     if (w.spiel.art == SA::Spiegel) {
