@@ -1,4 +1,4 @@
-// Arena: dreißig Wellen, Regeln und Meister. „mess N": N Läufe je Zelle mit Zahlen je Runde
+// Arena: 31 Wellen, Regeln und Meister. „mess N": N Läufe je Zelle mit Zahlen je Runde
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -48,7 +48,7 @@ static Welt gegen(BA wen, std::array<int, 4> h, Stufe st, uint32_t saat) {
 }
 struct Lauf {
     bool fertig = false;
-    std::array<int, 31> takte{}, neu{};
+    std::array<int, 33> takte{}, neu{};
     int blasen = 0, stufe = 0, items = 0, happen = 0;
 };
 static Lauf spiele(Welt& x, float koennen, int bis, int hoechstens, bool ewig = true) {
@@ -63,7 +63,7 @@ static Lauf spiele(Welt& x, float koennen, int bis, int hoechstens, bool ewig = 
         for (auto& q : x.ereignisse) l.blasen += q.art == EA::Blase, l.items += q.art == EA::ItemDa;
         l.happen = std::max(l.happen, int(std::count_if(x.ha.begin(), x.ha.end(), [](auto& h) { return h.lebt; })));
         l.stufe = x.teamStufe;
-        if (x.kampf >= 0 && x.wellenPause > 0 && !x.offen) PRUEFE(x.teamStufe == 1 + 2 * x.kampf + int(x.welle > 1));  // zwei Aufstiege je Runde
+        if (x.kampf >= 0 && x.wellenPause > 0 && !x.offen) PRUEFE(x.teamStufe == 1 + 2 * x.echteKarten(x.kampf) + int(x.welle > 1));  // zwei Aufstiege je Runde
         for (auto& q : x.sp)
             if (q.aktiv && !std::isfinite(q.pos.x + q.pos.z)) PRUEFE(false);
         if (x.verloren) return l;
@@ -89,9 +89,9 @@ static void messen(int viel, int nurStufe, float koennen) {
                 Welt x;
                 x.starteLevel(w, p, Stufe(st), gruppe(n, v), uint32_t(v * 31 + 1));
                 for (auto& q : x.sp) q.computer = q.aktiv;
-                Lauf l = spiele(x, koennen, 6, 60 * 60 * 40, false);
-                ganz += x.gewonnen, bis.push_back(x.gewonnen ? 31 : x.arenaWelle());
-                for (int k = 1; k <= 30; k++) zeit += l.takte[size_t(k)], wo[k] += l.neu[size_t(k)];
+                Lauf l = spiele(x, koennen, 10, 60 * 60 * 40, false);
+                ganz += x.gewonnen, bis.push_back(x.gewonnen ? 32 : x.arenaWelle());
+                for (int k = 1; k <= 31; k++) zeit += l.takte[size_t(k)], wo[k] += l.neu[size_t(k)];
             }
             std::sort(bis.begin(), bis.end());
             printf("Stufe %d, %d Spieler, Können %.2f: ganz %3d%%  Welle %d / %d / %d  (schwach, Mitte, stark)  %.0f min   Neustarts:", st, n, koennen, ganz * 100 / viel,
@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     const int viel = argc > 1 ? std::max(1, atoi(argv[1])) : 1;
-    {  // dreißig Wellen, jede fünfte ein Boss, dazwischen ein Meister und eine Regel
+    {  // sechsmal fünf Wellen und der große Endboss, dazwischen drei Spaß-Level
         int nr = 0;
         int grosse = 0;
         std::array<bool, REGELN> regel{};
@@ -119,13 +119,14 @@ int main(int argc, char** argv) {
             for (size_t i = 0; i < k.arena.size(); i++) {
                 nr++;
                 const auto& a = k.arena[i];
-                PRUEFE((nr % 5 == 0) == (a.boss != BA::Keiner));  // jede fünfte bringt einen Boss, und der kommt nie allein
+                PRUEFE((nr % 5 == 0 || nr == 31) == (a.boss != BA::Keiner));  // jede fünfte bringt einen Boss, und der kommt nie allein
                 PRUEFE(std::accumulate(k.wellen[i].begin(), k.wellen[i].end(), 0) > 0 && !a.tor);
                 regel[size_t(a.regel)] = true, grosse += std::accumulate(a.grosse.begin(), a.grosse.end(), 0);
             }
-        PRUEFE(nr == 30 && p.kampf.size() == 6);
+        PRUEFE(nr == 31 && p.kampf.size() == 10);
+        for (int k = 0; k < 10; k++) PRUEFE(p.kampf[size_t(k)].jux == (k == 2 ? 1 : k == 5 ? 2 : k == 8 ? 3 : 0) && (p.kampf[size_t(k)].spiel == SA::Jux) == (k == 2 || k == 5 || k == 8));
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
-        PRUEFE(p.kampf.back().arena.back().boss == BA::Goldritter);
+        PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
     }
     {  // später einsteigen: Welle zählt richtig, Aufstiege sind nachgeholt
         Welt x;
@@ -133,6 +134,11 @@ int main(int argc, char** argv) {
         PRUEFE(x.arenaWelle() == 0);
         x.arenaAb(2);
         PRUEFE(x.arenaWelle() == 10 && x.offen == 4 && x.wahlZeit > 0 && x.kampfZahl == 2 && !x.portal());
+        for (auto [platz, welle, auf] : {std::array{3, 10, 4}, {5, 20, 8}, {6, 20, 8}, {9, 30, 12}, {10, 31, 12}}) {
+            Welt y;
+            y.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3), y.arenaAb(platz);
+            PRUEFE(y.arenaWelle() == welle && y.offen == auf && y.zyklus == platz / 10);
+        }
     }
     {  // Portal: nach dem Boss geht es auf, alle zusammen gehen sofort durch, einer allein holt die anderen nach
         for (bool alle : {false, true}) {
@@ -169,12 +175,12 @@ int main(int argc, char** argv) {
     {  // Endlos: noch einmal von vorn, mit allem, was man hat, und stärkeren Gegnern
         Welt x;
         x.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3);
-        x.arenaAb(5), x.sp[0].vb[0] = 3, x.sp[0].maxLeben = 30, x.leben = 1;
+        x.arenaAb(7), x.sp[0].vb[0] = 3, x.sp[0].maxLeben = 30, x.leben = 1;
         const int stufe = x.teamStufe;
         x.arenaWeiter();
-        PRUEFE(x.zyklus == 1 && x.arenaWelle() == 30 && x.sp[0].vb[0] == 3 && x.sp[0].maxLeben == 30 && x.teamStufe == stufe && x.leben == 1 && x.kampfZahl == 0);
+        PRUEFE(x.zyklus == 1 && x.arenaWelle() == 31 && x.sp[0].vb[0] == 3 && x.sp[0].maxLeben == 30 && x.teamStufe == stufe && x.leben == 1 && x.kampfZahl == 0);
         for (int t = 0; t < 300 && x.kampf < 0; t++) x.sp[0].pos = x.sp[1].pos = p.kampf[0].f.mitte(), x.tick({});
-        PRUEFE(x.arenaWelle() == 31 && x.arenaStark(1) > 2);
+        PRUEFE(x.arenaWelle() == 32 && x.arenaStark(1) > 2);
     }
     {  // Kette: wer in der Bahn steht, wird getroffen, wer daneben steht nicht. Danach steckt sie fest
         for (bool weg : {false, true}) {
@@ -251,9 +257,9 @@ int main(int argc, char** argv) {
         }
     }
     {  // jeder Angriff jedes Meisters endet, und niemand landet außerhalb
-        for (BA b : {BA::Kettenkarl, BA::Hammerhans, BA::BumerangBert, BA::Goldritter})
+        for (BA b : {BA::Kettenkarl, BA::Hammerhans, BA::BumerangBert, BA::Goldritter, BA::Klunkerkoenig})
             for (int st = 0; st < STUFEN; st++)
-                for (int a = 0; a < (b == BA::Goldritter ? 6 : b == BA::BumerangBert ? 2 : 3); a++)
+                for (int a = 0; a < (b == BA::Klunkerkoenig ? 8 : b == BA::Goldritter ? 6 : b == BA::BumerangBert ? 2 : 3); a++)
                     for (int ph = 0; ph < 2; ph++) {
                         Welt x = gegen(b, {0, 1, 2, 3}, Stufe(st), uint32_t(a + 5));
                         x.boss.phase = ph;
@@ -289,11 +295,11 @@ int main(int argc, char** argv) {
         Welt x;
         x.starteLevel(w, p, Stufe::Leicht, {0, 1, 2, 3}, uint32_t(v + 1));
         for (auto& q : x.sp) q.computer = q.aktiv;
-        Lauf l = spiele(x, .8f, 5, 60 * 60 * 60);
+        Lauf l = spiele(x, .8f, 9, 60 * 60 * 60);
         int s = 0;
         for (int t : l.takte) s += t;
         if (!l.fertig)
-            for (int k = 1; k <= 30; k++) printf("  Welle %d: %d s, %d Neustarts\n", k, l.takte[size_t(k)] / TAKT, l.neu[size_t(k)]);
+            for (int k = 1; k <= 31; k++) printf("  Welle %d: %d s, %d Neustarts\n", k, l.takte[size_t(k)] / TAKT, l.neu[size_t(k)]);
         printf("Leicht zu viert am Stück: %s, %d min, Aufstiege %d, Blasen %d\n", l.fertig ? "geschafft" : "NICHT fertig", s / TAKT / 60, l.stufe, l.blasen);
         PRUEFE(l.fertig);
     }

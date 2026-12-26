@@ -453,7 +453,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     }
     if (w.meisterComputer(i, k, e) || w.dracheComputer(i, k, e)) return e;
     if (p.z != SZ::Blase && p.z != SZ::Schild && (zumLoch(w, i, k, e) || ausweichen(w, i, k, e))) return e;
-    if (w.koenigComputer(i, k, e)) return e;
+    if (w.juComputer(i, k, e) || w.klComputer(i, k, e) || w.koenigComputer(i, k, e)) return e;
     if (w.level && w.kampf < 0 && p.z != SZ::Blase && !w.gegnerBei(p.pos, 11, true)) return laufen(w, i);
     if (w.spiel.art == SA::Krake && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) && w.krakeComputer(i, k, e))
         return e;

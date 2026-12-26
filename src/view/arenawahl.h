@@ -1,4 +1,4 @@
-// Die Arena im Menü: 30 Wellen am Stück, sechs Karten. Von vorn oder dort weiter, wo ihr aufgehört habt. Und die Schlussseite. Teil von view.cpp
+// Die Arena im Menü: 31 Wellen am Stück, sechs Karten und der Endboss. Von vorn oder dort weiter, wo ihr aufgehört habt. Und die Schlussseite. Teil von view.cpp
 static const struct { const char *titel, *boss; } RUNDEN[6] = {
     {"Die Wiese", "Kettenkarl"}, {"Der Flüsterwald", "Schleimkönig"}, {"Der Glitzersee", "Brummelyeti"},
     {"Das Burgtor", "Hammerhans"}, {"Der Staubsaal", "Bert & Knochenritter"}, {"Die goldene Arena", "Goldritter"}};
@@ -14,10 +14,10 @@ void viewArena(int best, int weiter, int leben, Stufe s, float zeit) {
     if (!bilder.id) bilder = lade("runden.png");
     arenaHimmel(zeit);
     viewText("Das Staubturnier", 640, 6, 62, {255, 238, 170, 255}, 1);
-    viewText(best ? TextFormat(best >= 30 ? "Euer Rekord auf %s: %d Wellen. Unglaublich!" : "Euer Rekord auf %s: %d Wellen", SN[int(s)], best) : "30 Wellen am Stück. Wie weit kommt ihr?", 640, 72, 32,
+    viewText(best ? TextFormat(best >= 31 ? "Euer Rekord auf %s: %d Wellen. Unglaublich!" : "Euer Rekord auf %s: %d Wellen", SN[int(s)], best) : "31 Wellen am Stück, dazwischen Spaß-Level. Wie weit kommt ihr?", 640, 72, 32,
              {225, 220, 240, 255}, 1);
     constexpr float B = 372, H = 209;
-    const int hier = weiter > 0 ? (weiter - 1) / 5 % 6 : 0;
+    const int hier = weiter > 0 ? std::min(5, (weiter - 1) % 31 / 5) : 0;
     for (int i = 0; i < 6; i++) {  // so sieht der Weg aus: Karte für Karte
         const bool da = i == 0 || best >= i * 5, fertig = best >= i * 5 + 5;
         const float x = 640 + (i % 3 - 1) * 402.f, y = 230 + float(i / 3) * 236;
@@ -49,7 +49,7 @@ void viewArenaErgebnis(const Welt& w, const Einstellung& e, float zeit, int best
     viewZeichne(w, e, false);
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 60});
     const bool alles = w.gewonnen;
-    const int n = alles ? 30 * (w.zyklus + 1) : w.arenaWelle() - (w.kampf >= 0 ? 1 : 0);
+    const int n = alles ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft();
     viewText("Das Staubturnier", 640, 16, 44, WHITE, 1);
     viewText(alles ? "Ihr seid die Helden der Arena!" : n >= 20 ? "Was für ein Kampf!" : "Gut gekämpft!", 640, 60, 78, {255, 238, 170, 255}, 1);
     DrawRectangleRounded({640 - 310, 166, 620, 236}, .12f, 8, {40, 30, 62, 225});

@@ -31,6 +31,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         springen(i);
     else if (neuH)  // kurz vor dem Boden ist der nächste Sprung gemeint
         p.hMerken = 8;
+    if (p.taucht) p.vy = std::min(p.vy, -21.f), p.schutz = std::max(p.schutz, 3);
     const float ueber = p.y - unter(p.pos, p.y);
     if (neuA && !p.schlag && p.hagel <= 0 && ueber > .25f) {
         p.saust = 0;
@@ -75,6 +76,13 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     p.y = boden, p.vy = 0, p.luft = 0;
     p.z = SZ::Frei, p.t = 0;
     if (p.schlag) sprungschlag(i);
+    if (p.taucht) {  // die Druckwelle beim Eintauchen. Auf einem Podest bleibt es dabei
+        p.taucht = p.schlag = false;
+        melde(EA::KnGraebt, p.pos, float(i), El::Kein, {2, w.k.luft_radius});
+        grabStoss(i, w.k.luft_radius, w.k.grab_welle, 5);
+        if (darfGraben(i)) eingraben(i, p.rolle);
+        else p.grabPause = int(w.k.grab_pause);
+    }
     p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = 0;
 }
 float Welt::sturzRadius(int i) const { return w.k.luft_radius + w.k.sturz_radius * std::min(3.f, sp[i].sturz); }

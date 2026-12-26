@@ -168,7 +168,7 @@ int main(int c, char** v) {
                         stelle(x, k, Stufe::Mittel, n, 7 * r + 1);
                         for (int i = 0; i < n; i++) x.sp[i].computer = i >= faul && r % 2;  // auch lauter Menschen
                         int seit = 0;
-                        while (x.kampfZahl <= k && !x.gewonnen && x.takt < 60 * 600) {
+                        while (x.kampfZahl <= k && !x.gewonnen && x.takt < 60 * 900) {  // einer spielt, drei schauen zu: das dauert
                             if (getenv("SPUR") && x.takt % 1500 == 0) {
                                 printf("\n  %d/%d r%d %4ds boss z%d phase%d leben%d zahl%d tuch%d zieht%.2f |", n - faul, n, r, x.takt / 60, int(x.boss.z), x.boss.phase, x.boss.leben, x.boss.zahl, x.drache.tuch, double(x.drache.zieht));
                                 for (auto& p : x.sp)

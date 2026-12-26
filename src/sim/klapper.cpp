@@ -103,6 +103,45 @@ void Welt::kegeln(int i, const Eingabe& e, bool schluss) {
     p.z = SZ::Frei, p.t = 0, p.schutz = std::max(p.schutz, kurz ? 8 : 36), p.sprungPause = std::max(p.sprungPause, 8);
     melde(EA::KnZusammen, p.pos, float(i), El::Kein, p.ziel);
 }
+// Graben: R lässt ihn in der Erde verschwinden, woanders springt er heraus. Danach muss er verschnaufen, so lange ist R die normale Rolle
+bool Welt::darfGraben(int i) const {
+    const auto& p = sp[i];
+    return p.held == Held::Klapper && p.grabPause == 0 && p.last < 0 && !p.stein && p.fest <= 0 && p.kraft != Kr::Riese && (spiel.art == SA::Keins || (spiel.art == SA::Jux && jux.art == JU_KRUEGE)) && unter(p.pos, p.y) < .05f;
+}
+void Welt::eingraben(int i, V2 weg) {
+    auto& p = sp[i];
+    p.z = SZ::Rolle, p.t = 0, p.graebt = 1, p.y = p.vy = 0, p.luft = 0;
+    p.rolle = laenge(weg) > 0 ? norm(weg) : p.blick;
+    p.ladung = 0, p.voll = p.schlag = p.rennt = false;
+    p.schutz = std::max(p.schutz, 3);
+    melde(EA::KnGraebt, p.pos, float(i), El::Kein, {0, 0});
+}
+void Welt::graben(int i, const Eingabe& e) {
+    auto& p = sp[i];
+    p.graebt++;
+    p.schutz = std::max(p.schutz, 3);
+    p.schub = {};
+    if (laenge(e.weg) > .2f) p.rolle = norm(p.rolle + norm(e.weg) * .3f);
+    if (!p.halten) p.blick = p.rolle;
+    if (p.graebt > 5) p.pos = p.pos + p.rolle * (w.k.grab_tempo * DT);  // erst eintauchen, dann los
+    p.yMerken = p.bMerken = p.hMerken = 0;
+    if (p.graebt < int(w.k.grab_lang) && (e.renn || p.graebt < int(w.k.grab_kurz))) return;
+    p.graebt = 0, p.grabPause = int(w.k.grab_pause);
+    melde(EA::KnGraebt, p.pos, float(i), El::Kein, {3, w.k.grab_radius});
+    grabStoss(i, w.k.grab_radius, w.k.grab_schaden * (1 + w.k.besser_kraft * p.vb[int(Vb::Laden)]), 7);
+    p.z = SZ::Luft, p.t = 0, p.luft = 2, p.kante = 0, p.vy = 6.6f;  // schießt heraus, mit A gleich weiter auf den nächsten Kopf
+    p.gesaust = true, p.gehagelt = p.puff = p.schlag = false, p.huepf = p.schwebt = 0;
+    p.schutz = std::max(p.schutz, 16);
+}
+void Welt::grabStoss(int i, float r, float schaden, float wucht) {
+    const V2 m = sp[i].pos;
+    for (int g = 0; g < MAX_GEGNER; g++) {
+        if (!ge[g].lebt || ge[g].z == GZ::Entsteht) continue;
+        if (unten(ge[g]) && abstand(ge[g], m) < r + .4f) buddlerRaus(g, 140);  // unter der Erde trifft man sich
+        if (abstand(ge[g], m) < r) schadeGegner(g, mal(schaden), ge[g].pos - m, wucht, i, Ha::Nah);
+    }
+    pfaehleTreffen(m, r, i);
+}
 float Welt::lockt(int i) const {  // so weit lockt der Knochenhaufen, 0: gar nicht
     if (sp[i].z != SZ::Haufen || sp[i].voll) return 0;
     return w.k.haufen_lockt * (ist(i, Held::Klapper, SCHELM) ? 1.5f : 1.f) * (1 + .1f * sp[i].vb[int(Vb::Abwehr)]);

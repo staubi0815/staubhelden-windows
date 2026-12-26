@@ -113,6 +113,17 @@ S["galopp"]=st(8,
  ("posaun",K,.25,.2,"x.......x.......|x.......x..xx...",dict(ab=50)),
  ("tromp",H,.27,-.2,"x...x...x..xx...|....x.x.x...x.x.",dict(ab=62)),
  ("tomt",H,.34,-.2,"x.....x.x..x.xxx"),*KR)
+S["kirmes"]=st(8,  # Drehorgel, Tuba und Schellen: hum-ta hum-ta
+ ("kick",I,.70,0,"x...x...x...x...",dict(f8="x...x...x.x.x...",still=True)),
+ ("snare",I,.36,.05,"..x...x...x...xo",dict(f4="..x...x...x.xxxx",f8="x.xxx.xxx.xxx...",still=True)),
+ ("schellen",I,.16,.4,"..x...x...x...x."),
+ ("klatsch",I,.30,-.1,"......x.......x.",dict(teile="BC")),
+ ("tuba",I,.74,-.05,"0...5...0...5...|0...5...8...5.n.",dict(ab=31,bass=True,still=True)),
+ ("akkord",I,.25,.3,"..x...x...x...x.",dict(ab=57)),
+ ("xylo",I,.13,-.35,"0.1.2.1.3.2.1.2.",dict(ab=72,teile="B")),
+ ("glockspl",I,.10,.35,"0...2...1...2...",dict(ab=76,teile="C")),
+ ("posaun",I,.16,.2,"........x.x.x...",dict(ab=50,teile="A")),
+ ("tromp",H,.27,-.2,"x...x...x..xx...",dict(ab=62)),*KR)
 S["funk"]=st(8,
  ("kick",I,.82,0,"x..x..x...x..x..|x..x..x...x...x.",dict(f8="x..x..x.........",still=True)),
  ("snare",I,.54,.05,"....x..o.o..x..o",dict(f4="....x..o.o..x.xo",f8="....x..x.x.xx.xx")),
@@ -379,6 +390,10 @@ lied("turnier",150,"galopp","trompl-12 xylo","pikkolo tromp-12","A A B A C B A A
 A=("g5 c6 - g5 e5 g5 c6.2 | e6 c6 - g5 ~ e5 g5 - | f5 a5 - c6 ~ a5 f5 a5 | g5.2 b5 d6 ~.2 -.2 | g5 c6 - g5 e5 g5 c6.2 | e6 e6 - d6 ~ c6 a5 - | f5 a5 c6 f6 ~ d6 b5 g5 | c6.2 e6 c6 ~.2 -.2 |","C C F G C Am F C"),
 B=("a5 a5 c6 a5 ~ f5 a5.2 | b5 b5 d6 b5 ~ g5 b5.2 | c6 c6 e6 c6 ~ b5 a5 e5 | a5.3 c6.3 -.2 | f6 f6 - d6 ~ a5 d6.2 | e6 e6 - c6 ~ g5 c6.2 | d6 c6 b5 a5 g5 b5 d6 f6 | e6.2 c6.2 g5.2 -.2 |","F G Am F Dm C G C"),
 C=("a5 e5 a5 c6 a5 c6 e6.2 | d6.3 b5.3 g5.2 | c6 a5 f5 a5 c6 a5 f6.2 | e6.3 c6.3 g5.2 | a5 e5 a5 c6 a5 c6 e6.2 | f6.3 d6.3 a5.2 | b5 d6 g5 b5 d6 f6 d6 b5 | g5 - b5 - d6.2 -.2 |","Am G F C Am Dm G G")),-2,eile=.05)
+lied("jux",168,"kirmes","akkord xylo","pikkolo akkord","A A B A C C B A A+2",dict(
+A=("c6..5 d6..5 e6 g5 e6 ~ c6 g5.2 | d6..5 e6..5 f6 a5 f6 ~ d6 a5.2 | g5 b5 d6 b5 g5 a5 b5 g5 | c6 e6 c6 g5 ~.2 -.2 | c6..5 d6..5 e6 g5 e6 ~ g6 e6.2 | d6..5 e6..5 f6 a5 f6 ~ d6 a5.2 | b5 d6 g5 b5 a5 b5 c6 d6 | c6.2 g5.2 c6.2 -.2 |","C Dm G C C Dm G C"),
+B=("a5 a5 - a5 c6 b5 a5.2 | g5 g5 - g5 b5 a5 g5.2 | f5 f5 - a5 c6 a5 f5.2 | g5.3 b5.3 d6.2 | e6 e6 - e6 c6 d6 e6.2 | f6 f6 - f6 d6 e6 f6.2 | g6 d6 b5 g5 f6 d6 b5 g5 | c6 - g5 - c6.2 -.2 |","Am G F G C Dm G C"),
+C=("g5 f#5 g5 - e6 d#6 e6 - | c6 b5 c6 - g5 f#5 g5 - | a5 g#5 a5 - f6 e6 f6 - | d6 c#6 d6 - b5.2 g5.2 |","C C F G")),0,eile=.03)
 lied("bossritter",160,"boss","xylo posaun-12","trompl-12","A A B A C B A+2 B+2",dict(
 A=("d5 f5 a5 d5 f5 a5 d6 a5 | bb5 a5 g5 f5 ~ d5 -.2 | g5 bb5 d6 g5 bb5 d6 g6 d6 | c#6 a5 e5 g5 ~.2 -.2 | d6 a5 f5 d6 a5 f5 d5 f5 | bb5 d6 f6 d6 ~ bb5 f5.2 | e5 a5 c#6 e6 ~ c#6 a5 g5 | f5 - d5 - d6.2 -.2 |","Dm Bb Gm A7 Dm Bb A7 Dm"),
 B=("f6.3 c6.3 a5.2 | e6.3 c6.3 g5.2 | d6.3 bb5.3 g5.2 | a5.2 d6 f6 ~.2 -.2 | bb5 bb5 - d6 ~ f6 d6.2 | c6 c6 - e6 ~ g6 e6.2 | c#6 e6 g6 e6 c#6 a5 g5 e5 | a5 a5 - a5 - c#6 e6 - |","F C Gm Dm Bb C A7 A7"),
@@ -402,7 +417,7 @@ for v in S.values():
         if v is S["dorf"] and k==1.75: k=2.6
         if v is S["krimi"] and n in("gitarre","xylo"): k=3
         q[2]=round(q[2]*k,2)
-Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,bossritter=.88,strand=.92,glut=.92,lied=.62,glockenlied=.62,schlaflied=.8)
+Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,jux=.9,bossritter=.88,strand=.92,glut=.92,lied=.62,glockenlied=.62,schlaflied=.8)
 for n,v in L.items(): v["pegel"]=Z[n]
 for n in ("wander","pop"):
     for q in S[n]["spuren"]:
@@ -410,9 +425,12 @@ for n in ("wander","pop"):
 for n in ("funk","ska"):
     for q in S[n]["spuren"]:
         if q[1]==K: q[2]=round(q[2]*1.3,2)
+# Was hier nicht steht, etwa still und orchester aus dem Finale, bleibt so, wie es in der Datei ist
+S={**{n:v for n,v in alt["stile"].items() if n not in S},**S}
+L={**{n:v for n,v in alt.items() if n not in L and n not in("_hinweis","stile")},**L}
 # --- schreiben
 J=lambda x:json.dumps(x,ensure_ascii=False)
-o='{\n  "_hinweis": '+J("Eigene Melodien. Note.Länge in Achteln, ohne Zahl ein Achtel (c5..5 ist ein Sechzehntel), - ist Pause, ~ hält den Ton weiter, | Taktende. takt = Achtel je Takt, tonart = Halbtöne höher. folge: A+2 spielt den Teil zwei Halbtöne höher, C* ohne die volle Band. stimme, kampfstimme und gegenstimme sind Instrumente, -12 setzt sie eine Oktave tiefer. eile = so viel schneller im Kampf, pegel = Lautstärke des ganzen Liedes. stile: je Spur Instrument, Lage (immer, weg, kampf, hitze, kraft), Lautstärke, Seite und Muster in Sechzehnteln, erklärt in src/ton/ton.cpp bei Spur. Welches Level welches Lied spielt, steht in data/level-*.json bei musik. Das Lichtental-Motiv c e g c steckt in vielen Liedern.")+',\n  "stile": {\n'
+o='{\n  "_hinweis": '+J(alt["_hinweis"])+',\n  "stile": {\n'
 o+=',\n'.join(f'    {J(n)}: {{'+', '.join(f'{J(k)}: {J(x)}' for k,x in v.items() if k!="spuren")+', "spuren": [\n'+',\n'.join('      '+J(q) for q in v["spuren"])+'\n    ]}' for n,v in S.items())+'\n  },\n'
 its=list(L.items())
 for i,(n,v) in enumerate(its):

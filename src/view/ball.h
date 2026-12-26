@@ -199,6 +199,7 @@ static bool spielZeile(const Welt& w) {
         w.spiel.art == SA::Suppe ? suZeile(w) : teZeile(w);
         return true;
     }
+    if (juZeile(w)) return true;
     if (strandZeile(w) || tiefeZeile(w) || turmZeile(w) || sfZeile(w) || sandburgZeile(w) || glZeile(w)) return true;
     if (w.spiel.art == SA::Garten) {
         gaZeile(w);

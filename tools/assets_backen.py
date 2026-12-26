@@ -1829,7 +1829,7 @@ def hof():
     bau('hf_karren', [kasten((0, .62, 0), (1.5, .07, .78), H1)] + [kasten((0, .84, s * .78), (1.5, .16, .05), H3) for s in (-1, 1)] + [kasten((-1.5, .84, 0), (.05, .16, .78), H3)] + [([np.array((q[0], q[2], -q[1])) + np.array((x, .42, s * .9)) for q in P], [(n[0], n[2], -n[1]) for n in N], C) for x in (-.8, .8) for s in (-1, 1) for P, N, C in (scheibe(-.06, .12, .42, .42, H2, H2, 14), scheibe(-.08, .16, .14, .14, GO, GO, 10))] + [ast((1.5, .62, s * .4), (2.5, .5, s * .2), .05, .05, H2, 6) for s in (-1, 1)])
 
 def meister():
-    """Die vier Meister der Arena und ihre Waffen. Waffen liegen einzeln: Griff im Nullpunkt, Spitze nach +Y"""
+    """Die Meister der Arena und ihre Waffen. Waffen liegen einzeln: Griff im Nullpunkt, Spitze nach +Y"""
     global SCHATTIERT; war = SCHATTIERT; SCHATTIERT = False
     GO, GD, WE, SW, RO = (255, 214, 92), (214, 150, 48), (255, 255, 250), (48, 40, 62), (232, 72, 92)
     GOLD, GOLD2, NACHT = ((255, 236, 140), (222, 148, 44)), ((236, 180, 74), (160, 92, 34)), ((92, 84, 170), (40, 32, 88))
@@ -1856,6 +1856,18 @@ def meister():
         busch.append(kugel((s * .57, 1.92, 0), .13, RO, 1, 8))
     ritter = kostuem('Knight', 'meister_gold', 1, {(3, 0): GOLD, (7, 0): GOLD, (4, 0): GOLD2, (6, 0): NACHT, (0, 1): NACHT, (1, 1): (WE, (206, 214, 234)), (2, 1): GOLD, (3, 1): GOLD, (5, 1): NACHT, (6, 1): GOLD, (7, 1): GOLD2}, [('head', busch)])
     figur('Knight', 'meister_gold', {'Knight_Helmet', 'Knight_Cape'}, teile, griff(), 'extra', [ritter])
+    # Klunkerkönig: rot und golden, hohe Zackenkrone voller Edelsteine, dicke Halskette, weißer Pelzkragen
+    ED = [(232, 72, 92), (92, 196, 255), (120, 226, 140), (206, 130, 255)]
+    krone = [scheibe(1.98, .2, .57, .6, GD, None, 18), scheibe(2.0, .13, .6, .62, GO, None, 18)]
+    for k in range(8):
+        w = k * math.pi / 4; x, z = math.sin(w), math.cos(w)
+        krone += [ast((x * .55, 2.12, z * .55), (x * .66, 2.62 if k % 2 == 0 else 2.42, z * .66), .13, .045, GO, 7), kugel((x * .68, 2.68 if k % 2 == 0 else 2.47, z * .68), .085, ED[k // 2] if k % 2 == 0 else WE, 1, 8), ei((x * .62, 2.08, z * .62), (.09, .08, .09), ED[(k + 1) % 4], 7)]
+    schmuck = [ei((math.sin(w) * .36, 1.17 - .13 * math.cos(w), .16 + .2 * math.cos(w)), (.07, .07, .07), GO, 7) for w in [(-1.4 + .35 * k) for k in range(9)]] + [scheibe(0, .07, .15, .15, GD, GO, 14, 0, (0, 0, 0))]
+    P, N, C = schmuck.pop(); schmuck.append(([np.array((q[2], q[1] + .98, q[0] + .4)) for q in P], [(n[2], n[1], n[0]) for n in N], C)); schmuck.append(ei((0, .98, .48), (.085, .085, .05), ED[0], 9))
+    kragen = [ei((math.sin(w) * .42, 1.24, math.cos(w) * .34 - .04), (.14, .11, .13), WE, 8) for w in [math.pi * (.35 + 1.3 * k / 9) for k in range(10)]]
+    PUR = ((222, 66, 86), (132, 26, 66))
+    koenig = kostuem('Knight', 'meister_koenig', 1, {(3, 0): PUR, (7, 0): GOLD, (4, 0): GOLD2, (6, 0): PUR, (0, 1): PUR, (1, 1): (WE, (206, 214, 234)), (2, 1): GOLD, (3, 1): GOLD, (5, 1): PUR, (6, 1): GOLD, (7, 1): GOLD2}, [('head', krone), ('chest', schmuck + kragen)])
+    figur('Knight', 'meister_koenig', {'Knight_Helmet', 'Knight_Cape'}, teile, griff(), 'extra', [koenig])
     SCHATTIERT = war
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
     E1, E2, E3, H1, H2 = (110, 114, 146), (164, 170, 200), (78, 78, 108), (170, 112, 70), (112, 76, 56)
@@ -3087,6 +3099,60 @@ def wilde():
     bau('wl_arm', [ei((0, 0, 0), (.32, .32, .32), B2, 10), ast((0, -.1, 0), (0, -.72, .1), .24, .27, B1, 10), ei((0, -1.08, .16), (.46, .42, .46), B3, 12)] + [ei((x, -1.32, .42), (.13, .15, .16), B1, 8) for x in (-.22, 0, .22)] + [ei((0, -.98, -.2), (.3, .2, .16), MO, 8)])
     bau('wl_fels', [ei((0, .55, 0), (.62, .56, .58), B1, 9), ei((.3, .7, .2), (.36, .34, .34), B3, 7), ei((-.3, .45, .16), (.34, .3, .36), B2, 7), ei((-.06, 1.0, 0), (.36, .14, .32), MO, 8)])
 
+def jux():
+    """Spaß-Level der Arena: Torten, Riesenkrug, Vielfraß, Ballons, Piñata, Hüpfburg, bunte Buden. Weiß ist, was im Spiel eine Farbe bekommt"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def kreis(n, f): return [f(2 * math.pi * k / n, k) for k in range(n)]
+    GO, GD, WE, RO, DU, H1, H2 = (255, 210, 90), (214, 152, 56), (255, 252, 244), (238, 84, 96), (58, 42, 70), (196, 134, 80), (132, 84, 54)
+    BUNT = [(255, 122, 140), (255, 206, 96), (126, 214, 150), (120, 190, 255), (206, 150, 255)]
+    CR, ROSA, BI = (255, 248, 236), (255, 164, 194), (240, 196, 128)
+    # Torte zum Werfen, liegt flach, Mitte im Nullpunkt
+    bau('ju_torte', [scheibe(-.2, .05, .5, .5, GD, GO, 16), scheibe(-.15, .17, .42, .42, BI, None, 16), scheibe(.02, .12, .43, .4, ROSA, CR, 16)] + kreis(8, lambda w, k: ei((math.sin(w) * .33, .17, math.cos(w) * .33), (.1, .08, .1), CR, 7)) + [ei((0, .18, 0), (.17, .1, .17), CR, 9), kugel((0, .32, 0), .1, RO, 1, 8), ast((0, .38, 0), (.05, .52, 0), .014, .012, (96, 150, 78), 5)])
+    # Sahnegesicht: Klecks, schaut nach +z, zwei Gucklöcher und eine Kirsche obendrauf
+    bau('ju_sahne', [ei((0, 0, 0), (.36, .34, .17), CR, 12)] + kreis(7, lambda w, k: ei((math.sin(w) * .32, math.cos(w) * .3, -.02), (.13 + .03 * (k % 2), .12, .12), CR, 8)) + [ei((-.12, -.36, .02), (.06, .13, .06), CR, 7), ei((.16, -.32, .02), (.05, .1, .05), CR, 7), ei((.02, .1, .15), (.1, .08, .07), ROSA, 8), kugel((-.08, .24, .12), .075, RO, 1, 8)] + [ei((x, .03, .16), (.055, .075, .04), DU, 7) for x in (-.14, .14)])
+    bau('ju_klecks', [ei((0, .03, 0), (.5, .06, .44), CR, 12)] + kreis(6, lambda w, k: ei((math.sin(w) * (.5 + .12 * (k % 2)), .025, math.cos(w) * (.46 + .1 * (k % 2))), (.16, .045, .14), CR, 7)) + [ei((.1, .08, .06), (.15, .07, .13), ROSA, 8), kugel((-.16, .12, .1), .08, RO, 1, 7)])
+    # Goldene Vase und Knallkrug
+    bau('ju_vase', [scheibe(0, .07, .24, .24, GD, None, 14), scheibe(.07, .3, .2, .4, GO, None, 14), scheibe(.37, .22, .4, .36, GO, None, 14), scheibe(.59, .22, .36, .16, GO, None, 14), scheibe(.81, .16, .16, .27, GO, (120, 74, 40), 14)] + [scheibe(.42, .1, .415, .41, RO, None, 14)] + kreis(6, lambda w, k: ei((math.sin(w) * .41, .47, math.cos(w) * .41), (.06, .06, .06), WE, 6)) + [ast((v * .3, .74, 0), (v * .46, .56, 0), .045, .045, GD, 7) for v in (-1, 1)] + [ast((v * .46, .56, 0), (v * .38, .4, 0), .045, .045, GD, 7) for v in (-1, 1)])
+    bau('ju_knall', [scheibe(0, .14, .26, .4, (226, 78, 78), None, 14), scheibe(.14, .32, .4, .5, (238, 96, 88), None, 14), scheibe(.46, .16, .5, .38, (238, 96, 88), None, 14), scheibe(.62, .1, .38, .26, (226, 78, 78), (96, 40, 60), 14), scheibe(.7, .06, .3, .3, GO, None, 14), ast((0, .7, 0), (.1, .98, .04), .035, .03, (240, 226, 190), 6), zacken((0, .38, .5), .2, .46, .05, GO), zacken((0, .38, -.5), .2, .46, .05, GO)])
+    # Riesenkrug mit Flicken, darin schnarcht ein Kobold (die Mütze schaut heraus). Drei Risse kommen einzeln dazu
+    T1, T2, BL = (226, 138, 90), (246, 176, 116), (120, 196, 226)
+    bau('ju_riese', [scheibe(0, .3, .9, 1.3, T1, None, 22), scheibe(.3, .55, 1.3, 1.62, T1, None, 22), scheibe(.85, .36, 1.62, 1.66, (252, 236, 204), None, 22), scheibe(1.21, .62, 1.66, 1.4, T1, None, 22), scheibe(1.83, .42, 1.4, .98, T1, None, 22), scheibe(2.25, .2, .94, 1.0, T2, None, 22), scheibe(2.45, .18, 1.16, 1.12, T2, (74, 44, 48), 22)] + kreis(10, lambda w, k: ei((math.sin(w) * 1.66, 1.03, math.cos(w) * 1.66), (.13, .13, .13), BL if k % 2 else RO, 8)) + [ast((v * 1.3, 1.95, 0), (v * 1.86, 1.7, 0), .13, .13, T2, 8) for v in (-1, 1)] + [ast((v * 1.86, 1.7, 0), (v * 1.66, 1.2, 0), .13, .13, T2, 8) for v in (-1, 1)])
+    def riss(w, y, n): x = [(w + .1 * ((k * 7) % 3 - 1), y - .24 * k) for k in range(n)]; r = lambda yy: 1.66 if .85 < yy < 1.25 else 1.66 - abs(yy - 1.05) * .36; return [ast((math.sin(a) * r(b), b, math.cos(a) * r(b)), (math.sin(c) * r(d), d, math.cos(c) * r(d)), .055, .045, (96, 46, 50), 5) for (a, b), (c, d) in zip(x, x[1:])]
+    bau('ju_riss1', riss(.2, 1.9, 5) + riss(2.6, 1.7, 4)); bau('ju_riss2', riss(-.5, 1.75, 6) + riss(1.1, 1.5, 4)); bau('ju_riss3', riss(.65, 2.0, 7) + riss(-1.2, 1.9, 6) + riss(3.4, 1.8, 5))
+    # Vielfraß: runder Kerl mit Lätzchen, Mund offen, Mund zu mit dicken Backen, satt
+    F, FD, FL = (150, 128, 214), (116, 96, 178), (196, 178, 240)
+    leib = [ei((0, 1.55, 0), (1.62, 1.5, 1.4), F, 20), ei((0, 1.2, .62), (1.12, 1.02, .95), FL, 16)] + [ei((v * .66, .16, .5), (.46, .2, .62), FD, 11) for v in (-1, 1)] + [ei((v * 1.62, 1.5, .3), (.34, .62, .36), F, 11) for v in (-1, 1)] + [ei((v * 1.66, .98, .62), (.27, .25, .27), FL, 10) for v in (-1, 1)]
+    leib += [ast((v * .74, 2.86, -.06), (v * 1.02, 3.36, -.1), .2, .05, (255, 226, 150), 8) for v in (-1, 1)] + [ei((0, 3.05, -.1), (.34, .3, .3), (238, 112, 96), 10), ei((.14, 3.25, -.12), (.2, .24, .2), (250, 140, 110), 9)]
+    latz = [ei((0, 1.16, 1.28), (.62, .56, .32), WE, 14), zacken((0, 1.16, 1.62), .3, .48, .05, RO)]
+    def guck(y, g): return [ei((v * .42, y, 1.02), (g, g * 1.15, g * .6), WE, 11) for v in (-1, 1)] + [ei((v * .38, y - .02, 1.02 + g * .5), (g * .5, g * .6, g * .3), DU, 9) for v in (-1, 1)]
+    bau('ju_viel_auf', leib + latz + guck(2.55, .26) + [ei((0, 1.98, 1.06), (.66, .48, .44), (92, 38, 62), 16), ei((0, 1.76, 1.3), (.4, .16, .22), (240, 118, 134), 11)] + [ei((x, 2.32, 1.38), (.12, .12, .08), WE, 8) for x in (-.3, 0, .3)])
+    bau('ju_viel_zu', leib + latz + guck(2.55, .24) + [ei((v * .72, 2.0, 1.0), (.42, .38, .36), FL, 12) for v in (-1, 1)] + [ei((v * .72, 2.02, 1.32), (.17, .11, .06), (255, 150, 170), 8) for v in (-1, 1)] + mund(2.0, 1.42, .2, 'offen'))
+    bau('ju_viel_satt', leib + latz + augen(.42, 2.5, 1.1, .26, 'froh') + [ei((v * .78, 2.12, 1.12), (.2, .13, .08), (255, 150, 170), 8) for v in (-1, 1)] + mund(2.02, 1.38, .44, 'froh') + [ei((.2, 1.7, 1.4), (.14, .08, .06), CR, 7), ei((-.3, 1.86, 1.36), (.1, .07, .06), CR, 7)])
+    # Ballon mit Knoten und Schnur, weiß. Goldener mit Stern, Konfettiballon mit Punkten
+    kn = lambda f: [ast((0, -.5, 0), (0, -.6, 0), .04, .09, f, 6), ast((0, -.6, 0), (.05, -.9, .02), .016, .016, (150, 140, 160), 4), ast((.05, -.9, .02), (-.03, -1.25, 0), .016, .016, (150, 140, 160), 4)]
+    bau('ju_ballon', [ei((0, 0, 0), (.42, .5, .42), WE, 14), ei((-.15, .2, .3), (.08, .12, .05), (255, 255, 255), 6)] + kn(WE))
+    bau('ju_ballon_gold', [ei((0, 0, 0), (.46, .52, .46), GO, 14), zacken((0, .02, .44), .26, .48, .06, WE), zacken((0, .02, -.44), .26, .48, .06, WE)] + kn(GD))
+    bau('ju_ballon_bunt', [ei((0, 0, 0), (.5, .54, .5), WE, 14)] + [ei((math.sin(w) * math.cos(h) * .48, math.sin(h) * .52, math.cos(w) * math.cos(h) * .48), (.09, .09, .09), BUNT[k % 5], 7) for k, (w, h) in enumerate([(k * 2.4, -1 + k * .16) for k in range(13)])] + kn(RO))
+    # Piñata: ein dickes Zuckerpony aus bunten Fransen, hängt an der Schnur
+    P = [ei((0, 0, 0), (1.35, .8, .72), BUNT[0], 16), ei((1.28, .72, 0), (.52, .62, .46), BUNT[1], 13), ei((1.72, .52, 0), (.42, .32, .36), CR, 11)]
+    P += [ei((-1.02 + .41 * k, .05, 0), (.17, .84 - .05 * abs(k - 2.5), .76 - .05 * abs(k - 2.5)), BUNT[(k + 1) % 5], 14) for k in range(6)]
+    P += [scheibe(-1.36, .72, .27, .24, BUNT[k % 5], None, 10, 1, (x, 0, z)) for k, (x, z) in enumerate(((-.78, .34), (-.78, -.34), (.72, .34), (.72, -.34)))] + [scheibe(-1.46, .16, .28, .28, GO, None, 10, 1, (x, 0, z)) for x in (-.78, .72) for z in (-.34, .34)]
+    P += [ei((1.0 - .2 * k, 1.16 - .13 * k, 0), (.2, .24, .17), BUNT[(k + 3) % 5], 9) for k in range(5)] + [ast((-1.28, .2, 0), (-1.74, -.32, 0), .2, .1, BUNT[4], 8), ast((-1.24, .3, 0), (-1.86, .02, 0), .16, .08, BUNT[2], 8)]
+    P += [ei((1.42, .86, v * .4), (.09, .12, .06), DU, 8) for v in (-1, 1)] + [ast((1.1, 1.2, v * .24), (1.06, 1.52, v * .32), .12, .04, BUNT[1], 7) for v in (-1, 1)] + [ast((.05, .7, 0), (0, 1.25, 0), .05, .05, H2, 6)]
+    bau('ju_pinata', P)
+    bau('ju_seil', [ast((0, 0, 0), (0, 1, 0), .05, .05, (222, 184, 130), 6)])
+    for nr, f in (('', BUNT[0]), ('2', BUNT[1]), ('3', BUNT[3])): bau('ju_bonbon' + nr, [ei((0, 0, 0), (.15, .13, .13), f, 9), ei((0, 0, 0), (.05, .14, .14), WE, 9), ast((.12, 0, 0), (.28, 0, 0), .03, .11, f, 6), ast((-.12, 0, 0), (-.28, 0, 0), .03, .11, f, 6)])
+    # Hüpfburg: Wulst für den Rand (zwei Meter), Eckturm mit Fähnchen
+    bau('ju_wulst', [ast((-.86, .5, 0), (.86, .5, 0), .52, .52, WE, 14)])
+    bau('ju_turm', [scheibe(0, 2.6, .8, .74, WE, None, 16)] + [ei((0, y, 0), (.88, .24, .88), WE, 14) for y in (.2, .95, 1.7, 2.45)] + [scheibe(2.6, 1.15, .96, .06, RO, None, 16), ast((0, 3.7, 0), (0, 4.4, 0), .035, .03, GD, 5), kasten((.32, 4.18, 0), (.3, .19, .02), GO)])
+    # Bude mit gestreifter Markise und Wimpel für den Jahrmarkt, schaut nach +z
+    S = [kasten((0, .55, 0), (1.5, .55, .7), H1), kasten((0, 1.14, .1), (1.62, .07, .86), H2)] + [kasten((v * 1.44, 1.6, z), (.07, 1.05, .07), H2) for v in (-1, 1) for z in (-.6, .7)]
+    S += [([np.array((x[0], x[1] * math.cos(.42) - x[2] * math.sin(.42) + 2.75, x[1] * math.sin(.42) + x[2] * math.cos(.42) + .15)) for x in P2], N2, C2) for k in range(8) for P2, N2, C2 in (kasten((-1.575 + .45 * k, 0, 0), (.225, .05, 1.05), RO if k % 2 else WE),)]
+    S += [ei((-1.575 + .45 * k, 2.3, 1.12), (.225, .16, .06), RO if k % 2 else WE, 8) for k in range(8)] + [ei((-1 + .5 * k, 1.36, .3), (.17, .17, .17), BUNT[k], 8) for k in range(5)]
+    bau('ju_bude', S)
+    bau('ju_mast', [scheibe(0, 4.4, .09, .06, WE, None, 8), kugel((0, 4.5, 0), .16, GO, 1, 9), scheibe(0, .16, .3, .22, H2, None, 10)] + [ast((math.sin(k * 1.4) * .085, .5 + k * .52, math.cos(k * 1.4) * .085), (math.sin(k * 1.4 + 1.2) * .085, .76 + k * .52, math.cos(k * 1.4 + 1.2) * .085), .035, .035, RO, 5) for k in range(7)])
+    bau('ju_faehnchen', [kasten((0, -.05, 0), (.17, .05, .02), WE), kasten((0, -.15, 0), (.12, .05, .02), WE), kasten((0, -.25, 0), (.07, .05, .02), WE), kasten((0, -.33, 0), (.03, .04, .02), WE)])
+
 def grosse():
     """Arena: Troll, großer Magier, großer Bogenschütze, Kesselhexe mit Kessel und Schatzkobold"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -3167,4 +3233,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole()

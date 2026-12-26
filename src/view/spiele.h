@@ -1,7 +1,7 @@
 // Minispiele aus dem Menü: Auswahl mit einem Bild je Spiel und die Schlussseite. Teil von view.cpp
 static const char* const SPIELTITEL[SPIELE] = {"", "Apfel-Tennis", "Schleimbillard", "Rammwagen", "Ohne Bremse", "Schleimritt",
                                                "Moorkrake", "Gebüsch", "Brückenbauer", "Schlittenfahrt", "Trag das Licht",
-                                               "Große Kugel", "Zwei Wege", "Glockenspiel", "Fußball", "Glühwürmchen", "Drehscheibe", "Steinkugel", "Vier Lichter", "Riesenorgel", "Unser Hof", "Riesenarmbrust", "Staubgeschwader", "Kobolde im Loch", "Mauerball", "Suppe kochen", "Teller fangen", "Lanzenstechen", "Heckengarten", "Plankenhüpfen", "Floßfahrt", "Strandgut", "Schatztauchen", "Spiegel drehen", "Leuchtfeuer", "Schiffsfahrt", "Sandburg", "Lauf!", "Lorenfahrt", "Eimerkette", "Kalte Füße", "Feuerwerk", "Alles auf einmal", "Drachenflug"};
+                                               "Große Kugel", "Zwei Wege", "Glockenspiel", "Fußball", "Glühwürmchen", "Drehscheibe", "Steinkugel", "Vier Lichter", "Riesenorgel", "Unser Hof", "Riesenarmbrust", "Staubgeschwader", "Kobolde im Loch", "Mauerball", "Suppe kochen", "Teller fangen", "Lanzenstechen", "Heckengarten", "Plankenhüpfen", "Floßfahrt", "Strandgut", "Schatztauchen", "Spiegel drehen", "Leuchtfeuer", "Schiffsfahrt", "Sandburg", "Lauf!", "Lorenfahrt", "Eimerkette", "Kalte Füße", "Feuerwerk", "Alles auf einmal", "Drachenflug", "Spaß-Level"};
 constexpr int SPALTEN = 4;
 void viewSpiele(const std::vector<SpielFeld>& f, int wahl, Stufe s, float zeit) {
     static Texture2D bilder{};  // tools/spielbilder.py: je Spiel ein Bild, vier nebeneinander, in der Reihenfolge von SA

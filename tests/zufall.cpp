@@ -82,6 +82,8 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             // die anderen ziehen ihn an einem Hindernis vorbei
             ok |= (p.schiebt > 0 || vor.sp[i].schiebt > 0) && laenge(p.pos - vor.sp[i].pos) < 2.8f;
             ok |= x.taLaeuft() && x.tauchen.fertig == TA_HOCH;  // alle steigen wieder aus dem Wasser
+            ok |= x.spiel.art == SA::Talfahrt && (x.spiel.t <= 1 || vor.fahrt.umgekippt);  // steigt ein oder sitzt nach dem Umkippen wieder auf
+            ok |= (p.saust > 0 || vor.sp[i].saust > 0) && laenge(p.pos - vor.sp[i].pos) < 1.7f;  // Luftsprint an einer Kante, die ihn dazu noch hinausschiebt
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
             ok |= x.esFliegt(i) || vor.esFliegt(i);  // der Moorkrake wirft ihn aufs Dach
@@ -93,6 +95,8 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             if (!ok) {
                 printf("  Held %d von %.1f/%.1f nach %.1f/%.1f, Zustand %d vorher %d, schiebt %.2f, Höhe %.1f\n", i, vor.sp[i].pos.x,
                        vor.sp[i].pos.z, p.pos.x, p.pos.z, int(p.z), int(vor.sp[i].z), float(p.schiebt), p.y);
+                printf("  Spiel %d, Takt darin %d\n", int(x.spiel.art), x.spiel.t);
+                for (int k = 0; k < 4; k++) printf("  %d: %.2f/%.2f z%d y%.2f saust%d schub %.1f/%.1f last%d\n", k, vor.sp[k].pos.x, vor.sp[k].pos.z, int(vor.sp[k].z), vor.sp[k].y, vor.sp[k].saust, vor.sp[k].schub.x, vor.sp[k].schub.z, vor.sp[k].last);
                 for (auto& e : x.ereignisse) printf(" %d", int(e.art));
                 puts("");
                 return "Held springt ohne Grund";

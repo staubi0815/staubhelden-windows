@@ -68,6 +68,21 @@ static bool klPose(const Welt& w, int i, Figur& f, Bild& b) {
     }
     return false;
 }
+// Unter der Erde: Nur ein wandernder Hügel ist zu sehen, vorn spritzt Erde. Beim Abtauchen dreht er sich noch hinein
+static bool klGraebt(const Welt& w, int i, Figur& f, Bild& b) {
+    const auto& p = w.sp[i];
+    if (p.held != Held::Klapper || !p.graebt) return false;
+    const float t = float(p.graebt), da = std::min(1.f, t / 6);
+    const Color ERDE{176, 128, 92, 255};
+    if (t < 8) ein(f, b, p.pos, -.32f * t, {sinf(t * .9f), cosf(t * .9f)}, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1;
+    auto& l = stelle(T_SANDHUEGEL, p.pos, .03f * sinf(w.takt * .9f), atan2f(p.rolle.x, p.rolle.z), 1.15f * da, .06f * sinf(w.takt * 1.1f), ERDE, .6f);
+    l.form[1] = 1.1f + .18f * sinf(w.takt * .8f);
+    for (int k = 1; k < 5 && k * 4 < t; k++)  // die Spur sackt langsam zusammen
+        stelle(T_SANDHUEGEL, p.pos - p.rolle * (.62f * float(k)), -.03f * float(k), float(k) * 1.7f, .8f - .13f * float(k), 0, ERDE, .6f);
+    if (w.takt % 2 == 0) plus(FA::Staub, p.pos + p.rolle * .5f, .2f, .26f + .2f * zf(), 20, {196, 146, 104, 255}, {(zf() - .5f) * .08f, .07f + .05f * zf(), (zf() - .5f) * .08f}, zf() * 360);
+    heldOrt[i] = {p.pos.x, p.y - .9f, p.pos.z}, heldTakt[i] = w.takt;
+    return true;
+}
 static float klHops(const Welt& w, int i) { return .16f * fabsf(sinf(w.takt * .15f + i)); }
 // Beim Kegeln: Körper am alten Platz, der Kopf rollt. Der Ort des Helden ist der Kopf
 static bool klKegelt(const Welt& w, int i, Figur& f, Bild& b) {
@@ -112,6 +127,11 @@ static void klBoden(const Welt& w, int i) {
         const float v = fmodf(w.takt / 48.f, 1.f);
         kreis(p.pos, .055f, r, {120, 230, 226, 110}, .1f, .06f);
         kreis(p.pos, .06f, r * v, mitA({160, 246, 240, 255}, .8f * (1 - v)), .12f);
+    }
+    if (p.graebt > 5) {  // hier kommt er heraus
+        const float v = float(p.graebt) / w.w.k.grab_lang;
+        kreis(p.pos, .055f, w.w.k.grab_radius, mitA(SPF[i], .35f + .3f * v), .1f, .1f);
+        kreis(p.pos, .06f, w.w.k.grab_radius * v, {255, 226, 120, 200}, .08f);
     }
     if (p.z == SZ::Kegeln) {  // wohin der Kopf rollt, und wie lange noch
         const float v = std::clamp(1 - p.t / float(std::max(1, p.kegel)), 0.f, 1.f);
@@ -164,6 +184,21 @@ static bool klEreignis(const Welt& w, const Ereignis& e) {
             if (e.nach.x > 1.5f) worte.push_back({"Nichts passiert!", e.pos, 0, TUERKIS});
             ringsum(FA::Funke, e.pos, .8f, 14, .45f, 26, TUERKIS, .13f, .08f);
             break;
+        case EA::KnGraebt: {
+            const Color ERDE{190, 140, 100, 255}, HELL{226, 190, 146, 255};
+            const int was = int(e.nach.x);
+            if (was == 1) {
+                worte.push_back({"Kopfüber!", e.pos, 0, TUERKIS});
+                break;
+            }
+            ringsum(FA::Staub, e.pos, .2f, was == 0 ? 8 : 14, was == 0 ? .4f : .6f, 26, ERDE, was == 0 ? .05f : .1f, was == 0 ? .05f : .09f);
+            if (was < 2) break;
+            ringsum(FA::Staub, e.pos, .3f, 9, .8f, 30, HELL, .06f, .13f);
+            plus(FA::Ring, e.pos, .07f, e.nach.z, was == 2 ? 14 : 18, was == 2 ? HELL : TUERKIS);
+            wackel = std::max(wackel, was == 2 ? .3f : .45f);
+            if (was == 3) worte.push_back({"Kuckuck!", e.pos, 0, GOLDGELB});
+            break;
+        }
         case EA::KnFaellt:
             melden(std::string(wer(w, i)) + " setzt sich gleich wieder zusammen!", SPF[i], 120);
             ringsum(FA::Staub, e.pos, .5f, 12, .8f, 30, {250, 244, 232, 220}, .08f, .05f);

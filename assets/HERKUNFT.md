@@ -3,7 +3,7 @@
 | Material | Quelle | Lizenz |
 |---|---|---|
 | Ritter, Magier, Schütze, Totem-Hexer (Grundfigur, Animationen) | KayKit Character Pack Adventurers 1.0, Kay Lousberg | CC0 |
-| Knochling, Krieger, Zauberer, die Meister Kettenkarl, Hammerhans, Bumerang-Bert und Goldritter (umgebaut, Waffen selbst gebaut) | KayKit Character Pack Skeletons 1.0, Kay Lousberg | CC0 |
+| Knochling, Krieger, Zauberer, die Meister Kettenkarl, Hammerhans, Bumerang-Bert, Goldritter und Klunkerkönig (umgebaut, Waffen selbst gebaut) | KayKit Character Pack Skeletons 1.0, Kay Lousberg | CC0 |
 | Säulen, Kisten, Fass, Truhen, Tor, Flasche, Burgmauern, Banner, Fackeln | KayKit Dungeon Remastered 1.0, Kay Lousberg | CC0 |
 | Schrift Fredoka, auf Halbfett festgelegt | The Fredoka Project Authors | SIL OFL 1.1 (`fertig/schrift-OFL.txt`) |
 | Purzelbaum des Schützen, alle Kostüme (Umfärbung der CC0-Figuren und eigene Zusatzteile), Häuser, Kleiderschrank, Ball, Wimpel, Klangsteine, Hammer, Speer, Totempfahl, Tamos Trommel und Schlägel, Symbole für Waffen, Elemente und Verbesserungen, Bogen, Bäume, Büsche, Steine, Spieluhr, Staubhaufen, Schild, Klangplatten, Laterne, Erdloch, Sternkeks, Apfelbaum, Schüttelbaum, Baumriese, Wurzeln, Burgtor, Bretter, Oma Hild, Schleime, Schleimkönig, Karren, Kobolde, Glocken, Glockenkäfer, Blumen, Fahnen, Zelt, Dorfbewohner, Tannen, Zaun, Pilze, Boden, Buchseite, Staub, Symbole | eigene Erzeugung in `tools/assets_backen.py` | eigen |

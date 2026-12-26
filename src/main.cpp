@@ -1785,6 +1785,12 @@ static int bilder() {
             spiele(0, 120, [](Eingabe& e, int t) { e.abwehr = t < 90; }, {{10, "19-klapper-faellt"}, {40, "19-klapper-haufen"}, {60, "19-klapper-lockt"}, {93, "19-klapper-buh"}, {104, "19-klapper-steht"}});
         } else
             spiele(0, 150, [](Eingabe& e, int t) { e.spezial = t < 3, e.weg = {t < 60 ? .3f : -1.f, t < 60 ? -1.f : .2f}; }, {{14, "20-klapper-kopf-ab"}, {34, "20-klapper-kegelt"}, {70, "20-klapper-kegelt2"}});
+        if (art == 0) {  // unter die Erde und woanders wieder heraus, erst vom Boden, dann kopfüber
+            bereit(), p.pos = {-3.4f, 1.4f}, p.grabPause = 0;
+            spiele(0, 90, [](Eingabe& e, int t) { e.renn = t < 200, e.weg = {1, t < 26 ? -.5f : .2f}; }, {{4, "18-klapper-taucht-ab"}, {24, "18-klapper-graebt"}, {44, "18-klapper-graebt2"}, {57, "18-klapper-kuckuck"}, {66, "18-klapper-kuckuck2"}});
+            bereit(), p.pos = {-2.4f, 1.4f}, p.grabPause = 0;
+            spiele(0, 60, [](Eingabe& e, int t) { e.hoch = t < 9, e.renn = t > 11 && t < 40, e.weg = {1, 0}; }, {{13, "18-klapper-kopfueber"}, {18, "18-klapper-welle"}, {22, "18-klapper-welle2"}});
+        }
     }
     // Tragen und werfen: heben, über dem Kopf mit Zielkreis, im Flug, Treffer
     for (int held = 0; held < HELDEN; held++) {
@@ -1967,14 +1973,21 @@ static int spielBilder() {
     zweimal("spiele-6-menue", [&] { viewMenue(p, Stufe::Hardcore, "Abenteuer: Die Wiese", 1, {true, true, true, false}, {}, 1.f); });
     return !w.gewonnen;
 }
-// Die Arena: Teil 1 Wellen und Auswahl, Teil 2 Kettenkarl und Hammerhans, Teil 3 Bumerang-Bert und Goldritter
+static int arenaPlatzVon(const LevelPlan& p, int karten) {  // so viele Karten sind geschafft: Auf welchem Platz geht es weiter? Ein Spaß-Level davor kommt noch einmal
+    const int alle = int(std::count_if(p.kampf.begin(), p.kampf.end(), [](auto& k) { return k.spiel == SA::Keins; }));
+    int n = 0, k = 0;
+    while (n < karten % alle) n += p.kampf[size_t(k++)].spiel == SA::Keins;
+    return k + karten / alle * int(p.kampf.size());
+}
+// Die Arena: Teil 1 Wellen und Auswahl, Teil 5 Spaß-Level und Klunkerkönig, Teil 2 Kettenkarl und Hammerhans, Teil 3 Bumerang-Bert und Goldritter
 static int arenaBilder(int teil) {
     waehle("A");
     int fehlt = 0;
     auto bild = [](std::string name, auto f) { zweimal(name.c_str(), f); };
+    static const int KARTE[7] = {0, 1, 3, 4, 6, 7, 9};  // dazwischen liegen die Spaß-Level
     auto baue = [&](Welt& w, int runde, int welle, uint32_t saat) {  // nur diese eine Welle
         static LevelPlan q;
-        q = plan;
+        q = plan, runde = KARTE[runde];
         auto& k = q.kampf[size_t(runde)];
         k.wellen = {k.wellen[size_t(welle)]}, k.arena = {k.arena[size_t(welle)]};
         viewBuehne(&q);
@@ -2004,7 +2017,7 @@ static int arenaBilder(int teil) {
                 for (auto& g : x.ge)
                     if (g.art < Art::Lunte) g.lebt = g.lebt && b.art == Art::Hexe && g.art == Art::Schleim;
             };
-            const V2 m = plan.kampf[size_t(b.runde)].f.mitte() + V2{2.5f, 0};
+            const V2 m = plan.kampf[size_t(KARTE[b.runde])].f.mitte() + V2{2.5f, 0};
             nur();
             const int k = x.erzeuge(b.art, m);
             auto& g = x.ge[size_t(k)];
@@ -2041,6 +2054,68 @@ static int arenaBilder(int teil) {
         }
         return 0;
     }
+    if (teil == 5) {  // die drei Spaß-Level und der Klunkerkönig
+        static const char* const N[3] = {"kruege", "torten", "huepfen"};
+        for (int nr = 0; nr < 3; nr++) {
+            Welt w;
+            viewBuehne(&plan);
+            w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
+            const int platz = nr * 3 + 2;
+            w.arenaAb(platz);
+            for (auto& p : w.sp) p.computer = p.aktiv;
+            for (int t = 0; t < 1500 && (w.kampf < 0 || w.wahlZeit > 0); t++) rechne(w, 1, .6f);
+            viewKamera(w, true), rechne(w, 40, .7f);
+            bild(TextFormat("a7-%s-1", N[nr]), [&] { viewZeichne(w, {}, true); });
+            const int wann[5] = {300, 420, 700, 1200, 2100};
+            for (int k = 0; k < 5; k++) {
+                for (int t = 0; t < 4000 && w.jux.t < wann[k]; t++) rechne(w, 1, .7f);
+                bild(TextFormat("a7-%s-%d", N[nr], k + 2), [&] { viewZeichne(w, {}, true); });
+            }
+            for (int t = 0; t < 4000 && !w.jux.finale; t++) rechne(w, 1, .7f);
+            rechne(w, 32, .7f), bild(TextFormat("a7-%s-7-faellt", N[nr]), [&] { viewZeichne(w, {}, true); });
+            for (int t = 0; t < 4000 && !w.jux.fertig && w.jux.hp * 2 > w.jux.maxHp; t++) rechne(w, 1, .7f);
+            bild(TextFormat("a7-%s-8-riese", N[nr]), [&] { viewZeichne(w, {}, true); });
+            for (int t = 0; t < 4000 && !w.jux.fertig && (w.jux.hp * 5 > w.jux.maxHp || (nr == 1 && w.juMund())); t++) rechne(w, 1, .7f);
+            bild(TextFormat("a7-%s-9-gleich", N[nr]), [&] { viewZeichne(w, {}, true); });
+            for (int t = 0; t < 4000 && !w.jux.fertig; t++) rechne(w, 1, .7f);
+            rechne(w, 14, .7f), bild(TextFormat("a7-%s-a-knall", N[nr]), [&] { viewZeichne(w, {}, true); });
+            rechne(w, 100, .7f), bild(TextFormat("a7-%s-b-fest", N[nr]), [&] { viewZeichne(w, {}, true); });
+            fehlt += !w.jux.fertig;
+        }
+        struct Kl { int angriff, phase; float ab; int dazu; const char* name; };
+        static const Kl K[] = {{0, 0, 1, 14, "sturm"}, {1, 0, 1, 6, "kette"}, {2, 0, 1, 6, "hammer"}, {6, 0, 1, -18, "springt"}, {6, 1, 1, 8, "landet"}, {7, 2, 1, 60, "sterne"}};
+        for (auto& k : K) {
+            Welt w;
+            baue(w, 6, 0, 11);
+            if (&k == K) rechne(w, 50, .6f), bild("a8-koenig-auftritt", [&] { viewZeichne(w, {}, true); });
+            for (int t = 0; t < 600 && w.boss.z != BZ::Laeuft; t++) rechne(w, 1, .3f);
+            rechne(w, 40, .3f), w.boss.phase = w.meister.stand = k.phase, w.meister.ruhe = 999, w.bossTest(k.angriff);
+            const int soll = int(k.ab * float(w.boss.ansage)) + k.dazu;
+            for (int t = 0; t < 700 && w.boss.z == BZ::Angriff && (w.boss.t < soll || w.boss.schritt); t++) rechne(w, 1, .2f);
+            bild(TextFormat("a8-koenig-%s", k.name), [&] { viewZeichne(w, {}, true); });
+        }
+        Welt w;
+        baue(w, 6, 0, 12);
+        for (int t = 0; t < 600 && w.boss.z != BZ::Laeuft; t++) rechne(w, 1, .3f);
+        w.boss.phase = w.meister.stand = 1, w.meister.ruhe = 0;
+        auto torte = [&](int z) { return std::any_of(std::begin(w.meister.torte), std::end(w.meister.torte), [&](auto& q) { return q.z == z; }); };
+        auto heil = [&] { for (auto& p : w.sp) p.leben = p.maxLeben; };
+        auto bis = [&](auto was) { for (int t = 0; t < 2400 && !was(); t++) heil(), rechne(w, 1, .8f); };
+        bis([&] { return w.meister.panzer && w.meister.seit > 12; }), bild("a8-koenig-glanz", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return torte(1) && w.meister.seit > 50; }), bild("a8-koenig-torte-kommt", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return torte(2); }), bild("a8-koenig-torte-liegt", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return torte(3); }), rechne(w, 6, .8f), bild("a8-koenig-torte-hand", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return torte(4); }), rechne(w, 6, .8f), bild("a8-koenig-torte-fliegt", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return w.boss.z == BZ::Wanken && w.boss.lohn; }), rechne(w, 20, .8f), bild("a8-koenig-sahne", [&] { viewZeichne(w, {}, true); });
+        bis([&] { return w.boss.phase == 2 || w.boss.z == BZ::Befreit; });
+        for (int t = 0; t < 60 * 400 && w.boss.z != BZ::Befreit; t++) heil(), rechne(w, 1, 1);
+        rechne(w, 110, 1), bild("a8-koenig-frei", [&] { viewZeichne(w, {}, true); });
+        fehlt += w.boss.z != BZ::Befreit;
+        for (int t = 0; t < 60 * 60 && !w.gewonnen; t++) rechne(w, 1, 1);
+        zweimal("a4-ergebnis-31", [&] { viewArenaErgebnis(w, {}, 4, 31, 24); });
+        if (fehlt) printf("%d Bilder ohne den richtigen Moment\n", fehlt);
+        return fehlt > 0;
+    }
     if (teil < 2) {
         const char* const N[6] = {"ritter", "nacht", "eis", "guckguck", "eilig", "sterne"};
         const int WELLE[6] = {3, 2, 2, 3, 2, 2};
@@ -2058,7 +2133,7 @@ static int arenaBilder(int teil) {
             rechne(x, 170, .4f);
             bild(TextFormat("a2-%s-2", N[i]), [&] { viewZeichne(x, {}, true); });
         }
-        for (int i : {0, 2, 4}) {  // Portal: noch weit weg, davor, einer wartet, drüben
+        for (int i : {0, 1, 6}) {  // Portal: noch weit weg, davor, einer wartet, drüben
             Welt x;
             viewBuehne(&plan);
             x.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
@@ -2083,7 +2158,7 @@ static int arenaBilder(int teil) {
         }
         zweimal("a3-auswahl", [&] { viewArena(13, 11, 1, Stufe::Mittel, 1.f); });
         zweimal("a3-auswahl-neu", [&] { viewArena(0, 0, 0, Stufe::Leicht, 1.f); });
-        zweimal("a3-auswahl-endlos", [&] { viewArena(34, 31, 2, Stufe::Schwer, 1.f); });
+        zweimal("a3-auswahl-endlos", [&] { viewArena(33, 32, 2, Stufe::Schwer, 1.f); });
         {
             Welt x;
             baue(x, 2, 1, 3);
@@ -2125,7 +2200,7 @@ static int arenaBilder(int teil) {
                 for (int t = 0; t < 60 * 120 && w.boss.z != BZ::Befreit; t++) rechne(w, 1, 1);
                 rechne(w, 110, 1);
                 bild(TextFormat("m%d-%s-frei", n, WER[n]), [&] { viewZeichne(w, {}, true); });
-                if (n == 3) zweimal("a4-ergebnis", [&] { viewArenaErgebnis(w, {}, 4, 30, 24); });
+                if (n == 3) zweimal("a4-ergebnis", [&] { viewArenaErgebnis(w, {}, 4, 31, 24); });
             }
         }
     }
@@ -2443,7 +2518,7 @@ int main(int c, char** v) {
             viewBuehne(&plan);
             w.starteLevel(werte, plan, stufe, h, saat);
             if (arena) {
-                w.arenaAb(arenaPlatz), arenaVor = st.arena(int(stufe)), arenaLief = arenaPlatz * 10 + arenaLeben;
+                w.arenaAb(arenaPlatzVon(plan, arenaPlatz)), arenaVor = st.arena(int(stufe)), arenaLief = arenaPlatz * 10 + arenaLeben;
                 if (arenaPlatz) w.leben = arenaLeben;
             }
             for (int i = 0; i < 4; i++) {
@@ -2848,7 +2923,7 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Arena) {
             if (einer(X)) stufe = Stufe((int(stufe) + 1) % STUFEN), ton::spiel(ton::K::Knopf);
             const int halt = st.arenaWeiter(int(stufe));
-            viewArena(st.arena(int(stufe)), halt ? halt / 10 * 5 + 1 : 0, halt % 10, stufe, float(jetzt));
+            viewArena(st.arena(int(stufe)), halt ? halt / 10 / 7 * 31 + halt / 10 % 7 * 5 + 1 : 0, halt % 10, stufe, float(jetzt));
             const bool weiter = einer(A), neuAb = halt && einer(Y);
             if (jetzt - seiteAb > .3 && einer(B))
                 zumMenue();
@@ -3058,8 +3133,8 @@ int main(int c, char** v) {
                                                          : ton::M::Boss);
             if (pause) ton::leiser(.35f);
             if (arena) {  // jede geschaffte Welle zählt, gesichert wird nach jeder Runde
-                st.arenaMerke(int(stufe), w.gewonnen ? 30 * (w.zyklus + 1) : w.arenaWelle() - (w.kampf >= 0 ? 1 : 0));
-                const int karten = 6 * w.zyklus + (w.gewonnen ? 6 : w.kampfZahl), wert = w.verloren ? 0 : karten * 10 + w.leben;
+                st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft());
+                const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + w.leben;
                 if (wert != arenaLief && (karten || w.verloren)) arenaLief = wert, st.arenaHalt(int(stufe), wert), gespeichert = sichern();
             }
             if (arena && w.gewonnen && siegZeit == 0)

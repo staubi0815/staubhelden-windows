@@ -119,7 +119,7 @@ struct WaffeWerte {
     X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(baer_schaden) X(baer_weit) \
         X(feuer_brand) X(feuer_radius) X(feuer_schaden) X(eis_langsam) X(eis_treffer) X(eis_dauer) X(eis_radius)       \
             X(eis_schaden) X(licht_treffer) X(licht_radius) X(licht_heilt) X(kuppel_radius) X(kuppel_dauer)            \
-                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
+                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
                     X(markiert_dauer) X(markiert_mehr) X(wurf_weite) X(wurf_pause) X(bombe_radius) X(bombe_schaden)    \
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
@@ -176,8 +176,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 44;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 45;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -910,6 +910,43 @@ struct Zugleich {
     std::array<int, 4> auf{}, druck{}, will{}, autsch{};  // auf: so lange dauert der Hüpfer auf dem Schleimkönig schon, 0: nicht oben
     int uhr = 0, tat = 0, niest = 0, spuckt = 60, tor = 0, fertig = 0;
 };
+// Spaß-Level der Arena, siehe jux.cpp
+enum { JU_KRUEGE = 1, JU_TORTEN, JU_HUEPFEN };
+constexpr int JU_DAUER = 50 * TAKT;
+struct JuKrug {
+    V2 o;
+    int art = 0, ge = -1, t = 0, nr = 0, zuend = 0, von = -1;  // art: 0 Krug, 1 goldene Vase, 2 Knallkrug, 3 rennt mit einem Stapel vorbei
+    float h = 0, fall = 0;
+    V2 v, blick;
+    bool weg = false;
+};
+struct JuTorte {
+    V2 o, v;
+    float h = 0, vh = 0;
+    int wer = -1, t = 0;  // wer: -1 von einem Kobold, 9 abgeprallt
+    bool gross = false, weg = false;
+};
+struct JuWicht {
+    V2 o, nach, blick{0, 1}, v;
+    int art = 0, z = 0, t = 0, nr = 0, creme = 0, deckel = 0, ruck = 0;  // art: 0 Kobold, 1 Flitzer, 2 mit Topfdeckel, 3 goldener. z: 0 läuft, 1 Sahne im Gesicht, 2 sitzt, 3 wirft zurück
+};
+struct JuBallon {
+    V2 o;
+    float h = 0, soll = 2;
+    int art = 0, nr = 0, t = 0, zuend = 0, von = -1;  // art: 0 bunt, 1 golden, 2 Konfetti
+    bool weg = false;
+};
+struct Jux {
+    int art = 0, t = 0, uhr = 0, fertig = 0, punkte = 0, kette = 0, ketteT = 0, beste = 0;
+    int finale = 0, hp = 0, maxHp = 0, muster = 0, soll = 0, pause = 0, ruck = 0, riesenGe = -1;
+    V2 riese;
+    float riesigH = 0, riesigV = 0, pendel = 0, pendelV = 0;
+    std::vector<JuKrug> krug;
+    std::vector<JuTorte> torte;
+    std::vector<JuWicht> wicht;
+    std::vector<JuBallon> ballon;
+    std::array<int, 4> von{}, takt{}, sahne{}, warte{}, laedt{}, wurf{}, druck{}, tritt{}, steht{}, stufe{};
+};
 // 6-4 Drachenflug: auf dem Rücken des Drachen, Orte ab der Mitte des Platzes
 constexpr float DF_LANG = 36, DF_QUER = 22, DF_VORN = 7.6f, DF_HINTEN = 8.6f, DF_LIEGT = 4.2f, DF_KITZEL = 3.4f;
 constexpr std::array<float, 4> DF_ZACKE{-5.4f, -1.8f, 1.8f, 5.4f};
@@ -1214,8 +1251,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 15;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 16;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1315,6 +1352,7 @@ struct Kampfplatz {
     std::vector<ArenaWelle> arena;  // nur in der Arena, je Welle eine
     float stark = 1;                // Arena: so viel zäher sind hier alle
     std::string titel, lied;  // Arena: Name und Musik dieser Runde
+    int jux = 0;              // Arena: welches Spaß-Level das ist
     std::vector<Schar> wellen;  // beim Boss eine leere
     BA boss = BA::Keiner;
     int fahnen = 0;     // so viele stehen im Lager der Kobolde. Sind alle daheim, ist der Platz geschafft
@@ -1535,6 +1573,8 @@ struct Spieler {
     float sturz = 0;
     int hagel = 0, huepf = 0, schwebt = 0;
     bool gehagelt = false;
+    int graebt = 0, grabPause = 0;      // Klapper unter der Erde: so viele Takte schon, und so lange geht es danach nicht
+    bool taucht = false;                // kopfüber aus der Luft hinein
     bool aktiv = false, computer = false, engel = false;  // engel: halber Schaden, Blasen platzen von selbst
     Held held = Held::Ritter;
     V2 pos, blick{0, 1}, schub;
@@ -1747,7 +1787,7 @@ struct Boss {
     int zuletzt = -1, folge = -1;                          // voriger Angriff, zweiter Teil einer Kette
     bool doppelt = false;                                  // der vorige kam schon zweimal
     bool kette = false;                                    // danach ist die Lücke länger
-    std::array<int, 6> gezeigt{};                          // wie oft jeder Angriff schon kam
+    std::array<int, 8> gezeigt{};                          // wie oft jeder Angriff schon kam
     std::array<int, 3> teil{-1, -1, -1};                   // Körper in der Gegnerliste
     V2 von, nach;                                          // Bewegung im Angriff
     bool luft = false;                                     // gerade nicht zu treffen
@@ -1759,7 +1799,7 @@ struct Boss {
     int vorn() const { return std::max(0, teil[krone]); }  // Körper, der gerade handelt
 };
 // Die Meister der Arena und ihre Waffen
-constexpr int BUMERANGS = 2;
+constexpr int BUMERANGS = 2, KL_TORTEN = 3, KL_FLUG = 55;
 constexpr float BUMERANG_TEMPO = 8.5f;
 struct Meister {
     int waffe = 0;             // welche er in der Hand hat: 0 Kugel an der Kette, 1 Hammer, 2 Bumerang, 3 Schwert
@@ -1774,6 +1814,15 @@ struct Meister {
         int t = 0, wer = -1;
     } flug[BUMERANGS];
     int fliegen() const { return flug[0].lebt + flug[1].lebt; }
+    // Der Klunkerkönig: Unter seinem goldenen Glanz tut ihm fast nichts weh, bis ihn eine Torte trifft
+    bool panzer = false;
+    int seit = 0, ruhe = 0, stand = 0;  // seit: so lange glänzt er. ruhe: dann glänzt er wieder. stand: Hälfte, zu der schon Verstärkung kam
+    float sprung = 0;                   // so hoch ist er gerade in der Luft
+    struct Torte {
+        int z = 0, t = 0, wer = -1;  // z: 1 kommt vom Publikum geflogen, 2 liegt da, 3 in der Hand, 4 fliegt auf ihn zu
+        V2 o, v;
+        float h = 0;
+    } torte[KL_TORTEN];
 };
 // Kronenklau beim Schleimkönig: Wo ist die Krone gerade?
 enum class KZ : uint8_t { Sitzt, Liegt, Kopf, Fliegt };
@@ -2291,6 +2340,7 @@ enum class EA : uint16_t {
     BumerangBonk,    // trifft Bert selbst, wert = Spieler
     KnWirft, KnWende, KnFaengt, KnHolt,             // Klapper: sein Arm. wert = Held, nach.x: voll
     KnKegelt, KnKegel, KnZusammen,                  // der Kopf rollt los, wirft um (nach.x = wie viele), der Körper kommt nach
+    KnGraebt,                                      // unter die Erde. wert = Spieler, nach.x: 0 ab, 1 kopfüber los, 2 Druckwelle beim Eintauchen, 3 springt heraus. nach.z = Umkreis
     KnKlappert, KnSpringt, KnFaellt,                // Haufen. nach.x: 0 springt auf, 1 Buh, 2 selbst zusammengesetzt
     RiesePlumpst,  // sitzt auf dem Po, wert = 1: endgültig
     // Muschelbucht
@@ -2352,7 +2402,8 @@ enum class EA : uint16_t {
     ZgLos, ZgNimmt, ZgLegt, ZgWirft, ZgFaengt, ZgLandet, ZgSpuckt, ZgSchmilzt, ZgAutsch, ZgAuf, ZgHuepft, ZgGibt, ZgBereit, ZgMuede, ZgKopfAb, ZgHa, ZgHatschi, ZgPurzelt, ZgTat, ZgKnall, ZgRunde, ZgFertig,
     DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
-    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
+    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
+    JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
 constexpr int WIRK_FERN = 6, WIRK_KRAFT = 9, STOSS_ENDE = 13, WURF_ENDE = 16, KUPPEL_ENDE = 16, NETZE_JE = 3,
@@ -2449,6 +2500,7 @@ struct Welt {
     Feuerwerk feuerwerk;
     Zugleich zg;
     Drachenflug flug;
+    Jux jux;
     Lorenfahrt loren;
     Meister meister;
     Wichtelturm turm;
@@ -2579,7 +2631,11 @@ struct Welt {
     bool eiLaeuft() const, frLaeuft() const;
     int eiTraegt(int i) const, frWarm(int i) const;  // Eimer oder -1, so kalt sind die Schuhe noch in Prozent
     V2 eiAsche(int graben) const, eiHeim(int k) const;
-    bool fwLaeuft() const, zgLaeuft() const;
+    bool fwLaeuft() const, zgLaeuft() const, juLaeuft() const;
+    int juStern(int n) const, juSterne() const;
+    int klTraegt(int i) const;  // welche Torte dieser Held in der Hand hat, sonst -1
+    bool klComputer(int i, float koennen, Eingabe& e) const;
+    bool juMund() const, juComputer(int i, float koennen, Eingabe& e) const;
     int fwGolemVon(int i) const, fwTopfVoll() const, zgTraegt(int i) const, zgSoll(int f) const, zgRolle(int i) const;
     float fwWeit() const;
     void fwRand(V2& p, float r) const, zgRand(V2& p, float r) const;  // schieben aus Häusern, Freunden und Torpfeilern
@@ -2636,10 +2692,13 @@ struct Welt {
     }
     Rg regel() const { return arenaDa() ? arenaDa()->regel : Rg::Keine; }
     BA bossHier() const { return kampf < 0 ? BA::Keiner : arenaDa() ? (zweiter ? arenaDa()->danach : arenaDa()->boss) : plan.kampf[kampf].boss; }
+    int echteKarten(int bis) const;  // so viele der ersten Plätze haben Wellen, Spaß-Level zählen nicht
+    int arenaWellen() const;         // so viele Wellen hat eine Runde durch alle Karten
+    int arenaGeschafft() const { return arenaWelle() - (arenaDa() ? 1 : 0); }
     int arenaWelle() const;  // Nummer der laufenden Welle, zwischen den Plätzen der geschafften
     void arenaAb(int platz);  // nach starteLevel: gleich zu diesem Platz, mit den Aufstiegen, die man bis dahin hätte
     void arenaTakt();
-    void arenaWeiter();              // nach Welle 30: noch einmal von vorn, alle sind stärker, die Helden behalten alles
+    void arenaWeiter();              // nach dem großen Endboss: noch einmal von vorn, alle sind stärker, die Helden behalten alles
     const V2* portal() const {       // das offene Portal, sonst nichts
         return plan.arena && kampf < 0 && kampfZahl > passiert && kampfZahl <= int(plan.portale.size()) && !gewonnen ? &plan.portale[size_t(kampfZahl - 1)] : nullptr;
     }
@@ -2656,7 +2715,7 @@ struct Welt {
     void schlagPruef(int g, int schaden, V2 r) { schadeGegner(g, schaden, r, 6, 0, Ha::Nah); }  // nur für Tests
     void knallPruef(V2 o) { knall(o, 2, 3, El::Bombe, 5, 0); }
     std::vector<Art> starke;         // Arena: diese Starken kommen in der Welle noch
-    int zyklus = 0, leben = 0;       // Arena: so oft schon alle 30 Wellen geschafft. leben: so viele Versuche sind noch übrig
+    int zyklus = 0, leben = 0;       // Arena: so oft schon alle Wellen geschafft. leben: so viele Versuche sind noch übrig
     bool zweiter = false;            // der zweite Boss der Welle ist dran
     int portalZeit = 0, passiert = 0;  // so lange steht schon jemand im Portal, durch so viele sind sie schon gegangen
     bool torGlanz() const;  // Sternenglanz schützt auch das Tor
@@ -3237,6 +3296,10 @@ private:
     bool armFliegt(Geschoss& s);
     void armGreift(Geschoss& s, int g);
     void kegelStarten(int i, V2 weg, bool kurz);
+    bool darfGraben(int i) const;
+    void eingraben(int i, V2 weg);
+    void graben(int i, const Eingabe& e);
+    void grabStoss(int i, float r, float schaden, float wucht);
     void kegeln(int i, const Eingabe& e, bool schluss);
     void haufen(int i, bool halten);
     bool klapperFaellt(int i);
@@ -3332,6 +3395,12 @@ private:
     void frStarten(), frRunde(), frSpurWeg(int i), frHeiss(int i, EA warum), frSchliessen(int i, bool aufStein), frPusten(int i), frGeister(), frPlan(int i), frRand(V2& p, float r) const;
     bool frSpiel();
     void fwStarten(), fwWelle(), fwSalve(), fwKnallt(V2 o, float r, int wer, int kette, bool gold), fwHeld(int i, const Eingabe& e, bool neuA, bool neuX);
+    void juStarten(), juPunkte(int wer, int n, V2 o, float hoch), juRieseTreffer(int wer, int n), juMuster(), juKrugWeg(JuKrug& q), juBricht(JuKrug& q, int wer), juKruege();
+    void juHeld(int i, const Eingabe& e, bool neuA), juWirft(int i, bool gross), juSahne(JuWicht& q, int wer, V2 r), juTorten(), juPeng(size_t k, int wer), juBallons();
+    bool juSpiel(), juEnde(), juTreffer(int g, int wer), juHuepft(int i, const Eingabe& e, bool neuH, bool neuA);
+    int juArt(int nr);
+    void klTakt(), klWirft(int i);  // klunker.cpp
+    bool klunker(int a);
     bool fwSpiel(), zgSpiel();
     void zgStarten(), zgRunde(), zgKopfAb(), zgGibt(int f, int wer), zgWirft(int i, int k), zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH);
     void lrStarten(), lrStrecke(), lrMehr(float ab, float bis, bool nurSteine), lrRumst(int i), lrRand(V2& p, float r) const;

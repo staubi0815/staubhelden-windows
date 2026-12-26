@@ -627,7 +627,7 @@ static std::map<int, std::unique_ptr<Probe>> uhrwerk;
 static Lied lied[int(M::Zahl)];
 static const char* const LIEDER[] = {"",      "schlaflied", "dorf",    "lied", "glockenlied", "weg",       "nacht",
                                      "apfel", "karren",     "schleim", "wald", "fahnen",      "suche",     "tor",
-                                     "riese", "schnee",     "burg",    "arena", "boss", "bosskoenig",  "bossriese", "bossyeti", "turnier", "bossritter", "strand", "glut", "still", "orchester"};
+                                     "riese", "schnee",     "burg",    "arena", "boss", "bosskoenig",  "bossriese", "bossyeti", "turnier", "bossritter", "strand", "glut", "still", "orchester", "jux"};
 static_assert(std::size(LIEDER) == size_t(M::Zahl));
 M liedVon(const std::string& name) {
     for (int i = 1; i < int(M::Zahl); i++)

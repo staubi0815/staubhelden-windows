@@ -202,6 +202,75 @@ int main() {
         umhauen();
         PRUEFE(p.z == SZ::Blase);
     }
+    puts("Graben");
+    {
+        auto halte = [](int bis, bool stick = true) { return [bis, stick](int t, std::array<Eingabe, 4>& e) { e[0].renn = t < bis; if (stick) e[0].weg = {1, 0}; }; };
+        for (int lang : {2, 30, 200}) {  // kurz tippen, halten, viel zu lange halten
+            Welt x = neu({4, -1, -1, -1});
+            auto& p = x.sp[0];
+            p.pos = {-6, 0}, p.blick = {1, 0};
+            const int nah = setze(x, Art::Krieger, {-6 + 1.f, 0});
+            x.ge[nah].leben = 300;  // unter ihm geht es durch
+            const V2 ab = p.pos;
+            int unten_ = 0, auf = 0;
+            float weit = 0;
+            bool heil = true;
+            const int voll = p.leben;
+            for (int t = 0; t < 110; t++) {
+                std::array<Eingabe, 4> e{};
+                halte(lang)(t, e);
+                if (weit > 0) e[0].weg = {};
+                x.tick(e);
+                unten_ += p.graebt > 0;
+                heil &= p.leben == voll;
+                for (auto& q : x.ereignisse)
+                    if (q.art == EA::KnGraebt && q.nach.x > 2.5f) auf++, weit = laenge(p.pos - ab);
+            }
+            printf("  %3d Takte R: %2d Takte unten, %.1f m weit\n", lang, unten_, weit);
+            PRUEFE(auf == 1 && heil && p.graebt == 0 && p.z == SZ::Frei && p.y == 0);
+            PRUEFE(unten_ >= 18 && unten_ <= 54);
+            PRUEFE(lang > 100 ? weit > 6 && weit < 8.5f : lang < 10 ? weit > 1.8f && weit < 3.6f : weit > 3);
+            PRUEFE(p.grabPause > 0);
+        }
+        {  // Umkreisschaden beim Auftauchen, Druckwelle beim Eintauchen, dann Pause: R ist wieder die Rolle
+            Welt x = neu({4, -1, -1, -1});
+            auto& p = x.sp[0];
+            p.pos = {-6, 0}, p.blick = {1, 0};
+            const int a = setze(x, Art::Krieger, {-6, 1.3f});
+            x.ge[a].leben = 300;
+            const int vor = x.ge[a].leben;
+            lauf(x, 9, [](int t, auto& e) { e[0].hoch = t < 8; });
+            PRUEFE(p.z == SZ::Luft && p.y > .4f);
+            auto z = lauf(x, 12, [](int t, auto& e) { e[0].renn = t < 2; });
+            const int welle = x.ge[a].leben;
+            PRUEFE(z[EA::KnGraebt] >= 3 && z[EA::Luftsprint] == 0 && p.graebt > 0 && welle < vor);
+            lauf(x, 60, [](int, auto&) {});
+            PRUEFE(x.ge[a].leben < welle && p.graebt == 0);
+            p.pos = {0, -4};
+            z = lauf(x, 30, [](int t, auto& e) { e[0].renn = t < 2; });
+            PRUEFE(z[EA::Rolle] == 1 && z[EA::KnGraebt] == 0);
+            z = lauf(x, 60, [](int t, auto& e) { e[0].hoch = t < 8, e[0].renn = t > 9 && t < 12; });
+            PRUEFE(z[EA::Luftsprint] == 1 && z[EA::KnGraebt] == 0);  // in der Pause der gewöhnliche Luftsprint
+            lauf(x, 180, [](int, auto&) {});
+            z = lauf(x, 30, [](int t, auto& e) { e[0].renn = t < 2; });
+            PRUEFE(z[EA::KnGraebt] == 2 && z[EA::Rolle] == 0);
+        }
+        {  // Dauerfeuer auf R: höchstens ein Drittel der Zeit unter der Erde. X wartet, bis er draußen ist
+            Welt x = neu({4, -1, -1, -1});
+            int n = 0;
+            for (int t = 0; t < 1200; t++) {
+                std::array<Eingabe, 4> e{};
+                e[0].renn = t % 60 < 58, e[0].weg = {t / 60 % 2 ? 1.f : -1.f, 0};
+                x.tick(e), n += x.sp[0].graebt > 0;
+            }
+            printf("  Dauerfeuer: %d von 1200 Takten unten\n", n);
+            PRUEFE(n > 100 && n < 400);
+            for (int h : {0, 1, 2, 3}) {  // die anderen graben nie
+                Welt y = neu({h, -1, -1, -1});
+                PRUEFE(lauf(y, 120, [](int t, auto& e) { e[0].renn = t % 20 < 3; })[EA::KnGraebt] == 0);
+            }
+        }
+    }
     puts("Computerspieler benutzt alles");
     {
         std::array<int, 4> n{};

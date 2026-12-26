@@ -139,6 +139,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     weck(i);
     int held = wer(von);
     if (el == El::Eis && gluehend(g)) kaeferKalt(i, 90);  // zisch!
+    if (g.art == Art::Haufen && juTreffer(i, held)) return;
     if (g.art == Art::Haufen)
         for (size_t d = 0; d < dinge.size(); d++)
             if (dinge[d].art == DA::Bruch && dinge[d].wer == i && !dinge[d].fertig) return bruchTreffer(int(d), von);
@@ -211,6 +212,10 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         return;
     }
     if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f);
+    if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
+        f *= .12f;
+        if (g.blitz <= 0) melde(EA::Abprall, g.pos);
+    }
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
     if (taumel && held >= 0 && sp[held].mut > 0) f *= w.k.mut_kraft;
@@ -344,6 +349,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     int e = int(s);  // Rest als Glück: halber Schaden heißt, dass jeder zweite halbe Treffer nur schubst
     if (zufall.f(0, 1) < s - e) e++;
     if (hart() && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
+    if (plan.arena) e = std::min(e, std::max(2, int(float(p.maxLeben) * (hart() ? .7f : .45f))));  // auch in Welle 30 wirft kein einziger Treffer um
     p.leben -= e;
     p.verloren += e;
     p.schutz = 60;
@@ -542,6 +548,7 @@ void Welt::sprung(int i, V2 weg) {
     if (!p.halten) p.blick = p.rolle;
     p.ladung = p.yFrisch = 0;
     p.sprungPause = int(w.k.sprung_pause);
+    if (darfGraben(i)) return eingraben(i, weg);
     if (p.held == Held::Magier) {
         melde(EA::Teleport, p.pos);
         p.pos = p.pos + p.rolle * 3.8f;
@@ -725,6 +732,12 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Busch && !gewonnen) return buschHeld(i, e, neuA);
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
+    if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
+    if (juLaeuft() && jux.art == JU_TORTEN) {  // A wirft Torten, sonst wird nur gelaufen, gesprungen und gerollt
+        juHeld(i, e, neuA);
+        if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
+        neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
+    }
     if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
@@ -734,6 +747,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (taLaeuft()) return taHeld(i, e, neuA || neuY, neuH || neuR);
     if (spiel.art == SA::Kugel && !gewonnen) return skHeld(i, e, neuA || neuY || neuH);
     if (spiel.art == SA::Talfahrt && !gewonnen) return fahrtHeld(i, e, neuA || neuY || neuH);
+    if (klTraegt(i) >= 0) {  // eine Torte in der Hand: A wirft sie
+        if (neuA) klWirft(i);
+        neuA = losA = neuS = e.angriff = e.spezial = false;
+    }
     const bool riese = p.kraft == Kr::Riese;  // stampft mit A, alles andere ruht. Y hilft weiter Freunden
     if (riese) neuB = neuS = neuH = e.abwehr = losA = false;
     if (kroneTraegt() == i) {  // mit der Krone auf dem Kopf kann niemand schlagen, nur werfen
@@ -859,8 +876,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         else
             e.weg = p.schub = {}, e.sprung = e.renn = neuY = neuR = neuH = false;
     }
-    for (int* z : {&p.schutz, &p.abwehrPause, &p.sprungPause, &p.merken, &p.xMerken, &p.yMerken, &p.bMerken})
+    for (int* z : {&p.schutz, &p.abwehrPause, &p.sprungPause, &p.merken, &p.xMerken, &p.yMerken, &p.bMerken, &p.grabPause})
         if (*z > 0) --*z;
+    if (p.graebt && p.z != SZ::Rolle) p.graebt = 0;
+    if (p.taucht && p.z != SZ::Luft) p.taucht = false;
     if (p.hMerken > 0) p.hMerken--;
     if (p.stein || p.z == SZ::Blase) neuH = false;
     if (neuH && p.z != SZ::Luft) p.hMerken = MERKT;
@@ -938,7 +957,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     // kurz
     if (neuS && p.energie >= 50 && p.z != SZ::Blase && p.z != SZ::Spezial && p.z != SZ::Kegeln) p.xMerken = 40;
     if (p.xMerken > 0 && p.energie >= 50 && p.fest <= 0 &&
-        (p.z == SZ::Angriff || p.z == SZ::Schild || p.z == SZ::Getroffen || p.z == SZ::Luft || (p.z == SZ::Rolle && p.t > 8)))
+        (p.z == SZ::Angriff || p.z == SZ::Schild || p.z == SZ::Getroffen || p.z == SZ::Luft || (p.z == SZ::Rolle && p.t > 8 && !p.graebt)))
         p.z = SZ::Frei, p.voll = false;
     // Kein Druck geht verloren: Was gerade nicht geht, kommt gleich danach. Rolle und Schild brechen den Ausklang eines
     // Schlages ab, die Rolle auch den einer Spezialattacke
@@ -1012,6 +1031,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         case SZ::Rolle: {
             tempo = 0;
             drehen = false;
+            if (p.graebt) {
+                graben(i, e);
+                break;
+            }
             bool ritter = p.held == Held::Ritter;
             p.pos = p.pos + p.rolle * ((ritter ? 13.f : 12.f) * DT);
             if (!ritter)
@@ -1171,7 +1194,15 @@ void Welt::spieler(int i, const Eingabe& roh) {
             if (p.t > 28) p.z = SZ::Frei;
             break;
         case SZ::Luft:
-            if ((neuR || (neuY && !nurHilfe)) && !p.gesaust && !p.schlag) luftsprint(i, e.weg);
+            if ((neuR || (neuY && !nurHilfe)) && !p.gesaust && !p.schlag) {
+                if (darfGraben(i) && p.y - unter(p.pos, p.y) > .25f) {  // Klapper: kopfüber hinein
+                    p.taucht = p.gesaust = true, p.kante = 0, p.saust = 0;
+                    p.rolle = laenge(e.weg) > 0 ? norm(e.weg) : p.blick;
+                    melde(EA::KnGraebt, p.pos, float(i), El::Kein, {1, 0});
+                } else
+                    luftsprint(i, e.weg);
+            }
+            if (p.taucht) tempo *= .3f, neuA = neuH = false;
             if (p.saust > 0) tempo = 0, drehen = false;
             else if (p.hagel > 0) tempo *= .25f;
             else if (p.schlag && p.held != Held::Klapper) tempo *= .3f;  // Klapper zielt auf den nächsten Kopf

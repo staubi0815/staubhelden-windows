@@ -130,7 +130,7 @@ int Welt::zielFuer(V2 pos, V2 blick, float weit, float kegel, bool haufen) const
     float best = 1e9f;
     for (int i = 0; i < MAX_GEGNER; i++) {
         auto& g = ge[i];
-        if (!g.lebt || g.z == GZ::Entsteht || g.art == Art::Berg || (g.art == Art::Haufen && kampf >= 0) || g.flach ||
+        if (!g.lebt || g.z == GZ::Entsteht || g.art == Art::Berg || (g.art == Art::Haufen && kampf >= 0 && !juLaeuft()) || g.flach ||
             g.gekickt || dahin(g) || (steht(g.art) && !haufen))
             continue;
         V2 d = g.pos - pos;
@@ -726,7 +726,7 @@ void Welt::ablauf() {
         bool mehr = welle + 1 < int(wellen().size());
         const bool weiter = nurPlatz < 0 && (mehr || (level && kampf + 1 < int(plan.kampf.size())));
         // Arena: feste Aufstiege nach der zweiten Welle und nach dem Boss, dann passt es auch beim späteren Einsteigen
-        if (weiter && arenaDa() && teamStufe < 1 + 2 * kampf + (mehr ? int(welle > 0) : 2)) teamPunkte = teamZiel(), aufstieg();
+        if (weiter && arenaDa() && teamStufe < 1 + 2 * echteKarten(kampf) + (mehr ? int(welle > 0) : 2)) teamPunkte = teamZiel(), aufstieg();
         if (offen > 0 && weiter) {
             auswahlStarten();
             return;

@@ -276,6 +276,7 @@ void Welt::spielStarten(SA a) {
     if (a == SA::Feuerwerk) return fwStarten();
     if (a == SA::Zugleich) return zgStarten();
     if (a == SA::Drachenflug) return dfStarten();
+    if (a == SA::Jux) return juStarten();
     if (a == SA::Armbrust) return abStarten();
     if (a == SA::Katapult) {  // in jedem liegt schon ein Stein
         for (auto& d : dinge)
@@ -356,6 +357,7 @@ bool Welt::spielAblauf() {
         : s.art == SA::Feuerwerk ? fwSpiel()
         : s.art == SA::Zugleich  ? zgSpiel()
         : s.art == SA::Drachenflug ? dfSpiel()
+        : s.art == SA::Jux       ? juSpiel()
         : s.art == SA::Armbrust  ? abSpiel()
                                  : rittSpiel())
         return true;

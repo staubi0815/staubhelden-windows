@@ -154,6 +154,7 @@ enum class M {
     Glut,
     Still,
     Orchester,
+    Jux,
     Zahl
 };
 M liedVon(const std::string& name);  // so heißt es in data/musik.json, Aus = gibt es nicht

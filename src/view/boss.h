@@ -410,7 +410,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"Bumerang-Bert!", "Kommt sein Bumerang zurück: A!", "Jetzt wirft er zwei!",
          "Schlagt sie ihm an den Hut", "Bert zieht den Hut vor euch!"},
         {"Der Goldritter!", "Er kann alles, was die anderen können", "Jetzt macht er Ernst!",
-         "Ihr kennt jeden seiner Angriffe schon", "Ihr seid die Helden der Arena!"}};
+         "Ihr kennt jeden seiner Angriffe schon", "Der Goldritter verneigt sich!"},
+        {"Der Klunkerkönig!", "Er ist riesig und hat alle Waffen!", "Jetzt wird er richtig wütend!",
+         "Glänzt er? Torte holen und ins Gesicht!", "Ihr seid die Helden der Arena!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);

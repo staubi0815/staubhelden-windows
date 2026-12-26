@@ -122,6 +122,7 @@ void takt(const Welt& w) {
             case EA::KnKegel: nur(e.wert, .3f, .2f, 7); break;
             case EA::KnZusammen: nur(e.wert, .1f, .25f, 7); break;
             case EA::KnKlappert: nur(e.wert, .04f, .18f, 5); break;
+            case EA::KnGraebt: nur(e.wert, e.nach.x > 1.5f ? .4f : .12f, e.nach.x > 1.5f ? .3f : .2f, e.nach.x > 1.5f ? 10 : 7); break;
             case EA::KnFaellt: nur(e.wert, .45f, .3f, 16); break;
             case EA::KnSpringt: nur(e.nach.x > 1.5f ? e.wert : e.nach.z, .3f, .2f, 9); break;
             case EA::RiKling:
@@ -233,6 +234,19 @@ void takt(const Welt& w) {
             case EA::StkDecke: alle(.45f, .2f, 24); break;
             case EA::StkSturm: alle(.6f, .4f, 34); break;
             case EA::StkKlingt: alle(.2f, .3f, 14); break;
+            case EA::JuPlumps: alle(.8f, .2f, 20); break;
+            case EA::JuBricht: nur(e.wert, e.nach.x == 2 ? .5f : .18f, .2f, e.nach.x == 2 ? 10 : 5); break;
+            case EA::JuRieseTreffer: nur(e.wert, .3f, .15f, 5); break;
+            case EA::JuFertig: alle(.6f, .4f, 26); break;
+            case EA::JuHeldSahne: nur(e.wert, .35f, .1f, 10); break;
+            case EA::JuSahne: nur(e.wert, .1f, .2f, 5); break;
+            case EA::JuPeng: nur(e.wert, .1f, .35f, 5); break;
+            case EA::JuHopst:
+                if (e.nach.z > 0) nur(e.wert, .16f, .05f, 5);
+                break;
+            case EA::KlNimmt: nur(e.wert, .1f, .25f, 6); break;
+            case EA::KlPlatsch: nur(e.wert, .4f, .3f, 12); break;
+            case EA::KlLandet: rings(e.pos, 14, .7f, .15f, 16); break;
             case EA::Portal: alle(.3f, .3f, 22); break;
             case EA::KippFaellt: rings(e.pos, 7, .5f, .1f, 14); break;
             case EA::KippTritt: nur(e.wert, .35f, .25f, 10); break;

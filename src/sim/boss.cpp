@@ -213,7 +213,7 @@ void Welt::bossStarten(BA a) {
                                                 (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
                                                 (helfer ? .75f : 1.f) * magier * arenaStark(1) *
                                                 (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
-    boss.leben = a == BA::Einsiedler ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;
+    boss.leben = a == BA::Einsiedler || a == BA::Klunkerkoenig ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;
     boss.phase = haltepunkt;
     tau = Tau{}, krone = Krone{};
     V2 wo = feldMitte() + V2{0, -feldHalb().z * .3f};
@@ -273,7 +273,7 @@ void Welt::bossTreffer(int schaden) {
         if (!schaden && krone.z == KZ::Sitzt) boss.wankRuhe = 0, bossWanken(1);
     }
     boss.leben -= schaden;
-    const int haelften = boss.art == BA::Einsiedler ? 3 : 2, halb = boss.maxLeben * (haelften - 1 - std::min(boss.phase, haelften - 1)) / haelften;  // er zieht zweimal um
+    const int haelften = boss.art == BA::Einsiedler || boss.art == BA::Klunkerkoenig ? 3 : 2, halb = boss.maxLeben * (haelften - 1 - std::min(boss.phase, haelften - 1)) / haelften;  // er zieht zweimal um
     if (boss.phase < haelften - 1 && boss.leben <= halb) {  // was darüber hinausgeht, verfällt
         boss.leben = halb;
         boss.phase = haltepunkt = boss.phase + 1;
@@ -299,7 +299,7 @@ void Welt::bossTreffer(int schaden) {
             if (g.art != Art::Teil) melde(EA::Staub, g.pos, 1);
             g.lebt = false;
         }
-    warteschlange.clear();
+    warteschlange.clear(), starke.clear();
     melde(EA::BossFrei, boss.von, float(int(boss.art)));
     bossZustand(BZ::Befreit);
     itemFuerAlle();
@@ -422,6 +422,7 @@ void Welt::bossTakt() {
                 case BA::Hammerhans:
                 case BA::BumerangBert:
                 case BA::Goldritter:
+                case BA::Klunkerkoenig:
                     fertig = meisterAngriff();
                     break;
                 default:
@@ -506,7 +507,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{1, 0}, {2, 1, 0}}, 0, 0, 1},
                                         {{{1, 0}, {2, 0, 1}}, 1, 1, 0},
                                         {{{0, 1}, {0, 1}}, 1, 1, 0},
-                                        {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2}};
+                                        {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2},
+                                        {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0}};  // Klunkerkönig: siehe bossZieht
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -514,7 +516,8 @@ int Welt::bossZieht(bool nah) {
     auto& b = boss;
     const auto& r = repertoire(b.art);
     static const std::vector<int> schiff{4, 5, 1};  // das dritte Haus des Einsiedlers
-    const auto& kann = b.art == BA::Einsiedler && b.phase > 1 ? schiff : r.kann[b.phase ? 1 : 0];
+    static const std::vector<int> alles{6, 7, 3, 5, 4, 0};  // die letzte Runde des Klunkerkönigs
+    const auto& kann = b.art == BA::Einsiedler && b.phase > 1 ? schiff : b.art == BA::Klunkerkoenig && b.phase > 1 ? alles : r.kann[b.phase ? 1 : 0];
     if (b.zahl < int(kann.size())) return kann[b.zahl];
     if (b.beutel.empty()) {
         b.beutel = kann;

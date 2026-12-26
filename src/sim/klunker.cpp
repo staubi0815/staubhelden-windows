@@ -1,0 +1,161 @@
+// Der Klunkerkönig, Welle 31: der große Endboss der Arena. Er führt alle Waffen der Meister, springt hoch und lässt Sterne regnen. Ab dem zweiten
+// Drittel glänzt er so, dass fast alles abprallt. Dann wirft das Publikum Torten herein: aufheben, A, mitten ins Gesicht. Plan: docs/ARENA.md
+#include <algorithm>
+#include <cmath>
+#include "sim.h"
+namespace sim {
+constexpr int GLANZ_RUHE = 15 * TAKT, GLANZ_MATT = 24 * TAKT, SPRUNG_FLUG = 42;
+int Welt::klTraegt(int i) const {
+    if (boss.art != BA::Klunkerkoenig) return -1;
+    for (int k = 0; k < KL_TORTEN; k++)
+        if (meister.torte[k].z == 3 && meister.torte[k].wer == i) return k;
+    return -1;
+}
+void Welt::klTakt() {
+    auto& b = boss;
+    auto& m = meister;
+    auto& g = ge[size_t(b.teil[0])];
+    const bool ernst = b.z != BZ::Auftritt && b.z != BZ::Wandel && b.z != BZ::Befreit;
+    if (b.z != BZ::Angriff || b.angriff != 6) m.sprung *= .7f;
+    if (m.ruhe > 0) m.ruhe--;
+    if (b.z == BZ::Befreit || b.z == BZ::Wandel) {
+        m.panzer = false, m.ruhe = 0;
+        for (auto& t : m.torte) t = {};
+        if (b.z == BZ::Befreit) return;
+    }
+    if (ernst && b.phase > m.stand) {  // jedes Drittel holt er sich einen Großen dazu
+        m.stand = b.phase;
+        if (stufe != Stufe::Leicht || spielerzahl() > 1) starke.push_back(b.phase == 1 ? Art::Troll : Art::Magus);
+    }
+    if (ernst && b.phase && !m.panzer && !m.ruhe && b.z == BZ::Laeuft) m.panzer = true, m.seit = 0, melde(EA::KlGlanz, g.pos);
+    auto matt = [&](int wer) {
+        m.panzer = false, m.ruhe = GLANZ_RUHE;
+        melde(EA::KlMatt, g.pos, float(wer));
+    };
+    if (m.panzer && ernst) {
+        if (++m.seit > GLANZ_MATT) matt(-1);  // niemand soll hier hängen bleiben
+        int da = 0;
+        for (auto& t : m.torte) da += t.z > 0;
+        if (da < std::min(KL_TORTEN, 1 + spielerzahl() / 2) && m.seit % 100 == 20)
+            for (auto& t : m.torte)
+                if (!t.z) {
+                    const V2 mi = feldMitte(), h = feldHalb();
+                    const float a = zufall.f(0, 6.283f);
+                    V2 hin = g.pos + V2{std::sin(a), std::cos(a)} * zufall.f(4.5f, 7);
+                    imFeld(hin, 1.5f);
+                    t = {}, t.z = 1, t.o = hin, t.v = V2{hin.x > mi.x ? mi.x + h.x + 2 : mi.x - h.x - 2, mi.z - h.z - 1};  // v: von dort kommt sie
+                    melde(EA::KlTorte, hin, 0, El::Kein, t.v);
+                    break;
+                }
+    }
+    for (auto& t : m.torte) {
+        if (!t.z) continue;
+        t.t++;
+        if (t.z == 1 && t.t >= KL_FLUG) t.z = 2, t.t = 0, melde(EA::KlLiegt, t.o);
+        if (t.z == 2) {
+            for (int i = 0; i < MAX_SPIELER; i++)
+                if (sp[size_t(i)].aktiv && sp[size_t(i)].z == SZ::Frei && sp[size_t(i)].last < 0 && klTraegt(i) < 0 && laenge(sp[size_t(i)].pos - t.o) < 1.05f) {
+                    t.z = 3, t.wer = i, t.t = 0, melde(EA::KlNimmt, t.o, float(i));
+                    break;
+                }
+            if (t.t > 15 * TAKT && !m.panzer) t.z = 0;
+        } else if (t.z == 3) {
+            const auto& p = sp[size_t(t.wer)];
+            t.o = p.pos;
+            if (!p.aktiv || p.z == SZ::Blase) t.z = 2, t.wer = -1, t.t = 0;
+        } else if (t.z == 4) {
+            t.o = t.o + t.v * DT, t.h -= .9f * DT;
+            const bool trifft = laenge(t.o - g.pos) < 1 + g.dick;
+            if (!trifft && t.t < 55 && t.h > .2f) continue;
+            melde(EA::KlPlatsch, t.o, float(t.wer), El::Kein, {trifft ? 1.f : 0.f, 0});
+            const int wer = t.wer;
+            t = {};
+            if (!trifft) continue;
+            gutschrift(wer, 6);
+            if (!m.panzer || !ernst) continue;
+            matt(wer);
+            for (auto& x : m.flug) x.lebt = false;
+            for (auto& x : gf)
+                if (x.von >= 0) x.lebt = false;
+            m.los = false, b.wanken = 0, b.folge = -1;
+            melde(EA::BossWankt, g.pos);
+            bossZustand(BZ::Wanken, w.br.wanken * 5 / 4);
+            b.lohn = true;
+            return;
+        }
+    }
+}
+void Welt::klWirft(int i) {
+    auto& t = meister.torte[klTraegt(i)];
+    auto& p = sp[size_t(i)];
+    const V2 d = ge[size_t(boss.teil[0])].pos - p.pos;
+    V2 r = p.blick;
+    if (laenge(d) < 11 && punkt(norm(d), r) > .3f) r = norm(d);  // wer ungefähr hinschaut, trifft
+    p.blick = r;
+    t.z = 4, t.t = 0, t.o = p.pos + r * .5f, t.v = r * 14.f, t.h = 1.5f + p.y;
+    melde(EA::KlWirft, p.pos, float(i));
+}
+// 6 Riesensprung mit Bodenwelle, je Drittel einmal mehr. 7 Sternenregen, danach ist er außer Puste
+bool Welt::klunker(int a) {
+    auto& b = boss;
+    auto& m = meister;
+    const int nr = b.teil[0], schaden = bossWerte().schaden, st = int(stufe);
+    auto& g = ge[size_t(nr)];
+    if (a == 6) {
+        const int je = b.schritt ? std::max(ansagezeit(w.br.klein), 46) : b.ansage, flug = std::min(SPRUNG_FLUG, je - 4);
+        if (b.t == 1) {
+            const int z = b.schritt ? bossZiel() : b.ziel;
+            g.von = g.pos, g.nach = z >= 0 ? sp[size_t(z)].pos : feldMitte();
+            imFeld(g.nach, 1 + g.dick), g.blick = norm(g.nach - g.pos + V2{0, .01f}), b.nach = g.nach;
+            gefahr(GF::Kreis, g.nach, g.nach, 2.4f, 0, je, 1, schaden + 1, nr);
+            gefahr(GF::Ring, g.nach, g.nach, 8, 1.6f, je + 1, 50, schaden, nr);
+        }
+        const float f = std::clamp(float(b.t - je + flug) / float(flug), 0.f, 1.f);
+        if (b.t == je - flug + 1) melde(EA::KlSprung, g.pos);
+        g.pos = g.von + (g.nach - g.von) * f, m.sprung = 5.2f * std::sin(f * 3.1416f);
+        if (b.t == je) m.sprung = 0, melde(EA::KlLandet, g.pos), melde(EA::BossWirkt, g.pos, 4);
+        if (b.t < je + (b.schritt < b.phase ? 22 : 12)) return false;
+        if (++b.schritt <= b.phase) {
+            b.t = 0;
+            return false;
+        }
+        b.lohn = false;
+        bossZustand(BZ::Wanken, w.br.luecke[size_t(st)] * 6 / 5);
+        return true;
+    }
+    const int lang = 130 + 40 * b.phase, jede = std::max(6, (stufe == Stufe::Leicht ? 22 : 17 - 2 * st) - 2 * spielerzahl());
+    if (b.t == 1) melde(EA::KlRegen, g.pos);
+    if (b.t < lang && b.t % jede == 2) {
+        const V2 mi = feldMitte(), h = feldHalb();
+        V2 q = mi + V2{zufall.f(-h.x, h.x), zufall.f(-h.z, h.z)};
+        if (const int i = int(zufall.n() % MAX_SPIELER); sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) q = sp[size_t(i)].pos + V2{zufall.f(-1.6f, 1.6f), zufall.f(-1.6f, 1.6f)};
+        imFeld(q, .6f);
+        if (auto* f = gefahr(GF::Kreis, q, q + V2{5, -3}, 1.3f, 0, b.ansage, 1, schaden, -1)) f->apfel = f->stern = true;
+    }
+    if (b.t < lang + b.ansage) return false;
+    b.lohn = false;
+    bossZustand(BZ::Wanken, w.br.luecke[size_t(st)] * 5 / 4);
+    return true;
+}
+bool Welt::klComputer(int i, float koennen, Eingabe& e) const {
+    if (boss.art != BA::Klunkerkoenig || !bossKampf() || boss.z == BZ::Befreit || wellenPause > 0) return false;
+    const auto& p = sp[size_t(i)];
+    if (p.z != SZ::Frei) return false;
+    const V2 d = ge[size_t(boss.teil[0])].pos - p.pos;
+    if (klTraegt(i) >= 0) {
+        e.ziel = norm(d), e.weg = norm(d) * (laenge(d) > 6 ? 1.f : .25f);
+        if (laenge(d) < 7.5f && punkt(p.blick, norm(d)) > .7f) e.angriff = takt % 16 < 3;
+        return true;
+    }
+    if (!meister.panzer || float((uint32_t(meister.seit / 200 + i * 7) * 2654435761u >> 16) % 100) > 35 + 65 * koennen) return false;
+    for (auto& t : meister.torte) {
+        if (t.z != 2) continue;
+        bool naeher = false;
+        for (int j = 0; j < MAX_SPIELER; j++) naeher |= j != i && sp[size_t(j)].aktiv && sp[size_t(j)].computer && sp[size_t(j)].z == SZ::Frei && klTraegt(j) < 0 && laenge(sp[size_t(j)].pos - t.o) < laenge(p.pos - t.o);
+        if (naeher) continue;
+        e.weg = norm(t.o - p.pos);
+        return true;
+    }
+    return false;
+}
+}  // namespace sim

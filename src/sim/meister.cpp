@@ -1,22 +1,31 @@
-// Die Arena: dreißig Wellen auf sechs Plätzen, besondere Regeln und die Meister mit ihren Waffen. Plan: docs/ARENA.md
+// Die Arena: 31 Wellen auf sieben Karten, besondere Regeln und die Meister mit ihren Waffen. Plan: docs/ARENA.md
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 const char* const BOSS_NAMEN[BOSSE] = {"schuettelbaum", "schleimkoenig", "anklopfer",  "baumriese",    "wichtelturm",
-                                       "brummelyeti",   "knochenritter", "kanonengolems", "einsiedler", "drache", "staubkoenig", "kettenkarl",    "hammerhans", "bumerangbert", "goldritter"};
+                                       "brummelyeti",   "knochenritter", "kanonengolems", "einsiedler", "drache", "staubkoenig", "kettenkarl",    "hammerhans", "bumerangbert", "goldritter", "klunkerkoenig"};
 static V2 quer(V2 r) { return {r.z, -r.x}; }
 
 // ---------- Arena ----------
+int Welt::echteKarten(int bis) const {
+    int n = 0;
+    for (int k = 0; k < bis && k < int(plan.kampf.size()); k++) n += plan.kampf[size_t(k)].spiel == SA::Keins;
+    return n;
+}
+int Welt::arenaWellen() const {
+    int n = 0;
+    for (auto& k : plan.kampf) n += int(k.arena.size());  // die Spaß-Level haben keine
+    return n;
+}
 int Welt::arenaWelle() const {
-    int n = 30 * zyklus + (kampf >= 0 ? welle + 1 : 0);
-    for (int k = 0; k < (kampf >= 0 ? kampf : kampfZahl) && k < int(plan.kampf.size()); k++)
-        n += int(plan.kampf[size_t(k)].wellen.size());
+    int n = arenaWellen() * zyklus + (arenaDa() ? welle + 1 : 0);
+    for (int k = 0; k < (kampf >= 0 ? kampf : kampfZahl) && k < int(plan.kampf.size()); k++) n += int(plan.kampf[size_t(k)].arena.size());
     return n;
 }
 void Welt::arenaAb(int platz) {
     if (platz <= 0) return;
-    const int alle = int(plan.kampf.size()), auf = std::min(platz, alle) * 2 - (platz >= alle);  // nach dem letzten Boss gibt es keinen Aufstieg mehr
+    const int alle = int(plan.kampf.size()), echt = echteKarten(alle), auf = std::min(echteKarten(platz), echt - 1) * 2;  // nach dem großen Endboss gibt es keinen Aufstieg mehr
     zyklus = platz / alle, platz %= alle;
     kampfZahl = passiert = platz;
     const auto& f = plan.kampf[size_t(platz)].f;
@@ -89,7 +98,7 @@ void Welt::meisterStarten() {
     auto& m = meister;
     const auto& g = ge[boss.teil[0]];
     m = Meister{};
-    m.waffe = boss.art == BA::Hammerhans ? 1 : boss.art == BA::BumerangBert ? 2 : boss.art == BA::Goldritter ? 3 : 0;
+    m.waffe = boss.art == BA::Hammerhans ? 1 : boss.art == BA::BumerangBert ? 2 : boss.art >= BA::Goldritter ? 3 : 0;
     m.kugel = g.pos + V2{-1.2f - g.dick, .3f};
 }
 // Läuft in jedem Takt: Gefolge, Kette, fliegende Bumerangs
@@ -97,6 +106,11 @@ void Welt::meisterTakt() {
     auto& b = boss;
     auto& m = meister;
     auto& g = ge[b.teil[0]];
+    if (b.art == BA::Klunkerkoenig) {
+        const auto vorher = b.z;
+        klTakt();
+        if (b.z != vorher) return;  // eine Torte mitten ins Gesicht
+    }
     if (b.z == BZ::Laeuft || b.z == BZ::Luecke || b.z == BZ::Wandel || b.z == BZ::Befreit) m.los = false;
     if (b.z != BZ::Angriff)
         for (auto& f : m.flug) f.lebt = false;
@@ -165,8 +179,8 @@ bool Welt::meisterAngriff() {
         default:
             break;
     }
-    // Der Goldritter kann alles: 0 Schwertsturm, 1 Kettenwurf, 2 Riesenschlag, 3 Erdriss, 4 Bumerang, 5 Kette fegt
-    const int waffe[6] = {3, 0, 1, 1, 2, 0};
+    // Der Goldritter kann alles: 0 Schwertsturm, 1 Kettenwurf, 2 Riesenschlag, 3 Erdriss, 4 Bumerang, 5 Kette fegt. Der Klunkerkönig dazu 6 und 7
+    const int waffe[8] = {3, 0, 1, 1, 2, 0, 1, 3};
     if (boss.t == 1 && m.waffe != waffe[boss.angriff]) {
         m.waffe = waffe[boss.angriff];
         melde(EA::MeisterWaffe, ge[boss.teil[0]].pos, float(m.waffe));
@@ -182,6 +196,9 @@ bool Welt::meisterAngriff() {
             return bumerangBert(0);
         case 5:
             return kettenkarl(2);
+        case 6:
+        case 7:
+            return klunker(boss.angriff);
         default:
             return schwertsturm();
     }

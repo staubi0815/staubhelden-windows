@@ -1802,6 +1802,12 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Klappern, .6f, 1.3f), s(e.nach.x > 1.5f ? K::Befreit : K::Stoss, .7f, e.nach.x > .5f ? .8f : 1.1f);
                 if (e.nach.x > .5f && e.nach.x < 1.5f) s(K::Kichern, .6f, .8f);
                 break;
+            case EA::KnGraebt:  // hinein, kopfüber, Aufprall, heraus
+                if (e.nach.x < .5f) s(K::Rolle, .8f, .7f), s(K::Plopp, .5f, .7f);
+                else if (e.nach.x < 1.5f) s(K::Schwung, .7f, 1.4f);
+                else if (e.nach.x < 2.5f) s(K::Rums, .6f, 1.2f);
+                else s(K::Plopp, .9f, 1.1f), s(K::Stoss, .7f, 1.1f), s(K::Klappern, .4f, 1.4f);
+                break;
             case EA::KnFaellt:
                 s(K::Klappern, 1, .75f), s(K::Plopp, .6f, .7f);
                 break;
@@ -2216,6 +2222,59 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::BumerangZurueck:
                 s(K::PerfekterBlock, .9f), s(K::SchwungGross, .8f, 1.3f);
                 break;
+            // Spaß-Level: jede Kette klettert die Tonleiter hoch
+            case EA::JuLos: s(K::Troete, .8f); break;
+            case EA::JuPunkt: {
+                static const int LEITER[8] = {0, 2, 4, 7, 9, 12, 14, 16};
+                s(K::Sternchen, .34f, std::pow(1.0595f, float(LEITER[std::min(7, w.jux.kette / 3)])));
+                break;
+            }
+            case EA::JuStern: s(K::Fest, .8f, 1.1f); break;
+            case EA::JuRiese: s(K::Pfiff, .9f, .7f); break;
+            case EA::JuPlumps: s(K::Rums, 1, .8f), s(K::Wucht, .8f, .7f); break;
+            case EA::JuRieseTreffer:
+                if (e.nach.z == JU_KRUEGE) s(K::Klonk, .8f, 1.3f - .5f * e.nach.x), s(K::KrugBricht, .3f, .8f);
+                if (e.nach.z == JU_HUEPFEN) s(K::Trommel, .8f, z), s(K::Rascheln, .5f, 1.3f);
+                break;
+            case EA::JuFertig:
+                s(K::Sieg, .9f);
+                if (e.wert == JU_KRUEGE) s(K::KrugBricht, 1, .7f), s(K::Splittern, .8f, .8f), s(K::Kichern, .7f, .8f);
+                if (e.wert == JU_TORTEN) s(K::Quak, 1, .45f), s(K::Brummen, 1, .8f);
+                if (e.wert == JU_HUEPFEN) s(K::Bluete, 1), s(K::Puff, .9f, .8f);
+                break;
+            case EA::JuMuster:
+                if (e.wert > 1) s(K::Pfiff, .6f, 1.2f);
+                break;
+            case EA::JuBricht:
+                s(K::KrugBricht, .75f, (e.nach.x == 1 ? 1.35f : 1) * z);
+                if (e.nach.x == 1) s(K::Stueck, .7f);
+                if (e.nach.x == 2) s(K::Explosion, .7f, 1.4f);
+                if (e.nach.x == 3) s(K::Kichern, .7f), s(K::HolzBricht, .7f);
+                break;
+            case EA::JuLandet: s(K::Klonk, .22f, 1.4f * z); break;
+            case EA::JuWirft: s(K::Schwung, e.nach.x > 0 ? .9f : .5f, e.nach.x > 0 ? .75f : 1.2f * z); break;
+            case EA::JuSahne: s(K::Platsch, .7f, 1.15f * z), s(K::Kichern, .3f, 1.1f * z); break;
+            case EA::JuHeldSahne: s(K::Platsch, .8f, z), s(K::Mampf, .7f); break;
+            case EA::JuMampf: s(K::Mampf, .9f, .8f); break;
+            case EA::JuBauch: s(K::Plopp, .8f, .6f); break;
+            case EA::JuPling: s(K::Glocke, .5f, 1.6f); break;
+            case EA::JuPlatsch: s(K::Pluff, e.nach.x > 0 ? 1.f : .4f, e.nach.x > 0 ? .8f : z); break;
+            case EA::JuBums: s(K::Klonk, .8f, 1.2f), s(K::Schwindel, .5f, 1.2f); break;
+            case EA::JuTritt: s(K::SchwungGross, .5f, 1.3f * z); break;
+            case EA::JuHopst: s(K::Hopp, .4f + .15f * e.nach.x, .85f + .2f * e.nach.x); break;
+            case EA::JuFedert: s(K::Plopp, .3f, .55f + .06f * e.nach.x); break;
+            case EA::JuPeng: s(K::Puff, .8f, e.nach.x == 1 ? 1.4f : 1.1f * z), s(K::Knack, .7f, 1.2f * z); break;
+            case EA::JuVersuch: s(K::Gerettet, .9f); break;
+            case EA::KlGlanz: s(K::Schelle, 1, .8f), s(K::Bereit, .9f, .7f); break;
+            case EA::KlMatt: s(e.wert >= 0 ? K::PerfekterBlock : K::Pfft, .9f); break;
+            case EA::KlTorte: s(K::Pfiff, .7f, 1.1f); break;
+            case EA::KlLiegt: s(K::Pluff, .6f); break;
+            case EA::KlNimmt: s(K::Gewaehlt, .7f, 1.2f); break;
+            case EA::KlWirft: s(K::SchwungGross, .7f, 1.1f); break;
+            case EA::KlPlatsch: s(K::Platsch, 1, .8f), s(K::Pluff, .8f, .8f); break;
+            case EA::KlSprung: s(K::Hopp, 1, .55f), s(K::SchwungGross, .7f, .7f); break;
+            case EA::KlLandet: s(K::Rums, 1, .75f), s(K::Donner, .5f); break;
+            case EA::KlRegen: s(K::Klangstab, .9f, 1.2f), s(K::Schelle, .8f, 1.3f); break;
             case EA::BumerangBonk:
                 s(K::Klonk, 1, 1.1f), s(K::Kombi, .8f);
                 break;

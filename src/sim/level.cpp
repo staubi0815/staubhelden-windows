@@ -171,6 +171,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 for (int m = 1; m < SPIELE; m++)
                     if (n == spielName(SA(m))) q.spiel = SA(m);
                 if (q.spiel == SA::Keins || !q.wellen.empty()) throw std::runtime_error("unbekanntes Spiel: " + n);
+                if (q.jux = k.value("jux", 0); (q.spiel == SA::Jux) != (q.jux >= JU_KRUEGE && q.jux <= JU_HUEPFEN)) throw std::runtime_error("jux: 1 Krüge, 2 Torten, 3 Hüpfburg");
                 q.wellen.push_back({});
             }
             if (q.boss == BA::Anklopfer && !q.mitTor) throw std::runtime_error("Der Anklopfer braucht ein Tor");
@@ -584,7 +585,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux"};
     return N[int(a)];
 }
 void Welt::nurSpielen(int platz) {

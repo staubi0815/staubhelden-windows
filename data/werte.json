@@ -41,6 +41,8 @@
     "luft_ab": 8.2, "luft_doppelt": 7.6, "luft_schwer": 27, "luft_kurz": 0.5, "luft_schlag": 3, "luft_radius": 1.7,
     "_luft": "Eigenes in der Luft. sturz: Runa, je Meter Höhe dazu, betäubt ab 1,5 m. hagel: Finns Pfeile, mal Schaden. huepf: Klapper, Tempo nach oben",
     "sturz_schaden": 2.5, "sturz_radius": 0.55, "sturz_betaeubt": 36, "hagel_schaden": 1, "huepf_schaden": 4, "huepf_hoch": 7.4,
+    "_grab": "Klapper gräbt: Tempo, kürzeste und längste Zeit unter der Erde, Pause danach in Takten, Schaden und Umkreis beim Herausspringen, Schaden der Druckwelle beim Eintauchen aus der Luft",
+    "grab_tempo": 9.5, "grab_kurz": 20, "grab_lang": 54, "grab_pause": 180, "grab_schaden": 4, "grab_radius": 2.1, "grab_welle": 2,
     "bruch_herz": 0.05, "bruch_not": 0.13, "bruch_stern": 0.15, "bruch_kraft": 35, "bruch_item": 0.02,
     "_last": "Aufheben und werfen: Schaden je Krug, Kiste, Fass, Umkreis, Weite, Takte Betäubung, mal Tempo beim Tragen",
     "last_krug": 4, "last_kiste": 6, "last_fass": 9, "last_radius": 1.4, "last_weit": 7.5, "last_betaeubt": 40, "last_tempo": 0.88,
@@ -110,7 +112,8 @@
     "kettenkarl":    {"name": "Kettenkarl", "leben": 230, "schaden": 1, "punkte": 10, "tempo": 2.0, "dick": 0.35},
     "hammerhans":    {"name": "Hammerhans", "leben": 240, "schaden": 1, "punkte": 10, "tempo": 1.7, "dick": 0.45},
     "bumerangbert":  {"name": "Bumerang-Bert", "leben": 230, "schaden": 1, "punkte": 10, "tempo": 2.6, "dick": 0.2},
-    "goldritter":    {"name": "Der Goldritter", "leben": 560, "schaden": 1, "punkte": 25, "tempo": 2.2, "dick": 0.45}
+    "goldritter":    {"name": "Der Goldritter", "leben": 560, "schaden": 1, "punkte": 25, "tempo": 2.2, "dick": 0.45},
+    "klunkerkoenig": {"name": "Der Klunkerkönig", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 2.0, "dick": 0.8}
   },
   "tor": {"_hinweis": "Burgtor in 2-4. halt: so viel hält es aus, je Spielerzahl, mal stufe (leicht, mittel, schwer, hardcore). brett: mehr je gefundenem Brett. repariert: je Mal Y halten, danach pause Ticks Ruhe. takt: Ticks zwischen zwei Schlägen eines Gegners",
           "halt": [46, 30, 26, 26], "stufe": [1.3, 1.1, 1.0, 1.35], "brett": 2, "repariert": 5, "pause": 240, "takt": 90},
