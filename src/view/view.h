@@ -94,6 +94,9 @@ int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Min
 bool viewTafel(const sim::Welt& w, int nr, float zeit);
 void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
                 bool fehlt, bool musik, float bHalten, float zeit);
+extern bool viewRat;                 // Hinweise im Bosskampf: was gerade zu tun ist
+extern bool viewSpringt;             // über jemandem steht gerade „Spring!"
+std::string viewRatNun(const sim::Welt& w);  // was der Hinweis gerade sagt, für die Prüfbilder
 extern bool viewRuhig;               // eine Tafel liegt darüber: keine große Überschrift dahinter
 void viewHilfe(const sim::Welt& w);  // Tasten je Spieler, für Start und Pause
 int viewZeichen(sim::DA d);          // Zeichen fürs dritte Ziel

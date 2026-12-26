@@ -249,7 +249,7 @@ static bool yetiEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::YetiRollt:
-            if (yetiTipp < 3) sagt("Lockt ihn ins Feuer!", o, GOLDGELB);
+            if (yetiTipp < 3 && !viewRat) sagt("Lockt ihn ins Feuer!", o, GOLDGELB);
             break;
         case EA::YetiSchmilzt:
             yetiTipp++;

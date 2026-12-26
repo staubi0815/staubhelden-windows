@@ -1841,6 +1841,7 @@ struct Tau {
     float zug = 0, zeigt = 0;
     bool gemeinsam = false;
     std::array<int, MAX_SPIELER> platz{-1, -1, -1, -1}, rutscht{}, ruck{};  // ruck: Takt im Schnaufen
+    std::array<bool, MAX_SPIELER> frueh{}, wieder{};  // zu früh gezogen, und wer nach dem Ausrutschen von selbst wieder anpackt
     std::array<int, MAX_SPIELER> zuletzt{};  // in dieser Runde hatte jemand das Seil zuletzt in der Hand
 };
 enum class KH : uint8_t { Faehrt, Allein, Staub, Gegner, Kampf, Ziel };  // warum der Karren steht

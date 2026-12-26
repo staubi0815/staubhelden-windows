@@ -440,9 +440,9 @@ static bool esEreignis(const Welt& w, const Ereignis& e) {
                     }
             return true;
         case EA::EsKette: sagtEinmal("Rassel, rassel!", o, {214, 224, 244, 255}); return true;
-        case EA::EsWirbel: melden(w.spielerzahl() > 1 ? "Springt über den Anker!" : "Spring über den Anker!", GOLDGELB, 80); return true;
+        case EA::EsWirbel: if (!viewRat) melden(w.spielerzahl() > 1 ? "Springt über den Anker!" : "Spring über den Anker!", GOLDGELB, 80); return true;
         case EA::EsKling: ringsum(FA::Funke, o, 1.2f, 6, .28f, 16, {255, 236, 190, 255}, .1f, .05f), sagtEinmal(e.nach.x < .5f ? "Kling!" : e.nach.x < 1.5f ? "Klong!" : "Klonk!", o, {214, 224, 244, 255}); return true;
-        case EA::EsArm: melden(esTipp < 3 ? "Der Moorkrake hilft! Stellt euch auf seinen Arm" : "Der Arm kommt!", {255, 190, 210, 255}, 110); return true;
+        case EA::EsArm: if (!viewRat || esTipp < 3) melden(esTipp < 3 ? "Der Moorkrake hilft! Stellt euch auf seinen Arm" : "Der Arm kommt!", {255, 190, 210, 255}, 110); return true;
         case EA::EsWurf: esTipp++, plus(FA::Ring, o, .2f, 1.8f, 16, WHITE), sagtEinmal("Huiii!", o, {255, 206, 226, 255}); return true;
         case EA::EsDach:
             esKracht = 1, wackel = std::max(wackel, .5f), ringsum(FA::Stern, o, 2.6f, 10, .5f, 34, GOLDGELB, .1f, .08f), ringsum(FA::Staub, o, 2, 10, .9f, 30, MOTTENLILA, .09f, .04f);

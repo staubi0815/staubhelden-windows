@@ -318,7 +318,7 @@ static bool schleimEreignis(const Welt& w, const Ereignis& e) {
         case EA::KroneKullert:
             sagt("Hoppla! Die Krone!", e.pos, GELB);
             ringsum(FA::Stern, e.pos, 1.f, 9, .4f, 34, WHITE, .08f, .08f);
-            melden("Schnappt euch die Krone!", GELB, 200);
+            if (!viewRat) melden("Schnappt euch die Krone!", GELB, 200);
             return true;
         case EA::KroneHat:
             plus(FA::Ring, e.pos, .1f, 2.4f, 20, GELB);
@@ -336,7 +336,7 @@ static bool schleimEreignis(const Welt& w, const Ereignis& e) {
             spritzer(e.pos, 3, 16);
             ringsum(FA::Stern, e.pos, 1.4f, 14, .5f, 44, WHITE, .16f, .1f);
             sagt("BONK!", e.pos + V2{0, -1}, GELB);
-            if (e.wert < 1) melden("Den beiden ist schwindlig. Jetzt drauf!", GELB, 200);
+            if (e.wert < 1 && !viewRat) melden("Den beiden ist schwindlig. Jetzt drauf!", GELB, 200);
             return true;
         case EA::Halt: {
             V2 o = w.karren.pos + w.karren.blick * 2.4f;

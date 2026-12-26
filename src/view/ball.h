@@ -351,7 +351,7 @@ static bool ballEreignis(const Welt& w, const Ereignis& e) {
         case EA::GoldDa:
             plus(FA::Ring, o, .07f, 2.2f, 24, GOLDGELB);
             ringsum(FA::Stern, o, .5f, 7, .4f, 34, WHITE, .06f, .08f);
-            if (!ballTipp) ballTipp = true, melden("Ein Goldapfel! Schlagt ihn zum Schüttelbaum zurück", GOLDGELB, 260);
+            if (!ballTipp && !viewRat) ballTipp = true, melden("Ein Goldapfel! Schlagt ihn zum Schüttelbaum zurück", GOLDGELB, 260);
             return true;
         case EA::GoldTrifft:
             wackel = std::max(wackel, .7f);

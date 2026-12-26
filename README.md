@@ -22,7 +22,7 @@ und eine Grafikkarte mit OpenGL 3.3. Windows warnt beim ersten Start, weil das P
 |---|---|---|
 | Laufen | linker Stick | Pfeiltasten |
 | Angriff, halten lädt auf. Im Menü: bestätigen | A | X |
-| Springen, in der Luft noch einmal | B | Leertaste |
+| Springen, in der Luft noch einmal | B oder einen Stick eindrücken | Leertaste |
 | Spezialattacke | X | V |
 | Helfen, öffnen, aufheben | Y | S |
 | Rennen, rollen, teleportieren, graben | R (rechte Schultertaste) | F |

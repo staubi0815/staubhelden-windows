@@ -346,7 +346,7 @@ static void rollenZeichen(const Welt& w) {
     if (!gerollt && !k.fertig) {
         hinPfeil(k.pos, 2 * k.r + .9f, GOLDGELB, w.takt);
         const Vector2 m = bildOrt({k.pos.x, 0, k.pos.z}, kam);
-        viewText("Dagegenlaufen!", std::clamp(m.x, 160.f, 1120.f), std::clamp(m.y + 40, 130.f, 570.f), 34, GOLDGELB, 1);
+        viewText("Dagegenlaufen!", std::clamp(m.x, 160.f, 1120.f), std::clamp(m.y + 40, 130.f, 600.f), 34, GOLDGELB, 1);
     }
     for (int i = 0; i < 4; i++) {
         if (k.klebt[i] <= 0 || !viewArt[i]) continue;

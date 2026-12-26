@@ -65,7 +65,7 @@ static void tauEffekte(const Welt& w) {  // Erde fliegt unter den Füßen, er sc
                      {s * (.05f + .02f * k), .012f, .03f}, zf() * 360);
 }
 static bool tauEreignis(const Welt& w, const Ereignis& e) {
-    const Color GELB{255, 226, 120, 255}, GRUEN{170, 240, 140, 255};
+    const Color GELB{255, 226, 120, 255};
     auto sagt = [&](const char* t, V2 p, Color c) {
         for (auto& q : worte)
             if (q.t == t && q.zeit < 30) return;
@@ -73,7 +73,7 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::TauDa:
-            melden("Er wirft euch ein Seil zu! Alle anpacken: Y halten", GELB, 260);
+            melden(w.spielerzahl() > 1 ? "Er wirft euch ein Seil zu! Alle einmal Y drücken" : "Er wirft dir ein Seil zu! Drück einmal Y", GELB, 260);
             wackel = std::max(wackel, .6f);
             return true;
         case EA::TauPackt:
@@ -81,11 +81,9 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::TauStemmt:
             wackel = std::max(wackel, .35f);
-            if (e.wert < 2) melden("Festhalten! Erst ziehen, wenn er schnauft", GELB, 170);
             sagt("Hrrrgh!", e.pos + V2{-2.6f, 1}, {255, 170, 120, 255});
             return true;
         case EA::TauSchnauft:
-            if (w.tau.runde < 2) melden("Er ist außer Puste: Zieht mit A, alle zugleich!", GRUEN, 150);
             sagt("Puh ...", e.pos + V2{-2.6f, 1}, WHITE);
             return true;
         case EA::TauRuck:
@@ -99,6 +97,7 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
             sagt(e.wert > 1 ? "Hau ruck!" : "Stark!", e.pos + V2{2.4f, 0}, GELB);
             return true;
         case EA::TauRutscht:
+            if (e.nach.x > .5f) return sagt("Zu früh!", e.pos, {255, 190, 150, 255}), true;
             ringsum(FA::Staub, e.pos, .1f, 8, .7f, 26, {206, 184, 150, 255}, .08f, .02f);
             sagt("Ausgerutscht!", e.pos, {255, 190, 150, 255});
             return true;

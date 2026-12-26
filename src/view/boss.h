@@ -484,7 +484,7 @@ static void bossEffekte(const Welt& w) {  // was von Takt zu Takt fliegt
     V2 p = bossOrt(w);
     const Color LAUB{150, 176, 110, 255}, LILA{206, 176, 246, 255};
     if (b.z == BZ::Wanken && b.t == 1) {
-        worte.push_back({"Jetzt!", p, 0, {255, 232, 120, 255}});
+        if (!viewRat) worte.push_back({"Jetzt!", p, 0, {255, 232, 120, 255}});
         ringsum(FA::Stern, p, 3.6f, 10, .6f, 40, WHITE, .1f, .06f);
     }
     if (b.art == BA::Schleimkoenig) {

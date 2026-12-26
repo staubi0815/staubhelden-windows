@@ -127,8 +127,10 @@ static void katapultSpur(const Welt& w) {
         }
     if (!seilTipp && bossDa(w))  // erst zeigen, wenn es das erste Mal zählt
         for (auto& d : w.dinge)
-            if (d.art == DA::Seil && w.seilFrei(d))
-                seilTipp = true, melden("Er nimmt Anlauf! Schnell, zieht am Seil!", GOLDGELB, 260);
+            if (d.art == DA::Seil && w.seilFrei(d)) {
+                seilTipp = true;
+                if (!viewRat) melden("Er nimmt Anlauf! Schnell, zieht am Seil!", GOLDGELB, 260);
+            }
 }
 static void katapultBoden(const Welt& w) {
     for (auto& s : w.steine)  // Schatten wird schärfer, der Kreis zeigt den Einschlag

@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include "platform/raylib_kern.h"
 #include <raylib.h>
 #include <rlgl.h>
@@ -1981,6 +1982,49 @@ static int arenaPlatzVon(const LevelPlan& p, int karten) {  // so viele Karten s
     return k + karten / alle * int(p.kampf.size());
 }
 // Die Arena: Teil 1 Wellen und Auswahl, Teil 5 Spaß-Level und Klunkerkönig, Teil 2 Kettenkarl und Hammerhans, Teil 3 Bumerang-Bert und Goldritter
+// Jeder Boss von Anfang bis Ende, dabei jeder Hinweis genau einmal und die Tafeln. nur: Nummer des Bosses
+static int bossBilder(int nur) {
+    for (auto& [nummer, l] : alleLevel) {
+        const bool arena = nummer == "A";
+        for (size_t platz = 0; platz < l.kampf.size(); platz++) {
+            if (arena && l.kampf[platz].arena.empty()) continue;
+            const int art = int(arena ? l.kampf[platz].arena.back().boss : l.kampf[platz].boss);
+            if (!art || (nur && art != nur) || (arena && art < int(BA::Kettenkarl))) continue;
+            waehle(nummer);
+            if (arena) {  // nur die letzte Welle, die mit dem Meister
+                auto& k = plan.kampf[platz];
+                k.wellen = {k.wellen.back()}, k.arena = {k.arena.back()};
+            }
+            viewBuehne(&plan);
+            Welt w;
+            w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 7);
+            if (arena) w.arenaAb(int(platz));
+            else w.kampfZahl = int(platz);
+            for (int i = 0; i < 3; i++) w.sp[size_t(i)].pos = plan.kampf[platz].f.mitte() + V2{-3.f + 2 * i, 4};
+            viewKamera(w, true);
+            std::set<std::string> da;
+            std::set<int> tafeln;
+            int nr = 0, wart = 0, sprung = 0;
+            viewArt[0] = viewArt[2] = 1, viewArt[1] = 2;
+            for (int t = 0; t < 60 * 240 && w.boss.z != BZ::Befreit; t++) {
+                for (auto& p : w.sp) p.leben = std::max(p.leben, p.maxLeben), p.computer = false;
+                if (t == 60 * 70 && !w.boss.phase) w.bossTest();
+                rechne(w, 1, .5f);
+                if (w.kampf < 0) continue;
+                const std::string n = "b" + std::to_string(art) + "-";
+                if (const int k = tafelNr(w); k && w.boss.z != BZ::Auftritt && tafeln.insert(k).second) zweimal((n + "tafel" + std::to_string(k)).c_str(), [&] { viewRuhig = true, viewZeichne(w, {}, true), viewRuhig = false, viewTafel(w, k, 2); });
+                const std::string rat = viewRatNun(w);
+                wart = rat.empty() || da.count(rat) ? 0 : wart + 1;
+                if (wart == 14) da.insert(rat), printf("%s%02d: %s\n", n.c_str(), nr, rat.c_str()), zweimal((n + TextFormat("%02d", nr++)).c_str(), [&] { viewZeichne(w, {}, true); });
+                if (viewSpringt && w.takt % 9 == 0 && sprung < 3 && ++sprung) zweimal((n + "sprung" + std::to_string(sprung)).c_str(), [&] { viewZeichne(w, {}, true); });
+                if (w.tauLaeuft() && w.tau.runde == 2 && w.tau.t == 30) zweimal((n + (w.tau.z == TZ::Stemmt ? "tau1" : "tau2")).c_str(), [&] { viewZeichne(w, {}, true); });
+                if (w.tauLaeuft() && w.tau.z == TZ::Da && w.tau.t == 16) zweimal((n + "tau0").c_str(), [&] { viewZeichne(w, {}, true); });
+            }
+            printf("Boss %d fertig: %d Hinweise, Takt %d\n", art, nr, w.takt);
+        }
+    }
+    return 0;
+}
 static int arenaBilder(int teil) {
     waehle("A");
     int fehlt = 0;
@@ -2222,7 +2266,7 @@ int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willTitel = false;
-    int abPlatz = 0, willArena = 0;
+    int abPlatz = 0, willArena = 0, willBoss = -1;
     std::string willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
         willBilder |= !strcmp(v[i], "--bilder");
@@ -2231,6 +2275,7 @@ int main(int c, char** v) {
         willKarte |= !strcmp(v[i], "--karte");
         willSpiele |= !strcmp(v[i], "--spielbilder");
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
+        if (!strcmp(v[i], "--bosse")) willBoss = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         willDorf |= !strcmp(v[i], "--dorf");
         willTitel |= !strcmp(v[i], "--titel");
         amZiel |= !strcmp(v[i], "--ziel");                                    // zum Prüfen kurz vor dem Ziel anfangen
@@ -2293,6 +2338,7 @@ int main(int c, char** v) {
     if (willTitel) return titelBilder();
     if (willSpiele) return spielBilder();
     if (willArena) return arenaBilder(willArena);
+    if (willBoss >= 0) return bossBilder(willBoss);
     if (willBilder) return bilder();
     if (willAblauf) return viewBuehne(nullptr), ablaeufe(nurAblauf);
     if (!tonGeraet()) schreibe("protokoll.txt", "Kein Ton: Lautsprecher lässt sich nicht öffnen\n");
@@ -2405,7 +2451,7 @@ int main(int c, char** v) {
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
     double frageAb = 0;
-    int tafel = 0, tafelTakt = 0, tafelPlatz = -1, tafelPech = 0;  // „So geht's“: jede Tafel einmal, solange es läuft
+    int tafel = 0, tafelTakt = 0, tafelPlatz = -1, tafelPech = 0, tafelWar = 0;  // „So geht's“: jede Tafel einmal, solange es läuft
     double tafelAb = 0;
     double still[4] = {};  // so lange hat dieser Spieler im Level nichts gedrückt
     std::vector<int> erklaert;
@@ -3081,11 +3127,14 @@ int main(int c, char** v) {
                 else
                     gelernt(), sichern(), zurKarte();
             }
-            // Neue Aufgaben gleich am Anfang erklären, Bosse erst, wenn es einmal schiefging
-            if (tafelPlatz != w.kampf || tafelPech != w.pech) tafelPlatz = w.kampf, tafelPech = w.pech, tafelTakt = 0;
-            if (int n = st.wunsch.tafeln ? tafelNr(w) : 0; n && !tafel && !pause && !hilfe && !frage && tafelTakt == 45) {
+            // Neue Aufgaben und Bosse gleich am Anfang erklären. In der Arena die Meister erst, wenn es einmal schiefging
+            const int tafelNun = tafelNr(w);
+            if (tafelPlatz != w.kampf || tafelPech != w.pech || tafelWar != tafelNun) tafelPlatz = w.kampf, tafelPech = w.pech, tafelWar = tafelNun, tafelTakt = 0;
+            viewRat = st.wunsch.tafeln;
+            const bool tritt = w.bossKampf() && w.boss.z == BZ::Auftritt;  // erst hereinkommen lassen
+            if (int n = st.wunsch.tafeln && !tritt ? tafelNun : 0; n && !tafel && !pause && !hilfe && !frage && tafelTakt == 45) {
                 tafelTakt++;
-                if ((n < 80 ? !w.pech && !w.haltepunkt : w.pech > 0) &&
+                if ((n < 80 ? !w.pech && !w.haltepunkt : n >= 120 || !arena || w.pech > 0) &&
                     std::find(erklaert.begin(), erklaert.end(), n) == erklaert.end())
                     tafel = n, tafelAb = jetzt, erklaert.push_back(n);
             }

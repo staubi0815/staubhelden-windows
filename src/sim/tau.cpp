@@ -1,4 +1,5 @@
-// Tauziehen mit dem alten Baumriesen beim Wechsel zur zweiten Hälfte: Y hält das Wurzelseil, A zieht, wenn er schnauft
+// Tauziehen mit dem alten Baumriesen beim Wechsel zur zweiten Hälfte: einmal Y packt das Wurzelseil, danach zieht A, wenn er schnauft.
+// Y bleibt nicht gedrückt: Y und A liegen unter demselben Daumen
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
@@ -57,16 +58,19 @@ void Welt::tauRuck(int i) {
         return;
     }
     if (tau.z != TZ::Stemmt || tau.t < KULANZ) return;
-    tau.platz[i] = -1;  // zieht gegen seine ganze Kraft und rutscht aus
-    tau.rutscht[i] = 48;
+    if (tau.frueh[i]) return;  // je Runde nur einmal
+    tau.frueh[i] = true;
     tau.zug -= .04f / tauAlle();
+    if (stufe < Stufe::Schwer) return melde(EA::TauRutscht, p.pos, float(i), El::Kein, {1, 0});  // nur zu früh, er hält sich fest
+    tau.platz[i] = -1;  // zieht gegen seine ganze Kraft und rutscht aus
+    tau.rutscht[i] = 48, tau.wieder[i] = true;
     p.schub = {p.pos.x < tauPlatz(0).x + .62f ? -3.f : 3.f, 2.f};
     melde(EA::TauRutscht, p.pos, float(i));
 }
 bool Welt::tauHeld(int i, const Eingabe& e, bool neuA) {
     auto& p = sp[i];
     if (!tauLaeuft() || p.z != SZ::Frei || p.fest > 0) {
-        tau.platz[i] = -1;
+        tau.platz[i] = -1, tau.wieder[i] = false;
         return false;
     }
     if (tau.rutscht[i] > 0) {
@@ -76,12 +80,10 @@ bool Welt::tauHeld(int i, const Eingabe& e, bool neuA) {
         p.laeuft = p.rennt = false, p.ladung = 0;
         return true;
     }
-    if (!e.sprung) {
-        tau.platz[i] = -1;
-        return false;
-    }
     if (tau.platz[i] < 0) {
+        if (!e.sprung && !tau.wieder[i]) return false;  // wer ausgerutscht ist, packt von selbst wieder an
         const int k = tauFrei(i);
+        tau.wieder[i] = false;
         if (k < 0) return false;
         tau.platz[i] = k;
         melde(EA::TauPackt, p.pos, float(i));
@@ -107,13 +109,9 @@ void Welt::tauSpiel() {
     auto weiter = [&](TZ z, int dauer) { t.z = z, t.t = 0, t.dauer = dauer; };
     auto stemmt = [&] {
         t.runde++;
+        t.frueh.fill(false);
         weiter(TZ::Stemmt, 80 + int(zufall.f(0, stufe == Stufe::Leicht ? 40 : 80)));
         melde(EA::TauStemmt, riese, float(t.runde));
-        // ein Wurzelchen will stören: Jemand lässt los und klopft es weg
-        if (t.runde % (alle > 2 ? 3 : 4) == 2 && alle > 1) {
-            const int wen = bossZiel();
-            if (wen >= 0) wurzelLos(feldMitte() + V2{t.runde % 2 ? -8.f : 8.f, 3.f}, wen, -1);
-        }
     };
     switch (t.z) {
         case TZ::Aus:
@@ -160,19 +158,6 @@ bool Welt::tauComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];
     if (!tauLaeuft() || p.z != SZ::Frei || p.fest > 0) return false;
     e = Eingabe{};
-    for (int k = 0; k < MAX_GEGNER; k++) {  // wer dem Wurzelchen am nächsten steht, klopft es weg
-        auto& g = ge[k];
-        if (!g.lebt || g.art != Art::Wurzel || g.z == GZ::Entsteht) continue;
-        const float l = laenge(g.pos - p.pos);
-        bool naeher = l < 7;
-        for (int q = 0; q < MAX_SPIELER; q++)
-            if (q != i && sp[q].aktiv && sp[q].z == SZ::Frei && laenge(sp[q].pos - g.pos) + (q < i ? 0.f : .01f) < l)
-                naeher = false;
-        if (!naeher) continue;
-        if (l > 1.5f) e.weg = norm(g.pos - p.pos);
-        e.angriff = l < 2.3f && takt % 14 < 5;
-        return true;
-    }
     int k = tau.platz[i];
     if (k < 0) {
         int vor = 0;  // reihum: der wievielte Held bin ich

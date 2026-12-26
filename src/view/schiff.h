@@ -414,7 +414,7 @@ static bool golemEreignis(const Welt& w, const Ereignis& e) {
         case EA::GoAuf: plus(FA::Ring, o, .3f, 1.3f, 16, {236, 224, 206, 255}); return true;
         case EA::GoKling: ringsum(FA::Funke, o, 1, 6, .28f, 16, {255, 236, 190, 255}, .1f, .05f), sagtEinmal(goTipp < 3 ? "Von der Seite!" : "Kling!", o, {214, 224, 244, 255}); return true;
         case EA::GoRumst: wackel = std::max(wackel, .4f), plus(FA::Ring, o, .1f, 2.2f, 18, {255, 240, 210, 255}), ringsum(FA::Staub, o, .2f, 12, .9f, 28, SANDSTAUB, .1f, .03f); return true;
-        case EA::GoTurm: melden(w.spielerzahl() > 1 ? "Der Turm! Schlagt zu, bis er wackelt. Springt über die Ringe" : "Der Turm! Schlag zu, bis er wackelt. Spring über die Ringe", GOLDGELB, 150); return true;
+        case EA::GoTurm: if (!viewRat) melden(w.spielerzahl() > 1 ? "Der Turm! Schlagt zu, bis er wackelt. Springt über die Ringe" : "Der Turm! Schlag zu, bis er wackelt. Spring über die Ringe", GOLDGELB, 150); return true;
         case EA::GoRing: wackel = std::max(wackel, .3f), ringsum(FA::Staub, o, .3f, 14, .8f, 26, WHITE, .11f, .02f); return true;
         case EA::GoKippt: wackel = std::max(wackel, .8f), ringsum(FA::Staub, o, .4f, 22, 1.2f, 40, SANDSTAUB, .13f, .05f), ringsum(FA::Stern, o, 2.6f, 14, .55f, 46, GOLDGELB, .11f, .1f), sagtEinmal("Umgepurzelt!", o, GOLDGELB); return true;
         case EA::GoWuetend: wackel = std::max(wackel, .4f); return true;

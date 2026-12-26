@@ -226,7 +226,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::RiWache:
-            sagtEinmal(riTipp < 3 ? w.spielerzahl() > 1 ? "Lauft hinter ihn!" : "Lauf hinter ihn!" : "Hier kommt keiner vorbei!", o, GOLDGELB);
+            if (!viewRat) sagtEinmal(riTipp < 3 ? w.spielerzahl() > 1 ? "Lauft hinter ihn!" : "Lauf hinter ihn!" : "Hier kommt keiner vorbei!", o, GOLDGELB);
             break;
         case EA::RiKling:
             ringsum(FA::Funke, o, 1.7f, e.nach.x > .5f ? 7 : 4, .3f, 16, stahl, .09f, .05f);
@@ -265,7 +265,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::RiWirbelt:
-            if (riTipp < 2) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
+            if (riTipp < 2 && !viewRat) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
             break;
         default:
             return false;

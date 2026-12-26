@@ -3185,6 +3185,7 @@ static Color kraftFarbe(Kr k);
 #include "rucksack.h"
 #include "schlitten.h"
 #include "tafel.h"
+#include "rat.h"
 #include "dorf.h"
 
 // Trommelpfähle: Farbe je Richtung. Ein Pfahl, der wieder antwortet, leuchtet am Boden
@@ -5018,6 +5019,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w);
         totemZeichen(w);
         lastZeichen(w);
+        ratZeichen(w);
     blasenBild(w);
         kraftMarken(w);
         rucksackZeichen(w);
@@ -5027,8 +5029,9 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             viewText(t.t, std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - 20, 80.f, 580.f), 38 * auf,
                      mitA(t.f, (60 - t.zeit) / 14.f), 1);
         }
+        ratBand(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) auswahlBild(w);
     if (w.gewonnen && w.level) {

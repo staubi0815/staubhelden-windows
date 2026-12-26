@@ -346,7 +346,7 @@ static bool stkEreignis(const Welt& w, const Ereignis& e) {
         case EA::StkPlumpst: ringsum(FA::Staub, e.pos, .2f, 14, 1.1f, 32, STKSTAUB, .17f, .04f), wackel = std::max(wackel, .3f); return true;
         case EA::StkLaedt: return true;
         case EA::StkSchuss: wackel = std::max(wackel, .25f); return true;
-        case EA::StkLuft: melden(w.spielerzahl() > 1 ? "Alle ins goldene Licht!" : "Schnell ins goldene Licht!", GOLDGELB, 110); return true;
+        case EA::StkLuft: if (!viewRat) melden(w.spielerzahl() > 1 ? "Alle ins goldene Licht!" : "Schnell ins goldene Licht!", GOLDGELB, 110); return true;
         case EA::StkDecke:
             for (int q = 0; q < 26; q++) plus(FA::Staub, e.pos + V2{(zf() * 2 - 1) * w.feldHalb().x, (zf() * 2 - 1) * w.feldHalb().z}, .4f + 2 * zf(), 2 + zf(), 50, STKSTAUB, {0, .01f, .04f}, zf() * 360);
             for (int i = 0; i < 4; i++) stkLernt[i][0] += w.sp[size_t(i)].aktiv && w.stkHell(w.sp[size_t(i)].pos);

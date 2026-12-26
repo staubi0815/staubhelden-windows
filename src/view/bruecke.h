@@ -266,37 +266,59 @@ static bool brueckeEreignis(const Welt& w, const Ereignis& e) {
             return false;
     }
 }
-// Zeichen fürs Tauziehen, der Rest steht in tau.h
+// Zeichen fürs Tauziehen, der Rest steht in tau.h. Erst einmal Y, danach zählt nur noch ein großer Knopf neben dem Seil: Sein Ring
+// schließt sich, solange der Riese zieht, und wird grün, wenn alle A drücken sollen
+static void punkte(float x, float y, int welche, Color c, float g);
+static void tauKnopf(const Welt& w, Vector2 m, float r, float v, bool jetzt) {
+    const Color grund = jetzt ? Color{52, 168, 84, 255} : Color{96, 88, 124, 255}, schrift = jetzt ? WHITE : Color{176, 168, 200, 255};
+    int arten = 0;
+    for (int i = 0; i < 4; i++)
+        if (w.sp[i].aktiv) arten |= viewArt[i];
+    if (arten == 3) m.x -= r + 26;
+    for (int art = 1; art < 3; art++) {
+        if (!((arten ? arten : 1) & art)) continue;
+        DrawCircleV(m, r + 7, {40, 30, 62, 245}), DrawCircleV(m, r, grund);
+        if (art == 2) punkte(m.x, m.y, 0, schrift, r * .042f);
+        else viewText("A", m.x, m.y - r * .74f, r * 1.5f, schrift, 1);
+        if (!jetzt) DrawRing(m, r + 8 + 34 * (1 - v), r + 15 + 34 * (1 - v), 0, 360, 48, {255, 150, 90, uint8_t(120 + 120 * v)});
+        else DrawRing(m, r + 9, r + 18, -90, -90 + 360 * (1 - v), 48, {150, 240, 140, 255});
+        m.x += 2 * r + 52;
+    }
+}
 static void tauZeichen(const Welt& w) {
     if (!tauDa(w)) return;
     auto& t = w.tau;
     const float T = w.takt;
     const auto& g = w.ge[w.boss.vorn()];
-    const Vector2 o = bildOrt({g.pos.x, 1.2f, w.tauPlatz(0).z - 1.2f}, kam);
-    if (t.z == TZ::Schnauft)
-        viewText("Jetzt ziehen!", o.x + 190, o.y - 20 + 3 * sinf(T * .5f), 44, {150, 236, 130, 255}, 1);
-    else if (t.z == TZ::Stemmt)
-        viewText("Festhalten!", o.x + 190 + 3 * sinf(T * .9f), o.y - 20, 40, {255, 150, 110, 255}, 1);
-    int text[2] = {};
+    int text = 0, haelt = 0;
     for (int i = 0; i < 4; i++) {
         auto& p = w.sp[i];
-        if (!p.aktiv || !viewArt[i] || p.z != SZ::Frei || p.fest > 0 || t.rutscht[i] > 0) continue;
+        haelt += p.aktiv && t.platz[i] >= 0;
+        if (!p.aktiv || !viewArt[i] || p.z != SZ::Frei || p.fest > 0 || t.rutscht[i] > 0 || t.platz[i] >= 0) continue;
         const Vector2 m = bildOrt({p.pos.x, 1.4f, p.pos.z}, kam);
-        const bool haelt = t.platz[i] >= 0;
-        const float x = m.x + (haelt ? (t.platz[i] % 2 ? 1 : -1) * (92.f + t.platz[i] / 2 * 62) : 0);
-        const Vector2 k{std::clamp(x, 90.f, 1190.f), std::clamp(m.y - (haelt ? 0 : 96), 205.f, 560.f)};
-        if (haelt && t.z == TZ::Schnauft && !t.ruck[i])
-            tastenRing(k, 1 - float(t.t) / t.dauer, viewArt[i] == 2, text[0]++ ? "" : "zieh!", T * 1.8f, false, true);
-        else if (!haelt && w.tauFrei(i) >= 0)
-            tastenRing(k, 0, viewArt[i] == 2, text[1]++ ? "" : "festhalten!", T, false, false);
-        else if (!haelt && t.z == TZ::Da)
-            for (int q = 0; q < w.spielerzahl(); q++) {
-                bool frei = true;
-                for (int x2 : t.platz) frei &= x2 != q;
-                if (!frei) continue;
-                hinPfeil(w.tauPlatz(q), 1.2f, GOLDGELB, T);
-                break;
-            }
+        if (w.tauFrei(i) >= 0)
+            tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 96, 205.f, 560.f)}, 0, viewArt[i] == 2, text++ ? "" : "festhalten!", T, false, false);
+        else  // zu weit weg: Der Pfeil zeigt auf einen freien Griff
+            for (int q = 0; q < w.spielerzahl(); q++)
+                if (std::none_of(t.platz.begin(), t.platz.end(), [&](int x) { return x == q; })) {
+                    hinPfeil(w.tauPlatz(q), 1.2f, GOLDGELB, T);
+                    break;
+                }
+    }
+    if (!haelt || t.z == TZ::Da) return;
+    const Vector2 o = bildOrt({g.pos.x + 5.2f, 1.2f, w.tauPlatz(1).z}, kam);
+    const Vector2 m{std::clamp(o.x, 940.f, 1080.f), std::clamp(o.y, 300.f, 430.f)};
+    const bool jetzt = t.z == TZ::Schnauft;
+    const float v = std::min(1.f, float(t.t) / std::max(1, t.dauer)), r = jetzt ? 60 + 4 * sinf(T * .5f) : 46;
+    tauKnopf(w, m, r, v, jetzt);
+    viewText(jetzt ? "Jetzt ziehen!" : v > .72f ? "Gleich ..." : "Nur festhalten!", m.x, m.y - r - 74, jetzt ? 48 : 36, jetzt ? Color{160, 246, 140, 255} : Color{255, 176, 130, 255}, 1);
+    float x = m.x - 21 * float(w.spielerzahl() - 1);
+    for (int i = 0; i < 4; i++) {  // wer in dieser Runde schon gezogen hat, leuchtet
+        if (!w.sp[i].aktiv) continue;
+        const Vector2 q{x, m.y + r + 40};
+        DrawCircleV(q, 17, {40, 30, 62, 240}), DrawCircleV(q, 13, jetzt && t.ruck[i] ? SPF[i] : Color{92, 82, 118, 255});
+        if (jetzt && t.ruck[i]) DrawTexturePro(tZeichen, zei(3), {q.x - 10, q.y - 10, 20, 20}, {}, 0, WHITE);
+        x += 42;
     }
 }
 static void tauLeiste(const Welt& w) {  // statt der Lebensleiste: Auf welcher Seite hängt das Tuch?

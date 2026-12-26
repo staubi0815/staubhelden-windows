@@ -25,6 +25,7 @@ void pfLies(std::array<Knoepfe, 4>& k) {
             auto t = [&](int b) { return IsGamepadButtonDown(i, b); };
             n.spiel.hilf = t(GAMEPAD_BUTTON_RIGHT_FACE_UP);
             n.spiel.hoch = n.zurueck = t(GAMEPAD_BUTTON_RIGHT_FACE_RIGHT);
+            n.spiel.hoch |= t(GAMEPAD_BUTTON_LEFT_THUMB) || t(GAMEPAD_BUTTON_RIGHT_THUMB);
             n.spiel.abwehr = t(GAMEPAD_BUTTON_LEFT_TRIGGER_2);
             n.spiel.item = t(GAMEPAD_BUTTON_RIGHT_TRIGGER_2);
             n.spiel.spezial = t(GAMEPAD_BUTTON_RIGHT_FACE_LEFT);

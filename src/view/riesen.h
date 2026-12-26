@@ -493,9 +493,9 @@ static void zeigerBoden(const Welt& w, const Gefahr& f) {
 }
 static void umarmungBoden(const Gefahr& f, int takt) {
     if (f.wirkt()) return;
-    const Color GRUEN{96, 190, 120, 255}, HELL{236, 255, 220, 255};
+    const Color FARBE{236, 84, 70, 255}, HELL{255, 238, 214, 255};  // wie jede Gefahr
     float v = std::min(1.f, float(f.t) / f.ansage), in = std::min(1.f, f.t / 8.f);
-    kreis(f.pos, .052f, f.r, mitA(GRUEN, in * .85f), .2f, .26f);
+    kreis(f.pos, .052f, f.r, mitA(FARBE, in * .85f), .2f, .26f);
     kreis(f.pos, .054f, f.r * (1 - v) + .2f, mitA(HELL, in), .1f, 0);  // zieht sich zu: raus hier
     for (int i = 0; i < 8; i++) {                                      // Pfeile zeigen nach außen
         float w = i * PI / 4 + .2f, s = f.r - .75f + .25f * fmodf(takt * .03f, 1);

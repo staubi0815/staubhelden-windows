@@ -70,7 +70,7 @@ int main() {
         }
     puts("Wer zieht, während er sich stemmt, rutscht aus. Nur festhalten verliert langsam, loslassen schnell");
     {
-        Welt x = seil(2, Stufe::Mittel, 5);
+        Welt x = seil(2, Stufe::Schwer, 5);
         hin(x);
         while (x.tau.z != TZ::Stemmt || x.tau.t < 30) x.tick(halt);
         const float vor = x.tau.zug;
@@ -78,11 +78,31 @@ int main() {
         PRUEFE(x.tau.zug < vor && x.tau.platz[0] < 0 && x.tau.rutscht[0] > 0 && gab(x, EA::TauRutscht));
         for (int t = 0; t < 60; t++) x.tick({});
         PRUEFE(x.tau.rutscht[0] == 0 && x.sp[0].z == SZ::Frei);
+        PRUEFE(x.tau.platz[0] >= 0);  // packt von selbst wieder an
+        Welt m = seil(2, Stufe::Mittel, 5);
+        hin(m);
+        while (m.tau.z != TZ::Stemmt || m.tau.t < 30) m.tick(halt);
+        const float zug = m.tau.zug;
+        m.tick(zieh);
+        PRUEFE(m.tau.zug < zug && m.tau.platz[0] >= 0 && !m.tau.rutscht[0] && gab(m, EA::TauRutscht));
+        puts("Y einmal tippen genügt, danach reicht A.");
+        Welt a = seil(1, Stufe::Mittel, 5);
+        hin(a);
+        E4 y{}, nurA{};
+        y[0].sprung = nurA[0].angriff = true;
+        while (a.tau.t < 40) a.tick({});
+        a.tick(y);
+        PRUEFE(a.tau.platz[0] >= 0);
+        while (a.tau.z != TZ::Schnauft || a.tau.t < 10) a.tick({});
+        PRUEFE(a.tau.platz[0] >= 0);
+        a.tick(nurA);
+        PRUEFE(a.tau.ruck[0] > 0);
         int dauer[2];
         for (int a = 0; a < 2; a++) {
             Welt y = seil(2, Stufe::Mittel, 5);
             hin(y);
             for (int t = 0; t < 300; t++) y.tick(halt);
+            if (a) y.tau.platz[1] = -1;  // einer lässt los
             dauer[a] = 0;
             bool verloren = false;
             for (; dauer[a] < 60 * 120 && !verloren; dauer[a]++) {

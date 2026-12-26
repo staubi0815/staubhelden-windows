@@ -5,9 +5,11 @@ struct Anleitung {
         const char *taste, *text;  // „S“ ist der Stick, leer ein Punkt
     } zeile[3];
 };
-// ab 1: Minispiele (SA), ab 60: Aufgaben auf dem Kampfplatz, ab 80: Bosse (BA). 0: nichts zu erklären
+// ab 1: Minispiele (SA), ab 60: Aufgaben auf dem Kampfplatz, ab 80: Bosse (BA), ab 120: Aufgaben mitten im Bosskampf. 0: nichts zu erklären
 int tafelNr(const Welt& w) {
     if (!w.level || w.kampf < 0 || w.gewonnen || w.verloren || w.imDorf()) return 0;
+    if (w.tauLaeuft()) return 120;
+    if (w.bossKampf() && w.boss.art == BA::Schleimkoenig && w.krone.z != KZ::Sitzt) return 121;
     if (w.bossKampf()) return 80 + int(w.boss.art);
     if (w.spiel.art != SA::Keins) return int(w.spiel.art);
     return w.dunkel() ? 60 : w.fahnenZahl() ? 61 : w.amTor() ? 62 : 0;
@@ -321,81 +323,63 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
         {"Haltet das Tor!",
          "Lasst keinen ans Tor heran!",
          {{"A", "Haut alle weg, die ans Tor klopfen"}, {"Y", "Am Tor halten: Risse flicken"}}}};
-    static const Anleitung BOSS[] = {{"Der Schüttelbaum!",
-                                      "Klopft ihm den Staub aus der Krone!",
-                                      {{"", "Aus den Kreisen gehen, da landen Äpfel"},
-                                       {"A", "Den goldenen Apfel zurückschlagen"},
-                                       {"", "Dreht er sich? Lockt ihn gegen einen Baum am Rand"}}},
-                                     {"Der Schleimkönig!",
-                                      "Achtet auf seinen Schatten!",
-                                      {{"", "Weg vom Schatten, dort landet er"},
-                                       {"", "Ist er platt, klebt er fest: draufhauen!"},
-                                       {"A", "Dann auch Pustepilze auf ihn schießen"}}},
-                                     {"Der große Anklopfer!",
-                                      "Er rennt aufs Tor!",
-                                      {{"Y", "Rennt er los: am Seil neben dem Tor ziehen"},
-                                       {"", "Liegt er im Heu: draufhauen!"},
-                                       {"Y", "Am Tor halten: Risse flicken"}}},
-                                     {"Der alte Baumriese!",
-                                      "Achtet auf den Boden!",
-                                      {{"", "Wandert ein Hügel auf euch zu: zur Seite!"},
-                                       {"A", "Liegt sein Arm am Boden: draufhauen!"},
-                                       {"", "Lockt zwei Wurzeln übereinander, sie verknoten sich"}}},
-                                     {"Der Wichtelturm!",
-                                      "Bringt den Turm zum Purzeln!",
-                                      {{"S", "Schneekugel anschieben, bis sie groß ist"},
-                                       {"S", "Dem Turm unter die Füße rollen"},
-                                       {"", "Laufen sie in einer Reihe: gegen Eisfelsen locken"}}},
-                                     {"Der Brummelyeti!",
-                                      "Der Schnee macht ihn dick. Feuer taut ihn auf!",
-                                      {{"", "Rollt er: lockt ihn durch ein Feuer"},
-                                       {"A", "Ist er nass und klein: draufhauen!"},
-                                       {"Y", "An einer Schale halten: Feuer wieder anzünden"}}},
-                                     {"Der Knochenritter!",
-                                      "Vorn ist die Rüstung dick, hinten offen!",
-                                      {{"", "Versteckt er sich hinterm Schild: lauft hinter ihn"},
-                                       {"A", "Steckt sein Schwert im Boden: draufhauen!"},
-                                       {"A", "Kopf ab? Haut den Kopf, dann stolpert er"}}},
-                                     {"Die Kanonengolems!",
-                                      "Vorn ist das Rohr dick, von der Seite sind sie weich!",
-                                      {{"A", "Liegt eine Kugel da und zischt: zurückschlagen!"},
-                                       {"B", "Kommt ein Ring über den Boden: drüberspringen"},
-                                       {"A", "Steht der Turm: draufhauen, bis er umpurzelt"}}},
-                                     {"Der Einsiedler!",
-                                      "Hinten klingt nur das Haus, vorn ist er weich!",
-                                      {{"", "Liegt der Krakenarm da: draufstellen, er wirft euch"},
-                                       {"B", "Ringe und Anker kommen: drüberspringen"},
-                                       {"A", "Kippt er um: alle draufhauen!"}}},
-                                     {"Der Drache!",
-                                      "Seine Schuppen sind hart, die Nase am Boden ist weich!",
-                                      {{"", "Holt er Luft: hinter einen Felsen, da ist es golden"},
-                                       {"A", "Liegt der Kopf am Boden: alle draufhauen!"},
-                                       {"B", "Hickst er: über die Ringe springen"}}},
-                                     {"Der Staubkönig!",
-                                      "Weicht aus! Hustet er, haut drauf!",
-                                      {{"", "Zieht er euch an: weglaufen, danach hustet er"},
-                                       {"A", "Bleibt seine Riesenhand liegen: draufhauen!"},
-                                       {"Y", "Im Sturm am Klangstein halten: spielen"}}},
-                                     {"Kettenkarl!",
-                                      "Seine Kugel ist schwer, aber langsam!",
-                                      {{"", "Kreist die Kugel: Abstand halten"},
-                                       {"B", "Fegt die Kette über den Boden: drüberspringen"},
-                                       {"A", "Steckt die Kugel fest: draufhauen!"}}},
-                                     {"Hammerhans!",
-                                      "Weg von den roten Kreisen!",
-                                      {{"B", "Die Bodenwelle kommt: drüberspringen"},
-                                       {"", "Beim Erdriss zwischen die Streifen stellen"},
-                                       {"A", "Steckt der Hammer fest: draufhauen!"}}},
-                                     {"Bumerang-Bert!",
-                                      "Was er wirft, kommt auch zurück!",
-                                      {{"", "Aus der roten Bahn gehen"},
-                                       {"A", "Auf dem Rückweg den Bumerang schlagen"},
-                                       {"", "Dann knallt er Bert an den Hut: draufhauen!"}}},
-                                     {"Der Goldritter!",
-                                      "Er kämpft mit allen vier Waffen!",
-                                      {{"", "Schaut, welche Waffe er gerade nimmt"},
-                                       {"B", "Kette und Bodenwelle: drüberspringen"},
-                                       {"A", "Bumerang zurückschlagen, Pausen nutzen"}}}};
+    // Bosse: immer erst ausweichen (rot), dann der Trick (gold), dann draufhauen (grün), dieselben Farben wie der Hinweis im Kampf
+    static const Anleitung BOSS[] = {
+        {"Der Schüttelbaum!",
+         "Klopft ihm den Staub aus der Krone!",
+         {{"S", "Aus den Kreisen laufen, da landen Äpfel"}, {"A", "Goldenen Apfel zurückschlagen"}, {"A", "Kracht er an einen Baum: draufhauen!"}}},
+        {"Der Schleimkönig!",
+         "Achtet auf seinen Schatten!",
+         {{"S", "Weg vom Schatten, dort landet er"}, {"A", "Pustepilze auf ihn schießen"}, {"A", "Klebt er platt am Boden: draufhauen!"}}},
+        {"Der große Anklopfer!",
+         "Er rennt aufs Tor! Risse flickt ihr dort mit Y",
+         {{"S", "Weg vom Hammer und aus seiner Bahn"}, {"Y", "Rennt er los: am Seil neben dem Tor ziehen"}, {"A", "Liegt er im Heu: draufhauen!"}}},
+        {"Der alte Baumriese!",
+         "Achtet auf den Boden!",
+         {{"S", "Vor den wandernden Hügeln weglaufen"}, {"S", "Zwei Hügel zusammenlocken: Sie verknoten sich"}, {"A", "Liegt sein Arm am Boden: draufhauen!"}}},
+        {"Der Wichtelturm!",
+         "Bringt den Turm zum Purzeln!",
+         {{"S", "In die Lücken zwischen den Kreisen stellen"}, {"S", "Schneekugel groß rollen und unter den Turm schieben"}, {"A", "Liegen sie alle da: draufhauen!"}}},
+        {"Der Brummelyeti!",
+         "Der Schnee macht ihn dick. Feuer taut ihn auf!",
+         {{"S", "Weg von Händen und Eiszapfen"}, {"S", "Rollt er: hinter ein Feuer stellen. Y zündet es neu an"}, {"A", "Ist er nass und klein: draufhauen!"}}},
+        {"Der Knochenritter!",
+         "Vorn ist die Rüstung dick, hinten offen!",
+         {{"S", "Vor dem Schwert weglaufen. Es kommt auch zurück!"}, {"S", "Versteckt er sich hinterm Schild: hinter ihn laufen"}, {"A", "Steckt sein Schwert im Boden: draufhauen!"}}},
+        {"Die Kanonengolems!",
+         "Vorn ist das Rohr dick, von der Seite sind sie weich!",
+         {{"S", "Raus aus den Bahnen. Über Ringe mit B springen"}, {"A", "Zischt eine Kugel am Boden: zurückschlagen!"}, {"A", "Von der Seite draufhauen, den Turm bis er umpurzelt"}}},
+        {"Der Einsiedler!",
+         "Hinten klingt nur das Haus, vorn ist er weich!",
+         {{"B", "Über Ringe und Anker springen"}, {"S", "Auf den Krakenarm stellen: Er wirft euch aufs Dach"}, {"A", "Kippt er um: draufhauen!"}}},
+        {"Der Drache!",
+         "Seine Schuppen sind hart, die Nase am Boden ist weich!",
+         {{"B", "Hickst er: über die Ringe springen"}, {"S", "Holt er Luft: hinter einen Felsen stellen"}, {"A", "Liegt sein Kopf am Boden: draufhauen!"}}},
+        {"Der Staubkönig!",
+         "Weicht aus! Hustet er, haut drauf!",
+         {{"S", "Zieht er euch an: weglaufen"}, {"S", "Goldenes Licht: schnell hineinstellen"}, {"A", "Hustet er oder liegt seine Hand da: draufhauen!"}}},
+        {"Kettenkarl!",
+         "Seine Kugel ist schwer, aber langsam!",
+         {{"S", "Kreist die Kugel: Abstand halten"}, {"B", "Fegt die Kette über den Boden: drüberspringen"}, {"A", "Steckt die Kugel fest: draufhauen!"}}},
+        {"Hammerhans!",
+         "Weg von den roten Kreisen!",
+         {{"S", "Beim Erdriss zwischen die Streifen stellen"}, {"B", "Die Bodenwelle kommt: drüberspringen"}, {"A", "Steckt der Hammer fest: draufhauen!"}}},
+        {"Bumerang-Bert!",
+         "Was er wirft, kommt auch zurück!",
+         {{"S", "Aus der roten Bahn gehen"}, {"A", "Auf dem Rückweg den Bumerang schlagen"}, {"A", "Knallt er ihm an den Hut: draufhauen!"}}},
+        {"Der Goldritter!",
+         "Er kämpft mit allen vier Waffen!",
+         {{"S", "Aus den roten Flächen laufen"}, {"B", "Kette und Bodenwelle: drüberspringen"}, {"A", "Bumerang zurückschlagen, in den Pausen draufhauen"}}},
+        {"Der Klunkerkönig!",
+         "Er ist riesig und hat alle Waffen!",
+         {{"B", "Riesensprung: weglaufen, dann über die Welle springen"}, {"A", "Glänzt er: Torte holen und ihm ins Gesicht werfen"}, {"A", "Ist er außer Puste: draufhauen!"}}}};
+    static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
+        {"Tauziehen!",
+         "Zieht den Baumriesen um!",
+         {{"Y", "Einmal drücken: Seil festhalten"}, {"", "Er zieht? Nur festhalten, nichts drücken"}, {"A", "Wird der große Knopf grün: ziehen, alle zugleich!"}}},
+        {"Die Krone!",
+         "Lockt die beiden Könige ineinander!",
+         {{"S", "Die Krone holen: Jetzt jagen sie dich"}, {"S", "Zwischen die beiden stellen und warten"}, {"S", "Hüpfen sie los: schnell weg, dann knallt es!"}}}};
     const bool allein = w.spielerzahl() < 2;
     if (allein && nr == int(SA::Licht)) return &ALLEIN[0];
     if (allein && nr == int(SA::Schlacht)) return &ALLEIN[1];
@@ -415,6 +399,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
     if (allein && nr == int(SA::Feuerwerk)) return &ALLEIN[15];
     if (allein && nr == int(SA::Zugleich)) return &ALLEIN[16];
     if (allein && nr == int(SA::Drachenflug)) return &ALLEIN[17];
+    if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];
     if (nr > 0 && nr <= int(std::size(SPIEL))) return &SPIEL[nr - 1];
@@ -445,6 +430,8 @@ static bool tafelBild(const Welt& w, int nr, float y, float g, float zeit) {
     for (int i = 0; i < n; i++) {
         const auto& q = t->zeile[i];
         const float zy = y + (146 + i * 56) * g;
+        static const Color F[3] = {{206, 62, 66, 255}, {214, 150, 40, 255}, {52, 160, 84, 255}};
+        if (nr > 80) DrawRectangleRounded({links - 16 * g, zy - 5 * g, 104 * g, 46 * g}, .5f, 8, F[nr == 120 && i < 2 ? 1 - i : nr == 121 ? i < 2 : i]);
         if (q.taste[0] == 'S')
             stickBild(links + 36 * g, zy + 17 * g, 21 * g, zeit);
         else if (q.taste[0])
