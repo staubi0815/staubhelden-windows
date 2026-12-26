@@ -345,6 +345,8 @@ static int kartenBilder() {
     mach("k14-karte-wueste", 30, 60);
     s.merke("7-1", {true, true, false}, 1);
     mach("k15-karte-oasen", 31, 60);
+    for (auto* n : {"7-2", "7-3"}) s.merke(n, {true, true, false}, 1);
+    mach("k16-karte-pyramide", 33, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -398,7 +400,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1400> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1450> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -939,6 +941,24 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(716, "kg16-licht", an(5, 110)), mach(717, "kg17-sturm", da && s.sturm == 60), mach(718, "kg18-ring", da && s.sturm > 230 && s.ring == 85 && !s.stille), mach(719, "kg19-spielt", da && s.spielt[0] >= 0 && s.stein[size_t(s.spielt[0])] > .5f), mach(720, "kg20-klingt", klingt && w.takt == klingt + 16);
             mach(721, "kg21-vier", zahl >= 4 && w.takt == klingt + 70), mach(722, "kg22-still", s.stille == 90), mach(723, "kg23-druecken", s.umarmt > .4f), mach(724, "kg24-fertig", geschafft && w.takt == geschafft + 70), mach(725, "kg25-frei", geschafft && w.takt == geschafft + 240), mach(726, "kg26-ziel", geschafft && w.kampf < 0 && w.sp[0].pos.x > 112);
         }
+        if (w.plan.nummer == "7-4") {
+            static std::array<int, 12> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::MumieBand), merk(1, q.art == EA::MumieStolpert), merk(2, q.art == EA::MumieZieht), merk(3, q.art == EA::MumieDreht), merk(4, q.art == EA::MumieFrei), merk(5, q.art == EA::WurfHebt);
+                merk(6, q.art == EA::WurfFliegt), merk(7, q.art == EA::KurbelDreht), merk(8, q.art == EA::KeTrifft), merk(9, q.art == EA::SxFast), merk(10, q.art == EA::SxRichtig), merk(11, q.art == EA::KeWackelt);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1380, "py0-band", nach(0, 5)), mach(1381, "py1-liegt", nach(1, 12)), mach(1382, "py2-zieht", nach(2, 25)), mach(1383, "py3-kreisel", nach(3, 20)), mach(1384, "py4-frei", nach(4, 20)), mach(1385, "py5-hebt", nach(5, 12));
+            mach(1386, "py6-fliegt", nach(6, 16)), mach(1387, "py7-kurbel", nach(7, 40)), mach(1388, "py8-kegelt", nach(8, 8)), mach(1389, "py9-wackelt", nach(11, 8)), mach(1390, "py10-fast", nach(9, 25)), mach(1391, "py11-richtig", nach(10, 25));
+            if (w.kampf >= 0 && w.spiel.art == SA::Kegeln) mach(1392, "py12-bahn", w.wellenPause == 40), mach(1393, "py13-bahn-fertig", w.bahn.fertig == 60);
+            if (w.kampf >= 0 && w.spiel.art == SA::Sphinx)
+                mach(1394, "py14-sphinx", w.wellenPause == 40), mach(1395, "py15-tafel", w.sphinx.offen == 30), mach(1396, "py16-dieb", std::any_of(w.sphinx.dieb.begin(), w.sphinx.dieb.end(), [](auto& q) { return q.lebt && q.t == 60; })), mach(1397, "py17-fertig", w.sphinx.fertig == 90);
+            for (int k = 0; k < 8; k++) mach(1398 + k, TextFormat("py%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > std::array{6.f, 22.f, 66.f, 80.f, 122.f, 142.f, 150.f, 162.f}[size_t(k)]);
+            mach(1406, "py28-nord", w.kampf == 2 && w.wellenPause == 0);
+        }
+        if (!w.plan.strand)
+            for (size_t k = 0; k < w.zwei.size() && k < 2; k++) mach(1407 + int(k), TextFormat("zw%d-vor-der-schlucht", int(k)), w.kampf < 0 && !w.zwei[k].offen && laenge(w.sp[0].pos - w.plan.zwei[k].griff[0]) < 4);
         if (w.plan.strand) {
             static int hoch = 0, bums = 0, packt = 0, nass = 0, muschel = 0, trifft = 0, glocke = 0, rums = 0, krabbe = 0, gespuelt = 0;
             for (auto& q : w.ereignisse) {
@@ -2085,9 +2105,15 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
+        auto passt = [&] {
+            if (m.art == SA::Sphinx) return w.sphinx.offen == 30;
+            if (m.art != SA::Kegeln) return true;
+            return std::count_if(w.bahn.m.begin(), w.bahn.m.end(), [](auto& q) { return q.z == KM_STEHT; }) > 5 && std::any_of(w.bahn.m.begin(), w.bahn.m.end(), [](auto& q) { return q.z == KM_DREHT; });
+        };
+        for (int k = 0; k < 3000 && !passt() && !w.gewonnen; k++) rechne(w, 1, .7f);
         zweimal(std::string(TextFormat("spiel-%02d", int(m.art))).c_str(), [&] { viewZeichne(w, {}, false); });
     }
     std::vector<SpielFeld> f;
@@ -2803,11 +2829,8 @@ int main(int c, char** v) {
                 for (auto& d : w.dinge)
                     if (d.art == DA::Bewohner) d.fertig = true, d.nr = w.gesammelt++, d.pos = w.sp[0].pos;
             if (abPlatz > 0 && !arena && mini < 0 && abPlatz <= int(plan.kampf.size())) {
-                V2 o = plan.start;  // letzter Wegpunkt vor diesem Kampfplatz
-                for (V2 q : plan.weg) {
-                    if (plan.kampf[abPlatz - 1].f.drin(q)) break;
-                    o = q, w.wegNr++;
-                }
+                w.wegNr = plan.wegBis(abPlatz - 1);
+                const V2 o = w.wegNr > 0 ? plan.weg[size_t(w.wegNr - 1)] : plan.start;  // letzter Wegpunkt vor diesem Kampfplatz
                 w.kampfZahl = abPlatz - 1;
                 if (w.karren.da) w.karren.pos = o, w.karren.nr = w.wegNr;
                 for (int i = 0; i < 4; i++) w.sp[i].pos = o + V2{0, i * .8f - 1.2f}, w.imFeld(w.sp[i].pos, .5f);

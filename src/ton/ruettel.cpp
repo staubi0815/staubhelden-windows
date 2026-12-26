@@ -308,6 +308,22 @@ void takt(const Welt& w) {
             case EA::HuRichtig: nur(e.wert, .1f, .35f, 10); break;
             case EA::HuFalsch: nur(e.wert, .3f, .05f, 14); break;
             case EA::HuFertig: alle(.3f, .12f, 18); break;
+            case EA::MumieStolpert: rings(e.pos, 3, .25f, .1f, 8); break;
+            case EA::MumieZieht: nur(e.wert, .15f, .3f, 24); break;
+            case EA::MumieDreht: rings(e.pos, 4, .3f, .2f, 16); break;
+            case EA::WurfHebt: nur(e.wert, .25f, .1f, 8), nur(e.nach.x, .1f, .2f, 8); break;
+            case EA::WurfFliegt: nur(e.wert, .3f, .25f, 14), nur(e.nach.x, .3f, .1f, 8); break;
+            case EA::KurbelDreht: nur(e.wert, .15f, .15f, 20); break;
+            case EA::KeRollt: nur(e.wert, .2f + .15f * e.nach.x, .1f, 9); break;
+            case EA::KeTrifft: nur(e.wert, .1f, .3f, 7); break;
+            case EA::KeAlle: alle(.2f, .3f, 14); break;
+            case EA::KeDrueckt: nur(e.wert, .35f, .1f, 14); break;
+            case EA::KeFertig:
+            case EA::SxFertig: alle(.3f, .12f, 18); break;
+            case EA::SxDreht: nur(e.wert, .15f, .15f, 5); break;
+            case EA::SxFast: alle(.25f, .03f, 16); break;
+            case EA::SxRichtig: alle(.12f, .35f, 14); break;
+            case EA::SxDiebWeg: nur(e.wert, .1f, .25f, 6); break;
             case EA::TpLos: alle(.12f, .2f, 40); break;
             case EA::TpKristall: alle(0, .08f, 2); break;
             case EA::TpRing: alle(.08f, .25f, 8); break;

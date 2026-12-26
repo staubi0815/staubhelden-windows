@@ -6,7 +6,7 @@
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
-                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe"};
+                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie"};
 
 float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
@@ -161,6 +161,8 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             return skorpion(i, ziel, weit), true;
         case Art::Loewe:
             return loewe(i, ziel, weit), true;
+        case Art::Mumie:
+            return mumie(i, ziel, weit), true;
         case Art::Lunte:
             return lunte(i, ziel, weit), true;
         case Art::Kipp:
@@ -208,6 +210,7 @@ bool Welt::bandeSagtAn(int i) {
     if (g.art == Art::Krabbe) return krabbeSchnappt(i), true;
     if (g.art == Art::Skorpion) return skorpionSagtAn(i), true;
     if (g.art == Art::Loewe) return loeweSagtAn(i), true;
+    if (g.art == Art::Mumie) return mumieSagtAn(i), true;
     if (g.art == Art::Murmel) {  // springt mit den letzten Takten auf den Kreis
         const int flug = std::min(18, g.dauer - 6);
         if (g.t >= g.dauer - flug) g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(g.t - g.dauer + flug) / flug), imFeld(g.pos, .5f);

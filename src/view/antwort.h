@@ -70,6 +70,19 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             else ja('A', "Frei!");
             break;
         }
+        case EA::MumieDreht:
+            if (const int i = antwortNah(w, e.pos, 3.4f); i >= 0) antworte(i, true, 'Y', "Sie dreht sich!", w.sp[size_t(i)].pos);
+            break;
+        case EA::WurfFliegt:
+            if (const int i = int(e.nach.x); antwortMensch(w, i)) antworte(i, true, 'Y', "Guter Wurf!", w.sp[size_t(i)].pos);
+            break;
+        case EA::KeWackelt: ja('A', "Sie wackelt! Gleich noch eine!"); break;
+        case EA::SxFast:
+        case EA::SxRichtig: {
+            const int i = int(e.nach.x);  // nach.z: so viele Säulen gibt es
+            if (antwortMensch(w, i)) antworte(i, e.art == EA::SxRichtig, 'Y', e.art == EA::SxRichtig ? "Richtig!" : std::string(TextFormat(wer == 1 ? "%d von %d stimmt" : "%d von %d stimmen", wer, int(e.nach.z))), w.sp[size_t(i)].pos);
+            break;
+        }
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
         case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;
         case EA::KroneBonk: alle(e.wert < 1 ? "Beide schwindlig: draufhauen!" : TextFormat("Bonk! Noch %d-mal", int(e.wert))); break;

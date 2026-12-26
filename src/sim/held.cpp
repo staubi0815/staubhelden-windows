@@ -207,6 +207,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.art == Art::Golem) f *= schnauft(g) ? 1.5f : .7f;
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
     if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
+    if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
     if (g.art == Art::Kipp) f *= .5f;  // auf den Rücken springen hilft viel mehr
     if (taumel && f == 1 && (g.z == GZ::Betaeubt || g.eis > 0)) f = 1.5f;
     if (ganz && ritterTreffer(i, held, richtung, art, f)) {
@@ -740,7 +741,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e)) return;
+    if (!plan.zwei.empty() && spiel.art == SA::Keins && hopsHeld(i)) return;
+    if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
@@ -856,6 +859,14 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (sfHeld(i, e, neuA)) neuA = losA = e.angriff = false;
         neuS = e.spezial = false;
         if (p.held != Held::Ritter) neuB = e.abwehr = false;
+    }
+    if (sxLaeuft()) {  // Säulen drehen und antworten mit Y. A haut die kleinen Mumien weg
+        if (sxHeld(i, neuA, neuY) && blaseBei(i) < 0) neuY = e.sprung = false;
+    }
+    if (keLaeuft() && p.z != SZ::Blase) {  // A rollt eine Steinkugel, halten macht sie schneller
+        if (keHeld(i, e, neuA, losA)) return;
+        if (p.fest <= 0) neuA = false;  // wer gedrückt wird, zappelt sich mit A frei
+        losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }
     if (huLaeuft()) {  // laufen und springen, beim Wählen Y oder A
         huHeld(i, neuA || neuY);

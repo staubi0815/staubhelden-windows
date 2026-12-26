@@ -64,7 +64,7 @@
     "_saft": "Herzsaft: heilt alle im Umkreis, je Mitspieler reicht er 0,7 m weiter",
     "saft_radius": 5, "saft_heilt": 6
   },
-  "aufstieg": {"erste": 3, "mehr": 11, "herz": 2, "zwei_herzen": 4, "punkte": {"knochling": 1, "krieger": 4, "zauberer": 2, "schleim": 1, "kobold": 1, "topfling": 2, "trommelmaus": 2, "flatterling": 1, "pustepilz": 1, "socken": 1, "rutschrobbe": 2, "schneewicht": 1, "guckguck": 2, "schnappkrabbe": 2, "buddler": 2, "magmurmel": 4, "glutkaefer": 3, "bombentraeger": 1, "kippstein": 3, "golem": 6, "troll": 6, "grossmagier": 6, "grossschuetze": 5, "kesselhexe": 5, "kessel": 1, "schatzkobold": 3, "rollskorpion": 3, "ameisenloewe": 4}, "eigene": {"ritter": 60, "magier": 100, "schuetze": 88, "schnitzer": 85, "klapper": 85}},
+  "aufstieg": {"erste": 3, "mehr": 11, "herz": 2, "zwei_herzen": 4, "punkte": {"knochling": 1, "krieger": 4, "zauberer": 2, "schleim": 1, "kobold": 1, "topfling": 2, "trommelmaus": 2, "flatterling": 1, "pustepilz": 1, "socken": 1, "rutschrobbe": 2, "schneewicht": 1, "guckguck": 2, "schnappkrabbe": 2, "buddler": 2, "magmurmel": 4, "glutkaefer": 3, "bombentraeger": 1, "kippstein": 3, "golem": 6, "troll": 6, "grossmagier": 6, "grossschuetze": 5, "kesselhexe": 5, "kessel": 1, "schatzkobold": 3, "rollskorpion": 3, "ameisenloewe": 4, "wickelmumie": 4}, "eigene": {"ritter": 60, "magier": 100, "schuetze": 88, "schnitzer": 85, "klapper": 85}},
   "gegner": {
     "knochling": {"leben": 6,  "tempo": 2.3, "schaden": 1, "reichweite": 1.3, "ansage": 36, "pause": 60},
     "krieger":   {"leben": 20, "tempo": 1.8, "schaden": 2, "reichweite": 1.7, "ansage": 48, "pause": 75},
@@ -93,7 +93,8 @@
     "kessel":       {"leben": 14, "tempo": 1.0, "schaden": 1, "reichweite": 1.0, "ansage": 40, "pause": 60},
     "schatzkobold": {"leben": 16, "tempo": 3.6, "schaden": 1, "reichweite": 1.0, "ansage": 40, "pause": 55},
     "rollskorpion": {"leben": 11, "tempo": 2.4, "schaden": 1, "reichweite": 2.7, "ansage": 46, "pause": 62},
-    "ameisenloewe": {"leben": 18, "tempo": 1.0, "schaden": 1, "reichweite": 5.0, "ansage": 52, "pause": 50}
+    "ameisenloewe": {"leben": 18, "tempo": 1.0, "schaden": 1, "reichweite": 5.0, "ansage": 52, "pause": 50},
+    "wickelmumie": {"leben": 22, "tempo": 1.25, "schaden": 1, "reichweite": 5.0, "ansage": 48, "pause": 62}
   },
   "bosse": {
     "_regeln": "klein, gross, ganz: Ansage je Größe des Angriffs. luecke nach großem Angriff und pause dazwischen auf leicht, mittel, schwer, hardcore. leben je Spielerzahl, mal stufe. wank_: was den Balken bis 1 füllt (Anteil am Leben, je Tick Betäubung, je Eis), wie lange er dann wehrlos sitzt und wie lange danach Ruhe ist. magier_allein: Bossleben, wenn Pimm allein spielt",

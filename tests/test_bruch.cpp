@@ -24,7 +24,7 @@ int main() {
     const Werte werte = Werte::lade(lies("data/werte.json"));
     std::string level;
     int herzen = 0, sterne = 0, alle = 0;
-    for (auto* n : {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3"}) {
+    for (auto* n : {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4"}) {
         level = n;
         const LevelPlan plan = LevelPlan::lade(lies("data/level-" + level + ".json"), level);
         int zahl = 0;
@@ -36,6 +36,7 @@ int main() {
             const int soll = w.zuSammeln;
             w.torOffen = true;
             for (auto& z : w.zwei) z.offen = true;
+            if (plan.pyramide) w.kampfZahl = int(plan.kampf.size());  // hinter den Steintoren steht auch etwas
             for (size_t k = 0; k < w.dinge.size(); k++) {
                 if (w.dinge[k].art != DA::Bruch) continue;
                 const V2 o = w.dinge[k].pos;

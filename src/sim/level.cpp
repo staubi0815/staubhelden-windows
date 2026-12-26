@@ -14,6 +14,7 @@ static Flaeche flaeche(const json& j) {
     const std::string nach = j.value("nach", "");
     f.nachPlatten = nach == "platten";
     if (nach.starts_with("zwei")) f.nachZwei = std::stoi(nach.substr(4));
+    if (nach.starts_with("kampf")) f.nachKampf = std::stoi(nach.substr(5));
     if (f.b.x - f.a.x < 3 || f.b.z - f.a.z < 3) throw std::runtime_error("Fläche schmaler als 3 m: " + j.dump());
     return f;
 }
@@ -230,9 +231,11 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         }
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
-            z.art = x.value("was", "tor") == "platten";
+            const std::string was = x.value("was", "tor");
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
+            if (const V2 l = z.ort * 2.f - z.griff[0]; z.art == 2 && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
             p.zwei.push_back(z);
         }
         for (auto& f : p.boden)
@@ -263,7 +266,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         }
         for (auto [n, wo] : {std::pair{"meer", &p.meer}, {"watt", &p.watt}, {"steg", &p.steg}})
             for (auto& f : j.value(n, json::array())) wo->push_back(flaeche(f));
-        p.rund = j.value("rund", false), p.tief = j.value("tief", p.rund ? 9.f : 0.f), p.burg = j.value("burg", false);
+        p.rund = j.value("rund", false), p.tief = j.value("tief", p.rund ? 9.f : 0.f), p.burg = j.value("burg", false), p.pyramide = j.value("pyramide", false);
         for (auto& x : j.value("gedeck", json::array()))
             p.gedeck.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
         if (const auto t = j.value("tisch", json::array()); t.size() == 2) p.tischAb = t[0], p.tischBis = t[1];
@@ -386,6 +389,9 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("die Flucht braucht 150 mal 14 m");
             if (k.spiel == SA::Loren && (std::fabs(k.f.b.x - k.f.a.x - LR_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LR_QUER) > .1f))
                 throw std::runtime_error("die Lorenfahrt braucht 44 mal 20 m");
+            if (k.spiel == SA::Kegeln && (std::fabs(k.f.b.x - k.f.a.x - KE_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - KE_QUER) > .1f))
+                throw std::runtime_error("das Mumienkegeln braucht 27 mal 14 m");
+            if (k.spiel == SA::Sphinx && (k.f.b.x - k.f.a.x < 26 || k.f.b.z - k.f.a.z < 17)) throw std::runtime_error("das Gedächtnis der Sphinx braucht 26 mal 17 m");
             if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
                 throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
             if (k.spiel == SA::Teppich && (std::fabs(k.f.b.x - k.f.a.x - TP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TP_QUER) > .1f))
@@ -655,7 +661,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {
@@ -692,17 +698,22 @@ void LevelPlan::laenger(int platz, int stufe) {
     for (auto* l : {&haeuser, &gedeck})
         for (auto& q : *l) v(q.pos);
 }
+int LevelPlan::wegBis(int platz) const {
+    int ab = 0;  // derselbe Raum kann zweimal drankommen, deshalb der Reihe nach
+    for (int j = 0; j <= platz && j < int(kampf.size()); j++) {
+        int q = ab;
+        while (q < int(weg.size()) && !kampf[size_t(j)].f.drin(weg[size_t(q)])) q++;
+        if (q < int(weg.size()) || j == platz) ab = q;
+    }
+    return ab;
+}
 void Welt::nurSpielen(int platz, bool werten) {
     if (platz < 0 || platz >= int(plan.kampf.size())) return;
     if (werten) wertungStarten(plan.kampf[size_t(platz)].spiel);
     const auto& f = plan.kampf[size_t(platz)].f;
     nurPlatz = kampfZahl = platz, torOffen = true;
-    V2 o = plan.start;  // letzter Wegpunkt davor
-    wegNr = 0;
-    for (V2 q : plan.weg) {
-        if (f.drin(q)) break;
-        o = q, wegNr++;
-    }
+    wegNr = plan.wegBis(platz);
+    V2 o = wegNr > 0 ? plan.weg[size_t(wegNr - 1)] : plan.start;  // letzter Wegpunkt davor
     // gleich drinnen am Rand, von dem man kommt
     o = {std::clamp(o.x, f.a.x + 3, f.b.x - 3), std::clamp(o.z, f.a.z + std::min(3.f, f.halb().z - .5f), f.b.z - std::min(3.f, f.halb().z - .5f))};
     if (karren.da) {
@@ -946,7 +957,7 @@ void Welt::unterwegs() {
     // Nach einem langen Minispiel sind alle schon viel weiter, als hier gezählt wurde: Sonst zeigt der Pfeil zurück
     if (!karren.da && kampf < 0)
         for (auto& p : sp)
-            for (int k = int(plan.weg.size()) - 1; p.aktiv && p.z != SZ::Blase && k > wegNr; k--) {
+            for (int k = std::min(kampfZahl < int(plan.kampf.size()) ? plan.wegBis(kampfZahl) : int(plan.weg.size()), int(plan.weg.size()) - 1); p.aktiv && p.z != SZ::Blase && k > wegNr; k--) {
                 const V2 a = plan.weg[size_t(k - 1)], v = plan.weg[size_t(k)] - a;
                 const float f = std::clamp(punkt(p.pos - a, v) / std::max(.01f, punkt(v, v)), 0.f, 1.f);
                 if (laenge(a + v * f - p.pos) < 2.5f) wegNr = k, ohneWeiter = 0;

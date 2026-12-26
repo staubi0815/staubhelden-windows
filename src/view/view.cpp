@@ -98,6 +98,13 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  float ufer=max(smoothstep(.30,.05,abs(d+.16+.10*sin(zeit.x+p.x*.6))),.6*smoothstep(.16,.02,abs(d+1.05+.35*sin(zeit.x*.5+p.x*.4+p.z*.3)+.6*k)));
  vec3 e=mix(s,m,mix(smoothstep(.05,-.05,d),smoothstep(.45,-.35,d),wu)); e=mix(e,vec3(1.),.85*ufer*(1.-wu)); e*=1.-.13*wu*smoothstep(.55,0.,abs(d+.35)); e*=e;
  o=vec4(fertig(e*nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2))),1.); })";
+// Pyramide: derselbe Boden wie in der Burg, nur aus hellem Sandstein und mit einem türkisen Band statt des Teppichs
+static std::string pyramidenProgramm() {
+    std::string s = F_BURG;
+    for (auto [alt, neu] : {std::pair{"vec3(.50,.49,.56),vec3(.66,.63,.66)", "vec3(.80,.66,.45),vec3(.91,.78,.56)"}, {"vec3(.66,.17,.20),vec3(.72,.22,.23)", "vec3(.24,.56,.58),vec3(.30,.63,.63)"}, {"vec3(.13,.11,.19)", "vec3(.12,.08,.13)"}})
+        s.replace(s.find(alt), strlen(alt), neu);
+    return s;
+}
 // Dasselbe Programm zweimal: Am Strand soll die Konsole nicht je Bildpunkt Dünen ausrechnen, die keiner sieht
 static std::string strandProgramm(bool wueste) {
     std::string s = F_STRAND;
@@ -126,13 +133,13 @@ static const char* F_ENDE = R"(#version 330
 in vec2 fragTexCoord; out vec4 o; uniform sampler2D texture0; uniform sampler2D weich; uniform float staerke; uniform float nacht; uniform float grau;
 void main(){ vec2 q=fragTexCoord-.5; vec3 c=texture(texture0,fragTexCoord).rgb; c=mix(c,texture(weich,fragTexCoord).rgb,smoothstep(.33,.5,abs(q.y))*staerke); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16); float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l*.94+.02)*vec3(1.,.98,1.04),grau*(1.-smoothstep(.34,.62,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))); c=mix(c,(c*.8+l*.35)*vec3(.50,.57,.88),max(nacht,0.)); c=mix(c,(c*.80+l*.16)*vec3(.34,.84,1.12),max(-nacht,0.)); o=vec4(c*(1.04-dot(q,q)*.38),1.); })";
 
-static unsigned pFig, pFest, pBoden, pBurg, pStrand, pGlut, pWueste, pFigS, pFestS;
+static unsigned pFig, pFest, pBoden, pBurg, pPyr, pStrand, pGlut, pWueste, pFigS, pFestS;
 static Shader sWeich, sEnde;
-static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[5], uBurg, uFlut[3], uZeit[3];
+static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[5], uBurg, uPyr[3], uFlut[3], uZeit[3];
 struct Orte {
     int vp, ort, skal, kn, lvp, auge, ton, ms, bild, sch, kipp, form, staub, dunkel, lichter, lampe, durch;
 };
-static Orte oFig, oFest, oBoden, oBurg, oStrand, oGlut, oWueste, oFigS, oFestS;
+static Orte oFig, oFest, oBoden, oBurg, oPyr, oStrand, oGlut, oWueste, oFigS, oFestS;
 static Orte orte(unsigned p) {
     auto g = [&](const char* n) { return rlGetLocationUniform(p, n); };
     return {g("vp"),    g("ort"),         g("skal"),   g("kn"),       g("lvp"),  g("auge"),
@@ -544,6 +551,7 @@ enum {
     T_OA_BALL, T_OA_DATTEL, T_OA_FUCHS, T_OA_KISSEN, T_OA_KRUG, T_OA_LOEWE, T_OA_MAST, T_OA_STAND1, T_OA_STAND2, T_OA_STIEL, T_OA_TEPPICH, T_OA_TRICHTER, T_OA_ZANGE1, T_OA_ZANGE2,
     T_ED_BLAU, T_ED_FASSUNG, T_ED_GITTER, T_ED_GRUEN, T_ED_ROT, T_ED_STEIN, T_ED_STERN, T_ED_TOR,
     T_RU_GLIED, T_RU_HUEGEL, T_RU_KERN, T_RU_KIEFER, T_RU_KOPF, T_RU_MUETZE, T_RU_SCHWANZ, T_RU_WACH, T_RU_WIRR, T_RU_ZU, T_ST_LAEUFER, T_ST_MELONE, T_ST_PFOSTEN, T_ST_PLATTE, T_ST_PYRAMIDE, T_ST_RAHMEN, T_ST_SONNE, T_ST_SONNENSCHILD,
+    T_PY_ARM, T_PY_BAND, T_PY_BRUECKE, T_PY_DICKE, T_PY_HAND, T_PY_KATZE, T_PY_KLEIN, T_PY_KOPF, T_PY_KUGEL, T_PY_KURBEL, T_PY_MUMIE, T_PY_RAD, T_PY_SAEULE, T_PY_SARG, T_PY_SPHINX, T_PY_SX_AUF, T_PY_SX_GAEHNT, T_PY_SX_MUND, T_PY_SX_WACH, T_PY_SX_ZU, T_PY_TAFEL, T_PY_TOR, T_PY_TREPPE, T_PY_TROMMEL, T_PY_Z_AUGE, T_PY_Z_MOND, T_PY_Z_SONNE, T_PY_Z_STERN, T_PY_Z_WELLE,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -839,7 +847,7 @@ void viewBuehne(const LevelPlan* plan) {
     }
     if (bPlan.burg || bPlan.burgAb < 1e8f)  // Steinboden, wo man gehen kann. Ringsum ist es dunkel
         for (auto& f : F) {
-            if ((!bPlan.burg && f.a.x < bPlan.burgAb) || f.a.x >= bPlan.tischAb || f.a.x >= bPlan.strandAb) continue;
+            if ((!bPlan.burg && f.a.x < bPlan.burgAb) || f.a.x >= bPlan.tischAb || f.a.x >= bPlan.strandAb || (bPlan.pyramide && f.nachZwei >= 0)) continue;
             for (int z = std::max(0, int((f.a.z - .4f - a.z) * PX)); z < std::min(bz, int((f.b.z + .4f - a.z) * PX)); z++)
                 for (int x = std::max(0, int((f.a.x - .4f - a.x) * PX)); x < std::min(bx, int((f.b.x + .4f - a.x) * PX)); x++)
                     karte[(size_t(z) * bx + x) * 2 + 1] = 255;
@@ -978,7 +986,8 @@ void viewBuehne(const LevelPlan* plan) {
     bFackeln.clear();
     LevelPlan mauern;
     for (auto& f : F)
-        if ((bPlan.burg || f.a.x >= bPlan.burgAb) && f.a.x < bPlan.tischAb && f.a.x < bPlan.strandAb) mauern.boden.push_back(f);
+        if ((bPlan.burg || f.a.x >= bPlan.burgAb) && f.a.x < bPlan.tischAb && f.a.x < bPlan.strandAb && f.nachZwei < 0) mauern.boden.push_back(f);  // eine Brücke hat keine Mauern
+    mauern.pyramide = bPlan.pyramide;
     if (!mauern.boden.empty())
         burgBauen(mauern, [&](float x, float y) { return geh(x, y, 0); }, [&](V2 p) -> std::vector<FV>& {
             return bu[size_t(std::clamp(int((p.x - a.x) / KA), 0, kx - 1) + kx * std::clamp(int((p.z - a.z) / KA), 0, kz - 1))];
@@ -1375,7 +1384,8 @@ static void ladeDinge() {
                              "wu_bahn1", "wu_bahn2", "wu_blitz", "wu_duene1", "wu_duene2", "wu_duene3", "wu_fels1", "wu_fels2", "wu_fels3", "wu_fluegel", "wu_geier", "wu_gras", "wu_kaktus1", "wu_kaktus2", "wu_kaktus3", "wu_kamel", "wu_maus", "wu_nadel", "wu_palme", "wu_rad", "wu_ring", "wu_sand", "wu_sandring", "wu_saum", "wu_schwanz", "wu_skorpion", "wu_teich", "wu_wagen", "wu_wolke", "wu_zapfen", "wu_zelt", "wu_podest1", "wu_podest2", "wu_podest3",
                              "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2",
                              "ed_blau", "ed_fassung", "ed_gitter", "ed_gruen", "ed_rot", "ed_stein", "ed_stern", "ed_tor",
-                             "ru_glied", "ru_huegel", "ru_kern", "ru_kiefer", "ru_kopf", "ru_muetze", "ru_schwanz", "ru_wach", "ru_wirr", "ru_zu", "st_laeufer", "st_melone", "st_pfosten", "st_platte", "st_pyramide", "st_rahmen", "st_sonne", "st_sonnenschild"};
+                             "ru_glied", "ru_huegel", "ru_kern", "ru_kiefer", "ru_kopf", "ru_muetze", "ru_schwanz", "ru_wach", "ru_wirr", "ru_zu", "st_laeufer", "st_melone", "st_pfosten", "st_platte", "st_pyramide", "st_rahmen", "st_sonne", "st_sonnenschild",
+                             "py_arm", "py_band", "py_bruecke", "py_dicke", "py_hand", "py_katze", "py_klein", "py_kopf", "py_kugel", "py_kurbel", "py_mumie", "py_rad", "py_saeule", "py_sarg", "py_sphinx", "py_sx_auf", "py_sx_gaehnt", "py_sx_mund", "py_sx_wach", "py_sx_zu", "py_tafel", "py_tor", "py_treppe", "py_trommel", "py_z_auge", "py_z_mond", "py_z_sonne", "py_z_stern", "py_z_welle"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -2128,6 +2138,8 @@ void viewEreignisse(const Welt& w) {
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Flucht    ? "Puh! Die Lava bleibt liegen und kühlt ab"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Loren     ? "Alle gelandet. Die Mäuse jubeln!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Huetchen  ? "Fips hat verloren, und zwar mit Anstand"
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Kegeln    ? "Alle Neune! Und noch ein paar mehr"
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Sphinx    ? "„Ja! Jetzt fällt mir alles wieder ein!“"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Teppich   ? "Weich gelandet, mitten in der Oase!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Eimer     ? "Drei Mäuse sagen Danke. Und Piep!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Frost     ? "Die Geister schlafen, der Hang ist kalt"
@@ -2363,6 +2375,8 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Loren    ? "Lorenfahrt!"
                              : w.spiel.art == SA::Teppich  ? "Fliegender Teppich!"
                              : w.spiel.art == SA::Huetchen ? "Das Hütchenspiel!"
+                             : w.spiel.art == SA::Kegeln   ? "Mumienkegeln!"
+                             : w.spiel.art == SA::Sphinx   ? "Das Rätsel der Sphinx!"
                              : w.spiel.art == SA::Eimer    ? "Eimerkette!"
                              : w.spiel.art == SA::Frost    ? "Kalte Füße!"
                              : w.spiel.art == SA::Feuerwerk ? "Feuerwerk!"
@@ -2409,6 +2423,8 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Loren ? "Weicht aus und sammelt Edelsteine fürs Tor!"
                              : w.spiel.art == SA::Teppich ? (w.spielerzahl() > 1 ? "Gebt mit B Schwung, jeder an seinem Platz!" : "Gib mit B Schwung und weich den Felsen aus!")
                              : w.spiel.art == SA::Huetchen ? (w.spielerzahl() > 1 ? "Merkt euch, wo eure Dattel steckt!" : "Merk dir, wo deine Dattel steckt!")
+                             : w.spiel.art == SA::Kegeln ? (w.spielerzahl() > 1 ? "Kegelt sie um, bevor sie bei euch sind!" : "Kegle sie um, bevor sie bei dir sind!")
+                             : w.spiel.art == SA::Sphinx ? (w.spielerzahl() > 1 ? "Einer schaut auf die Tafel, die anderen drehen!" : "Merk dir die Zeichen und stell sie ein!")
                              : w.spiel.art == SA::Eimer ? "Wasser macht Lava zu Stein: Baut eine Brücke!"
                              : w.spiel.art == SA::Frost ? "Mit Eisschuhen über die Lava, alles kühlt ab!"
                              : w.spiel.art == SA::Feuerwerk ? (w.spielerzahl() > 1 ? "Fangt die Funken, bevor sie die Häuser treffen!" : "Fang die Funken, bevor sie die Häuser treffen!")
@@ -2566,7 +2582,8 @@ void viewTakt(const Welt& w) {
     }
     if (kreisZeit > 0) kreisZeit--;
     for (int i = 0; i < SCHLEIER; i++)
-        if (staubWeg[i]) front[i] = std::min(60.f, front[i] + .24f);
+        if (w.nurPlatz > i) front[i] = 60;  // Minispiel aus dem Menü: Was vorher kommt, ist schon geschafft
+        else if (staubWeg[i]) front[i] = std::min(60.f, front[i] + .24f);
     if (w.level && w.takt % 6 == 0)  // lila Flocken in der Luft, wo noch Staub liegt
         for (int i = w.kampfZahl; i < std::min(SCHLEIER, int(w.plan.kampf.size())); i++) {
             if (w.plan.kampf[i].spiel >= SA::Talfahrt) continue;
@@ -3005,7 +3022,7 @@ void viewStart(const std::string& d) {
     viewSpur("Schrift");
     pFig = rlLoadShaderProgram(V_FIG, F_LICHT);
     pFest = rlLoadShaderProgram(V_FEST, F_LICHT);
-    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
+    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
     pFigS = rlLoadShaderProgram(V_FIG, F_LEER);
     pRand = rlLoadShaderProgram(V_FIG, F_RAND);
     oRand = orte(pRand), uRand = rlGetLocationUniform(pRand, "rand"), uRandDurch = rlGetLocationUniform(pRand, "durch");
@@ -3013,9 +3030,9 @@ void viewStart(const std::string& d) {
     oFig = orte(pFig);
     oFest = orte(pFest);
     oBoden = orte(pBoden);
-    oBurg = orte(pBurg);
+    oBurg = orte(pBurg), oPyr = orte(pPyr);
     for (int i = 0; i < 2; i++) uWeg[i] = rlGetLocationUniform(i ? pBurg : pBoden, "weg"), uKarte[i] = rlGetLocationUniform(i ? pBurg : pBoden, "karte");
-    uBurg = rlGetLocationUniform(pBurg, "burg");
+    uBurg = rlGetLocationUniform(pBurg, "burg"), uPyr[0] = rlGetLocationUniform(pPyr, "weg"), uPyr[1] = rlGetLocationUniform(pPyr, "karte"), uPyr[2] = rlGetLocationUniform(pPyr, "burg");
     oStrand = orte(pStrand), oGlut = orte(pGlut), oWueste = orte(pWueste);
     for (int i = 0; i < 3; i++) {
         const unsigned q = i == 2 ? pWueste : i ? pGlut : pStrand;
@@ -3238,6 +3255,7 @@ static Color kraftFarbe(Kr k);
 #include "wueste.h"
 #include "oasen.h"
 #include "sturm.h"
+#include "pyramide.h"
 #include "bruch.h"
 #include "tragen.h"
 #include "fallen.h"
@@ -3500,7 +3518,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Loewe)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Mumie)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -3825,7 +3843,7 @@ static void effekte(const Welt* w) {
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
 }
-static bool ohneBoden = false, ohneBurg = false, ohneRand = false, ohneStrand = false, ohneGlut = false;  // kann die Grafik der Konsole nicht
+static bool ohneBoden = false, ohneBurg = false, ohnePyr = false, ohneRand = false, ohneStrand = false, ohneGlut = false;  // kann die Grafik der Konsole nicht
 bool (*viewWagt)(const char*) = [](const char*) { return true; };
 static float kartenZeit = 0;
 static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false, bool wueste = false) {
@@ -3851,20 +3869,20 @@ static void strandMalen(const Matrix& vp, bool schatten, const float* staub, con
     fest(was);
     rlActiveTextureSlot(3), rlDisableTexture();
 }
-static void bodenMalen(const Matrix& vp, bool schatten, const float* staub, float burgAb) {
-    const bool burg = burgAb < 1e8f && !ohneBurg;
+static void bodenMalen(const Matrix& vp, bool schatten, const float* staub, float burgAb, bool sand = false) {
+    const bool burg = burgAb < 1e8f && !ohneBurg, pyr = burg && sand && !ohnePyr;
     if (ohneBoden && !burg) {  // Notlösung: schlichte Wiese
         lage(oFest, NULLORT, 1, 0), fest(boden);
         return;
     }
-    const Orte& o = burg ? oBurg : oBoden;
-    licht(burg ? pBurg : pBoden, o, vp, schatten);
+    const Orte& o = pyr ? oPyr : burg ? oBurg : oBoden;
+    licht(pyr ? pPyr : burg ? pBurg : pBoden, o, vp, schatten);
     rlSetUniform(o.staub, staub, RL_SHADER_UNIFORM_VEC4, SCHLEIER);
     lage(o, NULLORT, 1, 0);
     int t2 = 2, t3 = 3;
-    rlSetUniform(uWeg[burg], &t2, RL_SHADER_UNIFORM_INT, 1);
-    rlSetUniform(uKarte[burg], &t3, RL_SHADER_UNIFORM_INT, 1);
-    if (burg) rlSetUniform(uBurg, &burgAb, RL_SHADER_UNIFORM_FLOAT, 1);
+    rlSetUniform(pyr ? uPyr[0] : uWeg[burg], &t2, RL_SHADER_UNIFORM_INT, 1);
+    rlSetUniform(pyr ? uPyr[1] : uKarte[burg], &t3, RL_SHADER_UNIFORM_INT, 1);
+    if (burg) rlSetUniform(pyr ? uPyr[2] : uBurg, &burgAb, RL_SHADER_UNIFORM_FLOAT, 1);
     rlActiveTextureSlot(2);
     rlEnableTexture(tWeg.id);
     rlActiveTextureSlot(3);
@@ -3878,6 +3896,7 @@ static void probe(const Matrix& vp, bool schatten) {
     const float klar[SCHLEIER * 4] = {};
     if (ohneBoden = !viewWagt("boden"); !ohneBoden) bodenMalen(vp, schatten, klar, 1e9f), viewWagt(nullptr);
     if (ohneBurg = !viewWagt("burg"); !ohneBurg) bodenMalen(vp, schatten, klar, 0), bodenMalen(vp, schatten, klar, -1e9f), viewWagt(nullptr);
+    if (ohnePyr = !viewWagt("pyramide"); !ohnePyr) bodenMalen(vp, schatten, klar, -1e9f, true), viewWagt(nullptr);
     if (ohneStrand = !viewWagt("strand"); !ohneStrand) strandMalen(vp, schatten, klar, nullptr, boden), strandMalen(vp, schatten, klar, nullptr, boden, false, true), viewWagt(nullptr);
     if (ohneGlut = !viewWagt("glut"); !ohneGlut) strandMalen(vp, schatten, klar, nullptr, boden, true), viewWagt(nullptr);
     if (ohneRand = !viewWagt("rand"); !ohneRand) {
@@ -3980,7 +3999,7 @@ static void szene(const Welt* w, const Einstellung& e) {
     else if (bPlan.strand && !ohneStrand)
         strandMalen(vp, e.schatten, st, w, boden, bPlan.glut);
     else
-        bodenMalen(vp, e.schatten, st, freies ? 1e9f : bPlan.burg ? -1e9f : bPlan.burgAb);  // rechts davon Steinboden
+        bodenMalen(vp, e.schatten, st, freies ? 1e9f : bPlan.burg ? -1e9f : bPlan.burgAb, bPlan.pyramide);  // rechts davon Steinboden
     if (bPlan.strandAb < 1e8f && !ohneStrand) strandMalen(vp, e.schatten, st, w, bStrand);
     if (bGlut.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bGlut, true);
     if (bWueste.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bWueste, false, true);
@@ -4213,7 +4232,7 @@ static void spielerBild(const Welt& w, int i) {
             pose(f, b, A(r.raus > LZ_PLUMPS * 3 / 4 ? "Sit_Floor_Idle" : "Running_A"), w.takt * .9f, true, .4f);
         else
             pose(f, b, A(r.hops >= 0 || s.fertig || (s.traf > 0 && s.z == 2) || r.wackelt ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
-    } else if (p.last >= 0 || w.hofTraegt(i) >= 0 || (w.suLaeuft() && w.suppe.traegt[size_t(i)] >= 0) || (w.teLaeuft() && w.teller.traegt[size_t(i)] > 0) || (w.sgLaeuft() && w.strandgut.traegt[size_t(i)] >= 0) || (w.taLaeuft() && w.tauchen.traegt[size_t(i)] >= 0) || (w.lfLaeuft() && w.feuer.traegt[size_t(i)]) || w.eiTraegt(i) >= 0 || w.zgTraegt(i) >= 0)
+    } else if (p.last >= 0 || w.wurfTraegt(i) >= 0 || w.hofTraegt(i) >= 0 || (w.suLaeuft() && w.suppe.traegt[size_t(i)] >= 0) || (w.teLaeuft() && w.teller.traegt[size_t(i)] > 0) || (w.sgLaeuft() && w.strandgut.traegt[size_t(i)] >= 0) || (w.taLaeuft() && w.tauchen.traegt[size_t(i)] >= 0) || (w.lfLaeuft() && w.feuer.traegt[size_t(i)]) || w.eiTraegt(i) >= 0 || w.zgTraegt(i) >= 0)
         pose(f, b, A("Cheer"), 9, false, .3f);  // Arme hoch
     else if (w.roll.klebt[i] > 0)
         pose(f, b, A("Cheer"), w.takt * .9f + i * 9, true, .3f);  // rudert mit den Armen
@@ -4682,14 +4701,24 @@ static void schilder(const Welt& w) {
         auto breit = [&](const std::string& t) {
             return taste(t) < 0 ? MeasureTextEx(schrift, t.c_str(), G, 0).x : 40.f + (quer && voll ? 44 : 0);
         };
-        float b = -L;
-        for (auto& t : teile) b += breit(t) + L;
-        Vector2 m = bildOrt({d.pos.x, 2.1f, d.pos.z}, kam);
-        m.x = std::clamp(m.x, b / 2 + 40, 1240 - b / 2), m.y = std::clamp(m.y - 34, 112.f, 560.f);
-        DrawRectangleRounded({m.x - b / 2 - 22, m.y - 30, b + 44, 60}, .5f, 8, {96, 62, 40, 255});
-        DrawRectangleRounded({m.x - b / 2 - 18, m.y - 26, b + 36, 52}, .5f, 8, {255, 244, 214, 255});
-        float x = m.x - b / 2;
+        float ganz = -L;
+        for (auto& t : teile) ganz += breit(t) + L;
+        const float je = ganz > 1100 ? ganz / std::ceil(ganz / 1000) + 120 : ganz + 1;  // lange Texte auf mehrere Zeilen, alle etwa gleich lang
+        std::vector<int> zeile;
+        std::vector<float> lang{-L};
         for (auto& t : teile) {
+            if (lang.back() > 0 && lang.back() + L + breit(t) > je) lang.push_back(-L);
+            zeile.push_back(int(lang.size()) - 1), lang.back() += breit(t) + L;
+        }
+        const float b = *std::max_element(lang.begin(), lang.end()), h = float(lang.size() - 1) * 42;
+        Vector2 m = bildOrt({d.pos.x, 2.1f, d.pos.z}, kam);
+        m.x = std::clamp(m.x, b / 2 + 40, 1240 - b / 2), m.y = std::clamp(m.y - 34 - h, 112.f, 560.f);
+        DrawRectangleRounded({m.x - b / 2 - 22, m.y - 30, b + 44, 60 + h}, .5f, 8, {96, 62, 40, 255});
+        DrawRectangleRounded({m.x - b / 2 - 18, m.y - 26, b + 36, 52 + h}, .5f, 8, {255, 244, 214, 255});
+        float x = 0;
+        for (size_t n = 0; n < teile.size(); n++) {
+            const auto& t = teile[n];
+            if (!n || zeile[n] != zeile[n - 1]) x = m.x - lang[size_t(zeile[n])] / 2, m.y += n ? 42.f : 0.f;
             int k = taste(t);
             if (k < 0)
                 DrawTextEx(schrift, t.c_str(), {x, m.y - 18}, G, 0, {72, 46, 40, 255});
@@ -4962,7 +4991,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 strandTier(w, i);
             else if (w.ge[i].lebt && (w.ge[i].art == Art::Murmel || w.ge[i].art == Art::Kaefer))
                 glTier(w, i);
-            else if (w.ge[i].lebt && (w.ge[i].art == Art::Skorpion || w.ge[i].art == Art::Loewe))
+            else if (w.ge[i].lebt && (w.ge[i].art == Art::Skorpion || w.ge[i].art == Art::Loewe || w.ge[i].art == Art::Mumie))
                 wsTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Troll && w.ge[i].art <= Art::Schatz)
                 grosseTier(w, i);
@@ -5437,6 +5466,7 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
     for (auto& q : k.stationen)
         if (q.welt == welt) links_ = std::min(links_, q.ort.x), rechts = std::max(rechts, q.ort.x);
     float mitte = (links_ + rechts) * .5f - .6f;
+    if (rechts - links_ > 33) mitte = std::clamp(k.stationen[wahl].ort.x, links_ + 14, rechts - 14);  // breite Welten passen nicht ganz ins Bild: mitgehen
     blickX = sofort ? mitte : blickX + std::clamp((mitte - blickX) * std::min(1.f, dt * 3), -30 * dt, 30 * dt);
     // Staub liegt über allem, was noch nicht offen ist. Gezeichnet werden die Wolken, die am nächsten liegen.
     std::vector<std::pair<float, size_t>> wolken;

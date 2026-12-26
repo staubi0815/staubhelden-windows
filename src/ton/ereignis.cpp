@@ -1389,6 +1389,97 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::HuFertig:
                 ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .7f, 0, 1.2f);
                 break;
+            // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
+            case EA::MumieHolt:
+                s(K::Rascheln, .5f, 1.2f * z);
+                break;
+            case EA::MumieBand:
+                s(K::Schwung, .6f, 1.1f * z), s(K::Netz, .35f, 1.3f);
+                break;
+            case EA::MumieArme:
+                s(K::Brummen, .5f, 1.4f * z);
+                break;
+            case EA::MumieRennt:
+                s(K::Rascheln, .6f, .8f * z), s(K::Trommeln, .3f, 1.3f);
+                break;
+            case EA::MumieStolpert:
+                s(K::Rums, .5f, 1.3f * z), s(K::Schwindel, .5f, 1.2f);
+                break;
+            case EA::MumieZieht:
+                s(K::Rascheln, .6f, 1.5f * z);
+                break;
+            case EA::MumieDreht:
+                s(K::Wind, .6f, 1.5f), s(K::Schwindel, .7f, 1.4f * z);
+                break;
+            case EA::MumieFrei:
+                s(K::Plopp, .7f, 1.2f * z), s(K::Kichern, .5f, 1.2f);
+                break;
+            case EA::MumieWickelt:
+                s(K::Rascheln, .5f, .9f * z);
+                break;
+            case EA::WurfHebt:
+                s(K::Hopp, .6f, .9f * z);
+                break;
+            case EA::WurfFliegt:
+                s(K::SchwungGross, .6f, 1.2f), s(K::Pfiff, .4f, 1.2f * z);
+                break;
+            case EA::WurfAb:
+                s(K::Hopp, .5f, 1.2f * z);
+                break;
+            case EA::KurbelDreht:
+                s(K::Knarren, .6f, 1.2f * z), s(K::Kette, .4f, .9f);
+                break;
+            case EA::KeRollt:
+                s(K::Brummen, .5f, 1.1f - .25f * e.nach.x), s(K::Rolle, .6f, .8f * z);
+                break;
+            case EA::KeTrifft:
+                s(K::HolzBricht, .55f, 1.3f * z), s(K::Klangstab, .45f, 1.1f * z);
+                break;
+            case EA::KeWackelt:
+                s(K::Klonk, .6f, .7f * z);
+                break;
+            case EA::KeAlle:
+                ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::KeWelle:
+                s(K::Knirsch, .5f, .8f * z);
+                break;
+            case EA::KeDrueckt:
+                s(K::Quak, .4f, 1.5f * z), s(K::Rascheln, .5f, .8f);
+                break;
+            case EA::KeRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::KeFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .7f, 0, 1.2f);
+                break;
+            case EA::SxTafel:
+                s(K::Knarren, .5f, 1.3f), s(K::Klangstab, .4f, 1.3f);
+                break;
+            case EA::SxZu:
+                s(K::Knarren, .45f, .9f), s(K::Klonk, .4f, .8f);
+                break;
+            case EA::SxDreht:
+                s(K::Knirsch, .5f, 1.2f), s(K::Klangstab, .5f, .9f + .1f * e.nach.z);
+                break;
+            case EA::SxFast:
+                ton::spiel(K::Frage, .8f, 0, .7f), ton::spiel(K::Brummen, .5f, 0, .9f);
+                break;
+            case EA::SxRichtig:
+                ton::spiel(K::Richtig, .8f), ton::spiel(K::Kombi, .6f);
+                break;
+            case EA::SxDieb:
+                s(K::Kichern, .6f, 1.4f * z);
+                break;
+            case EA::SxVerdreht:
+                s(K::Knirsch, .5f, 1.4f * z), s(K::Kichern, .4f, 1.5f);
+                break;
+            case EA::SxDiebWeg:
+                s(K::Quak, .5f, 1.6f * z);
+                break;
+            case EA::SxFertig:
+                ton::spiel(K::Sieg, .7f), ton::spiel(K::Rums, .5f, 0, .7f);
+                break;
             // ----- 7-1: Treibsand, Skorpione und der fliegende Teppich
             case EA::SandZieht:
                 s(K::Rascheln, .7f, .7f * z), s(K::Blubber, .5f, .6f);

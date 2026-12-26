@@ -341,12 +341,12 @@ static Eingabe laufen(const Welt& w, int i) {
     bool braucht = false;
     for (auto& q : w.sp) braucht |= q.aktiv && !q.computer && q.leben < q.maxLeben;
     for (auto& h : w.ha)
-        if (h.lebt && h.t > 20 && h.fund != Fund::Nichts && weit(h.pos) < 7 && (mensch < 0 || md < 8) &&
+        if (h.lebt && h.t > 20 && h.fund != Fund::Nichts && weit(h.pos) < 7 && w.begehbar(h.pos, .1f) && (mensch < 0 || md < 8) &&
             (h.fund == Fund::Herz ? p.leben < p.maxLeben && !braucht : p.energie < 70))
             return hin(h.pos, .2f), e;
     if (mensch < 0 && w.kampf < 0)
         for (auto& d : w.dinge)
-            if (d.art == DA::Bruch && !d.fertig && d.wer >= 0 && weit(d.pos) < 4.5f && w.beimKarren(d.pos)) {
+            if (d.art == DA::Bruch && !d.fertig && d.wer >= 0 && weit(d.pos) < 4.5f && w.beimKarren(d.pos) && w.begehbar(d.pos, .1f)) {  // hinter einer geschlossenen Wand nicht
                 hin(d.pos, .6f);
                 e.weg = e.weg * (weit(d.pos) < 1.5f ? .3f : 1.f);
                 e.angriff = w.takt % 12 < 4;
@@ -477,7 +477,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.spiel.art == SA::Bruecke && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) &&
         w.brueckeComputer(i, k, e))
         return e;
-    if (w.tpComputer(i, k, e) || w.huComputer(i, k, e) || w.loeweComputer(i, k, e)) return e;
+    if (w.tpComputer(i, k, e) || w.huComputer(i, k, e) || w.keComputer(i, k, e) || w.sxComputer(i, k, e) || w.loeweComputer(i, k, e) || w.mumieComputer(i, k, e)) return e;
     if (w.lichtComputer(i, k, e) || w.rollComputer(i, k, e) || w.schlachtComputer(i, k, e) ||
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))

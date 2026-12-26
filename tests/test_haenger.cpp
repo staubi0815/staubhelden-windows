@@ -25,7 +25,7 @@ static std::string lies(const std::string& p) {
 static const char* SN[] = {"Kampf",    "Tennis", "Billard",   "Katapult", "Talfahrt", "Ritt",     "Krake",
                            "Busch",    "Bruecke", "Schlitten", "Licht",    "Rollen",   "Schlacht", "Glocken",
                            "Fussball", "Wuermchen", "Scheibe", "Kugel",
-                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen"};
+                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx"};
 static std::string name(int k) {
     auto& q = plan.kampf[k];
     std::string s = q.boss != BA::Keiner ? "Boss " + std::to_string(int(q.boss)) : SN[int(q.spiel)];
@@ -46,11 +46,8 @@ static void stelle(Welt& x, int k, Stufe st, int n, uint32_t saat) {
     for (int i = 0; i < n; i++) h[i] = (i + saat) % HELDEN;
     x.starteLevel(w, plan, st, h, 1000 + saat * 31);
     for (auto& p : x.sp) p.gelernt = p.aktiv, p.wahl = saat % 3;
-    V2 o = plan.start;
-    for (V2 q : plan.weg) {
-        if (plan.kampf[k].f.drin(q)) break;
-        o = q, x.wegNr++;
-    }
+    x.wegNr = plan.wegBis(k);
+    const V2 o = x.wegNr > 0 ? plan.weg[size_t(x.wegNr - 1)] : plan.start;
     x.kampfZahl = k;
     if (x.karren.da) x.karren.pos = o, x.karren.nr = x.wegNr;
     for (int i = 0; i < n; i++) x.sp[i].pos = o + V2{0, i * .8f - 1.2f}, x.imFeld(x.sp[i].pos, .5f);
@@ -80,7 +77,7 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
 }
 static bool heil(const Welt& x) {
     for (auto& p : x.sp)
-        if (p.aktiv && (!std::isfinite(p.pos.x + p.pos.z) || !x.begehbar(p.pos, -.05f))) return false;
+        if (const int nr = int(&p - x.sp.data()); p.aktiv && x.wurfHoch(nr) <= 0 && (!std::isfinite(p.pos.x + p.pos.z) || !x.begehbar(p.pos, -.05f))) return false;
     return true;
 }
 int main(int c, char** v) {
@@ -89,7 +86,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -99,7 +96,7 @@ int main(int c, char** v) {
                 stelle(x, k, Stufe::Mittel, 2, 3);
                 if (x.karren.da) continue;
                 int letzter = -1;
-                for (int q = x.wegNr; q < int(plan.weg.size()); q++)
+                for (int q = x.wegNr; q < (k + 1 < int(plan.kampf.size()) ? plan.wegBis(k + 1) : int(plan.weg.size())); q++)
                     if (plan.kampf[size_t(k)].f.drin(plan.weg[size_t(q)])) letzter = q;
                 if (letzter < 0 || letzter + 1 >= int(plan.weg.size())) continue;
                 const int war = x.wegNr;

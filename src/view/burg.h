@@ -5,6 +5,12 @@ struct Fackel {
     float y;
 };
 static std::vector<Fackel> bFackeln;
+struct Zierde {  // Pyramide: 0 bis 4 Zeichen an der Wand, 5 Sarkophag, 6 Katze
+    int art;
+    V2 pos;
+    float y, dreh;
+};
+static std::vector<Zierde> bZier;
 // Mauerstück mit gestreckter Breite: So passt es genau in jede Lücke
 static void mauer(std::vector<FV>& z, const char* name, V2 m, float dreh, float breit, float s = 1, float hoch = 0) {
     const float a = sinf(dreh), b = cosf(dreh);
@@ -18,8 +24,12 @@ static void mauer(std::vector<FV>& z, const char* name, V2 m, float dreh, float 
 // frei(x, z): dort geht es weiter. ablage(p): Liste der Kachel, in die das Teil gehört
 template <class Frei, class Ablage>
 static void burgBauen(const LevelPlan& plan, Frei frei, Ablage ablage) {
-    bFackeln.clear();
+    bFackeln.clear(), bZier.clear();
     int nr = 0;
+    const bool sand = plan.pyramide;
+    auto faerben = [&](std::vector<FV>& z, size_t ab) {  // aus grauem Stein wird warmer Sandstein
+        for (; sand && ab < z.size(); ab++) z[ab].c[1] = (unsigned char)(float(z[ab].c[1]) * .76f), z[ab].c[2] = (unsigned char)(float(z[ab].c[2]) * .48f);
+    };
     for (auto& f : plan.boden)
         for (int s = 0; s < 4; s++) {
             const bool quer = s < 2;  // 0 hinten, 1 vorn, 2 links, 3 rechts
@@ -42,13 +52,19 @@ static void burgBauen(const LevelPlan& plan, Frei frei, Ablage ablage) {
                 for (int k = 0; k < n; k++, nr++) {
                     const V2 m = ort(t + (k + .5f) * l, s == 0 ? .5f : .28f);
                     auto& z = ablage(m);
+                    const size_t ab = z.size();
                     if (s) {
-                        mauer(z, "barrier", m, quer ? 0 : PI / 2, l / 4, s == 1 ? .62f : .8f);
+                        mauer(z, "barrier", m, quer ? 0 : PI / 2, l / 4, s == 1 ? .62f : .8f), faerben(z, ab);
                         continue;
                     }
                     static const char* ART[5] = {"wall", "wall_archedwindow_gated", "wall", "wall_arched", "wall"};
-                    mauer(z, l < 3 ? "wall" : ART[nr % 5], m, 0, l / 4, .92f);
+                    mauer(z, l < 3 || sand ? "wall" : ART[nr % 5], m, 0, l / 4, .92f), faerben(z, ab);
                     if (l < 3) continue;
+                    if (sand && nr % 5 != 2) {
+                        if (nr % 5 == 0 || nr % 5 == 3) bZier.push_back({nr / 2 % 5, m + V2{0, .55f}, 2.05f, 0});
+                        else bZier.push_back({nr % 5 == 4 ? 5 : 6, m + V2{0, .82f}, 0, nr % 5 == 4 ? 0 : .3f});
+                        continue;
+                    }
                     if (nr % 5 == 0) mauer(z, "banner_shield_yellow", m, 0, .9f, .9f);
                     if (nr % 5 == 2) bFackeln.push_back({m + V2{0, .95f}, 2.15f}), mauer(z, "torch_mounted", m + V2{0, .46f}, 0, 1.15f, 1.15f, 1.75f);
                     if (nr % 5 == 4) mauer(z, "banner_patternB_red", m, 0, .9f, .9f);

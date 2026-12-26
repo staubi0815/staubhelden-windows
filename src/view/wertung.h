@@ -50,7 +50,9 @@ static const WertText WERTTEXT[SPIELE] = {
     {"Kitzelt Fusseln weg und fangt Kristalle! Herunterfallen kostet zwei.", "mehr Fusseln, mehr Wind"},
     {"", ""},
     {"Fliegt durch die Kristalle! Ringe zählen drei. Rempler und Geier kosten drei.", "längerer Flug, engere Lücken"},
-    {"Jeder richtige Krug bringt zwei, alle richtig drei dazu. Falsche kosten.", "mehr Zeit, mehr und schnellere Züge"}};
+    {"Jeder richtige Krug bringt zwei, alle richtig drei dazu. Falsche kosten.", "mehr Zeit, mehr und schnellere Züge"},
+    {"Jede Mumie zählt, die Dicken drei. Liegen alle auf einmal, gibt es drei dazu.", "mehr Zeit, schnellere und mehr dicke Mumien"},
+    {"Je schneller sich die Sphinx erinnert, desto besser. Falsch geraten kostet Zeit.", "mehr Runden, mehr Säulen, die Tafel geht öfter zu"}};
 static const Color KRISTALL_LILA{190, 140, 255, 255}, KRISTALL_GOLD{255, 214, 96, 255};
 static void kristall2d(float x, float y, float g, bool gold) {  // geschliffener Stein mit vier Flächen
     const Color c[4] = {gold ? Color{255, 240, 170, 255} : Color{232, 206, 255, 255}, gold ? KRISTALL_GOLD : KRISTALL_LILA, gold ? Color{232, 160, 50, 255} : Color{140, 92, 220, 255},

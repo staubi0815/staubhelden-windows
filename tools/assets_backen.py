@@ -3572,10 +3572,132 @@ def edelsteine():
     bau('ed_gitter', [ast((x, .05, 0), (x, 2.75 + .5 * (1 - (x / 1.3) ** 2), 0), .055, .055, GD, 6) for x in (-1.2, -.8, -.4, 0, .4, .8, 1.2)] + [ast((-1.34, y, 0), (1.34, y, 0), .06, .06, GO, 6) for y in (.6, 2.3)] + [ei((0, 1.45, 0), (.46, .46, .14), GO, 14)] + stern((0, 1.45, 0), .34, .2, WE, (255, 236, 170)))
     bau('ed_stern', stern((0, 0, 0), .8, .24, (255, 255, 255), (226, 226, 232)))
 
+def pyramide():
+    """7-4: Wickelmumie, Steinkugel, die Sphinx Mirabella mit Tafel und Drehsäulen, Handabdruck, Kurbel, Brücke, Steintor und Zierrat"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def rot(L, w, a, b): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array([p[a] * c - p[b] * s_ if k == a else p[a] * s_ + p[b] * c if k == b else p[k] for k in range(3)]); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    rx = lambda L, w: rot(L, w, 1, 2); ry = lambda L, w: rot(L, w, 2, 0); rz = lambda L, w: rot(L, w, 0, 1)
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    def faerbt(t, f): P, N, C = t; return P, N, [tuple(int(x) for x in f(p)) + (255,) for p in P]
+    def band2(A, B, d, f, seite=None):
+        """Fläche zwischen zwei Linien in der x-y-Ebene, d dick, schaut nach z"""
+        P, N, C = [], [], []; sf = seite or tuple(int(x * .78) for x in f)
+        def rein(e, n, c):
+            for q in (0, 1, 2, 0, 2, 3): P.append(np.array(e[q], float)); N.append(np.array(n, float)); C.append(tuple(c) + (255,))
+        for k in range(len(A) - 1):
+            a, b, c, e = [np.array((*q, d)) for q in (A[k], B[k], B[k + 1], A[k + 1])]; v = np.cross(b - a, c - a); g = [a, b, c, e] if v[2] > 0 or abs(v[2]) < 1e-9 and np.cross(c - a, e - a)[2] > 0 else [a, e, c, b]; rein(g, (0, 0, 1), f)
+            for u, w, innen in ((a, e, b), (b, c, a)):
+                n = np.cross(w - u, (0, 0, 1)); l = np.linalg.norm(n)
+                if l < 1e-6: continue
+                n = n / l; n = -n if np.dot(n, innen - u) > 0 else n; h = [u, w, w - (0, 0, 2 * d), u - (0, 0, 2 * d)]
+                rein(h if np.dot(np.cross(h[1] - h[0], h[2] - h[0]), n) > 0 else h[::-1], n, sf)
+        return P, N, C
+    B1, B2, B3, B4 = (226, 208, 170), (204, 182, 140), (172, 148, 108), (240, 226, 194)
+    S1, S2, S3, S4 = (240, 206, 146), (224, 184, 122), (252, 226, 174), (196, 150, 100)
+    GO, GD, TU, TD, DU, RO, WE = (255, 206, 92), (226, 160, 58), (70, 186, 186), (44, 138, 148), (58, 44, 66), (244, 128, 128), (255, 250, 238)
+    # ---- Wickelmumie: dicker Leib aus Binden, die Augen schauen durch einen Schlitz. Blick nach z
+    def ringe(m, r, von, bis, n, saat, farben=(B1, B2, B4, B3)):  # schiefe Binden um ein Ei
+        z = np.random.default_rng(saat); L = []
+        for q in range(n):
+            t = von + (bis - von) * (q + .5) / n; w = math.sqrt(max(.05, 1 - t * t)) * 1.035; h = (bis - von) / n * r[1] * 1.25; w2 = math.sqrt(max(.03, 1 - min(.98, t + (bis - von) / n) ** 2)) * 1.035
+            P, N, C = scheibe(-h / 2, h, 1, w2 / w, farben[q % len(farben)], None, 14); g = z.uniform(-.13, .13), z.uniform(-.1, .1)
+            T = [([np.array((p[0] * r[0] * w, p[1], p[2] * r[2] * w)) for p in P], N, C)]
+            L += an(rx(rz(T, g[0]), g[1]), (m[0], m[1] + t * r[1], m[2]))
+        return L
+    def mumie(dick, hoch, saat):
+        k = (0, .72 * hoch, 0); r = (.56 * dick, .66 * hoch, .5 * dick); m = (0, 1.5 * hoch, .02); s = (.47 * (1 + (dick - 1) * .4), .42, .44)
+        L = [ei(k, r, B2, 12), ei(m, s, B1, 12)] + ringe(k, r, -.86, .78, 7, saat) + ringe(m, s, -.7, .02, 2, saat + 1) + ringe(m, s, .42, .95, 2, saat + 2)
+        z = m[2] + s[2]
+        L += [ei((0, m[1] + .06, z * .62), (s[0] * .86, .16, s[2] * .52), DU, 12)] + augen(.17, m[1] + .07, z * .92, .115, '', (52, 40, 66)) + [ei((v * .24 * dick, .1, .12), (.2, .13, .27), B3, 8) for v in (-1, 1)]
+        o = m[1] + s[1]; L += [ast((.1, o - .04, -.05), (.3, o + .1, -.16), .055, .05, B4, 5), ast((.3, o + .1, -.16), (.5, o - .12, -.24), .05, .025, B4, 5), ast((-.2, o - .1, -.12), (-.42, o - .02, -.2), .05, .02, B2, 5)]
+        return L
+    bau('py_mumie', mumie(1, 1, 3)); bau('py_dicke', mumie(1.62, 1.12, 8))
+    # Arm: Schulter im Nullpunkt, streckt sich nach z, ein Bandende baumelt
+    bau('py_arm', [ast((0, 0, 0), (0, 0, .5), .13, .11, B1, 7), scheibe(-.045, .09, .145, .145, B3, None, 10, 1, (0, 0, 0))] + an(rx([scheibe(-.05, .1, .135, .135, B2, None, 9)], 1.57), (0, 0, .22)) + [ei((0, 0, .6), (.13, .11, .13), B4, 8), ast((0, -.1, .42), (.03, -.36, .4), .04, .02, B2, 5)])
+    # Bandende: schleift nach -z, 1 m lang, wird im Spiel gestreckt. Am Ende eingerollt
+    q = lambda t: (.09 * math.sin(t * 7), .05 + .05 * abs(math.sin(t * 9)), -t)
+    L = []
+    for k in range(8):
+        a, b = np.array(q(k / 8)), np.array(q((k + 1) / 8)); m, l = (a + b) / 2, np.linalg.norm(b - a); L += an(ry([kasten((0, 0, 0), (.13, .018, l / 2 + .01), (B4, B1)[k % 2])], math.atan2(-(b - a)[0], -(b - a)[2])), m)
+    bau('py_band', L + [scheibe(-.15, .3, .1, .1, B4, GO, 12, 0, (.0, .11, -1.04)), scheibe(-.16, .32, .05, .05, GD, GD, 8, 0, (0, .11, -1.04))])
+    # Ausgewickelt: ein kleiner, verlegener Knochling im Ringelhemd, ein Bindenrest sitzt noch schief auf dem Kopf
+    K1, K2 = (250, 246, 232), (222, 214, 200)
+    L = [ei((0, .98, 0), (.43, .4, .4), K1, 14), ei((0, .74, .1), (.28, .15, .26), K1, 10), ei((0, .42, 0), (.33, .3, .27), (120, 170, 240), 12)] + [scheibe(.24 + k * .12, .06, .325 - abs(k - 1.4) * .03, .32 - abs(k - 1.6) * .03, WE, None, 14) for k in range(4)]
+    L += augen(.165, .98, .34, .13) + mund(.77, .37, .08) + [ei((v * .3, .86, .27), (.08, .05, .05), RO, 6) for v in (-1, 1)] + [ast((v * .13, .2, 0), (v * .15, .06, .02), .07, .07, K2, 6) for v in (-1, 1)] + [ei((v * .16, .05, .08), (.1, .06, .15), K1, 7) for v in (-1, 1)]
+    L += [ast((v * .32, .5, .02), (v * .12, .4, .32), .06, .055, K1, 6) for v in (-1, 1)] + an(rz(ringe((0, 0, 0), (.44, .4, .41), .5, .9, 2, 5), .2), (0, 1.0, 0)) + [ast((-.3, 1.2, -.1), (-.5, .82, -.2), .05, .03, B2, 5)]
+    bau('py_klein', L)
+    # Steinkugel, Halbmesser 1: Streifen und Punkte, damit man sie rollen sieht
+    def km(p): y, w = p[1], math.atan2(p[2], p[0]); return GO if abs(y) < .13 else TU if abs(y) < .3 else S4 if .52 < abs(y) < .62 else S3 if math.sin(w * 4) > .3 else S1
+    bau('py_kugel', [faerbt(kugel((0, 0, 0), 1, S1, 1, 22), km)])
+    # ---- fünf Zeichen, schauen nach z, einen Meter groß. Jedes mit eigener Form und Farbe
+    kreis = lambda r, n, v=0., b=math.tau, m=(0, 0): [(m[0] + math.sin(v + (b - v) * k / n) * r, m[1] + math.cos(v + (b - v) * k / n) * r) for k in range(n + 1)]
+    null = lambda n, m=(0, 0): [m] * (n + 1)
+    YE, MO, ST, GR, BL = (255, 210, 70), (206, 220, 255), (255, 128, 150), (120, 214, 120), (84, 158, 250)
+    L = [band2(kreis(.27, 18), null(18), .09, YE)] + [band2([(math.sin(w - .2) * .33, math.cos(w - .2) * .33), (math.sin(w) * .52, math.cos(w) * .52)], [(math.sin(w + .2) * .33, math.cos(w + .2) * .33), (math.sin(w) * .52, math.cos(w) * .52)], .07, YE) for w in (k * math.tau / 8 for k in range(8))]
+    bau('py_z_sonne', L)
+    a = [(.02 + math.cos(w) * .5, math.sin(w) * .5) for w in (1.0 + (math.tau - 2.0) * k / 16 for k in range(17))]; b = [(.02 + .22 + math.cos(w) * .42 * .93, math.sin(w) * .42) for w in (1.52 + (math.tau - 3.04) * k / 16 for k in range(17))]
+    bau('py_z_mond', [band2(a, b, .09, MO)])
+    s = [(math.sin(k * math.pi / 5) * (.54 if k % 2 == 0 else .25), math.cos(k * math.pi / 5) * (.54 if k % 2 == 0 else .25)) for k in range(11)]
+    bau('py_z_stern', [band2(s, null(10), .09, ST)])
+    m = [(-.56 + 1.12 * k / 14, .33 * math.sin(math.pi * k / 14)) for k in range(15)]
+    bau('py_z_auge', [band2(m, [(x, -y) for x, y in m], .06, WE, GR), band2(kreis(.2, 14), null(14), .1, GR), band2(kreis(.1, 10), null(10), .13, DU)] + [band2([(x * 1.06, y * 1.12 + .02) for x, y in m], [(x * 1.12, y * 1.12 + .13) for x, y in m], .1, GR)] + [band2([(-.05, -.32), (-.12, -.54)], [(.06, -.32), (0, -.56)], .08, GR)])
+    w = lambda y, d: [(-.54 + 1.08 * k / 18, y + d + .1 * math.sin(k / 18 * math.tau * 2)) for k in range(19)]
+    bau('py_z_welle', [band2(w(y, .07), w(y, -.07), .08, f) for y, f in ((.27, BL), (0, (130, 196, 255)), (-.27, BL))])
+    # ---- Die Sphinx: liegt, Blick nach z, Pfoten nach vorn. Kopf, Augen und Mund sind eigene Teile
+    F1, F2, F3 = (246, 204, 138), (232, 180, 112), (255, 226, 172)
+    L = [ei((0, 1.55, -3.0), (1.95, 1.6, 2.9), F2, 16), ei((0, 1.75, -.55), (1.55, 1.75, 1.25), F1, 16), ei((0, 1.35, .35), (1.05, 1.15, .6), F3, 12)]
+    for v in (-1, 1): L += [ast((v * 1.4, .62, -.3), (v * 1.4, .48, 2.2), .6, .5, F1, 12), ei((v * 1.4, .42, 2.6), (.6, .42, .62), F3, 12)] + [ast((v * 1.4 + d, .36, 2.95), (v * 1.4 + d, .32, 3.12), .1, .08, F2, 6) for d in (-.3, 0, .3)] + [ei((v * 1.95, .95, -4.3), (.75, .95, 1.3), F1, 10), ei((v * 1.4, .52, 1.55), (.57, .56, .16), GO, 12)]
+    L += [scheibe(2.45 + k * .17, .19, 1.42 - k * .2, 1.3 - k * .2, (TU, GO, TU, GO)[k], None, 22, 1, (0, 0, -.25)) for k in range(4)]
+    L += [ast((1.2, .35, -5.4), (2.3, .3, -5.2), .22, .2, F2, 7), ast((2.3, .3, -5.2), (2.75, .7, -4.7), .2, .18, F2, 7), ei((2.85, 1.0, -4.6), (.3, .36, .3), TU, 8)]
+    L += [ast((-.9, 2.6, .55), (-.6, 2.1, .95), .035, .03, S4, 4), ast((-.6, 2.1, .95), (-.75, 1.75, .95), .03, .02, S4, 4)]
+    bau('py_sphinx', L)
+    # Kopf: Nullpunkt im Hals. Kopftuch mit Streifen, Katzennase, Schnurrhaare, ein Stern auf der Stirn
+    st = lambda p: TU if math.sin(p[0] * 9) > 0 else GO
+    L = [faerbt(ei((0, 1.2, -.3), (1.72, 1.32, 1.0), TU, 22), st), ei((0, 1.0, .1), (1.18, 1.08, 1.05), F1, 20), ei((0, .66, .92), (.52, .34, .34), F3, 12), ei((0, .86, 1.26), (.17, .12, .1), RO, 8)]
+    L += [ei((v * .72, .68, .84), (.24, .16, .14), (255, 168, 140), 8) for v in (-1, 1)] + [scheibe(1.62, .2, 1.13, 1.06, GO, GO, 22, 1, (0, 0, .06))] + an([zacken((0, 0, 0), .34, .5, .16, GO)], (0, 1.9, 1.06))
+    for v in (-1, 1):
+        L += [faerbt(ei((v * 1.42, .25 - k * .42, .12 + k * .06), (.42 - k * .05, .34, .3), TU, 10), lambda p, k=k: (TU, GO)[k % 2]) for k in range(4)] + [ast((v * .5, .72 - k * .13, 1.12), (v * 1.18, .84 - k * .26, 1.0), .025, .012, WE, 4) for k in range(2)]
+        L += [ast((v * .95, 2.05, -.1), (v * 1.2, 2.55, -.1), .34, .1, F1, 8), ei((v * 1.03, 2.2, .12), (.16, .22, .08), RO, 7)]
+    bau('py_kopf', L)
+    A = lambda art, f=(60, 84, 128): augen(.46, 1.14, .98, .29, art, f)
+    L = A(''); L += [ei((v * .46, 1.33, 1.0), (.32, .15, .24), F2, 10) for v in (-1, 1)]
+    bau('py_sx_auf', L); bau('py_sx_wach', A('')); bau('py_sx_zu', A('froh'))
+    bau('py_sx_mund', mund(.56, 1.26, .2)); bau('py_sx_gaehnt', [ei((0, .42, 1.12), (.36, .4, .22), (120, 40, 62), 12), ei((0, .26, 1.24), (.24, .16, .14), RO, 8), ei((0, .06, 1.0), (.44, .16, .26), F3, 10)])
+    # Tafel: steht aufrecht, unten bei 0, Platz für fünf Zeichen
+    bau('py_tafel', [kasten((0, .85, 0), (2.75, .85, .12), DU), kasten((0, .85, -.04), (2.95, 1.02, .13), S4), kasten((0, 1.8, .02), (3.0, .12, .2), GO), kasten((0, -.02, .02), (3.0, .12, .2), GO)] + [kasten((v * 2.88, .88, .02), (.13, .95, .2), TU) for v in (-1, 1)] + an([zacken((0, 0, 0), .4, .5, .14, GO)], (0, 2.15, .05)))
+    # Drehsäule: der Fuß steht, die Trommel mit fünf Seiten dreht sich
+    bau('py_saeule', [scheibe(0, .2, 1.02, .98, S4, S2, 20), scheibe(.2, .16, .86, .8, S2, S1, 20), scheibe(.36, .5, .58, .54, S1, None, 16), scheibe(.52, .12, .64, .64, TU, None, 16), scheibe(.8, .14, .8, .92, GO, GD, 20)])
+    f = ry([scheibe(.94, 1.3, 1.02, .88, S3, S1, 5)], math.radians(-54)); L = f + ry([scheibe(2.24, .14, .98, .86, GD, GO, 5)], math.radians(-54)) + [kugel((0, 2.5, 0), .2, GO, 1, 10)]
+    bau('py_trommel', L)
+    # Handabdruck
+    L = [scheibe(0, .05, 1.35, 1.3, S4, S2, 26), scheibe(.05, .03, 1.12, 1.08, TD, TU, 26), ei((0, .07, .18), (.42, .05, .4), WE, 14)] + [ast((math.sin(w) * .34, .08, .16 - math.cos(w) * .34), (math.sin(w) * l, .08, .16 - math.cos(w) * l), .1, .09, WE, 7) for w, l in ((-.5, .8), (-.16, .92), (.16, .9), (.48, .78), (1.25, .68))]
+    bau('py_hand', L)
+    # Kurbel: zwei Pfosten, dazwischen das Rad. Achse quer (x)
+    bau('py_kurbel', [scheibe(0, .14, .95, .9, S4, S2, 18)] + [kasten((v * .46, .62, 0), (.12, .6, .2), S1) for v in (-1, 1)] + [ei((v * .46, 1.24, 0), (.17, .16, .24), GO, 8) for v in (-1, 1)])
+    L = [ast((-.5, 0, 0), (.5, 0, 0), .07, .07, GD, 7), scheibe(-.09, .18, .24, .24, TU, GO, 14, 0)]
+    for k in range(6): c, s_ = math.cos(k * math.tau / 6), math.sin(k * math.tau / 6); c2, s2 = math.cos((k + 1) * math.tau / 6), math.sin((k + 1) * math.tau / 6); L += [ast((0, c * .2, s_ * .2), (0, c * .82, s_ * .82), .05, .045, (176, 122, 80), 5), ast((0, c * .62, s_ * .62), (0, c2 * .62, s2 * .62), .055, .055, GO, 5)]
+    bau('py_rad', L)
+    # Brücke: 4 m lang (x), 6 m breit (z), Oberkante bei 0. Wird im Spiel gestreckt
+    L = [kasten((-1.5 + k, -.16, 0), (.47, .15, 2.85), (S3, S1, S2, S1)[k]) for k in range(4)] + [kasten((0, -.02, v * 2.92), (2.0, .14, .13), (GD)) for v in (-1, 1)] + [ei((x, .12, v * 2.92), (.1, .14, .14), TU, 7) for v in (-1, 1) for x in (-1.5, 0, 1.5)]
+    bau('py_bruecke', L)
+    # Steintor: 4 m breit, versinkt im Boden
+    L = [kasten((x, .42 + y * .84, 0), (.65 if y % 2 == 0 else .98, .41, .26 + .02 * ((x > 0) ^ y % 2)), (S1, S2, S3)[(i + y) % 3]) for y in range(3) for i, x in enumerate((-1.33, 0, 1.33) if y % 2 == 0 else (-1, 1))] + [kasten((0, 2.62, 0), (2, .12, .34), GD)] + an(rx([scheibe(0, .1, .5, .46, GD, TU, 20)], math.pi / 2), (0, 1.3, .24))
+    bau('py_tor', L)
+    # Treppe hinab: liegt flach, jede Stufe dunkler
+    L = [kasten((0, .02, 1.9 - k * .62), (2.3, .02 + .001 * k, .31), tuple(int(a + (b - a) * k / 6) for a, b in zip(S2, (34, 24, 44)))) for k in range(7)] + [kasten((0, .035 + .001 * k, 2.17 - k * .62), (2.3, .02, .05), tuple(int(a + (b - a) * k / 6) for a, b in zip(S3, (54, 40, 64)))) for k in range(7)]
+    L += [kasten((v * 2.5, .22, 0), (.2, .24, 2.4), S1) for v in (-1, 1)] + [kasten((0, .22, -2.3), (2.7, .24, .2), S4)] + [ei((v * 2.5, .62, 2.2), (.24, .24, .24), GO, 9) for v in (-1, 1)]
+    bau('py_treppe', L)
+    # Zierrat: Sarkophag mit Schlafgesicht, Katzenfigur, Tonkrüge
+    L = [ei((0, 1.0, 0), (.62, .98, .34), GD, 14), ei((0, .98, .08), (.54, .9, .32), GO, 14), ei((0, 1.5, .24), (.33, .32, .22), F3, 12), scheibe(0, .16, .6, .56, S4, S2, 14)] + augen(.12, 1.52, .44, .08, 'froh') + mund(1.4, .45, .06) + [ei((0, .98 - k * .24, .24 + .02 * k), (.42 - k * .05, .07, .16), (TU, RO, TU)[k], 10) for k in range(3)] + [ast((v * .4, 1.62, .1), (v * .42, 1.12, .2), .12, .1, TU, 7) for v in (-1, 1)] + [ei((0, 1.78, .1), (.42, .2, .28), TU, 10)]
+    bau('py_sarg', L)
+    G1, G2 = (86, 74, 104), (112, 98, 134)
+    L = [kasten((0, .2, 0), (.5, .2, .5), S2), kasten((0, .43, 0), (.56, .05, .56), GO), ei((0, .85, -.08), (.3, .44, .34), G1, 12), ei((0, 1.42, .06), (.27, .25, .25), G2, 12), scheibe(1.12, .1, .2, .2, GO, TU, 12, 1, (0, 0, .02))] + [ast((v * .15, 1.58, .02), (v * .19, 1.84, 0), .1, .02, G2, 5) for v in (-1, 1)] + [ast((v * .13, .9, .16), (v * .13, .52, .26), .09, .09, G1, 6) for v in (-1, 1)] + [ei((v * .1, 1.45, .28), (.05, .055, .03), GO, 6) for v in (-1, 1)] + [ast((.26, .52, -.2), (.42, .56, .16), .07, .06, G1, 6)]
+    bau('py_katze', L)
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); sturm()

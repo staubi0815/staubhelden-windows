@@ -8,10 +8,6 @@ namespace sim {
 namespace {
 constexpr float ZIEHT = 1.35f, TIEF_R = .75f, STICH_WEIT = 3.2f, STICH_R = .95f, RAD_NAH = 4.5f, RAD_FERN = 10.5f, RAD_WINKEL = .7f, RAD_LANG = 1.6f, RAD_TEMPO = 8.2f;
 constexpr int SINKT_NACH = 46, FESTGESTECKT[STUFEN] = {240, 200, 160, 130}, STECKT[STUFEN] = {150, 115, 92, 74}, RUECKEN[STUFEN] = {150, 125, 112, 100}, RAD_PAUSE = 150;
-V2 dreht(V2 a, float w) {
-    const float c = std::cos(w), s = std::sin(w);
-    return {a.x * c - a.z * s, a.x * s + a.z * c};
-}
 bool sinktEin(const Gegner& g) {
     return g.lebt && g.z != GZ::Entsteht && g.z != GZ::Schlaeft && int(g.art) < ARTEN && !g.riese && !g.flach && !g.gekickt && !fliegt(g) && !dahin(g) && !g.rutscht && !riesig(g.art) && g.art != Art::Kipp &&
            g.hops <= 0 && g.sand <= 0 && g.sandRuhe <= 0;
@@ -109,6 +105,10 @@ void Welt::sandComputer(int i, Eingabe& e) const {
     }
 }
 // ---------- Rollskorpion ----------
+V2 dreht(V2 a, float w) {
+    const float c = std::cos(w), s = std::sin(w);
+    return {a.x * c - a.z * s, a.x * s + a.z * c};
+}
 // Das Rad läuft auf einem Kreisbogen, der durch sein Ziel geht. Regel, Spur am Boden und Computerfreunde rechnen alle hiermit
 V2 radOrt(const Gegner& g, float s) {
     const V2 d = g.nach - g.von;

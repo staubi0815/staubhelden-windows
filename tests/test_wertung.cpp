@@ -45,7 +45,7 @@ int main(int c, char** v) {
             for (int k = 0; !p.arena && k < int(p.kampf.size()); k++)
                 if (p.kampf[size_t(k)].spiel != SA::Keins) spiele[int(p.kampf[size_t(k)].spiel)] = {p, k};
         }
-    PRUEFE(spiele.size() == 45, "%d Spiele", int(spiele.size()));
+    PRUEFE(spiele.size() == 47, "%d Spiele", int(spiele.size()));
     int nr = 0;
     for (auto& [art, wo] : spiele) {
         const SA a = SA(art);

@@ -8,6 +8,9 @@ static void oaBild(const Welt& w), oaBoden(const Welt& w), oaTakt(const Welt& w)
 static bool oaEreignis(const Welt& w, const Ereignis& e), huZeile(const Welt& w), oaDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* oaPose(const Welt& w, int i);
 static void stBild(const Welt& w), stBoden(const Welt& w), stTakt(const Welt& w), stZeichen(const Welt& w);  // sturm.h
+static void pyBild(const Welt& w), pyBoden(const Welt& w), pyTakt(const Welt& w), pyZeichen(const Welt& w), pyKamera(const Welt& w, V2& ziel, float& weit, float& steil), mumieTier(const Welt& w, int i);  // pyramide.h
+static bool pyEreignis(const Welt& w, const Ereignis& e), pyZeile(const Welt& w), pyDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static const char* pyPose(const Welt& w, int i);
 static bool stEreignis(const Welt& w, const Ereignis& e), stDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool tpFliegt(const Welt& w) { return w.tpLaeuft() && w.spiel.t > 0 && w.teppich.fertig < TP_LAND; }
 static float wsTief(const Gegner& g) { return g.sand > 0 ? .36f * kopf(g) * std::min(1.f, float(g.sand) / 14.f) : 0; }
@@ -18,9 +21,10 @@ static float wsDeck(const Welt& w, int i) {
         const float u = float(p.sinkt) / SAND_WEG;
         return u < 1 ? -.35f - 2.f * u * u : -9.f;
     }
-    return p.y < .1f ? -.35f * std::min(1.f, float(p.sinkTief) / 46) : 0;
+    return w.plan.pyramide ? w.wurfHoch(i) : p.y < .1f ? -.35f * std::min(1.f, float(p.sinkTief) / 46) : 0;
 }
 static const char* wsPose(const Welt& w, int i) {
+    if (w.plan.pyramide) return pyPose(w, i);
     if (!tpFliegt(w)) return w.sp[size_t(i)].sinkt ? "Cheer" : oaPose(w, i);
     const auto& s = w.teppich;
     const int seit = w.takt - s.druck[size_t(i)];
@@ -46,6 +50,7 @@ static void skorpionSticht(const Gegner& g, float gr, float& kipp, float& lang) 
 static void wsTier(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
     if (g.art == Art::Loewe) return loeweTier(w, i);
+    if (g.art == Art::Mumie) return mumieTier(w, i);
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt, t = schritt[4 + i] * .9f + i;
     const auto ton = toenung(g);
     const float da = 1.12f * (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1), an = std::min(1.f, float(g.t) / std::max(1, g.dauer));
@@ -178,6 +183,7 @@ static void tpBild(const Welt& w) {
     }
 }
 static void wsBild(const Welt& w) {
+    if (w.plan.pyramide) return pyBild(w);
     if (!w.plan.wueste) return;
     if (tpFliegt(w)) return tpBild(w);
     for (auto& s : w.plan.treibsand)
@@ -187,6 +193,7 @@ static void wsBild(const Welt& w) {
     karawane(w), oaBild(w), stBild(w);
 }
 static void wsBoden(const Welt& w) {
+    if (w.plan.pyramide) return pyBoden(w);
     if (!w.plan.wueste) return;
     const float T = w.takt;
     if (tpFliegt(w)) return kreis(w.feldMitte() + V2{TP_X, 0}, .04f, 1.7f, mitA({120, 70, 50, 255}, .4f), .01f, .8f);
@@ -201,6 +208,7 @@ static void wsBoden(const Welt& w) {
     }
 }
 static void wsTakt(const Welt& w) {
+    if (w.plan.pyramide) return pyTakt(w);
     if (!w.plan.wueste) return;
     if (!tpFliegt(w)) {
         for (size_t k = 0; k < w.plan.treibsand.size(); k++) {
@@ -232,11 +240,13 @@ static void wsTakt(const Welt& w) {
 }
 static void wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& hoch) {
     oaKamera(w, ziel, weit, steil);
+    if (w.plan.pyramide) pyKamera(w, ziel, weit, steil);
     const bool fliegt = tpFliegt(w);
     if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16, steil = -3.2f, hoch = 5.1f + .7f * std::max(0.f, w.teppich.y - 5.2f);  // hoch oben steigt sie mit, sonst sitzen alle hinter der Anzeige
     if (fliegt != tpWar) tpWar = fliegt, tuWisch = w.spiel.art == SA::Teppich || fliegt ? 1.f : tuWisch, kMitte = ziel, kWeit = weit, kSteil = steil, kHoch = hoch;  // hinter der Blende umsetzen
 }
 static void wsZeichen(const Welt& w) {
+    if (w.plan.pyramide) return pyZeichen(w);
     huZeichen(w), stZeichen(w);
     if (!tpFliegt(w) || w.wellenPause > 0 || w.wahlZeit || (bannerZeit > 0 && bannerOben) || w.teppich.fertig || w.teppich.ein) return;
     const auto& s = w.teppich;
@@ -252,7 +262,7 @@ static void wsZeichen(const Welt& w) {
     }
 }
 static bool wsZeile(const Welt& w) {
-    if (w.spiel.art != SA::Teppich) return huZeile(w);
+    if (w.spiel.art != SA::Teppich) return pyZeile(w) || huZeile(w);
     const auto& s = w.teppich;
     const bool viele = w.spielerzahl() > 1, geier = std::any_of(s.geier.begin(), s.geier.end(), [](auto& g) { return g.z == 1 || g.z == 2; });
     const bool haengt = std::any_of(s.haengt.begin(), s.haengt.end(), [](int h) { return h > 0; });
@@ -280,7 +290,7 @@ static bool wsDorf(const std::string& wer, const std::string& tut, V2 p, float d
         if (tut == "zittert") lagen.back().form[3] = .05f * sinf(zeit * 40);
         return true;
     }
-    return stDorf(wer, tut, p, dreh, zeit) || oaDorf(wer, tut, p, dreh, zeit);
+    return stDorf(wer, tut, p, dreh, zeit) || pyDorf(wer, tut, p, dreh, zeit) || oaDorf(wer, tut, p, dreh, zeit);
 }
 static bool wsEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;
@@ -373,7 +383,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             if (e.art == EA::TpFertig) melden("Da ist die Oase!", OASE, 130);
             return true;
         default:
-            return stEreignis(w, e) || oaEreignis(w, e);
+            return (w.plan.pyramide && pyEreignis(w, e)) || stEreignis(w, e) || oaEreignis(w, e);
     }
 }
 // ---------- Kulisse ----------

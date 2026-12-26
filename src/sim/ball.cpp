@@ -273,6 +273,8 @@ void Welt::spielStarten(SA a) {
     if (a == SA::Loren) return lrStarten();
     if (a == SA::Teppich) return tpStarten();
     if (a == SA::Huetchen) return huStarten();
+    if (a == SA::Kegeln) return keStarten();
+    if (a == SA::Sphinx) return sxStarten();
     if (a == SA::Eimer) return eiStarten();
     if (a == SA::Frost) return frStarten();
     if (a == SA::Feuerwerk) return fwStarten();
@@ -356,6 +358,8 @@ bool Welt::spielAblauf() {
         : s.art == SA::Loren     ? lrSpiel()
         : s.art == SA::Teppich   ? tpSpiel()
         : s.art == SA::Huetchen  ? huSpiel()
+        : s.art == SA::Kegeln    ? keSpiel()
+        : s.art == SA::Sphinx    ? sxSpiel()
         : s.art == SA::Eimer     ? eiSpiel()
         : s.art == SA::Frost     ? frSpiel()
         : s.art == SA::Feuerwerk ? fwSpiel()

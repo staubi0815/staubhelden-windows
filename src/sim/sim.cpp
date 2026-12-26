@@ -56,6 +56,7 @@ void Welt::welleStarten(int n) {
         int m = wl[n][a] ? std::max(1, int(std::lround(wl[n][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
+        if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));
     }
     bool wind = false;  // zu jeder Welle pustet der Staubwind die Laternen aus
@@ -912,6 +913,7 @@ void Welt::koerperTrennen() {
         if (p.aktiv && p.z == SZ::Blase)
             moorRand(p.pos, .6f), bachRand(p.pos, .6f), lichtRand(p.pos, .6f), rollRand(p.pos, .6f), schlachtRand(p.pos, .6f), dsRand(p.pos, .6f), loRand(p.pos, .6f), mbRand(p.pos, .6f), gaRand(p.pos, .6f), suRand(p.pos, .6f), teRand(p.pos, .6f), sgRand(p.pos, .6f), spRand(p.pos, .6f), lfRand(p.pos, .6f), sfRand(p.pos, .6f), wlRand(p.pos, .6f), fuRand(p.pos, .6f), lrRand(p.pos, .6f), eiRand(p.pos, .6f), frRand(p.pos, .6f), zgRand(p.pos, .6f), drRand(p.pos, .6f), dfRand(p.pos, .6f);  // Freunde müssen herankommen
         if (!p.aktiv || p.z == SZ::Blase) continue;
+        if (wurfFliegt(int(&p - sp.data()))) continue;  // über dem Graben gibt es keinen Boden
         if (p.z == SZ::Rolle) {  // durch Gegner ja, durch Teiche, Bäume und Geräte nicht
             dingeFest(p.pos, .45f, norm(p.pos - stand[int(&p - sp.data())]), p.y), bachRand(p.pos, .45f),
                 lichtRand(p.pos, .45f), rollRand(p.pos, .45f), schlachtRand(p.pos, .45f), dsRand(p.pos, .45f), loRand(p.pos, .45f), mbRand(p.pos, .45f), gaRand(p.pos, .45f), suRand(p.pos, .45f), teRand(p.pos, .45f), flRand(p.pos, .45f), sgRand(p.pos, .45f), spRand(p.pos, .45f), lfRand(p.pos, .45f), sfRand(p.pos, .45f), wlRand(p.pos, .45f), fuRand(p.pos, .45f), lrRand(p.pos, .45f), eiRand(p.pos, .45f), frRand(p.pos, .45f), fwRand(p.pos, .45f), zgRand(p.pos, .45f), drRand(p.pos, .45f), dfRand(p.pos, .45f);
@@ -958,7 +960,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     for (int i = 0; i < MAX_SPIELER; i++)  // Helden stehen nie ineinander
         for (int k = i + 1; k < MAX_SPIELER; k++) {
             auto &p = sp[i], &q = sp[k];
-            if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase) continue;
+            if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase || wurfTraegt(i) == k || wurfTraegt(k) == i || wurfFliegt(i) || wurfFliegt(k)) continue;
             V2 d = q.pos - p.pos;
             float l = laenge(d);
             const float nah = .9f + .72f * (p.gross + q.gross - 2);
@@ -986,7 +988,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), zweiTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), zweiTakt(), mumienTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (int i = 0; i < MAX_SPIELER; i++)

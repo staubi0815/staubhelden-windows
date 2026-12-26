@@ -424,6 +424,28 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                            {"", "Fips schiebt die Krüge durcheinander. Augen auf!"},
                                            {"Y", "Lauf zu deinem Krug und wähl ihn"}}}};
     if (nr == int(SA::Huetchen)) return &HUETCHEN[allein];
+    static const Anleitung KEGELN[] = {{"Mumienkegeln!",
+                                        "Kegelt alle Mumien um, bevor sie bei euch sind!",
+                                        {{"A", "Halten: ausholen. Loslassen: Die Kugel rollt"},
+                                         {"", "Beim Ausholen zielt ihr mit dem Stick"},
+                                         {"", "Dicke Mumien fallen erst beim zweiten Treffer: Rollt gleich hinterher"}}},
+                                       {"Mumienkegeln!",
+                                        "Kegle alle Mumien um, bevor sie bei dir sind!",
+                                        {{"A", "Halten: ausholen. Loslassen: Die Kugel rollt"},
+                                         {"", "Beim Ausholen zielst du mit dem Stick"},
+                                         {"", "Dicke Mumien fallen erst beim zweiten Treffer: Roll gleich hinterher"}}}};
+    if (nr == int(SA::Kegeln)) return &KEGELN[allein];
+    static const Anleitung SPHINX[] = {{"Das Rätsel der Sphinx!",
+                                        "Einer schaut, die anderen drehen!",
+                                        {{"", "Steht einer auf der Platte, zeigt die Sphinx ihre Tafel. Sagt laut, was ihr seht!"},
+                                         {"Y", "An einer Säule: das nächste Zeichen"},
+                                         {"Y", "Auf der Platte: fertig! Dann schaut die Sphinx, was stimmt"}}},
+                                       {"Das Rätsel der Sphinx!",
+                                        "Merk dir die Zeichen und stell sie ein!",
+                                        {{"", "Stehst du auf der Platte, zeigt die Sphinx ihre Tafel. Merk dir alles!"},
+                                         {"Y", "An einer Säule: das nächste Zeichen"},
+                                         {"Y", "Auf der Platte: fertig! Dann schaut die Sphinx, was stimmt"}}}};
+    if (nr == int(SA::Sphinx)) return &SPHINX[allein];
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];

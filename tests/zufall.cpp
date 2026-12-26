@@ -74,7 +74,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         auto& p = x.sp[i];
         if (!p.aktiv) continue;
         if (!std::isfinite(p.pos.x + p.pos.z + p.blick.x + p.blick.z + p.schub.x + p.rettung)) return "Zahl kaputt";
-        if (!x.begehbar(p.pos, -.02f)) return "Held steht nicht auf dem Weg";
+        if (!x.begehbar(p.pos, -.02f) && x.wurfHoch(int(&p - x.sp.data())) <= 0) return "Held steht nicht auf dem Weg";
         if (p.leben < 0 || p.leben > p.maxLeben) return "Leben falsch";
         if (p.leben == 0 && p.z != SZ::Blase) return "ohne Leben, aber keine Blase";
         if (p.energie < 0 || p.energie > 100) return "Energie falsch";
@@ -92,6 +92,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
             ok |= (x.teppich.fertig >= TP_LAND && vor.teppich.fertig < TP_LAND) || x.tpLaeuft();  // sitzt auf dem Teppich, hängt an der Franse oder steigt ab
             ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
+            ok |= x.wurfHoch(i) > 0 || vor.wurfHoch(i) > 0;  // wird hochgehoben und geworfen
             ok |= x.esFliegt(i) || vor.esFliegt(i);  // der Moorkrake wirft ihn aufs Dach
             for (auto& e : x.ereignisse)  // wer beim Ende noch über dem Wasser hüpft, landet am Ufer
                 ok |= e.art == EA::PlatzFrei && x.plan.kampf[size_t(std::max(0, int(e.wert)))].spiel == SA::Planken;
@@ -220,6 +221,8 @@ static void wild(int r) {
             if (z(120) == 0) q.kreuz = 1 + 2 * z(2);
             q.item = z(80) == 0, q.stick = !q.item && x.takt / 40 % 7 == i;
         }
+        if (std::getenv("SPUR") && x.takt > ENDE - 240 && x.takt % 30 == 0)
+            for (int i = 0; i < n; i++) fprintf(stderr, "  r%d %d: Held %d %.1f %.1f will %.2f %.2f A%d Y%d R%d wegNr %d ziel %d zieht %d\n", r, x.takt, i, double(x.sp[i].pos.x), double(x.sp[i].pos.z), double(e[i].weg.x), double(e[i].weg.z), e[i].angriff, e[i].hilf || e[i].sprung, e[i].renn, x.wegNr, int(x.sp[i].z), x.sp[i].zieht);
         vor = x;
         x.tick(e);
         if (auto f = pruefe(x, vor)) return melde(f, r, x);
@@ -335,7 +338,9 @@ static void sammler(int r) {
     while (!x.gewonnen && x.takt < TAKT * 60 * (plan.arena ? 90 : 20)) {
         if (std::getenv("SPUR") && x.takt % 3600 == 0) fprintf(stderr, "  %s r%d Minute %d: Ziel %d, Kampf %d/%d, Held %.1f %.1f, %ld s\n", plan.nummer.c_str(), r, x.takt / 3600, ziel, x.kampf, x.kampfZahl, double(x.sp[0].pos.x), double(x.sp[0].pos.z), long(std::clock() / CLOCKS_PER_SEC));
         std::array<Eingabe, 4> e;
-        x.sp[0].computer = x.kampf >= 0;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
+        bool wurf = false;  // an der Schlucht wirft er mit
+        for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && plan.zwei[k].art == 2 && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
+        x.sp[0].computer = x.kampf >= 0 || wurf;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
         auto& p = x.sp[0];
         if (x.kampf < 0 && !x.wahlZeit && p.z != SZ::Blase && !x.gegnerBei(p.pos, 7)) {
@@ -393,9 +398,11 @@ static void sammler(int r) {
     }
     auto z = x.ziele();
     if (!z[0]) {
+        printf("  Stufe %d, %d Versuche an diesem Platz, Welle %d\n", int(x.stufe), x.versuche, x.welle);
+        for (int i = 0; i < 4; i++) printf("  Held %d: aktiv %d Zustand %d t %d fest %d Leben %d last %d hoch %.1f\n", i, x.sp[i].aktiv, int(x.sp[i].z), x.sp[i].t, x.sp[i].fest, x.sp[i].leben, x.sp[i].last, x.sp[i].y);
         for (auto& g : x.ge)
             if (g.lebt && !steht(g.art))
-                printf("  übrig: Art %d bei %.1f/%.1f Zustand %d dieb %d\n", int(g.art), g.pos.x, g.pos.z, int(g.z),
+                printf("  übrig: Art %d zahl %d t %d/%d Leben %d wahl %d Pause %d bei %.1f/%.1f Zustand %d dieb %d\n", int(g.art), g.zahl, g.t, g.dauer, int(g.leben), x.wahlZeit, x.wellenPause, g.pos.x, g.pos.z, int(g.z),
                        g.dieb);
         if (x.karren.da)
             printf("  Karren %.1f/%.1f steht wegen %d\n", x.karren.pos.x, x.karren.pos.z, int(x.karren.halt));
@@ -428,6 +435,7 @@ static void lauf(const std::string& nr, int runden) {
     std::atomic<int> zahl{0};
     auto arbeit = [&] {
         for (int r; (r = zahl++) < runden + sammel;) {
+            if (const char* nur = std::getenv("NUR"); nur && std::atoi(nur) != r - runden) continue;  // nur diese Sammlerrunde
             r < runden ? wild(r) : sammler(r - runden);
             if (std::getenv("SPUR")) fprintf(stderr, "%s Runde %d fertig nach %ld s Rechenzeit\n", nr.c_str(), r, long(std::clock() / CLOCKS_PER_SEC));
         }
@@ -450,7 +458,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();
