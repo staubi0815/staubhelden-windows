@@ -32,7 +32,7 @@ bool Welt::taHilft(int i) const {  // schwimmt jemand mit freien Händen nebenhe
         if (k != i && sp[k].aktiv && !tauchen.schlapp[size_t(k)] && tauchen.traegt[size_t(k)] < 0 && laenge(sp[k].pos - sp[i].pos) < 2.2f) return true;
     return false;
 }
-int Welt::taZeit() const { return int(float(ZEIT[int(stufe)] * TAKT) * (1 + .3f * float(std::min(tauchen.versuch, 5)) + (helfer ? .3f : 0))); }
+int Welt::taZeit() const { return frist() ? 0 : int(float(ZEIT[int(stufe)] * TAKT) * (1 + .3f * float(std::min(tauchen.versuch, 5)) + (helfer ? .3f : 0))); }
 void Welt::taStarten() {
     tauchen = Tauchen{};
     spiel.runde = std::min(haltepunkt, TA_RUNDEN - 1) + 1;
@@ -260,7 +260,7 @@ bool Welt::taSpiel() {
         s.versuch = 0;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv) gutschrift(i, 6), taFaellt(i), s.schlapp[size_t(i)] = 0;
-        if (spiel.runde == TA_RUNDEN) {
+        if (letzteRunde(TA_RUNDEN)) {
             s.fertig = 1;
             melde(EA::TaFertig, m, float(s.alle));
             return true;

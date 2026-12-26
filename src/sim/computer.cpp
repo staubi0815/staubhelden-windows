@@ -692,6 +692,11 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
     if (w.lzLaeuft()) return w.lzComputer(i, k);
     Eingabe e = spieler(w, i, k);
     const V2 p = w.sp[i].pos;
+    if (w.wertung.an && laenge(e.weg) < .15f && !e.angriff && !e.abwehr && w.sp[i].z == SZ::Frei) {  // wer gerade nichts zu tun hat, holt einen Staubkristall
+        float nah = w.spiel.art == SA::Scheibe ? 2.2f : 7.f;
+        for (auto& q : w.wertung.k)
+            if (const float l = laenge(q.pos - p); l < nah) nah = l, e.weg = norm(q.pos - p);
+    }
     for (auto& s : w.gs)  // goldene Kugel: hinschauen und im richtigen Moment zuschlagen
         if (s.lebt && s.gold && s.art == GA::Feind && laenge(s.pos - p) < 2.6f &&
             punkt(norm(p - s.pos), norm(s.v)) > .3f &&

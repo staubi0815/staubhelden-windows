@@ -12,7 +12,7 @@ constexpr float DREHT[STUFEN] = {.15f, .24f, .34f, .46f}, DAUER[STUFEN] = {2.2f,
 // Ein langsames Fass bleibt länger unter den Füßen: Damit es auf Leicht nicht am schwersten ist, trifft es dort knapper
 constexpr float NAH[STUFEN] = {.58f, .68f, .74f, .8f}, HOCH[STUFEN] = {.2f, .26f, .32f, .38f};
 constexpr int KOMMT[STUFEN] = {430, 270, 190, 135}, ZEIT[STUFEN] = {0, 60, 45, 32};
-int Welt::dsZeit() const { return ZEIT[int(stufe)] * TAKT * (4 + scheibe.versuch + (helfer ? 1 : 0)) / 4; }
+int Welt::dsZeit() const { return frist() ? 0 : ZEIT[int(stufe)] * TAKT * (4 + scheibe.versuch + (helfer ? 1 : 0)) / 4; }
 int Welt::dsToene() const { return TOENE[std::clamp(spiel.runde, 1, 3) - 1]; }
 bool Welt::dsLaeuft() const { return spiel.art == SA::Scheibe && kampf >= 0 && !gewonnen; }
 V2 Welt::dsTraegt(V2 p) const {  // so schnell trägt einen der Boden hier davon
@@ -169,7 +169,7 @@ bool Welt::dsSpiel() {
         s.pause = PAUSE;
         if (s.ton < dsToene()) return true;
         s.ton = 0, s.uhr = 0;
-        if (spiel.runde == 3) {
+        if (letzteRunde(3)) {
             s.fertig = 1, s.voll = 1;
             for (auto& f : s.fass) dsKaputt(f, -1), f.z = 0;
             melde(EA::DsFertig, feldMitte());

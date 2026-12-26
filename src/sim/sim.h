@@ -2403,6 +2403,7 @@ enum class EA : uint16_t {
     ZgLos, ZgNimmt, ZgLegt, ZgWirft, ZgFaengt, ZgLandet, ZgSpuckt, ZgSchmilzt, ZgAutsch, ZgAuf, ZgHuepft, ZgGibt, ZgBereit, ZgMuede, ZgKopfAb, ZgHa, ZgHatschi, ZgPurzelt, ZgTat, ZgKnall, ZgRunde, ZgFertig,
     DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
+    WertLos, WertPunkt, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe
 };
@@ -2437,6 +2438,30 @@ struct Ereignis {
     V2 nach;
 };
 
+// Was bei einem Minispiel aus dem Menü zählt
+enum class WA : uint8_t { Zeit, Frist, Strecke };   // die schnellste Zeit, eine feste Zeit, alles auf dem Weg
+enum class WK : uint8_t { Keine, Feld, Weg };       // Staubkristalle tauchen irgendwo auf oder liegen an der Strecke
+struct WertRegel {
+    WA art = WA::Zeit;
+    std::array<int, 4> dauer{};  // Sekunden je Stufe
+    WK kristall = WK::Keine;
+};
+struct Staubkristall {
+    V2 pos;
+    bool gross = false, weg = false;  // gross: golden, zählt fünf
+    int t = 0, lebt = 0;              // lebt: so lange liegt er da, 0 immer
+};
+struct Wertung {
+    bool an = false, aus = false, gelegt = false, los = false;
+    SA art = SA::Keins;
+    WertRegel regel;
+    int punkte = 0, sicher = 0, runde = 0, rest = 0, kommt = 0, nr = 0;  // sicher: Stand am Anfang der Runde, rest: Takte bis zum Ende
+    std::vector<Staubkristall> k;
+};
+WertRegel wertRegel(SA a);
+int wertPunkte(SA a, const Ereignis& e);
+int sternGrenze(SA a, int stufe, int spieler, int stern);            // ab wann es den zweiten und dritten Stern gibt
+int sterneFuer(SA a, int stufe, int spieler, int wert);
 struct Ball {  // im Dorf zum gemeinsamen Spielen
     V2 pos, v;
     float y = 0, vy = 0;  // Höhe
@@ -2508,6 +2533,12 @@ struct Welt {
     Tau tau;
     Krone krone;
     std::array<Stein, 8> steine;
+    Wertung wertung;       // nur bei Minispielen aus dem Menü
+    bool frist() const;    // es läuft eine feste Zeit
+    bool letzteRunde(int n);
+    void wertungStarten(SA a), kristallLegen(V2 p, bool gross, int lebt), kristallWeg(float ab), kristallFeld(), wertungTakt();
+    bool wertungUhr();
+    int sterne() const;    // 1 bis 3, wie gut es gerade läuft
     int nurPlatz = -1, spielTakte = 0;  // Minispiel aus dem Menü: nur dieser Kampfplatz, und wie lange er schon dauert
     bool neuland = false;  // zum ersten Mal hier: Wer es schafft, bekommt ein Item
     bool computerTaschen = false;  // nur für Messungen: Sonst benutzen Computerfreunde nichts
@@ -2670,7 +2701,7 @@ struct Welt {
     int dingBei(int i) const;           // Truhe in Reichweite, sonst -1
     int platten() const;                // so viele Klangplatten gelten für diese Gruppe
     bool gilt(const Ding& d) const;     // Laterne: zu zweit gibt es weniger als zu viert
-    void nurSpielen(int platz);  // nach starteLevel: gleich zu diesem Kampfplatz, danach ist Schluss
+    void nurSpielen(int platz, bool werten = false);  // nach starteLevel: gleich zu diesem Kampfplatz, danach ist Schluss
     bool bleibt() const;  // der nächste Kampf ist auf demselben Platz
     bool amTor() const {
         return kampf >= 0 && plan.kampf[kampf].mitTor && (plan.kampf[kampf].arena.empty() || plan.kampf[kampf].arena[size_t(welle)].tor);

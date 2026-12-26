@@ -3153,6 +3153,20 @@ def jux():
     bau('ju_mast', [scheibe(0, 4.4, .09, .06, WE, None, 8), kugel((0, 4.5, 0), .16, GO, 1, 9), scheibe(0, .16, .3, .22, H2, None, 10)] + [ast((math.sin(k * 1.4) * .085, .5 + k * .52, math.cos(k * 1.4) * .085), (math.sin(k * 1.4 + 1.2) * .085, .76 + k * .52, math.cos(k * 1.4 + 1.2) * .085), .035, .035, RO, 5) for k in range(7)])
     bau('ju_faehnchen', [kasten((0, -.05, 0), (.17, .05, .02), WE), kasten((0, -.15, 0), (.12, .05, .02), WE), kasten((0, -.25, 0), (.07, .05, .02), WE), kasten((0, -.33, 0), (.03, .04, .02), WE)])
 
+def staubkristalle():
+    """Staubkristall zum Einsammeln: geschliffene Spitze oben und unten, violett. Golden: zählt fünf"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def spitze(m, r, oben, unten, F, schief=(0, 0)):
+        L = []
+        for q in range(6):
+            a, b = q * math.pi / 3, (q + 1) * math.pi / 3; A, B = ([math.cos(w) * r, 0, math.sin(w) * r] for w in (a, b)); w = (a + b) / 2
+            for hoch, vz in ((oben, 1), (-unten, -1)):
+                o = np.array((schief[0] * vz, hoch, schief[1] * vz)); n = np.array((math.cos(w) * .8, .55 * vz, math.sin(w) * .8))
+                L.append(([np.array(m) + p for p in (np.array(A), o, np.array(B))], [n] * 3, [F[(q * 2 + (vz < 0)) % len(F)] + (255,)] * 3))
+        return L
+    for name, F in (('staubkristall', ((206, 158, 255), (244, 226, 255), (166, 112, 246), (224, 190, 255), (150, 98, 232))), ('staubgold', ((255, 214, 96), (255, 246, 190), (246, 176, 58), (255, 230, 140), (232, 156, 44)))):
+        bau(name, spitze((0, 0, 0), .3, .52, .4, F) + spitze((.27, -.12, .1), .13, .26, .2, F, (.05, .02)) + spitze((-.24, -.16, -.12), .11, .22, .18, F, (-.05, -.02)))
+
 def grosse():
     """Arena: Troll, großer Magier, großer Bogenschütze, Kesselhexe mit Kessel und Schatzkobold"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))

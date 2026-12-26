@@ -121,7 +121,7 @@ bool Welt::krSpiel() {
             return true;
         case KL::Richtig:
             if (q.t < 80) return true;
-            if (spiel.runde < 3) {
+            if (!letzteRunde(3)) {
                 haltepunkt = spiel.runde++;
                 krFolge(), krZeigen(30);
                 melde(EA::SpielRunde, feldMitte(), float(spiel.runde));

@@ -1555,6 +1555,15 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::DfKitzelt:  // er kichert immer höher
                 s(K::Kichern, .5f, .5f + .35f * e.nach.x), s(K::Klangstab, .35f, .8f + .9f * e.nach.x);
                 break;
+            case EA::WertPunkt:  // nur die eingesammelten Kristalle klingen, alles andere hat schon seinen Klang
+                if (e.nach.x > 0) s(K::Stueck, .6f, (e.wert > 1 ? 1.35f : 1.1f) + .03f * float(w.wertung.punkte % 7)), e.wert > 1 ? s(K::Gefunden, .6f, 1.2f) : void();
+                break;
+            case EA::WertKnapp:
+                ton::spiel(K::Glocke, .7f, 0, 1.3f);
+                break;
+            case EA::WertEnde:
+                ton::spiel(K::Glocke, .9f, 0, .8f), ton::spiel(K::Troete, .6f, 0, 1.f);
+                break;
             case EA::DfRunde:
                 ton::spiel(K::Glocke, .6f, 0, 1.1f);
                 break;

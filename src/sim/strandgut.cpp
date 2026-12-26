@@ -13,7 +13,7 @@ bool schwer(int art) { return art >= SG_SCHWER; }
 }  // namespace
 bool Welt::sgLaeuft() const { return spiel.art == SA::Strandgut && kampf >= 0 && !gewonnen; }
 V2 Welt::sgOrt(V2 o) const { return feldMitte() + o; }
-int Welt::sgWellen() const { return WELLEN[int(stufe)] ? WELLEN[int(stufe)] + std::min(strandgut.versuch, 4) + (helfer ? 1 : 0) + (spielerzahl() == 1) : 0; }
+int Welt::sgWellen() const { return frist() ? 0 : WELLEN[int(stufe)] ? WELLEN[int(stufe)] + std::min(strandgut.versuch, 4) + (helfer ? 1 : 0) + (spielerzahl() == 1) : 0; }
 int Welt::sgBei(int i) const {
     if (!sgLaeuft() || strandgut.fertig || strandgut.pause || strandgut.traegt[size_t(i)] >= 0) return -1;
     int b = -1;
@@ -251,7 +251,7 @@ bool Welt::sgSpiel() {
     s.versuch = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 6);
-    if (spiel.runde == SG_RUNDEN) {
+    if (letzteRunde(SG_RUNDEN)) {
         s.fertig = 1;
         melde(EA::SgFertig, m);
         return true;

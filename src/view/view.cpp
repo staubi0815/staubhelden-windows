@@ -532,6 +532,7 @@ enum {
     T_GOLD,
     T_GOLDDECKEL,
     T_FLASCHE,
+    T_STAUBKRISTALL, T_STAUBGOLD,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -1348,7 +1349,7 @@ static void ladeDinge() {
                              "chest_deckel",
                              "chest_gold",
                              "chest_gold_deckel",
-                             "bottle_A_brown"};
+                             "bottle_A_brown", "staubkristall", "staubgold"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -1795,6 +1796,8 @@ static void arenaWelleBanner(const Welt& w);
 static void arenaTaktBild(const Welt& w);
 static void arenaKopf(const Welt& w);
 static bool juEreignis(const Welt& w, const Ereignis& e);  // jux.h
+static bool wertEreignis(const Welt& w, const Ereignis& e);
+static void kristallBild(const Welt& w);
 static void juTaktBild(const Welt& w), juBoden(const Welt& w), juBild(const Welt& w), juZeichen(const Welt& w);
 static bool juZeile(const Welt& w);
 static void yetiTaktBild(const Welt& w);
@@ -2482,7 +2485,7 @@ void viewEreignisse(const Welt& w) {
                                                         : "Alle steckten in Blasen, der Kampf beginnt neu");
                 break;
             default:
-                if (!schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
+                if (!wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
                     !rucksackEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
@@ -3976,6 +3979,8 @@ static Vector3 heldOrt[4];  // hier wurde er zuletzt gezeichnet
 static int heldTakt[4];
 #include "klapper.h"
 #include "jux.h"
+static std::string uhrzeit(int takte) { return TextFormat("%d:%02d", takte / TAKT / 60, takte / TAKT % 60); }
+#include "wertung.h"
 static void spielerBild(const Welt& w, int i) {
     auto& p = w.sp[i];
     if (schneeHeld(w, i)) return;
@@ -4399,7 +4404,6 @@ static void auswahlBild(const Welt& w) {
         }
     }
 }
-static std::string uhrzeit(int takte) { return TextFormat("%d:%02d", takte / TAKT / 60, takte / TAKT % 60); }
 static void ordenBild(const Welt& w) {
     static const struct {
         const char *name, *was;
@@ -4851,7 +4855,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         fussFiguren(w);
         wuBild(w);
         dsBild(w), gwBild(w), suBildAlles(w), teBild(w), loBild(w), mbBild(w), gaBild(w);
-        skBild(w), juBild(w);
+        skBild(w), juBild(w), kristallBild(w);
         krBild(w), ogBild(w), hofBild(w), abBild(w);
         scherbenBild();
         yetiGefahren(w), lzBild(w), ritterBild(w), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w);
@@ -4981,9 +4985,8 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                      WHITE, 1);
         else if (!bossDa(w))
             viewText(TextFormat("Welle %d von %d", w.welle + 1, int(w.wellen().size())), 640, 8, 30, WHITE, 1);
-        if (w.nurPlatz >= 0 && !w.gewonnen) {  // Minispiel aus dem Menü: die Uhr läuft
-            DrawRectangleRounded({1136, 8, 130, 40}, .5f, 8, {40, 30, 62, 200});
-            viewText(uhrzeit(w.spielTakte).c_str(), 1201, 11, 34, WHITE, 1);
+        if (w.wertung.an && !w.gewonnen) {
+            wertKopf(w);
         } else if (w.level && !w.gewonnen && !w.plan.arena) {  // gemeinsame Ziele: Staubhaufen und Notenblatt
             DrawTexturePro(tWelt, wfeld(viewZeichen(w.plan.sammeln)), {1106, 6, 46, 46}, {}, 0, WHITE);
             int da = w.karren.da ? w.karren.kuchen : w.gesammelt;
@@ -4994,7 +4997,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         if (w.kampf >= 0) laternenZahl(w);
         bossLeiste(w);
         torLeiste(w);
-        if (!w.bossKampf() && w.parade.z != PZ::Riese && !w.plan.arena) {  // Teampunkte: füllt sich gemeinsam, bei voll steigen alle auf
+        if (!w.bossKampf() && w.parade.z != PZ::Riese && !w.plan.arena && !w.wertung.an) {  // Teampunkte: füllt sich gemeinsam, bei voll steigen alle auf
             float v = std::clamp(w.teamPunkte / w.teamZiel(), 0.f, 1.f), x = 520, y = 46;
             DrawRectangleRounded({x, y, 260, 16}, 1, 8, {40, 30, 62, 190});
             if (v > .03f) DrawRectangleRounded({x + 3, y + 3, std::max(10.f, 254 * v), 10}, 1, 8, {255, 214, 84, 255});

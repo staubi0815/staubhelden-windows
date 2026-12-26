@@ -242,12 +242,12 @@ bool Welt::fussSpiel() {
         f.gegen++;
     melde(EA::FussTor, f.ort, uns ? 1.f : 0.f, El::Kein, {float(f.tore), float(f.gegen)});
     f.jubel = uns ? JUBEL : -JUBEL;
-    if (f.tore >= FB_SOLL) {
+    if (f.tore >= FB_SOLL && !frist()) {
         f.fertig = 1, f.jubel = 0;
         for (int i = 0; i < f.n; i++) f.k[size_t(i)].purzel = 0;
         return true;
     }
-    if (f.gegen >= GRENZE[int(stufe)]) {
+    if (f.gegen >= GRENZE[int(stufe)] && !frist()) {
         f.versuch++, f.tore = f.gegen = 0;
         melde(EA::FussNochmal, feldMitte(), float(f.versuch));
     }

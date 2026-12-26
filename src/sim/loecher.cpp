@@ -9,7 +9,7 @@ constexpr int RUEHRT[STUFEN] = {34, 26, 20, 15}, SCHAUT[STUFEN] = {190, 128, 96,
 constexpr int ZEIT[STUFEN] = {0, 42, 36, 31}, FERTIG = 170, PAUSE = 110, RUHE = 110, ZUSAMMEN = 60;
 bool Welt::loLaeuft() const { return spiel.art == SA::Loecher && kampf >= 0 && !gewonnen; }
 V2 Welt::loOrt(int k) const { return feldMitte() + V2{float(k % 3 - 1), float(k / 3 - 1)} * LO_ABSTAND; }
-int Welt::loZeit() const { return ZEIT[int(stufe)] * TAKT * (4 + std::min(loecher.versuch, 6) + (helfer ? 1 : 0)) / 4; }
+int Welt::loZeit() const { return frist() ? 0 : ZEIT[int(stufe)] * TAKT * (4 + std::min(loecher.versuch, 6) + (helfer ? 1 : 0)) / 4; }
 void Welt::loRand(V2& p, float r) const {
     if (plan.kampf.empty() || plan.kampf[0].spiel != SA::Loecher) return;
     const V2 m = plan.kampf[0].f.mitte();
@@ -103,7 +103,7 @@ bool Welt::loSpiel() {
         s.hat = s.soll;
         for (auto& l : s.loch)
             if (l.z == 1 || l.z == 2) l.z = 4, l.t = 0;
-        if (spiel.runde == 3) {
+        if (letzteRunde(3)) {
             s.fertig = 1;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) gutschrift(i, 10);

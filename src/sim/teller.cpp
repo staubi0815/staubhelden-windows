@@ -123,7 +123,12 @@ bool Welt::teSpiel() {
     const int st = int(stufe), n = spielerzahl();
     s.t++;
     for (int i = 0; i < MAX_SPIELER; i++) s.heiss[size_t(i)] = std::max(0, s.heiss[size_t(i)] - 1), s.seit[size_t(i)]++, s.steht[size_t(i)] = sp[i].laeuft ? 0 : s.steht[size_t(i)] + 1;
-    if (s.fertig) return ++s.fertig < FERTIG;
+    if (s.fertig) {
+        if (++s.fertig < FERTIG) return true;
+        if (letzteRunde(3)) return false;
+        s.fertig = 0, s.wurf.clear(), haltepunkt = spiel.runde++, s.pause = PAUSE;  // auf Zeit: Die nächste Riesentorte kommt bestimmt
+        return true;
+    }
     if (s.pause > 0) {
         if (--s.pause == 0) teRunde(), melde(EA::TeRunde, feldMitte(), float(spiel.runde));
         return true;

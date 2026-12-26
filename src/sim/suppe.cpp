@@ -28,6 +28,7 @@ int Welt::suFehlt(int art) const {
 }
 int Welt::suHiebe() const { return 5 + 4 * spielerzahl() + 2 * spiel.runde; }
 int Welt::suZeit() const {
+    if (frist()) return 0;
     const auto& s = suppe;
     const float je = JE_ZUTAT[int(stufe)] / (.55f + .45f * float(spielerzahl()));
     return int((12 + je * float(s.soll.size())) * TAKT * (1 + .3f * float(std::min(s.versuch, 5)) + (helfer ? .3f : 0))) * (JE_ZUTAT[int(stufe)] > 0);
@@ -285,7 +286,7 @@ bool Welt::suSpiel() {
         if (s.hiebe < suHiebe()) return true;
         melde(EA::SuGekocht, m, float(spiel.runde));
         s.versuch = 0;
-        if (spiel.runde == SU_RUNDEN) {
+        if (letzteRunde(SU_RUNDEN)) {
             s.fertig = 1;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) gutschrift(i, 10);

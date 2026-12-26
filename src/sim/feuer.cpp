@@ -192,7 +192,7 @@ bool Welt::lfSpiel() {
         if (q.z == 1) q.z = 2, q.t = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 6);
-    if (spiel.runde == LF_RUNDEN) {
+    if (letzteRunde(LF_RUNDEN)) {
         s.fertig = 1;
         melde(EA::LfFertig, m, float(s.alle));
         return true;

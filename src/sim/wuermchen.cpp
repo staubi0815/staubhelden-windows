@@ -11,7 +11,7 @@ constexpr float SCHEU[STUFEN] = {2.4f, 3.7f, 4.3f, 4.9f}, FALTER[STUFEN] = {2.2f
 constexpr int SOLL[STUFEN] = {4, 6, 7, 8}, ZEIT[STUFEN] = {0, 60, 45, 32}, KOMMT[STUFEN] = {600, 330, 230, 150}, WIND = 110,
               VIELE[STUFEN] = {1, 2, 3, 4};
 int Welt::wuSoll() const { return SOLL[int(stufe)] - (spiel.runde < 2 ? 2 : 0) + spielerzahl() / 2; }
-int Welt::wuZeit() const { return ZEIT[int(stufe)] * TAKT * (4 + wuerm.versuch + (helfer ? 1 : 0)) / 4; }
+int Welt::wuZeit() const { return frist() ? 0 : ZEIT[int(stufe)] * TAKT * (4 + wuerm.versuch + (helfer ? 1 : 0)) / 4; }
 int Welt::wuSchweif(int wer) const {
     int n = 0;
     for (auto& q : wuerm.w) n += q.da && q.wer == wer;
@@ -237,7 +237,7 @@ bool Welt::wuSpiel() {
         melde(EA::Wind, feldMitte()), melde(EA::WuWind, feldMitte());
     }
     if (l.wind > 0) return true;
-    if (!dunkel() && spiel.runde < 2) {
+    if (!dunkel() && (spiel.runde < 2 || frist())) {
         l.wind = WIND;
         return true;
     }

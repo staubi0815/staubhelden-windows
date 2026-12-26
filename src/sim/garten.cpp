@@ -304,7 +304,7 @@ bool Welt::gaSpiel() {
     s.angst = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && sp[i].z == SZ::Blase) befreie(i, -1);
-    if (spiel.runde == 3) {
+    if (letzteRunde(3)) {
         s.fertig = 1;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv) gutschrift(i, 10);

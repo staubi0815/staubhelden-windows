@@ -43,12 +43,13 @@ struct SpielFeld {  // ein Minispiel in der Auswahl
     int bild = 0;   // SA
     bool offen = false;
     std::string ab;  // Level, das es freischaltet
-    int best = 0;    // Takte auf der gewählten Stufe, 0: noch keine
+    std::array<int, 4> best{}, sterne{};  // je Stufe: Zeit in Takten oder Punkte, 0: noch nicht gespielt
 };
-void viewSpiele(const std::vector<SpielFeld>& f, int wahl, sim::Stufe s, float zeit);
+void viewSpiele(const std::vector<SpielFeld>& f, int wahl, float zeit);
+void viewSpielStufen(const SpielFeld& f, sim::Stufe s, float zeit);  // Seite zu einem Spiel: vier Stufen, was zählt, was schwerer wird
 void viewArena(int best, int weiter, int leben, sim::Stufe s, float zeit);  // Startseite. best: so viele Wellen geschafft, weiter: gespeichert ab dieser Welle oder 0
 void viewArenaErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int best, int vorher);  // vorher: Rekord vor diesem Lauf
-void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int spiel, int best, bool neu);
+void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int spiel, int best, bool neu);  // best: Rekord vor oder nach diesem Lauf
 void viewBuch(const sim::Seite& s, int nr, int von, float zeit, const Einstellung& e);  // Bilderbuchseite
 // Schlussseite im Level. gespeichert: 1 ja, 0 ging nicht, -1 nichts sagen. neu: Level, das jetzt offen ist
 void viewErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int gespeichert, const std::string& neu,

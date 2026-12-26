@@ -39,6 +39,18 @@ bool Stand::rekord(const std::string& spiel, int schwer, int takte) {
     b = takte;
     return true;
 }
+static bool groesser(std::map<std::string, std::array<int, 4>>& best, const std::string& name, int schwer, int wert) {
+    int& b = best[name][size_t(std::clamp(schwer, 0, 3))];
+    if (wert <= b) return false;
+    b = wert;
+    return true;
+}
+bool Stand::punkte(const std::string& spiel, int schwer, int wert) { return groesser(best, spiel + "_p", schwer, wert); }
+bool Stand::sterneMerke(const std::string& spiel, int schwer, int n) { return groesser(best, spiel + "_s", schwer, n); }
+int Stand::wert(const std::string& eintrag, int schwer) const {
+    const auto i = best.find(eintrag);
+    return i == best.end() ? 0 : std::max(0, i->second[size_t(std::clamp(schwer, 0, 3))]);
+}
 int Stand::arena(int schwer) const {
     const auto i = best.find("arena");
     return i == best.end() ? 0 : std::max(0, i->second[size_t(std::clamp(schwer, 0, 3))]);

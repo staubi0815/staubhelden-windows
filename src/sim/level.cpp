@@ -588,8 +588,9 @@ const char* spielName(SA a) {
                                     "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux"};
     return N[int(a)];
 }
-void Welt::nurSpielen(int platz) {
+void Welt::nurSpielen(int platz, bool werten) {
     if (platz < 0 || platz >= int(plan.kampf.size())) return;
+    if (werten) wertungStarten(plan.kampf[size_t(platz)].spiel);
     const auto& f = plan.kampf[size_t(platz)].f;
     nurPlatz = kampfZahl = platz, torOffen = true;
     V2 o = plan.start;  // letzter Wegpunkt davor

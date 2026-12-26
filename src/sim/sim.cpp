@@ -572,7 +572,7 @@ void Welt::geschosseUndZonen() {
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
 void Welt::neuerVersuch() {
     versuche++;
-    if (hart() || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
+    if ((hart() && !frist()) || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
         verloren = true;
         melde(EA::Neustart, {});
         return;
@@ -978,6 +978,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
         if (sp[i].aktiv && sp[i].energie / 50 > geladen[i]) melde(EA::Bereit, sp[i].pos, float(i));
     if (arenaDa()) arenaTakt();
     ablauf();
+    wertungTakt();
     if (imDorf()) dorfTakt();  // zuletzt, damit niemand in ein Hindernis gezogen wird
 }
 

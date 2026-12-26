@@ -89,8 +89,8 @@ static void schlBild(const Welt& w) {
                 break;
             }
             case SD::Stern:
-                stelle(T_STERNGROSS, d.pos, .7f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), 1.f * auf, 0,
-                       {255, 240, 170, 255}, .18f);
+                stelle(w.wertung.an ? T_STAUBKRISTALL : T_STERNGROSS, d.pos, .7f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), 1.f * auf, 0,
+                       w.wertung.an ? WHITE : Color{255, 240, 170, 255}, w.wertung.an ? .1f : .18f);
                 break;
             case SD::Schanze:
                 stelle(T_SCHANZE, d.pos, 0, PI / 2, 1.f * auf);

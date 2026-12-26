@@ -360,7 +360,12 @@ bool Welt::spielAblauf() {
         : s.art == SA::Jux       ? juSpiel()
         : s.art == SA::Armbrust  ? abSpiel()
                                  : rittSpiel())
-        return true;
+        if (!wertungUhr()) return true;
+    if (frist()) {  // Zeit um: Es bleibt nichts Halbes übrig, was den Platz noch offen hält
+        warteschlange.clear();
+        for (auto& d : dinge)
+            if (d.art == DA::Laterne && d.platz == kampf) d.fertig = true;
+    }
     spielEnde();
     return true;  // erst im nächsten Takt endet der Platz, vorher ist ein Aufstieg dran
 }
@@ -372,7 +377,8 @@ bool Welt::billard() {
         return true;
     }
     if (s.t < (s.runde ? 80 : 20)) return true;
-    if (s.runde == 3) return false;
+    if (s.runde == 3 && !frist()) return false;
+    if (s.runde == 3) s.runde = 1;  // auf Zeit: viele Kugeln und der Dicke im Wechsel
     const int n = spielerzahl() - 1, zahl[2][4] = {{2, 3, 4, 4}, {4, 5, 6, 7}};
     const int wie = s.runde < 2 ? zahl[s.runde][n] : n > 1 ? 2 : 1;
     const float dreh = zufall.f(0, 6.283f);
@@ -400,6 +406,10 @@ bool Welt::tennis() {
             dinge[i].t++;
             if (nr++ == s.runde) k = int(i);
         }
+    if (k < 0 && frist()) {  // auf Zeit: Der zweite und der dritte Baum verstauben wieder
+        if (s.t > 110) haltepunkt = 1, spielStarten(SA::Tennis);
+        return true;
+    }
     if (k < 0) return s.t < 110;  // alle blühen
     if (s.t < 100) return true;
     if (s.t == 100) melde(EA::SpielRunde, dinge[k].pos, float(s.runde + 1));

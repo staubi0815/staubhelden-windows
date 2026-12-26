@@ -42,6 +42,9 @@ struct Stand {
     int gesehen = 0;      // so viele Kostüme hingen schon im Schrank, als zuletzt jemand davorstand
     std::map<std::string, std::array<int, 4>> best;  // Minispiele: Bestzeit in Takten je Stufe, 0 = noch keine. Seit 0.34
     bool rekord(const std::string& spiel, int schwer, int takte);  // merkt sie sich, ja: eine neue Bestzeit
+    bool punkte(const std::string& spiel, int schwer, int wert);     // Minispiele, bei denen das Größere zählt, eigener Eintrag „…_p"
+    bool sterneMerke(const std::string& spiel, int schwer, int n);   // „…_s"
+    int wert(const std::string& eintrag, int schwer) const;         // 0: noch keiner
     int arena(int schwer) const;                   // so viele Wellen der Arena sind auf dieser Stufe geschafft, nach dem Durchspielen auch über 30
     bool arenaMerke(int schwer, int wellen);
     int arenaWeiter(int schwer) const;             // angefangener Lauf: geschaffte Karten * 10 + übrige Versuche, 0: keiner

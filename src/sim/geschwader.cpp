@@ -146,7 +146,7 @@ bool Welt::gwSpiel() {
     for (auto& f : s.flieger) da += f.z == 1;
     if (!da) {
         s.staub.clear();
-        if (spiel.runde == 3) {
+        if (letzteRunde(3)) {
             s.fertig = 1;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) gutschrift(i, 10);
