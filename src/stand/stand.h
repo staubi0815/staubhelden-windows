@@ -76,6 +76,7 @@ struct Stand {
     bool kleidFrei(int k) const;  // 1 Wiese, 2 Flüsterwald, 3 Notenblätter, 4 irgendein Level auf Hardcore
     int kleider() const;          // so viele hängen im Schrank, das normale zählt nicht
     bool frei(int held) const;    // Runa, Pimm und Finn immer, Tamo nach dem alten Baumriesen, Klapper nach dem Knochenritter
+    void allesOffen(const std::string& nummer);  // Testspielstand: dieses Level gilt als geschafft, bis Welt 6 mit allen Sternen
     void merke(const std::string& nummer, const std::array<bool, 3>& ziele, int schwer);
 };
 std::string alsText(const Stand& s);                 // mit Prüfsumme in der ersten Zeile

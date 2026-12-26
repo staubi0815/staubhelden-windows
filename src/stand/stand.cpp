@@ -15,6 +15,13 @@ bool Stand::geschafft(const std::string& nummer) const {
     auto l = level.find(nummer);
     return l != level.end() && l->second.geschafft;
 }
+void Stand::allesOffen(const std::string& nummer) {
+    if (nummer.size() != 3 || nummer[0] < '1' || nummer[0] > '9') return;
+    auto& l = level[nummer];
+    l.geschafft = true;
+    if (nummer[0] < '7') l.ziele = {true, true, true};
+    if (!tor[0]) tor = {true, true}, diamanten = std::max(diamanten, 2000);
+}
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
 Tor Stand::torStand(int nr) const {
     Tor t;

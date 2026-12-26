@@ -339,7 +339,7 @@ static void sammler(int r) {
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
         auto& p = x.sp[0];
         if (x.kampf < 0 && !x.wahlZeit && p.z != SZ::Blase && !x.gegnerBei(p.pos, 7)) {
-            if ((ziel < 0 && x.takt % 15 == 0) || (ziel >= 0 && x.dinge[ziel].fertig) || x.takt % 60 == 0) {  // das nächste Ding, zu Fuß gemessen
+            if (ziel < 0 || x.dinge[ziel].fertig || x.takt % 60 == 0) {  // das nächste Ding, zu Fuß gemessen
                 ziel = -1;
                 auto weit = schritte(x, p.pos);
                 int kurz = 1 << 30;
@@ -381,6 +381,9 @@ static void sammler(int r) {
                         q.weg = norm(b.pos - p.pos) * .4f, q.angriff = x.takt % 12 < 4;
                 e[0] = q;
             }
+            if (ziel >= 0 && x.karren.da)  // solange einer sucht, schieben die anderen den Karren nicht davon
+                for (int i = 1; i < n; i++)
+                    if (!x.gegnerBei(x.sp[i].pos, 7) && laenge(x.sp[i].pos - x.karren.pos) < 4) e[i] = Eingabe{};
         }
         Welt vor = x;
         x.tick(e);

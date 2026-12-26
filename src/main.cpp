@@ -354,6 +354,8 @@ static int kartenBilder() {
     for (int i = 0; i < OPTIONEN; i++) o.zeile = i, zweimal(("o" + std::to_string(i) + "-optionen").c_str(), [&] { viewOptionen(o, 1.f); });
     o.zeile = O_STAND, o.konto = "Mia", o.anderes = o.leer = true, o.stand = "Noch leer.";
     zweimal("oa-konto", [&] { viewOptionen(o, 1.f); });
+    o.konto = "Zum Testen", o.leer = false, o.test = true, o.stand = "Hier ist alles offen, mit vielen Diamanten.";
+    zweimal("oc-testen", [&] { viewOptionen(o, 1.f); });
     o.zeile = O_ENGEL, o.imSpiel = true, o.hart = true;
     zweimal("ob-im-spiel", [&] { viewOptionen(o, 1.f); });
     viewPlus = 2, viewSchlaeft[1] = true;
@@ -2528,6 +2530,7 @@ int main(int c, char** v) {
     std::vector<Konto> konten = pfKonten();
     pfSpur("Konten");
     const std::string merk = liesDatei(std::string(PF_AUSGABE) + "konto.txt"), alle = std::string(PF_AUSGABE) + "konten";
+    konten.push_back({"testen", "Zum Testen"});  // alles offen, damit man Neues gleich ausprobieren kann. Gilt nur bis zum Beenden, die eigenen Spielstände bleiben unberührt
     if (DirectoryExists(alle.c_str())) {  // Konto gelöscht oder die Liste nicht lesbar: Der Spielstand bleibt trotzdem erreichbar
         FilePathList f = LoadDirectoryFiles(alle.c_str());
         for (unsigned i = 0, n = 0; i < f.count; i++) {
@@ -2548,6 +2551,11 @@ int main(int c, char** v) {
     auto ordner = [&](int nr) {
         const std::string& id = konten[size_t(nr)].id;
         return id.empty() ? std::string(PF_AUSGABE) : PF_AUSGABE + ("konten/" + id + "/");
+    };
+    auto zumTesten = [&](int nr) { return konten[size_t(nr)].id == "testen"; };
+    auto oeffnen = [&](int nr, stand::Stand& s) {
+        if (zumTesten(nr))
+            for (auto& q : karte.stationen) s.allesOffen(q.nummer);
     };
     int konto = 0;
     for (size_t i = 1; i < konten.size(); i++)
@@ -2817,6 +2825,10 @@ int main(int c, char** v) {
             optZeile = 0, optKonto = konto, neuFrage = false;
             optStand.clear();
             for (int i = 0; i < int(konten.size()) && optZurueck != Bildschirm::Spiel; i++) {
+                if (zumTesten(i)) {
+                    optStand.push_back({false, "Hier ist alles offen, mit vielen Diamanten."});
+                    continue;
+                }
                 stand::Ablage q{ordner(i)};
                 const stand::Stand s = i == konto ? st : q.lade();
                 int l = 0;
@@ -3088,7 +3100,7 @@ int main(int c, char** v) {
                 if (neuX > 1.5) {
                     neuFrage = false;
                     if (ablage.neuAnfangen(st)) {
-                        alt = st, station = 0, frisch.clear(), ton::spiel(ton::K::Neustart);
+                        oeffnen(konto, st), alt = st, station = 0, frisch.clear(), ton::spiel(ton::K::Neustart);
                         zuOptionen(), optZurueck = Bildschirm::Menue, optZeile = OPTIONEN - 1;
                     } else
                         ton::spiel(ton::K::Leer);
@@ -3138,8 +3150,9 @@ int main(int c, char** v) {
                         if (mit) s = jetziger, s.zaehler = zaehler;
                         if (!s.zaehler && !mit)
                             for (int i = 0; i < 4; i++) s.platz[i].held = i % 3;
+                        oeffnen(optKonto, s);
                         if (!s.zaehler) s.wunsch = u, s.musik = ton::musikAn(), s.stufe = int(stufe);  // Lautstärke und Co. gelten weiter
-                        if (heil && (s.zaehler || neue.sichere(s)) && schreibDatei(std::string(PF_AUSGABE) + "konto.txt", konten[size_t(optKonto)].id)) {
+                        if (heil && (s.zaehler || neue.sichere(s)) && (zumTesten(optKonto) || schreibDatei(std::string(PF_AUSGABE) + "konto.txt", konten[size_t(optKonto)].id))) {
                             ablage = neue, st = alt = s, konto = optKonto;
                             geladen(), stationSuchen(), frisch.clear();
                             for (int i = 0; i < 4; i++) {
@@ -3163,7 +3176,7 @@ int main(int c, char** v) {
             for (int i = 0; i < 4; i++)
                 if (!platz[i].dabei && mitspieler(i)) o.platz[i] = {true, false, false, st.platz[i].held, st.platz[i].engel};
             o.konto = konten[size_t(optZeile == O_STAND ? optKonto : konto)].name, o.anderes = optZeile == O_STAND && optKonto != konto;
-            if (!imSpiel) o.leer = optStand[size_t(optKonto)].first, o.stand = optStand[size_t(optKonto)].second;
+            if (!imSpiel) o.leer = optStand[size_t(optKonto)].first, o.stand = optStand[size_t(optKonto)].second, o.test = zumTesten(optKonto);
             viewOptionen(o, float(jetzt));
             if (neuFrage) viewNeu(float(std::clamp(neuX / 1.5, 0., 1.)));
             if (raus) {

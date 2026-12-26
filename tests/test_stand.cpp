@@ -170,6 +170,20 @@ int main() {
         auto n = ausText(alsText(s));
         PRUEFE(n && n->best == s.best && n->best.at("scheibe") == (std::array<int, 4>{0, 2900, 0, 9000}));
     }
+    {  // Testspielstand: alles offen, was es schon hatte, bleibt
+        Stand s;
+        s.merke("7-1", {true, false, true}, 2);
+        for (auto n : {"1-1", "2-5", "4-5", "6-5", "7-1", "7-3", "S-1", ""}) s.allesOffen(n);
+        PRUEFE(s.geschafft("1-1") && s.geschafft("7-3") && !s.geschafft("S-1") && s.level.size() == 6);
+        PRUEFE(s.frei(3) && s.frei(4) && s.tor[0] && s.diamanten == 2000 && s.plaetze() == 2 && !s.torPruefen());
+        PRUEFE(s.level["7-1"].stufe == 2 && !s.level["7-1"].ziele[1] && s.level["6-5"].ziele[2]);
+        PRUEFE(s.kaufe(0) && s.anlegen(0, 0) == 1);
+        const int rest = s.diamanten;
+        s.allesOffen("7-4");
+        PRUEFE(s.diamanten == rest && rest < 2000);  // die Kasse füllt sich nicht von selbst nach
+        const auto n = ausText(alsText(s));
+        PRUEFE(n && n->tor == s.tor && n->diamanten == rest);
+    }
     {  // Neu anfangen: alles leer, der alte Stand liegt daneben
         Ablage q(ordner);
         Stand s;

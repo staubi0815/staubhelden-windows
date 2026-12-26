@@ -96,7 +96,7 @@ struct OptBild {
     bool zeichen = false, tafeln = true, imSpiel = false, hart = false;  // imSpiel: ohne Spielstand und Zurücksetzen
     std::array<Platz, 4> platz;
     std::string konto, stand;      // Name und was darin geschafft ist
-    bool anderes = false, leer = false;  // anderes: gerade nicht geladen
+    bool anderes = false, leer = false, test = false;  // anderes: gerade nicht geladen. test: der Stand zum Ausprobieren
 };
 enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
 void viewOptionen(const OptBild& o, float zeit);

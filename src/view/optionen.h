@@ -72,7 +72,8 @@ void viewOptionen(const OptBild& o, float zeit) {
             break;
         case O_STAND:
             a = TextFormat("%s%s", o.anderes ? "" : "Damit spielt ihr gerade: ", o.stand.c_str());
-            b = o.anderes && o.leer ? "Mit A fangt ihr dort neu an, mit Y nehmt ihr euren jetzigen Stand mit."
+            b = o.test ? "Eure eigenen Spielstände bleiben, wie sie sind. Beim nächsten Start sind sie wieder dran."
+                : o.anderes && o.leer ? "Mit A fangt ihr dort neu an, mit Y nehmt ihr euren jetzigen Stand mit."
                                     : "Jedes Konto hat seinen eigenen Spielstand. „Gemeinsam\" gehört allen.";
             tasten = !o.anderes ? "Links, rechts: aussuchen      B fertig"
                      : o.leer   ? "A wechseln      Y Stand mitnehmen      B fertig"

@@ -92,6 +92,7 @@ int main(int c, char** v) {
          {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
+        plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
         if (teil == "weg") {
             for (int n = 2; n <= 4; n++)
                 for (int wer = 0; wer < 2; wer++) {  // der Erste oder der Letzte spielt
