@@ -33,7 +33,7 @@ void Welt::sandTakt() {
         auto& p = sp[size_t(i)];
         if (p.sandRuhe > 0) p.sandRuhe--;
         if (!p.aktiv || p.sinkt) continue;
-        const bool geht = p.z != SZ::Blase && p.z != SZ::Luft && p.z != SZ::Rolle && p.kraft != Kr::Riese && p.y < .2f && p.sandRuhe <= 0;
+        const bool geht = p.z != SZ::Blase && p.z != SZ::Luft && p.z != SZ::Rolle && p.kraft != Kr::Riese && p.y < .2f && p.sandRuhe <= 0 && p.rettet < 0 && p.oeffnet < 0;  // wer gerade hilft, steht fest
         const int k = geht ? sandBei(p.pos, SAND_R) : -1;
         if (k < 0) {
             p.sinkTief = std::max(0, p.sinkTief - 3);
@@ -47,8 +47,11 @@ void Welt::sandTakt() {
             continue;
         }
         if (!p.sinkTief) melde(EA::SandZieht, p.pos, float(i));
-        if (++p.sinkTief < SINKT_NACH) continue;
+        if (p.z == SZ::Angriff || ++p.sinkTief < SINKT_NACH) continue;  // wer zuschlägt, sinkt nicht tiefer
         p.sinkTief = 0, p.sinkt = 1, p.sinkAus = sandAus(k);
+        for (int o = 0; o < MAX_SPIELER; o++)  // sind die Freunde drüben schon zu weit weg, kommt er hier wieder heraus
+            if (o != i && sp[size_t(o)].aktiv && kampf < 0)
+                if (const V2 d = sp[size_t(o)].pos - plan.treibsand[size_t(p.sinkAus)].pos; std::fabs(d.x) > WEITE_X - 1 || std::fabs(d.z) > weiteZ()) p.sinkAus = k;
         p.pos = plan.treibsand[size_t(k)].pos;
         melde(EA::SandSinkt, p.pos, float(i));
     }
@@ -87,12 +90,13 @@ bool Welt::sandHeld(int i) {
 // Computerfreunde gehen darum herum. Steckt ein Gegner darin, dürfen sie auch hinein
 void Welt::sandComputer(int i, Eingabe& e) const {
     const auto& p = sp[size_t(i)];
-    if (p.z == SZ::Blase || p.y > .5f || e.taucht || laenge(e.weg) < .2f) return;
+    if (p.z == SZ::Blase || p.rettet >= 0 || p.y > .5f || e.taucht || laenge(e.weg) < .2f) return;
     for (auto& s : plan.treibsand) {
         const V2 zu = s.pos - p.pos;
         const float l = laenge(zu);
         if (l > SAND_R + .9f) continue;
         if (std::any_of(ge.begin(), ge.end(), [&](auto& g) { return g.lebt && g.sand > 0 && laenge(g.pos - s.pos) < SAND_R; })) continue;
+        if (std::any_of(sp.begin(), sp.end(), [&](auto& q) { return q.aktiv && q.z == SZ::Blase && laenge(q.pos - s.pos) < SAND_R + .4f; })) continue;  // da muss jemand gerettet werden
         const V2 n = l > .05f ? zu * (1 / l) : V2{0, 1};
         if (l < SAND_R) {
             if (punkt(e.weg, n) > -.2f) e.weg = norm(n * -1.f + V2{n.z, -n.x} * (punkt(e.weg, {n.z, -n.x}) >= 0 ? .8f : -.8f));

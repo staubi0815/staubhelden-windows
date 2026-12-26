@@ -225,7 +225,7 @@ static void wsTakt(const Welt& w) {
 }
 static void wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& hoch) {
     const bool fliegt = tpFliegt(w);
-    if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16, steil = -3.2f, hoch = 5.1f;
+    if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16, steil = -3.2f, hoch = 5.1f + .7f * std::max(0.f, w.teppich.y - 5.2f);  // hoch oben steigt sie mit, sonst sitzen alle hinter der Anzeige
     if (fliegt != tpWar) tpWar = fliegt, tuWisch = w.spiel.art == SA::Teppich || fliegt ? 1.f : tuWisch, kMitte = ziel, kWeit = weit, kSteil = steil, kHoch = hoch;  // hinter der Blende umsetzen
 }
 static void wsZeichen(const Welt& w) {
@@ -332,7 +332,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Stern, o, y, 4, .3f, 22, KRLILA, .05f, .06f);
             return true;
         case EA::TpRing:
-            ringsum(FA::Stern, o, y, 12, .42f, 32, GOLDGELB, .09f, .07f), plus(FA::Funke, o, y, 2.6f, 14, GOLDGELB), sagtEinmal("Ein neuer Faden!", o, GOLDGELB);
+            ringsum(FA::Stern, o, y, 12, .42f, 32, GOLDGELB, .09f, .07f), plus(FA::Funke, o, y, 2.6f, 14, GOLDGELB), sagtEinmal(e.wert > .5f ? "Ein neuer Faden!" : "Hindurch!", o, GOLDGELB);
             return true;
         case EA::TpRumst:
             wackel = std::max(wackel, .35f), ringsum(FA::Stern, o, w.teppich.y + .6f, 7, .4f, 26, WHITE, .07f, .06f), ringsum(FA::Funke, o, w.teppich.y, 9, .35f, 26, {240, 92, 104, 255}, .06f, .05f), sagtEinmal("Rums!", o, {255, 170, 150, 255});
@@ -356,7 +356,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Zweite Strecke: durch das Felsentor!" : "Letzte Strecke: Vorsicht, Gewitterwolken!", GOLDGELB, 110);
             return true;
         case EA::TpNochmal:
-            melden("Zerfranst! Noch einmal, mit mehr Fäden", {255, 170, 150, 255}, 120);
+            melden(e.wert < 2.5f ? "Zerfranst! Noch einmal, mit mehr Fäden" : "Zerfranst! Gleich noch einmal", {255, 170, 150, 255}, 120);
             return true;
         case EA::TpSprung:
         case EA::TpFertig:

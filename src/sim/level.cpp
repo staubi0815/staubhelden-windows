@@ -514,7 +514,7 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
             if (laenge(t - von) < best) best = laenge(t - von), q = t, ende = k;
         }
     }
-    geht = ende >= 0;
+    geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return (torOffen || !f.nachPlatten) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
     return q;
 }
 V2 Welt::wegZu(V2 von, V2 nach) const {
@@ -791,7 +791,7 @@ void Welt::zusammen() {
     };
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[i];
-        if (!p.aktiv) continue;
+        if (!p.aktiv || p.sinkt) continue;  // unter dem Sand hält ihn keiner fest
         V2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f};
         for (int k = 0; k < MAX_SPIELER; k++)
             if (k != i && sp[k].aktiv)
@@ -803,7 +803,7 @@ void Welt::zusammen() {
         V2 q = p.pos;
         if (!allein)
             q = {std::clamp(p.pos.x, std::min(hi.x - WEITE_X, s.x), std::max(lo.x + WEITE_X, s.x)),
-                 std::clamp(p.pos.z, std::min(hi.z - WEITE_Z, s.z), std::max(lo.z + WEITE_Z, s.z))};
+                 std::clamp(p.pos.z, std::min(hi.z - weiteZ(), s.z), std::max(lo.z + weiteZ(), s.z))};
         if (karren.da) {
             V2 k = karren.pos;
             q = {std::clamp(q.x, std::min(k.x - KARREN_X, s.x), std::max(k.x + KARREN_X, s.x)),
@@ -828,7 +828,7 @@ void Welt::zusammen() {
         auto fern = [&](int k) {
             return k != i && sp[k].aktiv &&
                    (std::fabs(sp[k].pos.x - p.pos.x) > WEITE_X * .5f ||
-                    std::fabs(sp[k].pos.z - p.pos.z) > WEITE_Z * .5f);
+                    std::fabs(sp[k].pos.z - p.pos.z) > weiteZ() * .5f);
         };
         bool zieht = false;
         for (int k = 0; k < MAX_SPIELER; k++)

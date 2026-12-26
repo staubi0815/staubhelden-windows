@@ -995,7 +995,7 @@ struct Teppich {
     std::array<TpGeier, 2> geier;
     std::array<int, 4> haengt{}, druck{-99, -99, -99, -99}, schlag{-99, -99, -99, -99};  // haengt: so lange hängt er noch an der Franse
     std::array<V2, 4> von;
-    int faden = 0, voll = 0, kristalle = 0, ringe = 0, wackelt = 0, ein = 0, versuch = 0, uhr = 0, pause = 0, fertig = 0, kommt = 0, gerumst = 0;
+    int faden = 0, voll = 0, kristalle = 0, sicher = 0, ringe = 0, wackelt = 0, ein = 0, versuch = 0, uhr = 0, pause = 0, fertig = 0, kommt = 0, gerumst = 0;
 };
 // 6-1 Lorenfahrt. Die Loren stehen, der Berg zieht vorbei. x der Dinge: Meter ab dem Anfang der Strecke
 constexpr float LR_LANG = 44, LR_QUER = 20, LR_UFER = 8, LR_GLEIS = 3;
@@ -1572,6 +1572,7 @@ struct Karte {  // Levelauswahl: ein kleines Stück Land mit einem Weg durch all
     static Karte lade(const std::string& jsonText, const std::string& datei);  // wirft std::runtime_error
 };
 constexpr float WEITE_X = 26, WEITE_Z = 15;    // so weit darf sich die Gruppe unterwegs verteilen
+constexpr float WEITE_Z_SAND = 21;             // mit Treibsand: einer ist auf der Insel, einer steht noch unten am Weg
 constexpr float KARREN_X = 14, KARREN_Z = 11;  // so weit darf man sich von Omas Karren entfernen
 constexpr int OEFFNEN = 30, STUECK_WARTET = 300, LATERNEN_MIN = 2;
 constexpr float LICHT_WEIT = 4.6f;  // so weit blendet eine Laterne beim Angehen
@@ -2565,6 +2566,7 @@ struct Welt {
     Sandburg burg;
     std::vector<Schlot> schlote;
     Teppich teppich;
+    float weiteZ() const { return plan.treibsand.empty() ? WEITE_Z : WEITE_Z_SAND; }
     int sandBei(V2 p, float r) const, sandAus(int k) const;  // Treibsand: welches Feld, und wo es herausgeht
     void sandComputer(int i, Eingabe& e) const;
     Flucht flucht;

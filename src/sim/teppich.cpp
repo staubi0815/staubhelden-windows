@@ -136,6 +136,7 @@ bool Welt::tpSpiel() {
     s.wackelt = std::max(0, s.wackelt - 1);
     if (s.ein) {
         if (s.ein > EIN) s.y += (SCHWEBT - s.y) * .06f;
+        if (s.ein == EIN) melde(EA::TpLos, m);  // alle sitzen, er hebt ab
         if (++s.ein > EIN + 70) s.ein = 0, s.vy = 1, melde(EA::TpRunde, m, float(spiel.runde));
         return true;
     }
@@ -189,10 +190,12 @@ bool Welt::tpSpiel() {
             if (dx > 0 || d.vorbei) continue;
             d.vorbei = true;
             if (std::fabs(s.y + .7f - d.y) > 1.75f) continue;
-            d.weg = true, s.ringe++, s.kristalle += 3, s.faden = std::min(s.voll, s.faden + 1);
+            d.weg = true, s.ringe++, s.kristalle += 3;
+            const bool neu = s.faden < s.voll;
+            s.faden += neu;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[size_t(i)].aktiv) gutschrift(i, 3);
-            melde(EA::TpRing, m + V2{TP_X, 0}, float(s.ringe), El::Kein, {float(s.faden), d.y});
+            melde(EA::TpRing, m + V2{TP_X, 0}, neu ? 1.f : 0.f, El::Kein, {float(s.faden), d.y});
         } else if (!s.wackelt)
             for (float wo : {1.9f, 0.f, -1.9f}) {
                 const float q = dx - wo, y = s.y + wo * s.neig;
@@ -236,7 +239,7 @@ bool Welt::tpSpiel() {
             g.x += .14f, g.y += .12f;
     }
     if (s.faden <= 0) {  // zerfranst: noch einmal von vorn, die Mäuse nähen ihn schnell
-        s.versuch++, s.pause = 110;
+        s.versuch++, s.pause = 110, s.kristalle = s.sicher;
         s.dinge.clear(), s.geier.fill({}), s.haengt.fill(0);
         return melde(EA::TpNochmal, m, float(s.versuch)), true;
     }
@@ -244,7 +247,7 @@ bool Welt::tpSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[size_t(i)].aktiv) gutschrift(i, 6);
     teamPunkte += 2 * anteil(Art::Knochling);
-    s.versuch = 0, s.haengt.fill(0), s.geier.fill({}), s.dinge.clear();
+    s.versuch = 0, s.sicher = s.kristalle, s.haengt.fill(0), s.geier.fill({}), s.dinge.clear();
     if (spiel.runde == TP_RUNDEN) {
         s.fertig = 1;
         return melde(EA::TpFertig, m, float(s.kristalle)), true;

@@ -972,6 +972,12 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 mach(1300, "wu0-anfang", w.takt == 40), mach(1301, "wu1-zieht", zieht && w.takt == zieht + 24), mach(1302, "wu2-sinkt", sinkt && w.takt == sinkt + 10), mach(1303, "wu3-raus", raus && w.takt == raus + 12), mach(1304, "wu4-steckt", steckt && w.takt == steckt + 30);
                 mach(1305, "wu5-stich", sitzt && w.takt == sitzt + 2), mach(1306, "wu6-daneben", daneben && w.takt == daneben + 14), mach(1307, "wu7-kippt", kippt && w.takt == kippt + 20), mach(1308, "wu8-klonk", klonk && w.takt == klonk + 4);
                 for (auto& q : w.ge) mach(1309, "wu9-ansage", q.lebt && q.art == Art::Skorpion && q.z == GZ::Ansage && q.t == q.dauer - 6), mach(1310, "wu10-rollt", q.lebt && q.rad > 2.5f);
+                if (w.takt == 60 && w.plan.nummer == "7-1") {  // die Computerhelden gehen drum herum, also fürs Bild nachgestellt
+                    Welt q = w;
+                    q.sp[0].pos = w.plan.treibsand[0].pos, q.sp[0].sinkt = 9, q.sp[0].sinkAus = 1, q.sp[1].pos = w.plan.treibsand[0].pos + V2{-1.5f, .2f};
+                    q.sp[2].pos = w.plan.treibsand[1].pos, q.sp[2].z = SZ::Luft, q.sp[2].y = 2.2f, q.sp[2].vy = 6;
+                    zweimal("7-1-wu2-sinkt", [&] { viewZeichne(q, e, true); });
+                }
                 for (int k = 0; k < 5; k++) mach(1311 + k, TextFormat("wu%d-weg", k + 11), w.kampf < 0 && w.sp[0].pos.x > std::array{12.f, 34.f, 62.f, 96.f, 130.f}[size_t(k)]);
             }
             if (w.spiel.art == SA::Teppich && w.kampf >= 0) {
@@ -982,7 +988,14 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 mach(1330, "tp0-bereit", w.wellenPause == 40), mach(1331, "tp1-ein", s.ein == 60), mach(1332, "tp2-start", r == 1 && s.uhr == 60), mach(1333, "tp3-fliegt", r == 1 && s.uhr == 420), mach(1334, "tp4-hoch", s.y > 7 && s.vy > 0);
                 mach(1335, "tp5-ring", ring && w.takt == ring + 4), mach(1336, "tp6-rumst", rumst && w.takt == rumst + 5), mach(1337, "tp7-haengt", haengt && w.takt == haengt + 60), mach(1338, "tp8-geier-weg", geier && w.takt == geier + 6);
                 for (auto& q : s.geier) mach(1339, "tp9-geier", q.z == 2 && q.t == 20);
-                mach(1340, "tp10-zwei", r == 2 && s.uhr == 400), mach(1341, "tp11-drei", r == 3 && s.uhr == 400), mach(1342, "tp12-sprung", sprung && w.takt == sprung + 40), mach(1343, "tp13-fertig", s.fertig == 60), mach(1344, "tp14-da", s.fertig == TP_LAND + 40);
+                if (!da[1337] && r == 1 && s.fahrt > 60) {
+                    da[1337] = true;
+                    Welt q = w;
+                    q.teppich.haengt = {120, 0, 90, 0}, q.teppich.wackelt = 30, q.teppich.faden = 2;
+                    for (int t = 0; t < 45; t++) q.tick({});
+                    zweimal("7-1-tp7-haengt", [&] { viewZeichne(q, e, true); });
+                }
+                mach(1340, "tp10-zwei", r == 2 && !s.pause && s.fahrt > s.bis * .5f), mach(1341, "tp11-drei", r == 3 && !s.pause && s.fahrt > s.bis * .6f), mach(1342, "tp12-sprung", sprung && w.takt == sprung + 40), mach(1343, "tp13-fertig", s.fertig == 60), mach(1344, "tp14-da", s.fertig == TP_LAND + 40);
             }
             if (w.plan.glut) {
                 static int teilt = 0, hebt = 0, klebt = 0, kalt = 0, welle = 0;

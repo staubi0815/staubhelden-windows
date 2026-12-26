@@ -73,6 +73,25 @@ static void treibsand() {
             PRUEFE(!sinkt && laenge(y.sp[0].pos - plan.treibsand[0].pos) > 1.8f, "Art %d: kommt nicht heraus, sinkt %d", wie, sinkt);
         }
     }
+    for (int wer = 0; wer < 5 * 2 * 2; wer++) {  // Blase mitten im Sand: Mensch und Computerfreund können sie befreien, ohne selbst zu versinken
+        const int held = wer % 5;
+        const bool mensch = wer < 10, kampf = wer / 5 % 2;
+        Welt x;
+        x.starteLevel(werte, plan, Stufe::Mittel, {held, (held + 1) % 5, -1, -1}, 5);
+        x.sp[0].computer = !mensch;
+        const V2 s = plan.treibsand[0].pos;
+        x.sp[1].pos = s + V2{kampf ? .5f : 0.f, 0}, x.sp[1].z = SZ::Blase, x.sp[1].t = 0, x.sp[1].leben = 0;
+        x.sp[0].pos = s + V2{mensch ? 1.1f : -4.f, 0};
+        bool frei = false;
+        int sinkt = 0;
+        for (int t = 0; t < 12 * TAKT && !frei; t++) {
+            auto e = NIX;
+            if (mensch) e[0].sprung = true;
+            else e[0] = computerspieler(x, 0, .8f);
+            x.tick(e), sinkt += war(x, EA::SandSinkt), frei = x.sp[1].z != SZ::Blase;
+        }
+        PRUEFE(frei && !sinkt, "Blase im Sand, Held %d %s: frei %d, versunken %d", held, mensch ? "Mensch" : "Computer", frei, sinkt);
+    }
     {  // Auf das hohe Podest kommt man nur mit dem Schwung, und die Insel hat keinen anderen Zugang
         const V2 podest = std::find_if(plan.dinge.begin(), plan.dinge.end(), [](auto& d) { return d.art == DA::Podest && d.nr == 3; })->pos;
         Welt x;
@@ -92,6 +111,14 @@ static void treibsand() {
             y.sp[0].pos = plan.treibsand[size_t(k)].pos;
             for (int t = 0; t < 180; t++) y.tick(NIX);
             PRUEFE(y.sp[0].pos.z < -8.5f, "Insel %d nicht erreicht: %.1f %.1f", k, y.sp[0].pos.x, y.sp[0].pos.z);
+            // Zu zweit: Einer sinkt ein, der andere steht ganz unten am Weg. Er darf auf die Insel und dort bleiben
+            Welt z;
+            z.starteLevel(werte, plan, Stufe::Mittel, {0, 2, -1, -1}, 5);
+            z.nurSpielen(k == 2 ? SKORPIONE : TEPPICH), z.kampfZahl = 99;
+            z.sp[0].pos = plan.treibsand[size_t(k)].pos, z.sp[1].pos = {plan.treibsand[size_t(k)].pos.x + 3, 7.4f};
+            const V2 kiste = std::find_if(plan.dinge.begin(), plan.dinge.end(), [&](auto& d) { return d.art == (k == 2 ? DA::Klangkiste : DA::Goldtruhe); })->pos;
+            for (int t = 0; t < 420; t++) z.tick(t < 160 ? NIX : taste(laenge(kiste - z.sp[0].pos) > 1.2f ? norm(kiste - z.sp[0].pos) : V2{}));
+            PRUEFE(laenge(z.sp[0].pos - kiste) < 1.6f && z.sp[1].pos.z > 6, "Insel %d zu zweit: %.1f %.1f, der andere %.1f", k, z.sp[0].pos.x, z.sp[0].pos.z, z.sp[1].pos.z);
         }
     }
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})  // Gegner stecken fest, danach trägt der Sand sie. Ein Schlag zählt doppelt
@@ -197,6 +224,13 @@ static void teppich() {
         float hoch = 0;
         for (int t = 0; t < 6 * TAKT; t++) y.teppich.dinge.clear(), y.tick(taste({}, false, t % 12 < 4)), hoch = std::max(hoch, y.teppich.y);
         PRUEFE(hoch > TP_OBEN - .5f && hoch <= TP_OBEN, "steigt nur auf %.1f", hoch);
+    }
+    {  // Das Abheben ist genau einmal zu hören. Zerfranst: Die Kristalle zählen wieder ab dem Anfang der Strecke
+        Welt x = neu(TEPPICH, 1, Stufe::Mittel);
+        int los = 0;
+        for (int t = 0; t < 4 * TAKT; t++) x.tick(NIX), los += war(x, EA::TpLos);
+        x.teppich.sicher = 7, x.teppich.kristalle = 40, x.teppich.faden = 0, x.tick(NIX);
+        PRUEFE(los == 1 && x.teppich.kristalle == 7, "abgehoben %d, Kristalle %d", los, x.teppich.kristalle);
     }
     {  // Wer vorn sitzt und drückt, hebt die Nase, wer hinten sitzt, das Heck
         for (int wer : {0, 3}) {

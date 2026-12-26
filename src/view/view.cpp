@@ -88,7 +88,7 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  float ti=max(-flut.y,0.),d=(ka.a-.5)*8.+9.*ti+flut.z+.11*sin(p.x*1.7+p.z*1.3+zeit.x)+.10*k;
  float na=1.-smoothstep(.84,.97,n);
  vec3 s=mix(vec3(.93,.82,.60),vec3(.985,.91,.72),smoothstep(-.6,.7,sin(p.x*.5+1.3*sin(p.z*.4))+1.4*k))+k*.09;
- s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k)); float wu=step(flut.w,-.5); s=mix(s,vec3(.78,.66,.47)+k*.05,.72*mix(max(na,1.-smoothstep(.1,1.1,d)),.5*na,wu)); s*=mix(vec3(1.),vec3(1.01,.955,.86),wu); s=mix(g.rgb,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
+ s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k)); const float wu=WUESTE; s=mix(s,vec3(.78,.66,.47)+k*.05,.72*mix(max(na,1.-smoothstep(.1,1.1,d)),.5*na,wu)); s*=mix(vec3(1.),vec3(1.01,.955,.86),wu); s=mix(g.rgb,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
  float t=clamp(-d*.25,0.,1.); vec3 m=mix(mix(vec3(.60,.92,.86),vec3(.17,.66,.80),smoothstep(0.,.42,t)),vec3(.11,.50,.74),smoothstep(.42,1.,t));
  float zx=p.x+zeit.y,zz=p.z+zeit.z,q=sin(zx*1.25+1.6*sin(zz*.9+zeit.x)+zeit.x*.4)+sin(zz*1.45+1.5*sin(zx*.7-zeit.x*.7)-zeit.x*.3); float li=smoothstep(.16,.02,abs(q)); m+=vec3(.15,.13,.09)*li*(1.-.45*t);
  s=mix(s,s*vec3(.80,.90,.96),ti); s+=vec3(.13,.15,.12)*li*ti;   float dw=sin(zx*.9+1.7*sin(zz*.35)+zz*.6); vec3 du=mix(vec3(.90,.64,.37),vec3(.98,.79,.51),smoothstep(-.9,1.,dw+1.3*k)); du-=.05*smoothstep(.45,.95,sin(zz*3.4+1.3*sin(zx*.7)+2.*k)); m=mix(m,du,wu);
@@ -97,6 +97,11 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  float ufer=max(smoothstep(.30,.05,abs(d+.16+.10*sin(zeit.x+p.x*.6))),.6*smoothstep(.16,.02,abs(d+1.05+.35*sin(zeit.x*.5+p.x*.4+p.z*.3)+.6*k)));
  vec3 e=mix(s,m,mix(smoothstep(.05,-.05,d),smoothstep(.45,-.35,d),wu)); e=mix(e,vec3(1.),.85*ufer*(1.-wu)); e*=1.-.13*wu*smoothstep(.55,0.,abs(d+.35)); e*=e;
  o=vec4(fertig(e*nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2))),1.); })";
+// Dasselbe Programm zweimal: Am Strand soll die Konsole nicht je Bildpunkt Dünen ausrechnen, die keiner sieht
+static std::string strandProgramm(bool wueste) {
+    std::string s = F_STRAND;
+    return s.replace(s.find("WUESTE"), 6, wueste ? "1." : "0.");
+}
 // Glutberg: heller Fels mit Aschepfad statt Sand, Lava statt Meer. flut.x: Lavafront der Flucht, flut.y: ihr Anfang links, flut.z wie oben
 static const char* F_GLUT = F_KOPF R"(
 uniform sampler2D karte; uniform vec4 flut; uniform vec3 zeit;
@@ -120,13 +125,13 @@ static const char* F_ENDE = R"(#version 330
 in vec2 fragTexCoord; out vec4 o; uniform sampler2D texture0; uniform sampler2D weich; uniform float staerke; uniform float nacht; uniform float grau;
 void main(){ vec2 q=fragTexCoord-.5; vec3 c=texture(texture0,fragTexCoord).rgb; c=mix(c,texture(weich,fragTexCoord).rgb,smoothstep(.33,.5,abs(q.y))*staerke); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16); float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l*.94+.02)*vec3(1.,.98,1.04),grau*(1.-smoothstep(.34,.62,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))); c=mix(c,(c*.8+l*.35)*vec3(.50,.57,.88),max(nacht,0.)); c=mix(c,(c*.80+l*.16)*vec3(.34,.84,1.12),max(-nacht,0.)); o=vec4(c*(1.04-dot(q,q)*.38),1.); })";
 
-static unsigned pFig, pFest, pBoden, pBurg, pStrand, pGlut, pFigS, pFestS;
+static unsigned pFig, pFest, pBoden, pBurg, pStrand, pGlut, pWueste, pFigS, pFestS;
 static Shader sWeich, sEnde;
-static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[4], uBurg, uFlut[2], uZeit[2];
+static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[5], uBurg, uFlut[3], uZeit[3];
 struct Orte {
     int vp, ort, skal, kn, lvp, auge, ton, ms, bild, sch, kipp, form, staub, dunkel, lichter, lampe, durch;
 };
-static Orte oFig, oFest, oBoden, oBurg, oStrand, oGlut, oFigS, oFestS;
+static Orte oFig, oFest, oBoden, oBurg, oStrand, oGlut, oWueste, oFigS, oFestS;
 static Orte orte(unsigned p) {
     auto g = [&](const char* n) { return rlGetLocationUniform(p, n); };
     return {g("vp"),    g("ort"),         g("skal"),   g("kn"),       g("lvp"),  g("auge"),
@@ -2970,7 +2975,7 @@ void viewStart(const std::string& d) {
     viewSpur("Schrift");
     pFig = rlLoadShaderProgram(V_FIG, F_LICHT);
     pFest = rlLoadShaderProgram(V_FEST, F_LICHT);
-    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pStrand = rlLoadShaderProgram(V_FEST, F_STRAND), viewSpur("Farbprogramm Strand"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
+    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
     pFigS = rlLoadShaderProgram(V_FIG, F_LEER);
     pRand = rlLoadShaderProgram(V_FIG, F_RAND);
     oRand = orte(pRand), uRand = rlGetLocationUniform(pRand, "rand"), uRandDurch = rlGetLocationUniform(pRand, "durch");
@@ -2981,9 +2986,9 @@ void viewStart(const std::string& d) {
     oBurg = orte(pBurg);
     for (int i = 0; i < 2; i++) uWeg[i] = rlGetLocationUniform(i ? pBurg : pBoden, "weg"), uKarte[i] = rlGetLocationUniform(i ? pBurg : pBoden, "karte");
     uBurg = rlGetLocationUniform(pBurg, "burg");
-    oStrand = orte(pStrand), oGlut = orte(pGlut);
-    for (int i = 0; i < 2; i++) {
-        const unsigned q = i ? pGlut : pStrand;
+    oStrand = orte(pStrand), oGlut = orte(pGlut), oWueste = orte(pWueste);
+    for (int i = 0; i < 3; i++) {
+        const unsigned q = i == 2 ? pWueste : i ? pGlut : pStrand;
         uKarte[2 + i] = rlGetLocationUniform(q, "karte"), uFlut[i] = rlGetLocationUniform(q, "flut"), uZeit[i] = rlGetLocationUniform(q, "zeit");
     }
     oFigS = orte(pFigS);
@@ -3791,8 +3796,10 @@ bool (*viewWagt)(const char*) = [](const char*) { return true; };
 static float kartenZeit = 0;
 static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false, bool wueste = false) {
     glut = glut && !ohneGlut;
-    const Orte& o = glut ? oGlut : oStrand;
-    licht(glut ? pGlut : pStrand, o, vp, schatten);
+    const bool duenen = !glut && (w ? w->plan.wueste : wueste || bPlan.wueste);
+    const int nr = duenen ? 2 : glut;
+    const Orte& o = duenen ? oWueste : glut ? oGlut : oStrand;
+    licht(duenen ? pWueste : glut ? pGlut : pStrand, o, vp, schatten);
     rlSetUniform(o.staub, staub, RL_SHADER_UNIFORM_VEC4, SCHLEIER);
     const float tiefer[4] = {0, -tuTief, 0, 0};
     lage(o, tiefer, 1, 0);
@@ -3801,10 +3808,10 @@ static void strandMalen(const Matrix& vp, bool schatten, const float* staub, con
     if (w) sfWasser(*w, zeit);
     strandFlut(w, flut);
     if (glut) glLava(w, flut, zeit);
-    if (w ? w->plan.wueste : wueste || bPlan.wueste) wsFlut(w, flut, zeit);
-    rlSetUniform(uKarte[2 + glut], &t3, RL_SHADER_UNIFORM_INT, 1);
-    rlSetUniform(uFlut[glut], flut, RL_SHADER_UNIFORM_VEC4, 1);
-    rlSetUniform(uZeit[glut], zeit, RL_SHADER_UNIFORM_VEC3, 1);
+    if (duenen) wsFlut(w, flut, zeit);
+    rlSetUniform(uKarte[2 + nr], &t3, RL_SHADER_UNIFORM_INT, 1);
+    rlSetUniform(uFlut[nr], flut, RL_SHADER_UNIFORM_VEC4, 1);
+    rlSetUniform(uZeit[nr], zeit, RL_SHADER_UNIFORM_VEC3, 1);
     rlActiveTextureSlot(3);
     rlEnableTexture(tKarte.id);
     fest(was);
@@ -3837,7 +3844,7 @@ static void probe(const Matrix& vp, bool schatten) {
     const float klar[SCHLEIER * 4] = {};
     if (ohneBoden = !viewWagt("boden"); !ohneBoden) bodenMalen(vp, schatten, klar, 1e9f), viewWagt(nullptr);
     if (ohneBurg = !viewWagt("burg"); !ohneBurg) bodenMalen(vp, schatten, klar, 0), bodenMalen(vp, schatten, klar, -1e9f), viewWagt(nullptr);
-    if (ohneStrand = !viewWagt("strand"); !ohneStrand) strandMalen(vp, schatten, klar, nullptr, boden), viewWagt(nullptr);
+    if (ohneStrand = !viewWagt("strand"); !ohneStrand) strandMalen(vp, schatten, klar, nullptr, boden), strandMalen(vp, schatten, klar, nullptr, boden, false, true), viewWagt(nullptr);
     if (ohneGlut = !viewWagt("glut"); !ohneGlut) strandMalen(vp, schatten, klar, nullptr, boden, true), viewWagt(nullptr);
     if (ohneRand = !viewWagt("rand"); !ohneRand) {
         std::vector<int> wer;
