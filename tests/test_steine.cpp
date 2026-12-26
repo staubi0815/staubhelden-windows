@@ -263,7 +263,7 @@ static void spielstand() {
     PRUEFE(s.kaufe(5) && s.kaufe(5) && !s.kaufe(5) && s.diamanten == 60, "zu teuer: noch %d", s.diamanten);
     PRUEFE(s.stecke(3, 0, 2) && !s.stecke(3, 1, 5) && !s.stecke(3, 0, 1) && s.stufen(3)[2] == 3 && s.stufen(2)[2] == 0, "stecken");
     for (int k = 0; k < 5; k++) s.merke("7-" + std::to_string(k + 1), {true, true, true}, 1);
-    PRUEFE(s.plaetze() == 3 && s.torStand(1).offen && !s.torPruefen() && !s.tor[1], "drei Plätze, und das Tor zu Welt 8 meldet sich erst, wenn es dasteht");
+    PRUEFE(s.plaetze() == 3 && s.torStand(1).offen && s.torPruefen() && s.tor[1] && !s.torPruefen(), "drei Plätze, und das Tor zu Welt 8 meldet sich genau einmal");
     PRUEFE(s.stecke(3, 1, 5) && s.stecke(3, 0, 5) && s.traegt[3] == (std::array<int, 3>{5, 2, -1}), "tauschen");
     // anlegen wie im Laden: in den nächsten freien Platz, noch einmal drücken legt ab, sind alle voll, geht der älteste heraus
     {

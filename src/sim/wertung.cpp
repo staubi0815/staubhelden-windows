@@ -14,7 +14,7 @@ constexpr WertRegel frist(int a, int b, int c, int d, WK k = WK::Keine) { return
 WertRegel wertRegel(SA a) {
     switch (a) {
         case SA::Tennis: case SA::Billard: case SA::Scheibe: case SA::Strandgut: case SA::Tauchen: return frist(90, 120, 150, 180, WK::Feld);
-        case SA::Wuermchen: case SA::Geschwader: case SA::Teller: case SA::Garten: case SA::Feuer: case SA::Kristalle: case SA::Kegeln: return frist(90, 120, 150, 180);
+        case SA::Wuermchen: case SA::Geschwader: case SA::Teller: case SA::Garten: case SA::Feuer: case SA::Kristalle: case SA::Kegeln: case SA::Froschmaul: return frist(90, 120, 150, 180);
         case SA::Fussball: return frist(120, 150, 180, 210);
         case SA::Loecher: return frist(75, 90, 120, 150);
         case SA::Suppe: return frist(120, 150, 180, 210);
@@ -98,6 +98,8 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::HuVoll: return 3;
         case EA::KeTrifft: return x > 0 ? 3 : 1;  // eine Dicke zählt mehr
         case EA::KeAlle: return 3;
+        case EA::FmHapps: return x == 1 ? 3 : 1;
+        case EA::FmPlumps: return 5;
         case EA::TpKristall: return 1;
         case EA::TpRing: return 3;
         case EA::TpGeierWeg: return 2;
@@ -177,6 +179,8 @@ int wertFehler(SA a, const Ereignis& e) {
         case EA::HuFalsch: return 1;
         case EA::TpRumst: case EA::TpKlaut: return 3;
         case EA::KeDrueckt: return 2;
+        case EA::FmDaneben: return int(x);
+        case EA::FmRutscht: return 1;
         case EA::SxFast: return 5;  // geraten statt geschaut
         case EA::SxVerdreht: return 1;
         default: return 0;

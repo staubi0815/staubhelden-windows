@@ -265,7 +265,7 @@ void Welt::wurfTakt(int k) {
         const auto& p = sp[size_t(i)];
         if (!p.aktiv || p.z == SZ::Blase || hopser.fliegt[size_t(i)]) continue;
         const bool da = wurfDrueben(k, p.pos);
-        drueben |= da, hier |= laenge(p.pos - q.griff[0]) < 2;
+        drueben |= da, hier |= laenge(p.pos - q.griff[0]) < 2 || (q.art == 4 && laenge(p.pos - q.wippe()) < 2.5f);
         if (da && p.stemmt > 0 && laenge(p.pos - q.griff[1]) < 1.6f) z.wer[1] = i;
     }
     if ((hier || drueben) && z.wer[1] < 0) z.geduld++;  // auch wenn drüben einer die Kurbel nicht findet
@@ -278,7 +278,7 @@ void Welt::wurfTakt(int k) {
     teamPunkte += 2;
     for (int i : {z.letzt, z.wer[1]})
         if (i >= 0) gutschrift(i, 6);
-    melde(EA::ZweiOffen, q.ort, float(k), El::Kein, {2, 0});
+    melde(EA::ZweiOffen, q.ort, float(k), El::Kein, {float(q.art), 0});
 }
 // Steht der Mensch am Handabdruck, kommt der Computerfreund und lässt sich heben. Drückt der Mensch nicht, hebt er selbst
 bool Welt::wurfComputer(int i, int k, Eingabe& e) const {

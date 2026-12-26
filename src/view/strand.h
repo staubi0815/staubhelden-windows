@@ -18,6 +18,23 @@ static int flPlatz(const Welt& w) { return spielPlatz(w, SA::Floss); }
 // reicht er unten bis in die Dünen
 static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     std::vector<Flaeche> L;
+    if (p.moor) {  // Welt 8: Das Ufer ist genau dort, wo man gehen kann. Oben und unten geht das Land weiter, außer dort liegt ein Teich
+        for (auto& f : p.boden) {
+            if (f.nass || f.nachZwei >= 0) continue;
+            L.push_back({f.a - V2{.3f, .3f}, f.b + V2{.3f, .3f}});
+            for (int s = 0; s < 2; s++) {
+                Flaeche q = s ? Flaeche{{f.a.x - .3f, f.b.z - 2}, {f.b.x + .3f, f.b.z + 9}} : Flaeche{{f.a.x - .3f, f.a.z - 6}, {f.b.x + .3f, f.a.z + 2}};
+                for (auto& t : p.boden) {
+                    if (!t.nass || t.a.z > q.b.z || t.b.z < q.a.z) continue;
+                    if (t.a.x > f.a.x + 3 && t.a.x < q.b.x) q.b.x = t.a.x;
+                    else if (t.b.x < f.b.x - 3 && t.b.x > q.a.x) q.a.x = t.b.x;
+                    else if (t.b.x > q.a.x && t.a.x < q.b.x) q.b.x = q.a.x;
+                }
+                if (q.b.x - q.a.x > 3) L.push_back(q);
+            }
+        }
+        return L;
+    }
     float erst = 1e9f, letzt = -1e9f;
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken || k.spiel == SA::Floss || k.spiel == SA::Tauchen || k.spiel == SA::Feuer || k.spiel == SA::Schiff || k.spiel == SA::Loren || k.spiel == SA::Teppich) erst = std::min(erst, k.f.a.x), letzt = std::max(letzt, k.f.b.x);
@@ -34,6 +51,7 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     }
     if (p.strandAb < 1e8f) L.push_back({{p.strandAb - 30, -60}, {p.strandAb + 7, 60}});  // Levelkarte: hier hört die Burg auf
     if (p.wuesteAb < 1e8f) L.push_back({{p.wuesteAb - 6, -60}, {p.wuesteAb + 6, 60}});  // hinter dem Berg fängt der Sand an
+    if (p.moorAb < 1e8f) L.push_back({{p.moorAb - 6, -60}, {p.moorAb + 5, 60}});       // und hier das Moor
     if (p.glutAb < 1e8f) L.push_back({{p.glutAb - 5, -60}, {p.glutAb + 5, 60}});       // und hier das Meer
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken)

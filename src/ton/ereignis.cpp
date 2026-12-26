@@ -1449,6 +1449,83 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Kichern, .8f, 1.2f * z), s(K::Sternchen, .5f);
                 break;
             // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
+            // ----- 8-1: Seerosen, Blattwippe, Stammkrokodile, Froschmaul
+            case EA::TeichPlumps:
+                s(K::Platsch, .8f, 1.1f * z), s(K::Blubber, .5f);
+                break;
+            case EA::TeichSpuckt:
+                s(K::Pust, .7f, 1.2f), s(K::Quak, .6f, .9f * z);
+                break;
+            case EA::BlattWackelt:
+                s(K::Blubber, .3f, 1.4f * z);
+                break;
+            case EA::BlattTaucht:
+                s(K::Blubber, .55f, .9f * z);
+                break;
+            case EA::BlattHoch:
+                s(K::Plopp, .3f, 1.2f * z);
+                break;
+            case EA::WippeFliegt:
+                s(K::Hopp, .7f, 1.1f), s(K::SchwungGross, .6f, 1.2f), s(K::Quak, .4f, 1.4f);
+                break;
+            case EA::WippeLeer:
+                s(K::Klonk, .5f, .8f * z);
+                break;
+            case EA::KrokoStamm:
+                s(K::Knarren, .4f, .7f * z);
+                break;
+            case EA::KrokoRollt:
+                s(K::Rolle, .7f, .7f), s(K::Knirsch, .4f, .8f * z);
+                break;
+            case EA::KrokoSteht:
+                s(K::Rums, .4f, 1.1f * z);
+                break;
+            case EA::KrokoAuf:
+                s(K::Fauchen, .55f, .8f * z);
+                break;
+            case EA::KrokoSchnapp:
+                s(K::Klonk, .9f, .7f * z), s(K::Knack, .7f, .9f);
+                break;
+            case EA::KrokoZu:
+                s(K::Bereit, .4f, 1.1f);
+                break;
+            case EA::KrokoHaelt:
+                s(K::Richtig, .7f), s(K::Netz, .4f, 1.1f * z);
+                break;
+            case EA::KrokoLos:
+                s(K::Los, .5f, .9f), s(K::Brummen, .4f, 1.2f * z);
+                break;
+            case EA::KrokoFrueh:
+                s(K::Leer, .7f);
+                break;
+            case EA::FmRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::FmSchnappt:
+                s(K::Schwung, .45f, 1.6f * z);
+                break;
+            case EA::FmHapps:
+                s(K::Mampf, .55f, e.nach.x > .5f ? 1.f : 1.3f * z), s(K::Klangstab, .4f, e.nach.x > .5f ? 1.5f : 1.1f * z);
+                break;
+            case EA::FmDaneben:
+                s(K::Pfft, .3f, 1.4f * z);
+                break;
+            case EA::FmKlebt:
+                s(K::Netz, .7f, .8f), s(K::Brummen, .5f, 1.5f);
+                break;
+            case EA::FmPlumps:
+                s(K::Platsch, .9f, .8f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::FmRutscht:
+                s(K::Plopp, .7f, .7f), s(K::Brummen, .4f, 1.6f);
+                break;
+            case EA::FmSatt:
+                s(K::Quak, .7f, .8f * z);
+                break;
+            case EA::FmFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Quak, .7f, 0, .7f);
+                break;
+            // ----- noch einmal 7-4
             case EA::MumieHolt:
                 s(K::Rascheln, .5f, 1.2f * z);
                 break;

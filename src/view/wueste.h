@@ -398,7 +398,7 @@ static void wuesteKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G g
     for (int i = 0, n = int((b.x - a.x) * (b.z - a.z) * .06f); i < n; i++) {
         const float x = z.f(a.x + 1, b.x - 1), y = z.f(a.z + 1, b.z - 1), w = z.f(0, 6), s = z.f(.85f, 1.25f);
         const uint32_t art = z.n() % 24;
-        if (x < (p.wuesteAb < 1e8f ? p.wuesteAb + 3 : -1e9f) || !geh(x, y, 13) || geh(x, y, 1.2f) || oase(x, y)) continue;
+        if (x > p.moorAb - 2 || x < (p.wuesteAb < 1e8f ? p.wuesteAb + 3 : -1e9f) || !geh(x, y, 13) || geh(x, y, 1.2f) || oase(x, y)) continue;
         if (art < 5) {
             if (!geh(x, y, art < 2 ? 5.f : 3.6f) && !verdeckt(x, y, 4)) setz(art < 2 ? "wu_duene1" : "wu_duene2", x, y, z.f(-.25f, .25f), s, 0.f);
         } else if (art < 8) {
@@ -419,7 +419,7 @@ static void wuesteKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G g
             setz("wu_gras", x, y, w, s * 1.1f, 0.f);
     }
     for (auto& f : p.boden) {  // Rand der Wege: Gras und Steine
-        if (p.wuesteAb < 1e8f && f.a.x < p.wuesteAb) continue;
+        if ((p.wuesteAb < 1e8f && f.a.x < p.wuesteAb) || f.a.x > p.moorAb - 2) continue;
         for (int s = 0; s < 4; s++) {
             const bool quer = s < 2;
             for (float t = (quer ? f.a.x : f.a.z) + .5f; t < (quer ? f.b.x : f.b.z); t += 1.7f) {

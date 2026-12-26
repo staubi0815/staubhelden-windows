@@ -91,6 +91,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
             ok |= (x.teppich.fertig >= TP_LAND && vor.teppich.fertig < TP_LAND) || x.tpLaeuft();  // sitzt auf dem Teppich, hängt an der Franse oder steigt ab
+            ok |= x.fmLaeuft() && x.spiel.t <= 3;  // steigt auf seinen Frosch
             ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
             ok |= x.wurfHoch(i) > 0 || vor.wurfHoch(i) > 0;  // wird hochgehoben und geworfen
             ok |= x.esFliegt(i) || vor.esFliegt(i);  // der Moorkrake wirft ihn aufs Dach
@@ -250,7 +251,7 @@ static void wild(int r) {
     }
 }
 // Kürzester Weg auf einem Raster von einem halben Meter
-static bool frei(const Welt& x, V2 p) {  // begehbar, und kein Orgelgehäuse oder riesiges Gedeck im Weg
+static bool frei(const Welt& x, V2 p, bool trocken = false) {  // begehbar, und kein Orgelgehäuse oder riesiges Gedeck im Weg
     for (auto& k : x.plan.kampf)
         if (k.spiel == SA::Orgel && std::fabs(p.x - k.f.a.x - 33.5f) < 1.7f && std::fabs(p.z - k.f.mitte().z) > 1.2f) return false;
     for (auto& k : x.plan.kampf) {  // Flucht und Loren kann man nur spielen, nicht hindurchlaufen
@@ -260,6 +261,7 @@ static bool frei(const Welt& x, V2 p) {  // begehbar, und kein Orgelgehäuse ode
                 if (p.x > k.f.a.x + a - .5f && p.x < k.f.a.x + b + .5f) return false;
         if (k.spiel == SA::Loren && k.f.drin(p, 0) && p.x > k.f.a.x + LR_UFER - .8f && p.x < k.f.b.x - LR_UFER + .8f) return false;
     }
+    if (trocken && x.imTeich(p)) return false;
     V2 q = p;
     x.fwRand(q, .5f), x.zgRand(q, .5f), x.drRand(q, .5f), x.dfRand(q, .5f);
     if (laenge(q - p) > .01f) return false;
@@ -283,7 +285,7 @@ static V2 richtung(const Welt& x, V2 von, V2 nach, bool herum = true) {  // heru
         for (int d : {1, -1, B, -B, B + 1, B - 1, -B + 1, -B - 1}) {
             int m = k + d;
             if (m < 0 || m >= B * H || her[m] >= 0 || std::abs(m % B - k % B) > 1) continue;
-            if (!frei(x, ort(m)) && m != z) continue;
+            if (!frei(x, ort(m), herum) && m != z) continue;
             if (herum && m != z && std::any_of(x.dinge.begin(), x.dinge.end(), [&](auto& d) { return d.art == DA::Podest && laenge(d.pos - ort(m)) < 1.6f; })) continue;
             her[m] = k;
             q.push(m);
@@ -339,7 +341,7 @@ static void sammler(int r) {
         if (std::getenv("SPUR") && x.takt % 3600 == 0) fprintf(stderr, "  %s r%d Minute %d: Ziel %d, Kampf %d/%d, Held %.1f %.1f, %ld s\n", plan.nummer.c_str(), r, x.takt / 3600, ziel, x.kampf, x.kampfZahl, double(x.sp[0].pos.x), double(x.sp[0].pos.z), long(std::clock() / CLOCKS_PER_SEC));
         std::array<Eingabe, 4> e;
         bool wurf = false;  // an der Schlucht wirft er mit
-        for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && plan.zwei[k].art == 2 && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
+        for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && (plan.zwei[k].art == 2 || plan.zwei[k].art == 4) && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
         x.sp[0].computer = x.kampf >= 0 || wurf;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
         auto& p = x.sp[0];
@@ -384,6 +386,7 @@ static void sammler(int r) {
                     if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.35f &&
                         laenge(q.weg) > .3f && punkt(norm(q.weg), norm(b.pos - p.pos)) > .5f)
                         q.weg = norm(b.pos - p.pos) * .4f, q.angriff = x.takt % 12 < 4;
+                if (Eingabe t; x.teichWeg(0, d.pos, t)) q = t;  // von Blatt zu Blatt hinüber
                 e[0] = q;
             }
             if (ziel >= 0 && x.karren.da)  // solange einer sucht, schieben die anderen den Karren nicht davon
@@ -458,7 +461,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

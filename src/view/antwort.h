@@ -76,6 +76,13 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::WurfFliegt:
             if (const int i = int(e.nach.x); antwortMensch(w, i)) antworte(i, true, 'Y', "Guter Wurf!", w.sp[size_t(i)].pos);
             break;
+        case EA::WippeFliegt: ja('S', "Und hoch!"); break;
+        case EA::WippeLeer: nein('S', "Da sitzt noch keiner!"); break;
+        case EA::KrokoHaelt: ja('Y', "Festgehalten! Jetzt draufhauen!"); break;
+        case EA::KrokoFrueh: nein('Y', "Zu früh! Erst zuschnappen lassen"); break;
+        case EA::KrokoLos: nein('Y', "Losgezappelt!"); break;
+        case EA::FmPlumps: alle("Plumps! Das reicht für alle!"); break;
+        case EA::FmRutscht: nein('A', "Abgerutscht! Trefft ihn zusammen"); break;
         case EA::KeWackelt: ja('A', "Sie wackelt! Gleich noch eine!"); break;
         case EA::SxFast:
         case EA::SxRichtig: {

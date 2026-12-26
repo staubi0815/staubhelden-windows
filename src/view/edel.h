@@ -155,10 +155,10 @@ static void torTafel(const TorBild& t) {  // unter der Karte: wie weit wir sind
         if (v > 0) DrawRectangleRounded({x + 4, 590, std::max(38.f, 432 * v), 38}, .5f, 8, stern ? Color{226, 160, 58, 255} : Color{196, 74, 92, 255});
         viewText(TextFormat(text, da, von), x + 220, 591, 32, WHITE, 1);
     };
-    balken(180, "Sterne: %d von %d", t.sterne, t.vonSterne, true), balken(660, "Auf Schwer: %d von %d", t.schwer, t.vonSchwer, false);
+    balken(180, "Sterne: %d von %d", t.sterne, t.vonSterne, true), balken(660, t.nr ? "Welt 7 auf Schwer: %d von %d" : "Auf Schwer: %d von %d", t.schwer, t.vonSchwer, false);
     viewText("oder", 640, 594, 26, {225, 220, 240, 255}, 1);
     viewText(t.fehlt.empty() ? "Schafft mehr Level auf Schwer, dann geht es auf!" : TextFormat("Eins von beiden reicht. Der nächste Stern wartet in Level %s", t.fehlt.c_str()), 640, 640, 28, {225, 220, 240, 255}, 1);
-    viewTasten("Links, rechts: Level      A 6-5 noch einmal      B zurück", 640, 672, 26, WHITE);
+    viewTasten(t.nr ? "Links, rechts: Level      A 7-5 noch einmal      B zurück" : "Links, rechts: Level      A 6-5 noch einmal      B zurück", 640, 672, 26, WHITE);
 }
 
 // ---------- Fips' Laden ----------

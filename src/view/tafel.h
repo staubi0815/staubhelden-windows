@@ -449,6 +449,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"Y", "An einer Säule: das nächste Zeichen"},
                                          {"Y", "Auf der Platte: fertig! Dann schaut die Sphinx, was stimmt"}}}};
     if (nr == int(SA::Sphinx)) return &SPHINX[allein];
+    static const Anleitung MAUL[] = {{"Froschmaul!",
+                                      "Macht die Frösche satt!",
+                                      {{"A", "Die Zunge schnellt heraus, dorthin, wo der Frosch schaut"},
+                                       {"S", "Mit dem Stick dreht ihr euch. Zielt ein Stück voraus!"},
+                                       {"A", "Klebt eine Zunge am dicken Brummer? Trefft ihn auch, dann plumpst er"}}},
+                                     {"Froschmaul!",
+                                      "Mach den Frosch satt!",
+                                      {{"A", "Die Zunge schnellt heraus, dorthin, wo der Frosch schaut"},
+                                       {"S", "Mit dem Stick drehst du dich. Ziel ein Stück voraus!"},
+                                       {"", "Goldene Fliegen zählen dreifach. Zum Schluss kommt der dicke Brummer!"}}}};
+    if (nr == int(SA::Froschmaul)) return &MAUL[allein];
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];

@@ -31,6 +31,8 @@ static Vorstellung vorstellung(int art) {
             return {"Ein Ameisenlöwe!", "Hauen nützt nichts. Heb seinen Sandball auf und wirf ihn hinein!"};
         case Art::Mumie:
             return {"Wickelmumien!", "Von vorn zu dick eingepackt. Lauft nach hinten, haltet Y und zieht am Band!"};
+        case Art::Kroko:
+            return {"Stammkrokodile!", "Hat es zugeschnappt, hält einer mit Y das Maul zu. Die anderen hauen drauf!"};
         case Art::Lunte:
             return {"Bombenträger!", "Haut sie weg, dann knallt es bei ihren Freunden!"};
         case Art::Kipp:

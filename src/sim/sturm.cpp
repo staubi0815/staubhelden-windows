@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[4] = {1.5f, 1.25f, 1.6f, 1.5f}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[5] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -27,7 +27,7 @@ bool Welt::zweiHeld(int i, const Eingabe& e) {  // Y halten: Er stemmt und steht
     int g = 0;
     if (zwei.empty() || kampf >= 0 || p.z != SZ::Frei || !(e.sprung || e.hilf) || p.last >= 0) return false;
     const int k = zweiBei(p.pos, g);
-    if (k < 0 || plan.zwei[size_t(k)].art == 1 || (plan.zwei[size_t(k)].art == 2 && !g) || blaseBei(i) >= 0) return false;
+    if (k < 0 || plan.zwei[size_t(k)].art == 1 || ((plan.zwei[size_t(k)].art == 2 || plan.zwei[size_t(k)].art == 4) && !g) || blaseBei(i) >= 0) return false;
     p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1;
     const auto& q = plan.zwei[size_t(k)];
     p.blick = q.art == 3 ? norm(q.ort - p.pos) : V2{1, 0}, p.stemmt = 2;
@@ -43,6 +43,10 @@ void Welt::zweiTakt() {
         if (z.offen) continue;
         if (q.art == 2) {
             wurfTakt(int(k));
+            continue;
+        }
+        if (q.art == 4) {
+            wippeTakt(int(k));
             continue;
         }
         if (q.art == 3) {
@@ -87,6 +91,7 @@ bool Welt::zweiComputer(int i, Eingabe& e) const {
         if (zwei[k].offen || std::fabs(q.ort.x - p.pos.x) > ZWEI_WEIT || (!gerade(p.pos, q.griff[0]) && !(q.art >= 2 && gerade(p.pos, q.griff[1])))) continue;
         if (q.art == 2) return wurfComputer(i, int(k), e);
         if (q.art == 3) return korbComputer(i, int(k), e);
+        if (q.art == 4) return wippeComputer(i, int(k), e);
         std::array<int, 2> wem{-1, -1};
         for (int runde = 0; runde < 2; runde++)  // erst die Menschen, dann die Computer der Reihe nach
             for (int s = 0; s < MAX_SPIELER; s++) {

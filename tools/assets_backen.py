@@ -3758,10 +3758,127 @@ def pyramide():
     L = [kasten((0, .2, 0), (.5, .2, .5), S2), kasten((0, .43, 0), (.56, .05, .56), GO), ei((0, .85, -.08), (.3, .44, .34), G1, 12), ei((0, 1.42, .06), (.27, .25, .25), G2, 12), scheibe(1.12, .1, .2, .2, GO, TU, 12, 1, (0, 0, .02))] + [ast((v * .15, 1.58, .02), (v * .19, 1.84, 0), .1, .02, G2, 5) for v in (-1, 1)] + [ast((v * .13, .9, .16), (v * .13, .52, .26), .09, .09, G1, 6) for v in (-1, 1)] + [ei((v * .1, 1.45, .28), (.05, .055, .03), GO, 6) for v in (-1, 1)] + [ast((.26, .52, -.2), (.42, .56, .16), .07, .06, G1, 6)]
     bau('py_katze', L)
 
+def sumpf():
+    """8-1: Seerosen, Stammkrokodil, Reitfrösche mit Fliegen, Blattwippe und alles, was am Blubbermoor wächst"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def rot(L, w, a, b): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array([p[a] * c - p[b] * s_ if k == a else p[a] * s_ + p[b] * c if k == b else p[k] for k in range(3)]); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    rx = lambda L, w: rot(L, w, 1, 2); ry = lambda L, w: rot(L, w, 2, 0); rz = lambda L, w: rot(L, w, 0, 1)
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    G1, G2, G3, G4 = (96, 190, 92), (134, 218, 112), (62, 146, 82), (190, 238, 142)
+    B1, B2, B3, B4 = (146, 104, 72), (114, 78, 60), (182, 138, 96), (212, 176, 128)
+    MO, MD, RO, PI1, PI2, WE, DU, GO, GD = (120, 176, 78), (84, 138, 70), (236, 96, 92), (255, 150, 190), (255, 198, 222), (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58)
+    # ---- Seerosenblatt, Halbmesser 1: Kerbe, heller Rand, der sich hochbiegt, helle Adern
+    def blatt(f1, f2, rand, ader):
+        P, N, C = [], [], []; n = 26; von, bis = .2, math.tau - .2
+        w = lambda k: von + (bis - von) * k / n + .5
+        def rein(e, f, nn=(0, 1., 0)):
+            for q in ((0, 1, 2), (0, 2, 3)) if len(e) == 4 else ((0, 1, 2),):
+                v = np.cross(np.array(e[q[1]]) - e[q[0]], np.array(e[q[2]]) - e[q[0]])
+                if np.dot(v, nn) < 0: q = q[::-1]
+                for i in q: P.append(np.array(e[i], float)); N.append(np.array(nn, float)); C.append(tuple(f[i]) + (255,))
+        o = lambda k, r, y: (math.sin(w(k)) * r, y, math.cos(w(k)) * r)
+        for k in range(n):
+            h = f2 if k % 4 < 2 else f1
+            rein([(0, .1, 0), o(k, .55, .08), o(k + 1, .55, .08)], [ader, h, h])
+            rein([o(k, .55, .08), o(k + 1, .55, .08), o(k + 1, .92, .1), o(k, .92, .1)], [h, h, f1, f1])
+            rein([o(k, .92, .1), o(k + 1, .92, .1), o(k + 1, 1.0, .2), o(k, 1.0, .2)], [f1, f1, rand, rand], (-math.sin(w(k)) * .5, .86, -math.cos(w(k)) * .5))
+            rein([o(k, 1.0, .2), o(k + 1, 1.0, .2), o(k + 1, .94, -.06), o(k, .94, -.06)], [rand, rand, G3, G3], (math.sin(w(k)), .1, math.cos(w(k))))
+        return [(P, N, C)] + [glatt((0, .1, 0), (math.sin(w(k)) * .86, .115, math.cos(w(k)) * .86), .028, .012, ader, 4) for k in range(2, n, 4)]
+    bau('mo_blatt', blatt(G1, G2, G4, (206, 244, 160)))
+    bau('mo_bblatt', blatt((74, 170, 112), (104, 200, 134), (255, 190, 214), (190, 240, 190)))
+    L = [ei((0, .16, 0), (.17, .13, .17), GO, 10)]
+    for r, h, n, f, g in ((.42, .12, 8, PI1, .17), (.32, .3, 7, PI2, .15), (.2, .42, 5, WE, .12)):
+        for k in range(n): v = k * math.tau / n + h * 3; L += an(ry(rx([ei((0, 0, .5 * r + .06), (g, .05, .5 * r + .1), f, 8)], -h * 1.9), v), (0, .1, 0))
+    bau('mo_bluete', L)
+    # ---- Stammkrokodil. Leib von z = -1.2 bis .8, liegt wie ein Baumstamm im Gras. Kiefer drehen sich im Nullpunkt, Nase bei z = 1.6
+    z = np.random.default_rng(81)
+    L = rx([scheibe(-1.15, 1.95, .5, .56, B1, B4, 18)], math.pi / 2) + [ei((0, 0, -1.15), (.5, .5, .34), B1, 14), ei((0, -.14, -.1), (.5, .42, 1.1), G2, 14)]
+    for k in range(13): v = -1.5 + k * .26 + z.uniform(-.05, .05); a, b = sorted(z.uniform(-1.15, .7, 2)); L.append(glatt((math.sin(v) * .53, math.cos(v) * .53, a), (math.sin(v) * .55, math.cos(v) * .55, max(b, a + .5)), .035, .03, (B2, B3)[k % 2], 5))
+    L += [ei((x, y, q), g, f, 9) for x, y, q, g, f in ((-.2, .47, -.5, (.3, .12, .42), MO), (.16, .5, .1, (.34, .11, .3), MD), (.3, .4, -.8, (.2, .12, .24), MO), (-.36, .34, .35, (.16, .12, .24), MD))]
+    for x, q, g in ((.3, -.32, 1.), (.16, -.5, .72), (.38, -.12, .6)): L += [ast((x, .42, q), (x * 1.1, .42 + .3 * g, q), .06 * g, .05 * g, WE, 6), ei((x * 1.1, .42 + .32 * g, q), (.17 * g, .12 * g, .17 * g), RO, 10)] + [kugel((x * 1.1 + .09 * g * v, .42 + .4 * g, q + .06 * g * v), .035 * g, WE, 1, 5) for v in (-1, 1)]
+    L += [ast((-.34, .34, -.75), (-.62, .78, -.9), .08, .05, B2, 6), ei((-.68, .86, -.9), (.16, .05, .1), G2, 7), ei((-.56, .92, -.96), (.1, .05, .15), G1, 7)]
+    bau('mo_k_leib', L)
+    L = [ei((0, .1, .22), (.54, .34, .42), B1, 14), ei((0, .05, .9), (.4, .22, .76), B1, 14), ei((0, .1, .8), (.33, .22, .72), B3, 12), ei((0, .1, 1.5), (.3, .17, .2), B1, 10)]
+    L += [ei((v * .3, .36, .2), (.22, .22, .24), B1, 10) for v in (-1, 1)] + [ei((v * .13, .27, 1.52), (.09, .08, .1), B2, 7) for v in (-1, 1)] + [ei((v * .13, .3, 1.6), (.04, .035, .03), DU, 5) for v in (-1, 1)] + [ei((.06, .3, .75), (.2, .07, .26), MO, 8)]
+    L += [ast((v * (.36 - .1 * k / 4), -.06, .5 + k * .25), (v * (.35 - .1 * k / 4), -.2, .5 + k * .25), .06, .015, WE, 5) for v in (-1, 1) for k in range(5)]
+    bau('mo_k_ober', L)
+    L = [ei((0, -.12, .2), (.5, .24, .4), G1, 12), ei((0, -.14, .88), (.37, .15, .74), G2, 13), ei((0, -.05, .8), (.29, .1, .62), (255, 140, 150), 11), ei((0, -.02, .72), (.17, .09, .42), (240, 110, 130), 9)]
+    L += [ast((v * (.31 - .09 * k / 4), -.06, .6 + k * .24), (v * (.31 - .09 * k / 4), .08, .6 + k * .24), .055, .015, WE, 5) for v in (-1, 1) for k in range(4)]
+    bau('mo_k_unter', L)
+    bau('mo_k_wach', augen(.3, .46, .36, .17, 'böse')); bau('mo_k_zu', augen(.3, .42, .4, .17, 'froh')); bau('mo_k_wirr', augen(.3, .46, .36, .17, 'schwindlig')); bau('mo_k_gross', augen(.3, .5, .36, .21))
+    q = lambda t: (0, .02 - .1 * t, -1.75 * t)
+    L = [t for k in range(7) for a, r in ((q(k / 7), .46 * (1 - k / 7.6)),) for t in (ei(a, (r, r * .94, .3), (B1, B3)[k % 2], 11), ast((0, a[1] + r * .8, a[2]), (0, a[1] + r * 1.3 + .05, a[2] - .1), .1 * (1 - k / 10), .03, (MD, MO)[k % 2], 5))]
+    L += [ast(q(1), (.12, .16, -1.95), .06, .04, B2, 6), ei((.2, .24, -2.0), (.2, .05, .11), G2, 7)]
+    bau('mo_k_schwanz', L)
+    bau('mo_k_bein', [ast((0, 0, 0), (.3, -.16, 0), .17, .14, G1, 8), ei((.4, -.3, .08), (.2, .1, .26), G2, 9)] + [ei((.32 + k * .09, -.32, .32), (.05, .05, .07), WE, 5) for k in range(3)])
+    # ---- Frösche: Reitfrosch mit Decke, ohne Decke, uralt mit Moosbart. Blick nach z. Das offene Maul ist ein eigenes Teil
+    def frosch(f1, f2, f3, saat):
+        z = np.random.default_rng(saat)
+        L = [ei((0, .56, -.1), (.86, .54, .92), f1, 18), ei((0, .42, .12), (.78, .42, .82), f2, 14), ei((0, .72, .42), (.74, .36, .52), f1, 14)]
+        for v in (-1, 1): L += [ei((v * .74, .44, -.42), (.36, .4, .54), f1, 12), ei((v * .92, .1, -.12), (.24, .1, .46), f3, 9), ast((v * .55, .42, .5), (v * .68, .08, .78), .14, .11, f1, 7), ei((v * .7, .07, .92), (.2, .07, .2), f2, 8), ei((v * .42, 1.03, .5), (.26, .26, .26), f1, 11), ei((v * .62, .64, .74), (.1, .07, .06), (255, 170, 160), 7)]
+        L += [ei((x, y, q), (.13 * g, .06, .13 * g), f3, 7) for x, y, q, g in ((.3, 1.04, -.2, 1.2), (-.34, 1.02, -.34, 1.), (.12, .98, -.66, .9), (-.2, .86, -.86, .8), (.56, .88, -.44, .8))]
+        return L
+    R = frosch(G1, G4, G3, 3); A = augen(.42, 1.08, .64, .19)
+    M = [ast((a * .56, .62 + .06 * abs(a) , .92 - .2 * abs(a)), (b * .56, .62 + .06 * abs(b), .92 - .2 * abs(b)), .03, .03, G3, 5) for a, b in ((-1, -.5), (-.5, 0), (0, .5), (.5, 1))]
+    bau('mo_frosch', R + A + M)
+    bau('mo_reit', R + A + M + [ei((0, .86, -.24), (.62, .3, .5), RO, 13), ei((0, .9, -.24), (.5, .29, .4), (255, 150, 120), 12)] + [kugel((math.cos(w) * .62, .8, -.24 + math.sin(w) * .5), .06, GO, 1, 6) for w in (k * math.tau / 12 for k in range(12))])
+    bau('mo_maul', [ei((0, .62, .72), (.5, .27, .3), (150, 52, 74), 13), ei((0, .52, .84), (.36, .11, .2), (255, 130, 150), 10), ei((0, .84, .74), (.56, .12, .32), G1, 12), ei((0, .4, .78), (.54, .11, .3), G4, 12)])
+    L = frosch((108, 152, 96), (196, 210, 142), (82, 118, 84), 5) + M + augen(.42, 1.06, .64, .18, 'müde')
+    L += [ei((x, y, q), g, f, 9) for x, y, q, g, f in ((0, .42, .92, (.42, .22, .14), MO), (-.2, .22, .98, (.2, .26, .1), MD), (.2, .2, .98, (.2, .3, .1), MO), (0, .1, 1.02, (.16, .3, .09), MD), (0, 1.08, -.1, (.4, .12, .4), MO))]  # Moosbart und Moos auf dem Kopf
+    L += [ast((.98, 0, .7), (.9, 1.7, .6), .05, .06, B1, 6), ei((.89, 1.76, .6), (.13, .13, .13), B3, 7)] + [ast((v * .42 - .16, 1.4, .56), (v * .42 + .16, 1.36, .66), .05, .03, MO, 5) for v in (-1, 1)]
+    bau('mo_alt', L)
+    bau('mo_zunge', [glatt((0, 0, 0), (0, 0, 1), .11, .11, (255, 120, 146), 8)]); bau('mo_zspitze', [ei((0, 0, 0), (.24, .2, .26), (255, 146, 166), 11), ei((0, .1, .02), (.14, .1, .15), (255, 190, 200), 8)])
+    # ---- Fliegen: Leib und Flügel getrennt, damit sie schwirren. Blick nach z
+    def fliege(f1, f2, streif): return [ei((0, 0, 0), (.26, .25, .3), f1, 11), ei((0, .02, -.14), (.24, .23, .24), f2, 10)] + ([ei((0, .02, -.2), (.255, .24, .07), streif, 10)] if streif else []) + augen(.15, .1, .22, .13) + mund(-.07, .29, .07) + [ast((v * .06, .22, .14), (v * .16, .42, .26), .018, .018, DU, 4) for v in (-1, 1)] + [kugel((v * .16, .43, .27), .035, f2, 1, 5) for v in (-1, 1)]
+    bau('mo_fliege', fliege((124, 116, 196), (92, 84, 164), None)); bau('mo_gold', fliege((255, 206, 84), (240, 168, 52), WE))
+    bau('mo_fluegel', [ei((.3, .06, -.06), (.3, .025, .17), (226, 242, 255), 9)])
+    L = [ei((0, 0, 0), (.78, .72, .84), (146, 98, 178), 16), ei((0, -.1, .1), (.68, .6, .74), (178, 130, 204), 14)] + [ei((0, .02, -.3 - .22 * k), (.79 - .13 * k, .73 - .12 * k, .09), GO, 14) for k in range(2)]
+    L += augen(.3, .2, .62, .23, 'müde') + mund(-.18, .8, .2, 'böse') + [ei((v * .5, -.06, .6), (.13, .09, .08), (255, 150, 160), 7) for v in (-1, 1)] + [ast((v * .2, .64, .3), (v * .42, 1.0, .5), .035, .03, DU, 5) for v in (-1, 1)] + [kugel((v * .42, 1.02, .51), .08, GO, 1, 7) for v in (-1, 1)] + [ast((v * .4, -.56, k * .3), (v * .56, -.8, k * .36), .05, .04, DU, 5) for v in (-1, 1) for k in (-1, 0, 1)]
+    bau('mo_brummer', L)
+    bau('mo_libelle', [ei((0, 0, .1), (.09, .1, .14), (70, 180, 200), 8), ast((0, 0, 0), (0, .03, -.6), .05, .025, (96, 216, 220), 6)] + augen(.06, .05, .2, .06))
+    # ---- Blattwippe: Bock und Brett. Das Brett zeigt mit z zum hohen Ende, Drehpunkt in der Mitte, 3,4 m zwischen den Sitzen
+    bau('mo_w_bock', rz([scheibe(-.95, 1.9, .42, .42, B1, B4, 16)], math.pi / 2) + [ei((-.3, .38, 0), (.3, .1, .26), MO, 8)])
+    L = [glatt((0, 0, -1.8), (0, 0, 1.8), .17, .17, B3, 8), glatt((-.2, .02, -1.5), (-.2, .02, 1.5), .1, .1, B1, 6), glatt((.2, .02, -1.5), (.2, .02, 1.5), .1, .1, B1, 6)]
+    for v in (-1, 1): L += an(ry(blatt(G1, G2, (GO if v > 0 else G4), (206, 244, 160)), 0 if v > 0 else math.pi), (0, .1, v * 1.7), .92)
+    bau('mo_w_brett', L)
+    # Seil: Pfahl mit aufgewickeltem Tau und rotem Griff
+    L = [scheibe(0, 1.5, .17, .13, B1, B4, 10), ei((0, .06, 0), (.36, .14, .36), MO, 9), ast((0, 1.3, 0), (0, 1.3, .5), .08, .07, B2, 6)] + [scheibe(.55 + k * .1, .1, .24, .24, (B4, (236, 206, 150))[k % 2], None, 12) for k in range(5)] + [glatt((0, 1.28, .46), (0, .95, .5), .035, .035, B4, 5), ei((0, .84, .5), (.13, .15, .13), RO, 9)]
+    bau('mo_seil', L)
+    # Knüppelbrücke: 2 m lang (x), 8 m breit (z), Oberkante bei 0
+    L = [glatt((-.75 + k * .5, -.22, -3.7 - .15 * (k % 2)), (-.75 + k * .5, -.22, 3.7 + .15 * ((k + 1) % 2)), .25, .25, (B3, B1, B3, B4)[k], 9) for k in range(4)] + [ei((-.75 + k * .5, -.22, v * 3.78), (.24, .24, .06), B4, 9) for k in range(4) for v in (-1, 1)] + [glatt((-1, .02, v * 2.6), (1, .02, v * 2.6), .06, .06, (236, 206, 150), 5) for v in (-1, 1)]
+    bau('mo_bruecke', L)
+    # ---- Was hier wächst
+    z = np.random.default_rng(12); L = []
+    for k in range(13):
+        w, r = z.uniform(0, 6.28), z.uniform(.05, .5); x, y = math.cos(w) * r, math.sin(w) * r; h = z.uniform(1.1, 2.1); nx, ny = x * 1.5 + z.uniform(-.1, .1), y * 1.5
+        L.append(glatt((x, 0, y), (nx, h, ny), .045, .015, (G1, G3, MO)[k % 3], 4))
+        if k % 3 == 0: L += [ast((nx * .97, h * .86, ny * .97), (nx, h * 1.04, ny), .075, .075, B2, 6), glatt((nx, h * 1.04, ny), (nx, h * 1.16, ny), .018, .01, B4, 4)]
+    bau('mo_schilf', L)
+    L = [glatt((math.cos(w) * .08, 0, math.sin(w) * .08), (math.cos(w) * r, h, math.sin(w) * r), .05, .008, f, 4) for w, r, h, f in ((k * 2.4, .22 + .05 * (k % 3), .42 + .1 * (k % 4), (G1, MO, G3)[k % 3]) for k in range(9))]
+    bau('mo_gras', L)
+    L = [ast((0, 0, 0), (.2, 1.5, 0), .5, .34, B1, 10), ast((.2, 1.5, 0), (-.1, 3.0, .1), .34, .24, B1, 9)] + [ast((0, .15, 0), (math.cos(w) * .95, -.05, math.sin(w) * .95), .24, .1, B2, 6) for w in (.3, 1.7, 3.1, 4.6)]
+    L += [ei((x, y, q), (g, g * .72, g), f, 9) for x, y, q, g, f in ((-.1, 3.7, 0, 1.35, MD), (.9, 3.4, .3, .95, MO), (-1.0, 3.4, -.1, 1.0, MO), (0, 3.4, .9, .9, G3), (.1, 3.5, -.9, .95, MD))]
+    for k in range(26): w = k * 2.399; r = 1.2 + .5 * ((k * 7) % 5) / 5; l = 1.1 + 1.1 * ((k * 3) % 7) / 7; x, y = math.cos(w) * r, math.sin(w) * r; L += [glatt((x * .86, 3.45, y * .86), (x * 1.12, 2.95, y * 1.12), .15, .12, (MO, MD, G1)[k % 3], 4), glatt((x * 1.12, 2.95, y * 1.12), (x * 1.16, 2.95 - l, y * 1.16), .12, .03, (MO, G1, MD)[k % 3], 4)]
+    bau('mo_weide', L)
+    L = [scheibe(0, .55, .55, .44, B1, B4, 14), scheibe(.55, .015, .26, .26, B3, B3, 12)] + [ast((0, .12, 0), (math.cos(w) * .85, -.03, math.sin(w) * .85), .2, .08, B2, 6) for w in (.2, 1.6, 2.9, 4.4)] + [ei((-.3, .5, .2), (.26, .12, .22), MO, 8)]
+    for x, y, q, g in ((.5, .3, .3, 1.), (.62, .16, .12, .75), (.34, .12, .56, .8)): L += [ei((x, y, q), (.2 * g, .07 * g, .2 * g), (255, 170, 96), 9), ei((x, y + .04, q), (.14 * g, .06 * g, .14 * g), (255, 206, 140), 8)]
+    bau('mo_stumpf', L)
+    L = []
+    for k in range(6):
+        w = k * math.tau / 6 + .2; c, s_ = math.cos(w), math.sin(w); q = lambda t: np.array((c * t * .75, .75 * math.sin(t * 2.2), s_ * t * .75))
+        for j in range(4): a, b = q(j / 4), q((j + 1) / 4); L.append(glatt(a, b, .03, .02, G3, 3)); L += [ei((a + b) / 2 + np.array((-s_ * v, 0, c * v)) * (.14 - .025 * j), (.06 + .11 * abs(s_) * (1 - j / 5), .02, .06 + .11 * abs(c) * (1 - j / 5)), (G1, G2)[j % 2], 4) for v in (-1, 1)]
+    bau('mo_farn', L)
+    bau('mo_stein', [ei((0, .22, 0), (.62, .42, .5), (138, 146, 140), 9), ei((.45, .12, .2), (.32, .24, .3), (118, 126, 126), 8), ei((-.06, .5, 0), (.44, .17, .36), MO, 9), ei((.42, .3, .2), (.2, .1, .2), MD, 7)])
+    L = [ast((-1.1, -.05, 0), (.3, .5, .1), .2, .2, B2, 7), ast((.3, .5, .1), (1.1, .2, -.1), .2, .1, B2, 7), ast((.1, .45, .1), (.3, 1.25, -.2), .12, .06, B1, 6), ast((.25, 1.0, -.12), (.62, 1.4, -.1), .06, .03, B1, 5), ast((-.5, .2, 0), (-.7, .75, .3), .1, .05, B1, 5), ei((0, .6, .1), (.4, .1, .2), MO, 8)]
+    bau('mo_ast', L)
+    bau('mo_linse', [scheibe(0, .02, .16 + .05 * (k % 3), .16 + .05 * (k % 3), ((168, 210, 90), (140, 190, 80), G2)[k % 3], None, 7, 1, (math.cos(k * 2.4) * (.12 + .09 * k), .004 * (k % 3), math.sin(k * 2.4) * (.12 + .09 * k))) for k in range(9)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); sturm()

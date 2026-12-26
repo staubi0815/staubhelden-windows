@@ -5,7 +5,7 @@ umgekehrt, zwei Sterne beim 1,3-Fachen. Hinter --schwach stehen Messungen mit KÃ
 import sys, re
 ZEIT = {3, 5, 6, 8, 10, 11, 12, 24, 29, 33, 39, 40, 42, 48}  # wie wertRegel()
 EILIG = {4, 7, 9, 17, 30, 35, 37, 38, 45}  # Strecken, auf denen Tempo in der Hand der Spieler liegt
-SPIELE = 49
+SPIELE = 50
 M, T, W = {}, {}, {}
 schwach = False
 for f in sys.argv[1:]:

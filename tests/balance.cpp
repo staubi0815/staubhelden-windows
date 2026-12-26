@@ -108,6 +108,17 @@ static Summe spiele(int st, float k, int runden, const std::function<std::array<
                         s.befreit += q.nach.x >= 0;
             }
             if (imLevel && !x.gewonnen && !x.verloren) {  // hängt fest: zeigen, wo
+                for (int n = 0; getenv("SPUR") && n < 600; n++) {  // und was sie dort treiben
+                    std::array<Eingabe, 4> e;
+                    for (int i = 0; i < 4; i++) e[i] = computerspieler(x, i, k);
+                    if (n % 20 == 0) {
+                        printf("\n   ");
+                        for (int i = 0; i < 4; i++) printf(" | %.1f/%.1f z%d w%.1f/%.1f%s", x.sp[i].pos.x, x.sp[i].pos.z, int(x.sp[i].z), e[i].weg.x, e[i].weg.z, e[i].hoch ? "h" : "");
+                    }
+                    x.tick(e);
+                    for (auto& q : x.ereignisse)
+                        if (q.art == EA::TeichPlumps) printf(" [plumps %d]", int(q.wert));
+                }
                 printf("\n  Runde %d hängt: Kampf %d/%d, Weg %d, Tor %d, Gegner %d;", r, x.kampf, x.kampfZahl, x.wegNr,
                        x.torOffen, x.gegnerzahl());
                 if (x.spiel.art == SA::Rollen)
@@ -173,7 +184,7 @@ int main(int c, char** v) {
     float kw[] = {.25f, .55f, .9f};
     bool gut = true;
     for (const char* was :
-         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5"}) {
+         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1"}) {
         if (!will(was)) continue;
         imLevel = strcmp(was, "tabelle");
         if (imLevel) {

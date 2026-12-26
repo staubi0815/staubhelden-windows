@@ -34,7 +34,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -208,6 +208,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
     if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
+    if (g.art == Art::Kroko) f *= krokoHaelt(g);
     if (g.art == Art::Kipp) f *= .5f;  // auf den Rücken springen hilft viel mehr
     if (taumel && f == 1 && (g.z == GZ::Betaeubt || g.eis > 0)) f = 1.5f;
     if (ganz && ritterTreffer(i, held, richtung, art, f)) {
@@ -740,10 +741,11 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Busch && !gewonnen) return buschHeld(i, e, neuA);
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
-    if (sandHeld(i)) return;
+    if (sandHeld(i) || teichHeld(i)) return;
     if (!plan.zwei.empty() && spiel.art == SA::Keins && hopsHeld(i)) return;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || rkHeld(i, e, neuY)) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY)) return;
+    if (fmHeld(i, e, neuA)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;

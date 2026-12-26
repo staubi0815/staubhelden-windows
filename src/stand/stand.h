@@ -17,7 +17,7 @@ constexpr int NOTEN_FUER_STERNE = 6;
 constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
 constexpr int STEIN_PREIS[STEIN_STUFEN] = {40, 90, 180};
 constexpr int TOR_STERNE[2] = {65, 80}, TOR_LEVEL[2] = {30, 5};  // Sterntore vor Welt 7 und 8: so viele Sterne, oder so viele Level auf Schwer
-constexpr int TORE_DA = 1;  // so viele Sterntore stehen schon auf der Karte. Das zweite kommt mit Welt 8
+constexpr int TORE_DA = 2;  // so viele Sterntore stehen schon auf der Karte
 struct Tor {  // wie weit die Gruppe vor einem Sterntor ist
     int sterne = 0, schwer = 0;   // gesammelt, auf Schwer geschafft
     std::string fehlt;            // im ersten Level, in dem noch ein Stern zu holen ist

@@ -12,7 +12,7 @@ static V2 ort(const json& j) { return {j.at(0), j.at(1)}; }
 static Flaeche flaeche(const json& j) {
     Flaeche f{{j.at("x").at(0), j.at("z").at(0)}, {j.at("x").at(1), j.at("z").at(1)}};
     const std::string nach = j.value("nach", "");
-    f.nachPlatten = nach == "platten";
+    f.nachPlatten = nach == "platten", f.nass = j.value("nass", false);
     if (nach.starts_with("zwei")) f.nachZwei = std::stoi(nach.substr(4));
     if (nach.starts_with("kampf")) f.nachKampf = std::stoi(nach.substr(5));
     if (f.b.x - f.a.x < 3 || f.b.z - f.a.z < 3) throw std::runtime_error("Fläche schmaler als 3 m: " + j.dump());
@@ -232,13 +232,28 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
-            if (const V2 l = z.ort * 2.f - z.griff[0]; z.art == 2 && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
+            if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
             if (z.art == 3 && (!frei(z.ort) || laenge(z.griff[0] - z.ort) < KORB_R + 1.5f || laenge(z.griff[1] - z.ort) < KORB_R + 1.5f || laenge(z.griff[0] - z.griff[1]) > 13)) throw std::runtime_error("korb: Die Flöten liegen zu nah oder zu weit weg " + x.dump());
+            if (z.art == 4 && !frei(z.wippe())) throw std::runtime_error("wippe: Das hohe Ende liegt neben dem Boden " + x.dump());
             p.zwei.push_back(z);
         }
+        p.moor = j.value("moor", false);
+        for (auto& x : j.value("blatt", json::array())) {  // x, z und bei Bedarf der Radius. "b" dahinter: mit Blüte
+            Blatt b;
+            b.pos = ort(x);
+            for (size_t k = 2; k < x.size(); k++)
+                if (x[k].is_number()) b.r = x[k];
+                else b.bluete = true;
+            if (b.bluete && x.size() < 4) b.r = 1.8f;
+            p.blatt.push_back(b);
+        }
+        p.teichNetz();
+        for (size_t k = 0; k < p.blatt.size(); k++)
+            if (p.uferBei(p.blatt[k].pos) >= 0 || !frei(p.blatt[k].pos) || p.netz[k][p.blatt.size()] == 255) throw std::runtime_error("Das Blatt liegt nicht im Wasser oder zu weit weg: " + std::to_string(k));
+        if (p.moor && (p.uferBei(p.ziel) < 0 || p.netz[p.blatt.size()][p.blatt.size() + size_t(p.uferBei(p.ziel))] == 255)) throw std::runtime_error("Über die Blätter kommt man nicht bis zum Ziel");
         for (auto& f : p.boden)
             if (f.nachZwei >= int(p.zwei.size())) throw std::runtime_error("nach zwei: den gibt es nicht");
         p.sturm = j.value("sturm", false);
@@ -392,6 +407,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("die Lorenfahrt braucht 44 mal 20 m");
             if (k.spiel == SA::Kegeln && (std::fabs(k.f.b.x - k.f.a.x - KE_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - KE_QUER) > .1f))
                 throw std::runtime_error("das Mumienkegeln braucht 27 mal 14 m");
+            if (k.spiel == SA::Froschmaul && (std::fabs(k.f.b.x - k.f.a.x - FM_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FM_QUER) > .1f))
+                throw std::runtime_error("das Froschmaul braucht 26 mal 16 m");
             if (k.spiel == SA::Sphinx && (k.f.b.x - k.f.a.x < 26 || k.f.b.z - k.f.a.z < 17)) throw std::runtime_error("das Gedächtnis der Sphinx braucht 26 mal 17 m");
             if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
                 throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
@@ -486,7 +503,7 @@ Karte Karte::lade(const std::string& text, const std::string& datei) {
         k.plan.uhr = true;
         k.plan.waldAb = j.value("wald_ab", 1e9f);
         k.plan.schneeAb = j.value("schnee_ab", 1e9f);
-        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f);
+        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f), k.plan.moorAb = j.value("moor_ab", 1e9f);
         for (auto& x : j.value("haeuser", json::array()))
             k.plan.haeuser.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
         k.plan.uhrOrt = ort(j.at("uhr"));
@@ -654,6 +671,8 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), sturm = {};
+    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {};
+    for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
     for (auto& q : sp) q.stemmt = 0;
     oasenStarten();
     ereignisse.clear();
@@ -662,7 +681,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {
@@ -679,7 +698,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     auto v = [&](V2& q) { x(q.x); };
     auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
     v(ziel), v(uhrOrt), v(schrank), v(ball), v(laden);
-    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &tischAb, &tischBis}) x(*q);
+    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &tischAb, &tischBis}) x(*q);
     for (auto* l : {&boden, &eis, &meer, &watt, &steg})
         for (auto& q : *l) f(q);
     for (auto* l : {&weg, &schlote, &portale})
@@ -690,6 +709,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     }
     for (auto& d : dinge) v(d.pos), v(d.loch);
     for (auto& q : treibsand) v(q.pos);
+    for (auto& q : blatt) v(q.pos);
     for (auto& q : zwei) v(q.griff[0]), v(q.griff[1]), v(q.ort);
     for (auto& q : seil) {
         f(q.f);
@@ -859,6 +879,14 @@ void Welt::holen(int i, V2 nach) {
     if (!plan.zwei.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
     p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
     imFeld(p.pos, .5f);
+    if (!plan.blatt.empty()) {  // nicht ins Wasser: dorthin, wo der andere zuletzt sicher stand
+        int wer = i;
+        float nah = 1e9f;
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (k != i && sp[size_t(k)].aktiv && laenge(sp[size_t(k)].pos - nach) < nah) nah = laenge(sp[size_t(k)].pos - nach), wer = k;
+        if (imTeich(p.pos) && blattBei(p.pos) < 0) p.pos = nah < 3 ? sicher[size_t(wer)] : sicher[size_t(i)];
+        nass[size_t(i)] = nassKante[size_t(i)] = 0, sicher[size_t(i)] = p.pos;
+    }
     p.schub = {};
     p.schiebt = 0;
     p.schutz = std::max(p.schutz, 60);
