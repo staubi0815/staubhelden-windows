@@ -4159,6 +4159,7 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("Idle"), w.takt * .4f + i * 9, true);
     const bool bald = p.kraft != Kr::Keine && p.kraftZeit < KRAFT_BALD && w.takt / 6 % 2;
     if (p.held == Held::Klapper) klArme(w, i, f, b);
+    if (p.taucht) klKopfueber(f, b);
     if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b)) return;
     y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i);
     V2 wo = p.pos;

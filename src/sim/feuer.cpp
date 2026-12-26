@@ -29,8 +29,11 @@ void Welt::lfRand(V2& p, float r) const {  // die Plattform ist rund, in der Mit
         const V2 m = k.f.mitte(), d = p - m;
         const float l = laenge(d);
         if (l > LF_TURM - r) {
-            if (!lfLaeuft() && d.x < -2) p.z = std::clamp(p.z, m.z - 1.7f + r, m.z + 1.7f - r);  // der Steg von links
-            else p = m + d * ((LF_TURM - r) / l);
+            if (!lfLaeuft() && d.x < -2) {  // der Steg von links. Wer daneben ankommt, rutscht an der Kante entlang hinein
+                const float z = std::clamp(p.z, m.z - 1.7f + r, m.z + 1.7f - r), ab = z - p.z;
+                if (std::fabs(ab) > .12f && p.x < k.f.a.x + .6f) p.x = k.f.a.x, p.z += ab > 0 ? .12f : -.12f;
+                else p.z = z;
+            } else p = m + d * ((LF_TURM - r) / l);
         }
         if (l < 1.25f + r) p = m + (l > .01f ? norm(d) : V2{0, 1}) * (1.25f + r);
     }

@@ -379,7 +379,8 @@ void Welt::juTorten() {
     }
     if (s.finale)
         for (auto& p : sp)
-            if (p.aktiv && laenge(p.pos - s.riese) < 2.4f) p.pos = s.riese + norm(p.pos - s.riese + V2{.01f, .1f}) * 2.4f, imFeld(p.pos, .5f);
+            if (const float l = laenge(p.pos - s.riese); p.aktiv && l < 2.4f)  // er plumpst herunter und schiebt alle sanft beiseite
+                p.pos = s.riese + norm(p.pos - s.riese + V2{.01f, .1f}) * std::min(2.4f, l + .3f), imFeld(p.pos, .5f);
     s.ruck = std::max(0, s.ruck - 1);
 }
 bool Welt::juMund() const { return jux.finale && jux.riesigH <= 0 && !jux.fertig && jux.finale % 170 < 120; }  // Mund auf, dann kaut er

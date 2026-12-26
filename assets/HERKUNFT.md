@@ -18,3 +18,4 @@
 | json.hpp | nlohmann/json 3.12.0 | MIT |
 | raylib 6.2 (beim Bauen geladen) | Ramon Santamaria | zlib |
 | SDL 2/3 (Fenster, Controller, Ton; `SDL3.dll` in der Windows-Fassung) | Sam Lantinga und andere | zlib |
+| libiconv (`libiconv-2.dll`, nur in der Windows-Fassung, unverändert und austauschbar) | GNU-Projekt | LGPL 2.1 |

@@ -1786,6 +1786,7 @@ static int bilder() {
         } else
             spiele(0, 150, [](Eingabe& e, int t) { e.spezial = t < 3, e.weg = {t < 60 ? .3f : -1.f, t < 60 ? -1.f : .2f}; }, {{14, "20-klapper-kopf-ab"}, {34, "20-klapper-kegelt"}, {70, "20-klapper-kegelt2"}});
         if (art == 0) {  // unter die Erde und woanders wieder heraus, erst vom Boden, dann kopfüber
+            viewEreignisse(w);
             bereit(), p.pos = {-3.4f, 1.4f}, p.grabPause = 0;
             spiele(0, 90, [](Eingabe& e, int t) { e.renn = t < 200, e.weg = {1, t < 26 ? -.5f : .2f}; }, {{4, "18-klapper-taucht-ab"}, {24, "18-klapper-graebt"}, {44, "18-klapper-graebt2"}, {57, "18-klapper-kuckuck"}, {66, "18-klapper-kuckuck2"}});
             bereit(), p.pos = {-2.4f, 1.4f}, p.grabPause = 0;

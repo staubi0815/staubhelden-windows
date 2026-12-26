@@ -31,7 +31,7 @@ static void melde(const char* was, int runde, const Welt& x) {
         if (p.aktiv) printf("  %.1f/%.1f %s", p.pos.x, p.pos.z, p.z == SZ::Blase ? "Blase" : "");
     puts("");
 }
-constexpr int RB = 820, RH = 136;  // Raster von einem halben Meter
+constexpr int RB = 1400, RH = 136;  // Raster von einem halben Meter
 static int raster(V2 p) {
     return std::clamp(int((p.z + 38) * 2 + .5f), 0, RH - 1) * RB + std::clamp(int((p.x + 12) * 2 + .5f), 0, RB - 1);
 }

@@ -81,16 +81,18 @@ static bool klPose(const Welt& w, int i, Figur& f, Bild& b) {
 static bool klGraebt(const Welt& w, int i, Figur& f, Bild& b) {
     const auto& p = w.sp[i];
     if (p.held != Held::Klapper || !p.graebt) return false;
-    const float t = float(p.graebt), da = std::min(1.f, t / 6);
-    const Color ERDE{176, 128, 92, 255};
-    if (t < 8) ein(f, b, p.pos, -.32f * t, {sinf(t * .9f), cosf(t * .9f)}, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1;
-    auto& l = stelle(T_SANDHUEGEL, p.pos, .03f * sinf(w.takt * .9f), atan2f(p.rolle.x, p.rolle.z), 1.15f * da, .06f * sinf(w.takt * 1.1f), ERDE, .6f);
-    l.form[1] = 1.1f + .18f * sinf(w.takt * .8f);
-    for (int k = 1; k < 5 && k * 4 < t; k++)  // die Spur sackt langsam zusammen
-        stelle(T_SANDHUEGEL, p.pos - p.rolle * (.62f * float(k)), -.03f * float(k), float(k) * 1.7f, .8f - .13f * float(k), 0, ERDE, .6f);
+    const float t = float(p.graebt);
+    if (t < 9) ein(f, b, p.pos, -.24f * t, {sinf(t * .9f), cosf(t * .9f)}, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1;
     if (w.takt % 2 == 0) plus(FA::Staub, p.pos + p.rolle * .5f, .2f, .26f + .2f * zf(), 20, {196, 146, 104, 255}, {(zf() - .5f) * .08f, .07f + .05f * zf(), (zf() - .5f) * .08f}, zf() * 360);
     heldOrt[i] = {p.pos.x, p.y - .9f, p.pos.z}, heldTakt[i] = w.takt;
     return true;
+}
+static void klKopfueber(const Figur& f, Bild& b) {  // mit der Mütze voran: halb gedreht, der Kopf ist unten
+    for (int k = 0; k < f.knochen; k++) {
+        float* m = &b.jetzt[size_t(k) * 12];
+        for (int z = 0; z < 8; z++) m[z] = -m[z];
+        m[7] += 1.9f;
+    }
 }
 static float klHops(const Welt& w, int i) { return .16f * fabsf(sinf(w.takt * .15f + i)); }
 // Beim Kegeln: Körper am alten Platz, der Kopf rollt. Der Ort des Helden ist der Kopf
@@ -111,6 +113,14 @@ static bool klKegelt(const Welt& w, int i, Figur& f, Bild& b) {
 }
 // Köpfe und Arme, die gerade unterwegs sind
 static void klTeile(const Welt& w) {
+    for (auto& p : w.sp)
+        if (p.aktiv && p.held == Held::Klapper && p.graebt) {  // der Hügel wandert, dahinter sackt die Spur langsam zusammen
+            const Color ERDE{170, 116, 78, 255};
+            const float t = float(p.graebt);
+            auto& l = stelle(T_SANDHUEGEL, p.pos, .03f * sinf(w.takt * .9f), atan2f(p.rolle.x, p.rolle.z), 1.2f * std::min(1.f, t / 6), .06f * sinf(w.takt * 1.1f), ERDE, .55f);
+            l.form[1] = 1.15f + .18f * sinf(w.takt * .8f);
+            for (int k = 1; k < 5 && 5 + k * 4 < t; k++) stelle(T_SANDHUEGEL, p.pos - p.rolle * (.66f * float(k)), -.03f * float(k), float(k) * 1.7f, .82f - .13f * float(k), 0, ERDE, .55f);
+        }
     for (int i = 0; i < 4; i++)
         if (const auto& p = w.sp[i]; p.aktiv && p.held == Held::Klapper && p.z == SZ::Kegeln)
             stelle(T_KL_KOPF0 + std::clamp(viewKostuem[i], 0, KOSTUEME), p.pos, p.y + .44f * p.gross + klHops(w, i), atan2f(p.blick.x, p.blick.z), 1.05f * p.gross, fmodf(klRoll[i], 2 * PI));
