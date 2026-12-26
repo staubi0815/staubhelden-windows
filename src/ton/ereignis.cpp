@@ -1246,6 +1246,10 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Bimm, .6f, 1.5f), s(K::Kichern, .4f, 1.4f);
                 break;
             case EA::ZweiOffen:
+                if (e.nach.x > 2.5f) {  // die Schlange schläft ein, pssst
+                    s(K::Pfft, .5f, .7f), s(K::Bimm, .5f, .9f);
+                    break;
+                }
                 ton::spiel(K::Tor, .9f, 0, .8f), ton::spiel(K::Rums, .7f, 0, .8f), ton::spiel(K::Kombi, .6f);
                 break;
             case EA::SturmZieht:
@@ -1388,6 +1392,61 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::HuFertig:
                 ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .7f, 0, 1.2f);
+                break;
+            // ----- 7-5: Schlangenkörbe und Königin Rasselina
+            case EA::KorbFloete: {
+                static constexpr float LEITER[8] = {1, 1.122f, 1.26f, 1.122f, 1.498f, 1.26f, 1.122f, .944f};
+                s(K::Pfeife, .4f, .75f * LEITER[int(e.nach.x) & 7]);
+                break;
+            }
+            case EA::KorbBoing:
+                s(K::Hopp, .8f, .7f * z), s(K::Fauchen, .35f, 1.5f), s(K::Plopp, .6f, .7f);
+                break;
+            case EA::KorbVorbei:
+                s(K::Kichern, .5f, 1.1f * z);
+                break;
+            case EA::RkSticht:
+                s(K::SchwungGross, .7f, 1.2f), s(K::Rums, .6f, 1.4f * z), s(K::Schelle, .6f, .8f);
+                break;
+            case EA::RkSteckt:
+                s(K::Knirsch, .6f, .8f), s(K::Frage, .7f, .9f);
+                break;
+            case EA::RkLos:
+                s(K::Plopp, .8f, .8f), s(K::Schelle, .5f, 1.1f);
+                break;
+            case EA::RkMerkt:
+                s(K::Fauchen, .5f, 1.4f);
+                break;
+            case EA::RkRuettelt:
+                s(K::Schelle, .8f, .7f + .4f * e.nach.x), s(K::Rascheln, .5f, 1.3f * z);
+                break;
+            case EA::RkStaub:
+                s(K::Haufen, .9f, .8f), ton::spiel(K::Schelle, .9f, 0, 1.4f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::RkHilft:
+                s(K::Gerettet, .6f, 1.1f);
+                break;
+            case EA::RkRollt:
+                s(K::Rolle, .9f, .6f), s(K::Rutsch, .5f, .7f);
+                break;
+            case EA::RkPrallt:
+                if (e.wert > .5f) s(K::Tapp, .3f, 1.5f * z);
+                else s(K::Rums, .8f, .9f * z);
+                break;
+            case EA::RkSchere:
+                s(K::Knack, .8f, .8f * z), s(K::Schwung, .6f, .8f);
+                break;
+            case EA::RkTakt:
+                s(K::Schelle, 1, int(e.wert) % 2 ? 1.f : .8f), s(K::Trommel, .6f, .9f);
+                break;
+            case EA::RkKind:
+                s(K::Kichern, .5f, 1.35f * z);
+                break;
+            case EA::RkKindAutsch:
+                s(K::Plopp, .5f, 1.4f * z);
+                break;
+            case EA::RkKichert:
+                s(K::Kichern, .8f, 1.2f * z), s(K::Sternchen, .5f);
                 break;
             // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
             case EA::MumieHolt:

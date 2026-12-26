@@ -183,7 +183,7 @@ static LevelPlan dorfJetzt(const stand::Stand& s) {
 static DorfBild dorfStand(const stand::Stand& s) {
     DorfBild d;
     d.noten = std::min(s.noten(), ton::LIEDTEILE * ton::UHRLIEDER);
-    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4");
+    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5");
     for (int k = 0; k <= KOSTUEME; k++) d.frei[k] = s.kleidFrei(k);
     return d;
 }
@@ -444,7 +444,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             w = vorher;
             viewKamera(w, true);
         }
-    while (!w.gewonnen && w.takt < 60 * 600) {
+    while (!w.gewonnen && w.takt < 60 * 900) {
         rechne(w, 1, .8f);
         for (auto& q : w.ereignisse)
             if (q.art == EA::PlatzFrei)
@@ -956,6 +956,25 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 mach(1394, "py14-sphinx", w.wellenPause == 40), mach(1395, "py15-tafel", w.sphinx.offen == 30), mach(1396, "py16-dieb", std::any_of(w.sphinx.dieb.begin(), w.sphinx.dieb.end(), [](auto& q) { return q.lebt && q.t == 60; })), mach(1397, "py17-fertig", w.sphinx.fertig == 90);
             for (int k = 0; k < 8; k++) mach(1398 + k, TextFormat("py%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > std::array{6.f, 22.f, 66.f, 80.f, 122.f, 142.f, 150.f, 162.f}[size_t(k)]);
             mach(1406, "py28-nord", w.kampf == 2 && w.wellenPause == 0);
+        }
+        if (w.plan.nummer == "7-5") {
+            static std::array<int, 14> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::KorbBoing), merk(1, q.art == EA::KorbVorbei), merk(2, q.art == EA::ZweiOffen), merk(3, q.art == EA::RkSticht), merk(4, q.art == EA::RkRuettelt), merk(5, q.art == EA::RkStaub), merk(6, q.art == EA::RkRollt);
+                merk(7, q.art == EA::RkSchere), merk(8, q.art == EA::RkTakt), merk(9, q.art == EA::RkKind), merk(10, q.art == EA::RkKichert), merk(11, q.art == EA::RkPrallt && q.wert < .5f), merk(12, q.art == EA::RkMerkt);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1409, "rk0-boing", nach(0, 6)), mach(1410, "rk1-vorbei", nach(1, 6)), mach(1411, "rk2-schlaeft", nach(2, 70)), mach(1412, "rk3-sticht", nach(3, 4)), mach(1413, "rk4-ruettelt", nach(4, 20) && w.rkSteckt()), mach(1414, "rk5-staub", nach(5, 12));
+            mach(1415, "rk6-rollt", nach(6, 26)), mach(1416, "rk7-schere", nach(7, 5)), mach(1417, "rk8-tschk", nach(8, 8)), mach(1418, "rk9-kinder", nach(9, 60)), mach(1419, "rk10-kichert", nach(10, 12)), mach(1420, "rk11-prallt", nach(11, 3)), mach(1421, "rk12-merkt", nach(12, 8));
+            for (size_t k = 0; k < w.zwei.size() && k < 3; k++) mach(1422 + int(k), TextFormat("rk%d-korb", int(k) + 13), !w.zwei[k].offen && w.zwei[k].auf < .1f && laenge(w.sp[0].pos - w.plan.zwei[k].griff[0]) < 4), mach(1425 + int(k), TextFormat("rk%d-tanzt", int(k) + 16), !w.zwei[k].offen && w.zwei[k].auf > .97f);
+            if (w.kampf >= 0 && w.boss.art == BA::Rasselina) {
+                const auto& b = w.boss;
+                const bool an = b.z == BZ::Angriff;
+                mach(1428, "rk19-auftritt", b.z == BZ::Auftritt && b.t == 60), mach(1429, "rk20-laeuft", b.z == BZ::Laeuft && b.t == 20), mach(1430, "rk21-wankt", b.z == BZ::Wanken && b.t == 60), mach(1431, "rk22-frei", b.z == BZ::Befreit && b.t == 90), mach(1432, "rk23-holt-aus", an && b.angriff == 2 && b.t == 20), mach(1433, "rk24-steckt", w.rkSteckt() && w.rassel.lang - w.rassel.steckt == 40);
+            }
+            for (int k = 0; k < 9; k++) mach(1434 + k, TextFormat("rk%d-weg", k + 25), w.kampf < 0 && laenge(w.sp[0].pos - std::array{V2{8, 2}, V2{50, 2}, V2{100, 2}, V2{113, 22}, V2{116, 38}, V2{66, 38}, V2{14, 54}, V2{41, 74}, V2{88, 74}}[size_t(k)]) < 3);
+            mach(1443, "rk34-wartet", w.kampf < 0 && w.kampfZahl == int(w.plan.kampf.size()) - 1 && w.sp[0].pos.x > 97 && w.sp[0].pos.z > 60);
         }
         if (!w.plan.strand)
             for (size_t k = 0; k < w.zwei.size() && k < 2; k++) mach(1407 + int(k), TextFormat("zw%d-vor-der-schlucht", int(k)), w.kampf < 0 && !w.zwei[k].offen && laenge(w.sp[0].pos - w.plan.zwei[k].griff[0]) < 4);

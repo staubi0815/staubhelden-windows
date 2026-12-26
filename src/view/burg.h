@@ -28,7 +28,7 @@ static void burgBauen(const LevelPlan& plan, Frei frei, Ablage ablage) {
     int nr = 0;
     const bool sand = plan.pyramide;
     auto faerben = [&](std::vector<FV>& z, size_t ab) {  // aus grauem Stein wird warmer Sandstein
-        for (; sand && ab < z.size(); ab++) z[ab].c[1] = (unsigned char)(float(z[ab].c[1]) * .76f), z[ab].c[2] = (unsigned char)(float(z[ab].c[2]) * .48f);
+        for (; sand && ab < z.size(); ab++) z[ab].c[1] = (unsigned char)(float(z[ab].c[1]) * (plan.gruft ? .68f : .76f)), z[ab].c[2] = (unsigned char)(float(z[ab].c[2]) * (plan.gruft ? .96f : .48f));  // in der Gruft lila
     };
     for (auto& f : plan.boden)
         for (int s = 0; s < 4; s++) {

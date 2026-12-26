@@ -3522,6 +3522,70 @@ def sturm():
     bau('ru_huegel', L)
     bau('ru_kern', [ei((0, 0, 0), (.13, .22, .1), DU, 8), ei((.03, .08, .06), (.04, .06, .03), (120, 104, 140), 5)])
 
+def rassel():
+    """7-5: Königin Rasselina mit Krone, Scheren und Rassel, ihre Kinder mit Schnuller, Nest, Mobile, Schlangenkorb und Flöte"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    Q1, Q2, Q3, Q4 = (176, 76, 148), (222, 122, 184), (128, 52, 122), (250, 196, 218)  # Königin: Beerenrot, damit sie sich von den lila Rollskorpionen abhebt
+    GO, GD, WE, DU, RO, TU = (255, 206, 92), (226, 160, 58), (255, 250, 238), (52, 40, 66), (232, 88, 84), (66, 178, 178)
+    H1, H2, H3 = (206, 158, 98), (160, 112, 70), (236, 196, 132)
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    # Leib: breit und rund, hinten vier Platten bis zur Schwanzwurzel. Oben eine Mulde, da sitzen die Kinder. Schaut nach z
+    L = [ei((0, .86, .12), (1.18, .66, 1.2), Q1, 20), ei((0, 1.0, .3), (1.0, .6, .98), Q2, 18), ei((0, .56, .3), (.98, .4, 1.0), Q4, 14)]
+    L += [ei((0, .92 - q * .05, -.62 - q * .34), (1.02 - q * .14, .5 - q * .05, .34), (Q1, Q3, Q1, Q3)[q], 14) for q in range(4)]
+    L += [ei((v * .62, .98, 1.1), (.17, .11, .1), (255, 138, 150), 8) for v in (-1, 1)] + mund(.78, 1.27, .26, 'böse') + [ei((v * .14, .7, 1.27), (.05, .1, .05), WE, 7) for v in (-1, 1)]
+    L += [ei((v * .36, 1.09, 1.12), (.25, .09, .1), Q3, 9) for v in (-1, 1)]  # Augenringe: Sie hat seit Wochen nicht geschlafen
+    L += [glatt((v * .2, 1.62, .86), (v * .52, 1.72, .74), .05, .035, Q3, 6) for v in (-1, 1)]
+    bau('rk_leib', L)
+    bau('rk_wach', augen(.36, 1.3, 1.02, .25, 'böse')); bau('rk_muede', augen(.36, 1.27, 1.04, .25) + [ei((v * .36, 1.42, 1.1), (.28, .15, .2), Q1, 10) for v in (-1, 1)])
+    bau('rk_zu', augen(.36, 1.22, 1.08, .26, 'froh')); bau('rk_wirr', augen(.36, 1.3, 1.02, .25, 'schwindlig'))
+    # Krone, Nullpunkt unten in der Mitte
+    L = [scheibe(0, .2, .36, .4, GO, GD, 16)] + [t for q in range(6) for w in (q * math.tau / 6,) for t in (ast((math.cos(w) * .36, .18, math.sin(w) * .36), (math.cos(w) * .42, .46, math.sin(w) * .42), .12, .03, GO, 6), kugel((math.cos(w) * .43, .5, math.sin(w) * .43), .065, (TU, RO)[q % 2], 1, 7))]
+    bau('rk_krone', L)
+    # Schere: Nullpunkt in der Schulter, zeigt nach z. Links und rechts gleich
+    for name, a in (('rk_schere_auf', .34), ('rk_schere_zu', .1)):
+        L = [ast((0, 0, 0), (0, .06, .62), .17, .15, Q3, 9), ei((0, .08, .98), (.38, .28, .44), Q2, 13), ei((0, .16, .92), (.3, .24, .34), Q1, 11)]
+        for v in (-1, 1): L += [ast((v * .2, .08, 1.26), (v * (.2 + a), .08, 1.62), .17, .13, Q2, 9), ast((v * (.2 + a), .08, 1.62), (v * a * .55, .08, 2.02), .13, .03, Q1, 8)]
+        bau(name, L)
+    bau('rk_bein', [ast((0, 0, 0), (.62, .34, 0), .12, .1, Q3, 7), ast((.62, .34, 0), (1.02, -.66, 0), .1, .045, Q1, 7), kugel((.62, .34, 0), .12, Q2, 1, 7)])
+    bau('rk_glied', [ei((0, 0, 0), (.42, .36, .42), Q1, 12), ei((0, .06, 0), (.36, .34, .36), Q2, 11)])
+    # Die Babyrassel: goldene Kugel mit Band, Sternen und Schlitzen, unten der Griff zum Schwanz (-y), oben ein Ring
+    L = [ei((0, 0, 0), (.62, .62, .62), GO, 18), scheibe(-.1, .2, .635, .635, TU, None, 22), scheibe(-.14, .04, .645, .645, WE, None, 22), scheibe(.1, .04, .645, .645, WE, None, 22), ast((0, -.5, 0), (0, -.86, 0), .17, .13, GD, 9)]
+    L += [ei((math.cos(w) * .55, .3, math.sin(w) * .55), (.09, .11, .09), RO if q % 2 else WE, 7) for q in range(6) for w in (q * math.tau / 6,)] + [ei((math.cos(w) * .5, -.38, math.sin(w) * .5), (.05, .12, .05), DU, 6) for q in range(8) for w in (q * math.tau / 8,)]
+    L += [glatt((math.cos(w) * .24, .8 + math.sin(w) * .24, 0), (math.cos(w + .5236) * .24, .8 + math.sin(w + .5236) * .24, 0), .06, .06, RO, 6) for w in (q * .5236 for q in range(12))]
+    bau('rk_rassel', L)
+    # Kind: rund, riesige Augen, Schnuller, winzige Scheren. Augen einzeln, damit es einschlafen kann
+    K1, K2, K3 = (240, 146, 196), (255, 196, 224), (196, 92, 156)
+    L = [ei((0, .26, 0), (.3, .24, .32), K1, 12), ei((0, .3, .06), (.25, .22, .25), K2, 10)] + [ast((v * .2, .2, .2), (v * .36, .2, .36), .05, .04, K1, 6) for v in (-1, 1)] + [ei((v * .39, .2, .42), (.09, .07, .11), K2, 7) for v in (-1, 1)]
+    L += [ast((v * .22, .18, z), (v * .42, .02, z * 1.5), .035, .025, K3, 5) for v in (-1, 1) for z in (.08, -.08, -.22)] + [ast((0, .3, -.26), (0, .48, -.42), .08, .06, K1, 7), ast((0, .48, -.42), (0, .68, -.3), .06, .05, K1, 7), kugel((0, .74, -.22), .1, GO, 1, 8)]
+    L += [ei((0, .22, .33), (.09, .07, .04), TU, 8), kugel((0, .22, .38), .045, WE, 1, 6)]
+    bau('rk_kind', L); bau('rk_kwach', augen(.12, .38, .24, .1)); bau('rk_kzu', augen(.12, .36, .26, .1, 'froh'))
+    # Eingerolltes Kind, Mitte im Nullpunkt, rollt um x
+    L = [ei((0, math.cos(w) * .2, math.sin(w) * .2), (.24, .15, .15), (K1, K2)[q % 2], 9) for q in range(6) for w in (q * math.tau / 6,)] + [ei((v * .22, 0, 0), (.09, .2, .2), K3, 9) for v in (-1, 1)] + [t for v in (-1, 1) for t in (ei((v * .29, .03, .04), (.04, .085, .085), WE, 7), ei((v * .32, .03, .05), (.025, .045, .045), DU, 6))] + [kugel((0, .36, .06), .09, GO, 1, 7)]
+    bau('rk_kugel', L)
+    # Nest: ein großer Korb mit bunten Kissen. Mobile: Mond und Sterne an Fäden, Nullpunkt oben
+    L = [glatt((math.cos(w) * r, y, math.sin(w) * r * .72), (math.cos(w + math.tau / 20) * r, y, math.sin(w + math.tau / 20) * r * .72), .15, .15, (H1, H3, H2)[(q + e) % 3], 6) for e, (r, y) in enumerate(((2.0, .12), (2.15, .34), (2.25, .56))) for q in range(20) for w in (q * math.tau / 20,)]
+    L += [ei((0, .2, 0), (1.95, .16, 1.4), (120, 96, 168), 16)] + [ei((x, .36, z), (.5, .17, .36), f, 9) for x, z, f in ((-1.2, -.3, TU), (-.4, -.7, RO), (.5, -.65, GO), (1.25, -.25, (146, 124, 222)), (.9, .55, TU), (-.1, .72, (146, 124, 222)), (-1, .5, GO))]
+    bau('rk_nest', L)
+    L = [glatt((0, 0, 0), (0, -.5, 0), .03, .03, WE, 5), glatt((-1.5, -.5, 0), (1.5, -.5, 0), .05, .05, GO, 6), glatt((0, -.5, -1.5), (0, -.5, 1.5), .05, .05, GO, 6)]
+    for (x, z), f, h in (((-1.5, 0), WE, 1.0), ((1.5, 0), TU, .8), ((0, -1.5), RO, .9), ((0, 1.5), (146, 124, 222), 1.1), ((0, 0), GO, 1.2)):
+        L += [glatt((x, -.5, z), (x, -.5 - h, z), .02, .02, WE, 4)] + [ast((x, -.7 - h, z), (x + math.cos(w) * .3, -.7 - h + math.sin(w) * .3, z), .12, .03, f, 5) for q in range(5) for w in (q * math.tau / 5 + .314,)]
+    bau('rk_mobile', L)
+    # Schlangenkorb: bauchig, gestreift, Nullpunkt am Boden. Deckel einzeln
+    L = [scheibe(.12 * q, .13, r1, r2, (H1, H3, RO, H1, H3, TU, H1, H3)[q], None, 20) for q, (r1, r2) in enumerate(((.62, .74), (.74, .84), (.84, .89), (.89, .9), (.9, .87), (.87, .8), (.8, .7), (.7, .64)))]
+    L += [scheibe(.9, .02, .6, .6, DU, DU, 18)] + [glatt((math.cos(w) * .66, .97, math.sin(w) * .66), (math.cos(w + .3927) * .66, .97, math.sin(w + .3927) * .66), .07, .07, H2, 6) for w in (q * .3927 for q in range(16))]
+    bau('kg_korb', L)
+    bau('kg_deckel', [scheibe(0, .1, .74, .7, H1, H3, 18), scheibe(.1, .1, .5, .4, RO, H3, 16), kugel((0, .28, 0), .12, GO, 1, 8)])
+    # Schlange Zischel: Glied und Kopf mit rotem Hütchen. Der Kopf schaut nach z, Nullpunkt im Hals
+    Z1, Z2, Z3 = (98, 190, 110), (150, 226, 140), (250, 236, 150)
+    bau('kg_glied', [ei((0, 0, 0), (.27, .2, .27), Z1, 11), ei((0, 0, .06), (.22, .19, .24), Z3, 10), ei((0, .03, -.06), (.23, .19, .22), Z2, 9)])
+    L = [ei((0, .16, .06), (.36, .27, .4), Z1, 14), ei((0, .1, .2), (.32, .18, .34), Z2, 12), ei((0, .04, .18), (.27, .12, .3), Z3, 10)] + [ei((v * .3, .14, .34), (.08, .05, .05), (255, 160, 150), 6) for v in (-1, 1)]
+    L += [ast((0, .06, .5), (0, .04, .74), .03, .025, RO, 5)] + [ast((0, .04, .74), (v * .07, .05, .88), .022, .01, RO, 4) for v in (-1, 1)] + [scheibe(.4, .26, .17, .13, RO, RO, 14, 1, (0, 0, -.02)), scheibe(.4, .05, .19, .19, GO, None, 14, 1, (0, 0, -.02)), ast((0, .66, -.02), (.2, .58, .02), .02, .02, GO, 4), kugel((.22, .52, .03), .045, GO, 1, 6)]
+    bau('kg_kopf', L); bau('kg_wach', augen(.17, .3, .3, .12)); bau('kg_zu', augen(.17, .28, .33, .12, 'froh')); bau('kg_wirr', augen(.17, .3, .3, .12, 'schwindlig'))
+    # Flöte der Schlangenbeschwörer: Kürbis in der Mitte. Liegt längs z, Mundstück bei -z. Dazu ein Kissen
+    L = [glatt((0, 0, -.42), (0, 0, -.1), .045, .06, H2, 8), ei((0, 0, .02), (.15, .15, .19), RO, 11), ei((0, .02, .02), (.155, .09, .13), GO, 10)] + [glatt((v * .05, 0, .14), (v * .07, 0, .62), .045, .05, H3, 7) for v in (-1, 1)] + [kugel((v * .06, .05, .28 + q * .1), .016, DU, 1, 4) for v in (-1, 1) for q in range(3)]
+    bau('kg_floete', L)
+    bau('kg_kissen', [ei((0, .1, 0), (.52, .13, .52), (146, 124, 222), 12), ei((0, .16, 0), (.4, .11, .4), (178, 158, 244), 11)] + [ei((x * .42, .1, z * .42), (.09, .08, .09), GO, 6) for x in (-1, 1) for z in (-1, 1)])
+
 def edelsteine():
     """0.51: Diamanten in drei Farben, Kraftsteine und das Sterntor auf der Karte"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -3700,4 +3764,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sturm()

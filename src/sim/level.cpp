@@ -232,10 +232,11 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; z.art == 2 && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
+            if (z.art == 3 && (!frei(z.ort) || laenge(z.griff[0] - z.ort) < KORB_R + 1.5f || laenge(z.griff[1] - z.ort) < KORB_R + 1.5f || laenge(z.griff[0] - z.griff[1]) > 13)) throw std::runtime_error("korb: Die Flöten liegen zu nah oder zu weit weg " + x.dump());
             p.zwei.push_back(z);
         }
         for (auto& f : p.boden)
@@ -266,7 +267,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         }
         for (auto [n, wo] : {std::pair{"meer", &p.meer}, {"watt", &p.watt}, {"steg", &p.steg}})
             for (auto& f : j.value(n, json::array())) wo->push_back(flaeche(f));
-        p.rund = j.value("rund", false), p.tief = j.value("tief", p.rund ? 9.f : 0.f), p.burg = j.value("burg", false), p.pyramide = j.value("pyramide", false);
+        p.rund = j.value("rund", false), p.tief = j.value("tief", p.rund ? 9.f : 0.f), p.burg = j.value("burg", false), p.pyramide = j.value("pyramide", false), p.gruft = j.value("gruft", false);
         for (auto& x : j.value("gedeck", json::array()))
             p.gedeck.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
         if (const auto t = j.value("tisch", json::array()); t.size() == 2) p.tischAb = t[0], p.tischBis = t[1];
@@ -855,6 +856,7 @@ void Welt::oeffne(int k) {
 void Welt::holen(int i, V2 nach) {
     auto& p = sp[i];
     V2 alt = p.pos;
+    if (!plan.zwei.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
     p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
     imFeld(p.pos, .5f);
     p.schub = {};

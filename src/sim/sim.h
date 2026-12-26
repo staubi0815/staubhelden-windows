@@ -1279,8 +1279,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 17;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 18;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1424,7 +1424,7 @@ struct Kampfplatz {
 };
 // Ab Level 31, sturm.cpp: Aufgaben, die nur zwei schaffen
 struct ZweiPlan {
-    int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke
+    int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
 };
 struct Zweier {
@@ -1433,7 +1433,12 @@ struct Zweier {
     std::array<int, 2> wer{-1, -1};
     int geduld = 0, t = 0;
     int traeger = -1, last = -1, hebt = 0, letzt = -1;  // Freundeswurf: wer hebt wen, wie lange schon, wer hat zuletzt geworfen
+    // Schlangenkorb: auf welcher Seite jeder ist, wie lange er unbemerkt an der Schlange steht, wo er eben war. auf: so sehr tanzt sie. schnapp: springt gerade heraus
+    std::array<int, 4> seite{-1, -1, -1, -1}, rein{};
+    std::array<float, 4> eben{};
+    int schnapp = 0, wen = -1;
 };
+constexpr float KORB_R = 2.6f;  // so weit reicht die Schlange, längs im Gang
 constexpr int WURF_HAELT = 150, WURF_LUFT = 46;  // so lange darf man jemanden halten, so lange fliegt er
 constexpr float WURF_HOCH = 1.5f;
 // 7-4 Mumienkegeln. Orte von der Platzmitte aus, links stehen die Helden hinter der Linie, rechts die Mumien
@@ -1496,6 +1501,27 @@ struct Ruediger {  // 7-3, ruediger.cpp
     int lauf = 0, laufT = 0, laufLang = 1, schwanzT = 0, schwanzLang = 1;
     int geduld = 0, trudiT = 0;                            // so lange kam keine Melone. Dann springt Trudi ein: hoerer 4 heißt, sie hüpft. trudiT: sie wirft gerade
     V2 schwanz, schwanzZu{0, 1}, trudi;
+};
+// 7-5 Königin Rasselina, rassel.cpp: Sticht sie nach dem einen, packt der andere die Rassel
+enum { RK_HUCKE, RK_HUEPFT, RK_KUGEL, RK_KICHERT, RK_HEIM };
+struct Skorpionkind {
+    int z = RK_HUCKE, t = 0;
+    V2 pos, v, von, nach;
+    float y = 0;
+};
+constexpr int RK_KINDER = 6;
+constexpr float RK_GREIFT = 1.9f;  // so nah muss man an der Rassel sein
+struct Rasselina {
+    V2 ort;                                                // hier steckt die Rassel
+    int steckt = 0, lang = 1, opfer = -1;                  // so lange noch, so lange insgesamt, wen sie anschaut
+    float ruettel = 0;
+    std::array<bool, 4> packt{}, hielt{}, merkt{};                  // merkt: der Angeschaute hat es gerade selbst versucht
+    int geduld = 0, seit = 0, geschafft = 0;               // seit: Angriffe seit dem letzten Stich
+    bool hilft = false;                                    // die Schlange zieht mit
+    std::array<V2, 7> bahn{};                              // Rolle: Ecken
+    std::array<int, 7> bahnLang{};
+    int ecken = 0, ecke = 0, rollT = 0, schlag = -999, schnitt = 0;
+    std::array<Skorpionkind, RK_KINDER> kind;
 };
 struct Sturm {
     SW z = SW::Ruhe;
@@ -1674,6 +1700,7 @@ struct LevelPlan {
     bool aufTisch(float x) const { return x >= tischAb && x <= tischBis; }
     bool burg = false;        // drinnen in der Staubburg: Steinboden und Mauern
     bool pyramide = false;    // dazu: heller Sandstein und kühles Licht
+    bool gruft = false;       // dazu: tief unten, dunkler und lila
     bool dorf = false;        // hier wird nicht gekämpft
     std::vector<Nachbar> leute;
     std::vector<Haus> haeuser;  // Kulisse
@@ -2583,6 +2610,8 @@ enum class EA : uint16_t {
     ZweiFasst, ZweiWurm, ZweiOffen,              // wert = welcher, nach.x = so viele oder die Art
     SturmZieht, SturmPustet, SturmAus, SturmHaelt, SturmWeg, SturmBumm, LaeuferLos, LaeuferWeg,  // wert = Held, Bumm: Gegner
     RuTapp, RuGraebt, RuSpringt, RuWelle, RuKern, RuSaugt, RuPfui, RuPustet, RuSchwanz, RuPatsch, RuSchaut, RuGelangweilt, RuHapps, RuBaeh, RuSatt, RuMelone, RuTrudi,  // wert = Held, Graebt und Kern: nach = wohin
+    KorbFloete, KorbBoing, KorbVorbei,           // wert = Held, Boing: nach.x = wie oft schon
+    RkSticht, RkSteckt, RkLos, RkPackt, RkMerkt, RkRuettelt, RkStaub, RkHilft, RkRollt, RkPrallt, RkSchere, RkTakt, RkKind, RkKindAutsch, RkKichert,  // wert = Held, Sticht: der wievielte
     LuftWeg, OaseLuft, OaseEcht,                 // wert = Sorte des Trugbilds, -1 ein Gegner, 9 eine Oase
     LoeweGraebt, SogAnsage, SogZieht, Schnapp, KlumpenWurf, KlumpenDa, LoeweKlonk, LoeweRaus,  // wert = Gegner, Klonk und Schnapp: Held
     MumieHolt, MumieBand, MumieArme, MumieRennt, MumieStolpert, MumieZieht, MumieDreht, MumieFrei, MumieWickelt, WurfHebt, WurfFliegt, WurfAb, KurbelDreht, KeRollt, KeTrifft, KeWackelt, KeAlle, KeWelle, KeDrueckt, KeRunde, KeFertig, SxTafel, SxZu, SxDreht, SxFast, SxRichtig, SxDieb, SxVerdreht, SxDiebWeg, SxFertig,  // wert = Gegner, Zieht: Held
@@ -2734,6 +2763,9 @@ struct Welt {
     std::vector<Zweier> zwei;  // sturm.cpp
     Sturm sturm;
     Ruediger ruediger;
+    Rasselina rassel;  // rassel.cpp
+    bool rkSteckt() const { return boss.art == BA::Rasselina && rassel.steckt > 0; }
+    bool rkComputer(int i, float koennen, Eingabe& e) const, korbComputer(int i, int k, Eingabe& e) const;
     int ruSoll() const, ruRolle(int i) const;
     bool ruOffen() const, ruedigerComputer(int i, float koennen, Eingabe& e) const;
     bool flaecheOffen(const Flaeche& f) const, zweiComputer(int i, Eingabe& e) const, sturmComputer(int i, float koennen, Eingabe& e) const;
@@ -3717,6 +3749,8 @@ private:
     V2 ruMelonenOrt(int k) const;
     bool ruFrisst(int ding, int wer, V2 o), ruedigerAngriff();
     void ruSchluckt(int wer);
+    void rkStarten(), rkTakt(), rkKinder(), rkGeschuettelt(), rkTreffer(int i, float& f), korbTakt(int k);  // rassel.cpp
+    bool rkAngriff(), rkHeld(int i, const Eingabe& e, bool neuY);
     void mumie(int i, int ziel, float weit), mumieSagtAn(int i), mumienTakt();  // pyramide.cpp
     bool mumieHeld(int i, const Eingabe& e);
     bool zweiHeld(int i, const Eingabe& e), sturmHeld(int i, const Eingabe& e);  // sturm.cpp

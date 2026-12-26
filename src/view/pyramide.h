@@ -275,6 +275,7 @@ static void sxBoden(const Welt& w) {
         if (d.lebt && !d.weg) kreis(d.pos, .055f, .75f + .06f * sinf(T * .3f), ROT, .09f, .15f + .4f * std::min(1.f, float(d.dreht) / 95));
 }
 // ---------- Zeichen und Tasten ----------
+static void rkTasten(const Welt& w);  // rassel.h
 static void pyTasten(const Welt& w) {
     const float T = w.takt;
     for (int i = 0; i < 4; i++) {
@@ -318,7 +319,7 @@ static void pyTasten(const Welt& w) {
 }
 static void pyZeichen(const Welt& w) {
     if (!w.plan.pyramide || w.wahlZeit || w.gewonnen) return;
-    pyTasten(w);
+    pyTasten(w), rkTasten(w);
     if (w.wellenPause > 0 || (bannerZeit > 0 && bannerOben)) return;
     if (w.keLaeuft() && !w.bahn.fertig) {
         viewText(TextFormat("Runde %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
@@ -367,6 +368,7 @@ static bool pyZeile(const Welt& w) {
     return true;
 }
 // ---------- Anschlüsse ----------
+#include "rassel.h"
 static void pyBild(const Welt& w) {
     const float T = w.takt;
     pyTore(w, [&](V2 o, float dreh, float breit, float auf) {
@@ -377,7 +379,7 @@ static void pyBild(const Welt& w) {
             if (z.art < SX_ZEICHEN) sxZeichen(z.art, z.pos, z.y, 0, 1.25f, 0);
             else stelle(z.art == SX_ZEICHEN ? T_PY_SARG : T_PY_KATZE, z.pos, 0, z.dreh, z.art == SX_ZEICHEN ? 1.2f : 1);
         }
-    pyWurf(w), keBild(w), sxBild(w);
+    pyWurf(w), keBild(w), sxBild(w), kgBild(w), rkWartet(w), rkKinderBild(w);
 }
 static void pyBoden(const Welt& w) {
     for (auto& g : w.ge)
@@ -390,9 +392,10 @@ static void pyBoden(const Welt& w) {
             kreis(q.griff[1], .06f, .9f + .06f * sinf(T * .12f), z.wer[1] >= 0 ? SPF[z.wer[1]] : GOLDGELB, .12f, z.wer[1] >= 0 ? .4f : .12f);
             if (z.traeger >= 0) kreis(q.ort * 2.f - q.griff[0], .06f, .8f + .08f * sinf(T * .3f), SPF[z.last], .12f, .3f);  // hier landet er
         }
-    keBoden(w), sxBoden(w);
+    keBoden(w), sxBoden(w), rkBoden(w);
 }
 static void pyTakt(const Welt& w) {
+    rkTaktBild(w);
     for (size_t k = 0; k < w.plan.boden.size() && k < pyOffen.size(); k++) {
         const bool auf = w.flaecheOffen(w.plan.boden[k]);
         pyOffen[k] = w.takt < 8 ? float(auf) : std::clamp(pyOffen[k] + (auf ? .011f : -.05f), 0.f, 1.f);
@@ -413,7 +416,7 @@ static void pyTakt(const Welt& w) {
         if (g.zahl == 2 && g.z == GZ::Ansage && g.t > g.dauer && w.takt % 4 == 0) plus(FA::Staub, g.pos - g.blick * .5f, .1f, .5f, 26, STEINSAND, {0, .02f, 0}, zf() * 360);
     }
     for (size_t k = 0; k < w.zwei.size() && k < w.plan.zwei.size(); k++)
-        if (const auto& z = w.zwei[k]; z.wurm && !z.offen && w.takt % 4 == 0) plus(FA::Funke, w.plan.zwei[k].griff[1] + V2{.5f * sinf(w.takt * .1f), -1.2f}, 1.4f + .3f * cosf(w.takt * .13f), .55f, 20, {220, 255, 140, 255});
+        if (const auto& z = w.zwei[k]; w.plan.zwei[k].art == 2 && z.wurm && !z.offen && w.takt % 4 == 0) plus(FA::Funke, w.plan.zwei[k].griff[1] + V2{.5f * sinf(w.takt * .1f), -1.2f}, 1.4f + .3f * cosf(w.takt * .13f), .55f, 20, {220, 255, 140, 255});
     if (w.keLaeuft()) {
         for (auto& k : w.bahn.k)
             if (k.lebt && k.t % 3 == 0) plus(FA::Staub, k.pos - norm(k.v) * .5f, .1f, .4f, 22, STEINSAND, {0, .015f, 0}, zf() * 360);
@@ -442,9 +445,10 @@ static bool pyDorf(const std::string& wer, const std::string& tut, V2 p, float d
     if (wer == "sphinx") return sphinxLage(p, froh ? .15f * fabsf(sinf(zeit * 5)) : 0, dreh, .62f, tut == "schlaeft" ? 0 : froh ? 2 : 1, 0, .04f * sinf(zeit * 1.5f), .03f * sinf(zeit)), true;
     if (wer == "mumie") return mumieLage(T_PY_MUMIE, p, 0, dreh, 1.1f, 0, .06f * sinf(zeit * 2), 1, 1), true;
     if (wer == "mumieklein") return kleinLage(p, froh ? .2f * fabsf(sinf(zeit * 6)) : 0, dreh, 1.1f, 0, .05f * sinf(zeit * 3)), true;
-    return false;
+    return rkDorf(wer, tut, p, dreh, zeit);
 }
 static bool pyEreignis(const Welt& w, const Ereignis& e) {
+    if (rkEreignis(w, e)) return true;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     switch (e.art) {

@@ -552,6 +552,7 @@ enum {
     T_ED_BLAU, T_ED_FASSUNG, T_ED_GITTER, T_ED_GRUEN, T_ED_ROT, T_ED_STEIN, T_ED_STERN, T_ED_TOR,
     T_RU_GLIED, T_RU_HUEGEL, T_RU_KERN, T_RU_KIEFER, T_RU_KOPF, T_RU_MUETZE, T_RU_SCHWANZ, T_RU_WACH, T_RU_WIRR, T_RU_ZU, T_ST_LAEUFER, T_ST_MELONE, T_ST_PFOSTEN, T_ST_PLATTE, T_ST_PYRAMIDE, T_ST_RAHMEN, T_ST_SONNE, T_ST_SONNENSCHILD,
     T_PY_ARM, T_PY_BAND, T_PY_BRUECKE, T_PY_DICKE, T_PY_HAND, T_PY_KATZE, T_PY_KLEIN, T_PY_KOPF, T_PY_KUGEL, T_PY_KURBEL, T_PY_MUMIE, T_PY_RAD, T_PY_SAEULE, T_PY_SARG, T_PY_SPHINX, T_PY_SX_AUF, T_PY_SX_GAEHNT, T_PY_SX_MUND, T_PY_SX_WACH, T_PY_SX_ZU, T_PY_TAFEL, T_PY_TOR, T_PY_TREPPE, T_PY_TROMMEL, T_PY_Z_AUGE, T_PY_Z_MOND, T_PY_Z_SONNE, T_PY_Z_STERN, T_PY_Z_WELLE,
+    T_KG_DECKEL, T_KG_FLOETE, T_KG_GLIED, T_KG_KISSEN, T_KG_KOPF, T_KG_KORB, T_KG_WACH, T_KG_WIRR, T_KG_ZU, T_RK_BEIN, T_RK_GLIED, T_RK_KIND, T_RK_KRONE, T_RK_KUGEL, T_RK_KWACH, T_RK_KZU, T_RK_LEIB, T_RK_MOBILE, T_RK_MUEDE, T_RK_NEST, T_RK_RASSEL, T_RK_SCHERE_AUF, T_RK_SCHERE_ZU, T_RK_WACH, T_RK_WIRR, T_RK_ZU,
     T_ZAHL
 };
 static Fest ding[T_ZAHL];
@@ -1385,7 +1386,8 @@ static void ladeDinge() {
                              "oa_ball", "oa_dattel", "oa_fuchs", "oa_kissen", "oa_krug", "oa_loewe", "oa_mast", "oa_stand1", "oa_stand2", "oa_stiel", "oa_teppich", "oa_trichter", "oa_zange1", "oa_zange2",
                              "ed_blau", "ed_fassung", "ed_gitter", "ed_gruen", "ed_rot", "ed_stein", "ed_stern", "ed_tor",
                              "ru_glied", "ru_huegel", "ru_kern", "ru_kiefer", "ru_kopf", "ru_muetze", "ru_schwanz", "ru_wach", "ru_wirr", "ru_zu", "st_laeufer", "st_melone", "st_pfosten", "st_platte", "st_pyramide", "st_rahmen", "st_sonne", "st_sonnenschild",
-                             "py_arm", "py_band", "py_bruecke", "py_dicke", "py_hand", "py_katze", "py_klein", "py_kopf", "py_kugel", "py_kurbel", "py_mumie", "py_rad", "py_saeule", "py_sarg", "py_sphinx", "py_sx_auf", "py_sx_gaehnt", "py_sx_mund", "py_sx_wach", "py_sx_zu", "py_tafel", "py_tor", "py_treppe", "py_trommel", "py_z_auge", "py_z_mond", "py_z_sonne", "py_z_stern", "py_z_welle"};
+                             "py_arm", "py_band", "py_bruecke", "py_dicke", "py_hand", "py_katze", "py_klein", "py_kopf", "py_kugel", "py_kurbel", "py_mumie", "py_rad", "py_saeule", "py_sarg", "py_sphinx", "py_sx_auf", "py_sx_gaehnt", "py_sx_mund", "py_sx_wach", "py_sx_zu", "py_tafel", "py_tor", "py_treppe", "py_trommel", "py_z_auge", "py_z_mond", "py_z_sonne", "py_z_stern", "py_z_welle",
+                             "kg_deckel", "kg_floete", "kg_glied", "kg_kissen", "kg_kopf", "kg_korb", "kg_wach", "kg_wirr", "kg_zu", "rk_bein", "rk_glied", "rk_kind", "rk_krone", "rk_kugel", "rk_kwach", "rk_kzu", "rk_leib", "rk_mobile", "rk_muede", "rk_nest", "rk_rassel", "rk_schere_auf", "rk_schere_zu", "rk_wach", "rk_wirr", "rk_zu"};
     for (int i = 0; i < T_ZAHL; i++) {
         std::vector<FV> v;
         teil(v, n[i], 0, 0, 0, 1);
@@ -1612,6 +1614,7 @@ static bool passt(const Welt& w, float mx, float mz, float weit) {
                        : w.boss.art == BA::Einsiedler    ? 3.8f
                        : w.boss.art == BA::Drache        ? 4.2f
                        : w.boss.art == BA::Ruediger      ? 6.2f
+                       : w.boss.art == BA::Rasselina     ? 5.f
                        : w.boss.art == BA::Staubkoenig   ? (w.koenig.riesig ? 5.f : 3.6f)
                        : istMeister(w.boss.art)        ? 3.7f
                                                        : 2.4f;

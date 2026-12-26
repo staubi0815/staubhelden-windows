@@ -170,6 +170,16 @@ static Rat bossRat(const Welt& w) {
             if (a == 4) return rWeg("Weg vom Schwanz!");
             return w.ruediger.ruhe <= 0 ? rTrick("Einer hüpft!", "B") : Rat{};
         }
+        case BA::Rasselina: {
+            const auto& r = w.rassel;
+            if (w.rkSteckt()) return rBei(r.hilft ? rTrick("Zischel zieht mit!") : rTrick("Einer lenkt ab, ein anderer rüttelt!", "Y"), r.ort, 1.6f);
+            if (a == 0) return rWeg("Raus aus dem Kreis!");
+            if (a == 1) return rWeg("Raus aus der Bahn!");
+            if (a == 2) return rWeg("Weg von den Scheren!");
+            if (a == 3) return rWeg("Tschk! Über die Ringe springen!", "B");
+            if (a == 4) return rTrick("Kitzelt die Kinder!", "A");
+            return Rat{};
+        }
         case BA::Kettenkarl: return a < 0 ? rDrauf("Draufhauen!") : ratMeister(w, a);
         case BA::Hammerhans: return a < 0 ? rDrauf("Draufhauen!") : ratMeister(w, 10 + a);
         case BA::BumerangBert: return a < 0 && !w.meister.fliegen() ? rDrauf("Draufhauen!") : ratMeister(w, 20);

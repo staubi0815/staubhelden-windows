@@ -214,7 +214,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f);
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f);
     if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
         f *= .12f;
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
@@ -743,7 +743,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i)) return;
     if (!plan.zwei.empty() && spiel.art == SA::Keins && hopsHeld(i)) return;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e)) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || rkHeld(i, e, neuY)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;

@@ -86,7 +86,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -225,7 +225,7 @@ int main(int c, char** v) {
                     }
                     printf(" | %d/%d %s%3.0fs/%d", n - faul, n, fertig < runden ? "HÄNGT " : "", sek / runden, neu);
                     // Rüdiger allein, während die anderen nur herumstehen: Das dauert, geht aber voran. Im Spiel übernimmt dann der Computer
-                    schlimm += fertig < runden && !(plan.kampf[size_t(k)].boss == BA::Ruediger && n - faul == 1);
+                    schlimm += fertig < runden && !((plan.kampf[size_t(k)].boss == BA::Ruediger || plan.kampf[size_t(k)].boss == BA::Rasselina) && n - faul == 1);
                 }
             puts("");
             fflush(stdout);

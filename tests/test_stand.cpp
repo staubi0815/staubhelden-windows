@@ -179,7 +179,7 @@ int main() {
         PRUEFE(s.level["7-1"].stufe == 2 && !s.level["7-1"].ziele[1] && s.level["6-5"].ziele[2]);
         PRUEFE(s.kaufe(0) && s.anlegen(0, 0) == 1);
         const int rest = s.diamanten;
-        s.allesOffen("7-4");
+        s.allesOffen("7-5");
         PRUEFE(s.diamanten == rest && rest < 2000);  // die Kasse füllt sich nicht von selbst nach
         const auto n = ausText(alsText(s));
         PRUEFE(n && n->tor == s.tor && n->diamanten == rest);

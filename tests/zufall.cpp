@@ -32,7 +32,7 @@ static void melde(const char* was, int runde, const Welt& x) {
         if (p.aktiv) printf("  %.1f/%.1f %s", p.pos.x, p.pos.z, p.z == SZ::Blase ? "Blase" : "");
     puts("");
 }
-constexpr int RB = 1400, RH = 136;  // Raster von einem halben Meter
+constexpr int RB = 1400, RH = 260;  // Raster von einem halben Meter
 static int raster(V2 p) {
     return std::clamp(int((p.z + 38) * 2 + .5f), 0, RH - 1) * RB + std::clamp(int((p.x + 12) * 2 + .5f), 0, RB - 1);
 }
@@ -458,7 +458,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

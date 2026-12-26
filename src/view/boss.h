@@ -134,7 +134,7 @@ constexpr float BOSS_DURCH = .24f;
 static void bossDurch(const Welt& w, size_t ab) {
     static float durch = 0;
     bool dahinter = false;
-    if (bossDa(w) && !w.boss.luft && w.boss.z != BZ::Befreit && w.boss.art != BA::Kanonengolems && w.boss.art != BA::Einsiedler && w.boss.art != BA::Drache && w.boss.art != BA::Staubkoenig)  // machen es selbst: schiff.h, einsiedler.h
+    if (bossDa(w) && !w.boss.luft && w.boss.z != BZ::Befreit && w.boss.art != BA::Kanonengolems && w.boss.art != BA::Einsiedler && w.boss.art != BA::Rasselina && w.boss.art != BA::Drache && w.boss.art != BA::Staubkoenig)  // machen es selbst: schiff.h, einsiedler.h
         for (auto& p : w.sp)
             for (int t : w.boss.teil)
                 if (p.aktiv && t >= 0) {
@@ -154,6 +154,7 @@ static void yetiBild(const Welt& w);  // yeti.h
 static void yetiWartet(V2 p, float zeit);
 static void meisterBild(const Welt& w);  // arena.h
 static void ruBild(const Welt& w);  // sturm.h
+static void rkBild(const Welt& w);  // rassel.h
 static void bossBild(const Welt& w) {
     if (bossDa(w)) {
         if (w.boss.art == BA::Schleimkoenig) koenigLage(w);
@@ -166,6 +167,7 @@ static void bossBild(const Welt& w) {
         if (w.boss.art == BA::Einsiedler) esBild(w);
         if (w.boss.art == BA::Drache) drKampfBild(w);
         if (w.boss.art == BA::Ruediger) ruBild(w);
+        if (w.boss.art == BA::Rasselina) rkBild(w);
         if (istMeister(w.boss.art)) meisterBild(w);
         return;
     }
@@ -420,7 +422,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"Der Klunkerkönig!", "Er ist riesig und hat alle Waffen!", "Jetzt wird er richtig wütend!",
          "Glänzt er? Torte holen und ins Gesicht!", "Ihr seid die Helden der Arena!"},
         {"Rüdiger, der Riesenwurm!", "Einer hüpft, ein anderer wirft die Melone", "Jetzt ist er richtig wach!",
-         "Er zieht alles an und klatscht mit dem Schwanz", "Er schläft, und keiner hört ihn!"}};
+         "Er zieht alles an und klatscht mit dem Schwanz", "Er schläft, und keiner hört ihn!"},
+        {"Königin Rasselina!", "Steckt die Rassel fest, rüttelt sie mit Y aus", "Jetzt wird gerasselt!",
+         "Springt mit B über jeden Ring", "Endlich schlafen alle!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);

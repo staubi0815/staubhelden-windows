@@ -233,6 +233,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Kanonengolems) golemStarten();
     if (a == BA::Einsiedler) einsiedlerStarten();
     if (a == BA::Ruediger) ruedigerStarten();
+    if (a == BA::Rasselina) rkStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -352,6 +353,11 @@ void Welt::bossTakt() {
         ruedigerTakt();
         if (b.z != vorher) return;  // jemand hat ihn herausgelockt
     }
+    if (b.art == BA::Rasselina) {
+        const auto vorher = b.z;
+        rkTakt();
+        if (b.z != vorher) return;  // die Rassel ist geschüttelt
+    }
     if (b.art == BA::Drache) {
         const auto vorher = b.z;
         dracheTakt();
@@ -421,6 +427,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Ruediger:
                     fertig = ruedigerAngriff();
+                    break;
+                case BA::Rasselina:
+                    fertig = rkAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -519,7 +528,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{0, 1}, {0, 1}}, 1, 1, 0},
                                         {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2},
                                         {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0},  // Klunkerkönig: siehe bossZieht
-                                        {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2}};
+                                        {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2},
+                                        {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2}};  // Rasselina: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -557,7 +567,12 @@ void Welt::bossWeg() {
     const auto& r = repertoire(b.art);
     const bool nah = b.ziel >= 0 && abstand(ge[b.vorn()], sp[b.ziel].pos) < 2.6f;
     const bool zweiter = b.folge >= 0;
-    const int a = zweiter ? b.folge : bossZieht(nah);
+    int a = zweiter ? b.folge : bossZieht(nah);
+    if (b.art == BA::Rasselina) {  // spätestens jeder dritte Angriff ist ein Stich, und zum Konzert sitzen die Kinder auf dem Rücken
+        const bool draussen = std::any_of(rassel.kind.begin(), rassel.kind.end(), [](auto& k) { return k.z != RK_HUCKE; });
+        if (rassel.seit >= 2 || (draussen && a >= 3)) a = 0;
+        rassel.seit = a ? rassel.seit + 1 : 0;
+    }
     b.folge = -1;
     b.kette = zweiter;
     // Kette: zwei bekannte Angriffe gleich hintereinander. Nicht auf Leicht und erst in der zweiten Hälfte

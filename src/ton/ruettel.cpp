@@ -308,6 +308,18 @@ void takt(const Welt& w) {
             case EA::HuRichtig: nur(e.wert, .1f, .35f, 10); break;
             case EA::HuFalsch: nur(e.wert, .3f, .05f, 14); break;
             case EA::HuFertig: alle(.3f, .12f, 18); break;
+            case EA::KorbBoing: nur(e.wert, .3f, .25f, 12); break;
+            case EA::RkSticht: rings(e.pos, 5, .45f, .15f, 12); break;
+            case EA::RkPackt: nur(e.wert, .1f, .25f, 6); break;
+            case EA::RkRuettelt: rings(e.pos, 2.2f, .15f, .45f, 10); break;
+            case EA::RkStaub: alle(.4f, .3f, 24); break;
+            case EA::RkMerkt: nur(e.wert, .3f, .05f, 14); break;
+            case EA::RkPrallt:
+                if (e.wert < .5f) rings(e.pos, 7, .5f, .15f, 14);
+                break;
+            case EA::RkTakt: alle(.22f, .12f, 9); break;
+            case EA::RkSchere: rings(e.pos, 4, .3f, .2f, 9); break;
+            case EA::RkKichert: nur(e.wert, .05f, .25f, 7); break;
             case EA::MumieStolpert: rings(e.pos, 3, .25f, .1f, 8); break;
             case EA::MumieZieht: nur(e.wert, .15f, .3f, 24); break;
             case EA::MumieDreht: rings(e.pos, 4, .3f, .2f, 16); break;

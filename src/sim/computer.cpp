@@ -329,7 +329,7 @@ static Eingabe laufen(const Welt& w, int i) {
             return hin(d.pos, .5f), e;
         bool lampe = d.art == DA::Laterne && d.platz < 0;
         if (mensch < 0 && (lampe || d.art == DA::Truhe || d.art == DA::Goldtruhe) && weit(d.pos) < (lampe ? 7 : 11) &&
-            w.begehbar(d.pos)) {
+            w.begehbar(d.pos) && (w.dingBei(i) >= 0 || w.gerade(p.pos, d.pos))) {  // nicht durch die Wand
             if (w.dingBei(i) >= 0)
                 e.sprung = p.oeffnet >= 0 || w.takt % 8 < 4;
             else
@@ -482,7 +482,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
         return e;
-    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e)) return e;
+    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e) || w.rkComputer(i, k, e)) return e;
     if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e)) return e;
     if (katapultspiel(w, i, k, e)) return e;
     if (ballspiel(w, i, k, e)) return e;
