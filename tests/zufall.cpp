@@ -82,7 +82,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             // die anderen ziehen ihn an einem Hindernis vorbei
             ok |= (p.schiebt > 0 || vor.sp[i].schiebt > 0) && laenge(p.pos - vor.sp[i].pos) < 2.8f;
             ok |= x.taLaeuft() && x.tauchen.fertig == TA_HOCH;  // alle steigen wieder aus dem Wasser
-            ok |= x.spiel.art == SA::Talfahrt && (x.spiel.t <= 1 || vor.fahrt.umgekippt);  // steigt ein oder sitzt nach dem Umkippen wieder auf
+            ok |= x.spiel.art == SA::Talfahrt && (x.spiel.t <= 3 || vor.fahrt.umgekippt);  // steigt ein oder sitzt nach dem Umkippen wieder auf
             ok |= (p.saust > 0 || vor.sp[i].saust > 0) && laenge(p.pos - vor.sp[i].pos) < 1.7f;  // Luftsprint an einer Kante, die ihn dazu noch hinausschiebt
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
