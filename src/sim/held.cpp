@@ -383,6 +383,8 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
         return ge[g].lebt && !steht(ge[g].art) && !ge[g].flach && !ge[g].gekickt && !unten(ge[g]) &&
                (ge[g].z != GZ::Entsteht || ge[g].art == Art::Teil) && abstand(ge[g], p.pos) < weit;
     };
+    // Steigt jemand aus und der Computer übernimmt, lässt er los. Er drückt nie L und käme sonst nie von diesem Gegner weg
+    if (p.computer && !e.fix && !neuN) p.anvisiert = -1, p.fixHalten = 0;
     int alt = p.anvisiert;
     // Das Ziel bleibt, bis es besiegt oder weit weg ist. Wer kurz untertaucht oder in die Luft springt, bleibt es auch
     if (p.anvisiert >= 0) {

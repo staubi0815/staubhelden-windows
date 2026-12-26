@@ -241,6 +241,25 @@ static void huetchen() {
     }
 }
 static void computer(int runden) {
+    // Einer hat den fernen Löwen anvisiert und steigt aus. Der Computer darf nicht daran hängen bleiben, sonst wirft er nie
+    for (int held = 0; held < HELDEN; held++) {
+        Welt x = neu(LOEWEN, 1, Stufe::Leicht, 7, false, held);
+        const int nah = loeweIn(x, {51, 1.5f}), fern = x.erzeuge(Art::Loewe, {41, 1.5f});
+        auto& f = x.ge[size_t(fern)];
+        f.pos = f.von = V2{41, 1.5f}, f.z = GZ::Laeuft, f.zahl = 1, f.frist = 99999;
+        auto& p = x.sp[0];
+        p.pos = {54.5f, 1.5f}, p.anvisiert = fern;
+        x.tick(NIX);
+        PRUEFE(p.anvisiert == fern, "das Ziel hält schon beim Menschen nicht");
+        p.computer = true;
+        int raus = 0;
+        for (int t = 0; t < 60 * TAKT && !raus; t++) {
+            E4 e;
+            e[0] = computerspieler(x, 0, .6f);
+            x.tick(e), raus = war(x, EA::LoeweRaus), p.leben = p.maxLeben;
+        }
+        PRUEFE(raus && p.anvisiert < 0, "Held %d: Löwe %d kommt nicht heraus, anvisiert %d", held, nah, p.anvisiert);
+    }
     for (int st = 0; st < STUFEN; st++)
         for (int n = 1; n <= 4; n++) {
             int gut = 0, dauer = 0, noch = 0;

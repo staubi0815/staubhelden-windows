@@ -233,7 +233,16 @@ static void wild(int r) {
     int nach = x.takt - WILD;
     for (int alt = za.laengste; nach > alt && !za.laengste.compare_exchange_weak(alt, nach);) {
     }
-    if (!x.gewonnen && !x.verloren) melde("Level lässt sich nicht mehr beenden", r, x);
+    if (!x.gewonnen && !x.verloren) {
+        melde("Level lässt sich nicht mehr beenden", r, x);
+        std::lock_guard<std::mutex> s(aus);
+        for (auto& g : x.ge)
+            if (g.lebt && !steht(g.art)) printf("    Art %d bei %.1f/%.1f Zustand %d zahl %d Leben %d Frist %d\n", int(g.art), g.pos.x, g.pos.z, int(g.z), g.zahl, g.leben, g.frist);
+        for (auto& d : x.dinge)
+            if (d.art == DA::Bruch && !d.fertig && x.kampf >= 0 && x.plan.kampf[size_t(x.kampf)].f.drin(d.pos)) printf("    liegt da: %d bei %.1f/%.1f\n", d.nr, d.pos.x, d.pos.z);
+        for (auto& p : x.sp)
+            if (p.aktiv) printf("    Held %d z %d last %d fest %d stein %d kraft %d\n", int(p.held), int(p.z), p.last, p.fest, p.stein, int(p.kraft));
+    }
 }
 // Kürzester Weg auf einem Raster von einem halben Meter
 static bool frei(const Welt& x, V2 p) {  // begehbar, und kein Orgelgehäuse oder riesiges Gedeck im Weg
