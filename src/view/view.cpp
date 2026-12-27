@@ -326,6 +326,7 @@ enum {
     T_BR_KRONE_HERBST,
     T_BR_KRONE_FREI,
     T_BR_ARM,
+    T_BR_STUMPF,
     T_WURZELHUEGEL,
     T_WURZEL_AUF,
     T_WURZELSPITZE,
@@ -1198,6 +1199,7 @@ static void ladeDinge() {
                              "br_krone_herbst",
                              "br_krone_frei",
                              "br_arm",
+                             "br_stumpf",
                              "wurzelhuegel",
                              "wurzel_auf",
                              "wurzelspitze",
@@ -1523,6 +1525,19 @@ static Bild bSp[4], bGe[MAX_GEGNER];
 static float schritt[4 + MAX_GEGNER];
 static Color pfahlFarbe(int art);
 static void bossEreignis(const Welt& w, const Ereignis& e);
+struct SigTon;  // signal.h
+SigTon zielTon(const Welt& w, V2 ort);  // ziel.h: Farbe für ein Ding, wenn es gerade zur Aufgabe am Boss gehört
+static float zielPrallt = 0;            // gerade abgeprallt, 1 bis 0
+static int zielSchaut = 0;              // so lange schaut der Boss noch zu dem Ding, das gerade offen liegt
+static V2 zielSchautHin;
+static bool zielEreignis(const Welt& w, const Ereignis& e);
+static void zielTaktBild(const Welt& w);
+static void zielFunken(const Welt& w);
+static void zielBoden(const Welt& w);
+static void zielPfeile(const Welt& w);
+static void zielZeile(const Welt& w);
+static void zielHelfer(const Welt& w);
+static void astflugBild();
 static void bossEffekte(const Welt& w);
 static void bossTaktBild(const Welt& w);
 static void schleimTakt(const Welt& w);
@@ -2764,7 +2779,7 @@ void viewEreignisse(const Welt& w) {
                     !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
-                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e))
+                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e) && !zielEreignis(w, e))
                     bossEreignis(w, e);
                 break;
         }
@@ -2877,6 +2892,7 @@ void viewTakt(const Welt& w) {
         if (g.lebt && g.el != El::Kein && g.el != El::Bombe && w.takt % 3 == 0)
             plus(FA::Funke, g.pos + V2{zf() * .2f - .1f, zf() * .2f - .1f}, .85f, .34f, 16, farbe(g.el), {0, .01f, 0});
     bossEffekte(w);
+    zielTaktBild(w), zielFunken(w);
     kraftSpur(w);
     ballSpur(w);
     katapultSpur(w);
@@ -3441,6 +3457,7 @@ static void leuchte(V2 p, float weit, float stark) {
 #include "wald.h"
 static Color kraftFarbe(Kr k);
 #include "tau.h"
+#include "signal.h"
 #include "riesen.h"
 #include "boss.h"
 #include "bande.h"
@@ -3508,6 +3525,7 @@ static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade
 #include "schlitten.h"
 #include "tafel.h"
 #include "rat.h"
+#include "ziel.h"
 #include "antwort.h"
 #include "edel.h"
 #include "dorf.h"
@@ -3764,7 +3782,7 @@ static void effekte(const Welt* w) {
                 umarmungBoden(f, w->takt);
             else if (f.lebt)
                 gefahrBild(f, w->takt);
-        drSicher(*w), stkLichter(*w), wildeBoden(*w);
+        drSicher(*w), stkLichter(*w), wildeBoden(*w), zielBoden(*w);
         for (auto& h : w->ha)
             if (h.lebt) flach(zei(6), h.pos, .05f, 1.2f + .1f * sinf(w->takt * .07f), 0, {255, 170, 150, 190});
         for (auto& g : w->ge)
@@ -5249,6 +5267,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         size_t ab = lagen.size();
         bossBild(w);
         bossDurch(w, ab);
+        zielHelfer(w), astflugBild();
         kroneFrei(w);
         aepfelBild(w);
         sternschnuppen(w), klTorten(w);
@@ -5371,6 +5390,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
         totemZeichen(w);
         lastZeichen(w);
+        zielPfeile(w);
         ratZeichen(w);
     blasenBild(w);
         kraftMarken(w);

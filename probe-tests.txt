@@ -1,0 +1,18 @@
+test_arena boss 20
+test_haenger blase 6-5
+test_haenger blase 7-5
+test_haenger blase 8-5
+test_haenger blase 7-3
+test_haenger blase 8-3
+test_haenger blase 9-3
+test_haenger blase 9-5
+test_haenger 1 7-3
+test_haenger 1 8-3
+test_haenger 1 8-5
+test_haenger 1 9-3
+test_haenger 1 9-5
+test_boss messe 40 7-3
+test_boss messe 40 8-3
+test_boss messe 40 8-5
+test_boss messe 40 9-3
+test_boss messe 40 9-5

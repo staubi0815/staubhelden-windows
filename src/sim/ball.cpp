@@ -199,7 +199,7 @@ void Welt::ballTakt(int i) {
             continue;
         }
         if (boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht ||
-            boss.z == BZ::Befreit) {
+            boss.z == BZ::Befreit || (zielFest() && aufgabe() != ZS::Apfel)) {
             ab(o.pos, r + .55f + o.dick, .6f);
             continue;
         }
@@ -213,8 +213,7 @@ void Welt::goldTrifft(int i, int k) {
     ge[k].blitz = 14;
     melde(EA::GoldTrifft, ge[i].pos, float(held));
     gutschrift(held, 10);
-    bossTreffer(std::max(1, boss.maxLeben * 3 / 100));
-    bossAufgabe(.34f);
+    panzerAb(ZS::Apfel, ge[k].pos, held);
 }
 // Eine Aufgabe ist geschafft: der Balken füllt sich. Kippt er dadurch um, tun Treffer solange mehr weh
 void Welt::bossAufgabe(float um) {

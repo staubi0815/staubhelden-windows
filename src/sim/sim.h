@@ -1333,6 +1333,40 @@ enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumr
 constexpr int BOSSE = 22;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
+// Boss mit Ziel: erst die Aufgabe, dann liegt er K.O. Regeln in ziel.cpp, Texte und Bilder in view/ziel.h, Anleitung in docs/BOSSBAUSTEIN.md
+enum class ZS : uint8_t { Keine, Apfel, Baum, Ast, Wurzel };  // Aufgaben. Neue hier anhängen
+constexpr int ZIELARTEN = 5, ZIEL_RUNDEN = 3, ZIEL_STUECKE = 4;
+enum class ZM : uint8_t { Aus, Leicht, Voll };  // Aus: direkter Kampf (Arena). Leicht: kurze Aufgabe, danach verwundbar (große Bosse der Arena). Voll: Abenteuer
+struct ZielPlan {
+    BA art;
+    ZS was[ZIEL_RUNDEN][ZIEL_STUECKE];     // je Runde die Panzerstücke der Reihe nach. Leere Zeile: So viele Runden hat er nicht
+    std::vector<int> fuellt[ZIEL_RUNDEN];  // diese Angriffe kommen je Runde zwischen den Aufgaben
+    Art schar;                             // wer dazwischen vom Rand hereinläuft
+};
+const ZielPlan* zielPlan(BA a, ZM art = ZM::Voll);  // nullptr: Dieser Boss kämpft wie früher
+void zielTestPlan(const ZielPlan& p);               // nur für Tests: noch ein Eintrag für die Arena
+struct ZielOrt {                 // ein Ding, um das es gerade geht
+    V2 ort;
+    float hoch = 1.6f, gross = 1;  // so hoch hüpft der Pfeil, Radius des goldenen Rings
+    bool jetzt = true;             // gerade lässt sich damit etwas tun. Sonst: nur schon einmal gezeigt
+    int herz = 0, voll = 0;        // eigene Herzen, 0 heißt keine
+};
+struct Panzer {
+    int fertig = 0;              // je erledigtem Stück ein Bit
+    int ko = 0;                  // so oft lag er in dieser Runde schon
+    int seit = 0, ohne = 0;      // Takte ohne Fortschritt, Takte ohne Gelegenheit
+    int hilfe = 0;               // ein Freund ist unterwegs, zählt herunter
+    int schar = 0;               // bis die nächsten hereinlaufen
+    bool neu = false;            // nach dem Aufrappeln beginnt eine neue Runde
+    bool kraft = false;          // ein Kraftschlag hat in dieser Runde schon ein Stück gebrochen
+    V2 hilfeOrt;
+    std::array<int, 4> nein{};   // so lange bekommt dieser Held kein rotes X mehr
+    std::array<int, 4> prall{};  // so oft ist er hintereinander abgeprallt
+    std::array<int, 2> ast{};    // Baumriese: Herzen des linken und rechten Asts, 0 heißt abgehauen
+    int schlaegt = 0;            // Baumriese: mit diesen Ästen holt er gerade aus, je ein Bit
+    bool tau = false;            // Baumriese: das Tauziehen war schon
+    bool offen = false;          // Arena: Der Panzer ist in dieser Runde weg, jeder Schlag zählt
+};
 // Arena: Diese Regel gilt nur für eine Welle
 enum class Rg : uint8_t { Keine, Winzig, Nacht, Eis, Riesen, Eilig, Sterne };
 constexpr int REGELN = 7;
@@ -1340,6 +1374,7 @@ struct BossWerte {
     std::string name;
     int leben, schaden, punkte;
     float tempo, dick;  // dick: Radius des Körpers über das übliche Maß hinaus
+    std::array<float, STUFEN> wucht{1, 1, 1, 1};  // Boss mit Ziel: Schaden im ganzen Kampf mal so viel, je Stufe
 };
 struct BossRegeln {                            // gelten für alle, Zeiten in Ticks, Gruppen nach Schwierigkeit
     int klein, gross, ganz;                    // Ansage je Größe des Angriffs, mal Stufenfaktor
@@ -2433,7 +2468,7 @@ struct Gefahr {
     bool trifft(V2 p) const;                // genau jetzt
 };
 
-enum class BZ : uint8_t { Auftritt, Laeuft, Angriff, Luecke, Wanken, Wandel, Zieht, Klau, Befreit };
+enum class BZ : uint8_t { Auftritt, Laeuft, Angriff, Luecke, Wanken, Wandel, Zieht, Klau, Befreit, Rappelt };  // Rappelt: steht nach dem K.O. wieder auf
 struct Boss {
     BA art = BA::Keiner;
     BZ z = BZ::Auftritt;
@@ -2448,7 +2483,8 @@ struct Boss {
     bool doppelt = false;                                  // der vorige kam schon zweimal
     bool kette = false;                                    // danach ist die Lücke länger
     std::array<int, 8> gezeigt{};                          // wie oft jeder Angriff schon kam
-    std::array<int, 3> teil{-1, -1, -1};                   // Körper in der Gegnerliste
+    std::array<int, 4> teil{-1, -1, -1, -1};               // Körper in der Gegnerliste. Der letzte: sein Kopf, solange er K.O. am Boden liegt
+    Panzer panzer;                                         // nur bei Bossen mit Ziel
     V2 von, nach;                                          // Bewegung im Angriff
     bool luft = false;                                     // gerade nicht zu treffen
     bool schild = false, puste = false;                    // Schild: siehe bossSchild. puste: Danach ist er außer Atem, Treffer tun mehr weh
@@ -3127,6 +3163,8 @@ enum class EA : uint16_t {
     WinkNein,  // Minispiel: Diese Taste ging hier nicht oder etwas ging schief. wert: Held, nach.x: Wink, warum
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
+    // Boss mit Ziel. PanzerAb: ein Stück ist erledigt, wert = Held oder -1, nach.x = Aufgabe mal 10 + erledigte Stücke, nach.z = alle Stücke. PanzerKling: nach = von dort kam der Schlag
+    PanzerAb, PanzerKling, ZielNein, ZielHilfe, BossKo, BossRappelt, AstHieb, AstAb,  // ZielNein: wert = Held, nach.x = Aufgabe. Ast: wert = links 0, rechts 1
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
 constexpr int WIRK_FERN = 6, WIRK_KRAFT = 9, STOSS_ENDE = 13, WURF_ENDE = 16, KUPPEL_ENDE = 16, NETZE_JE = 3,
@@ -3164,7 +3202,7 @@ enum class WA : uint8_t { Zeit, Frist, Strecke };   // die schnellste Zeit, eine
 enum class WK : uint8_t { Keine, Feld, Weg };       // Staubkristalle tauchen irgendwo auf oder liegen an der Strecke
 struct WertRegel {
     WA art = WA::Zeit;
-    std::array<int, 4> dauer{};  // Sekunden je Stufe
+    std::array<int, 4> dauer{};  // Sekunden je Stufe. Ab Mittel je weiterem Helden 15 % mehr
     WK kristall = WK::Keine;
     std::array<int, 4> mehr{};   // so viele Abschnitte oder Runden kommen je Stufe dazu
 };
@@ -3788,7 +3826,10 @@ struct Welt {
     bool itemGeben(int i, It it);
     int itemLos(int i);
     void itemFuerAlle();  // jeder bekommt eines
-    void bossTest() { bossTreffer(boss.leben); }  // nur für Tests und Prüfbilder: zur zweiten Hälfte
+    void bossTest() {  // nur für Tests und Prüfbilder: zur nächsten Runde
+        if (hatZiel()) bossKo();
+        bossTreffer(boss.leben);
+    }
     void lzTest(int runde) { spiel.runde = runde, haltepunkt = runde - 1, lanze.richtung = runde % 2 ? 1 : -1, lzAnritt(); }  // nur für Tests und Prüfbilder
     void golemPruef(V2 o) { golem.kugel = {}, golemKugel(0, ge[size_t(boss.teil[0])].pos + o); }  // nur für Tests: Golem 0 legt eine Kugel dorthin
     void wuestePruef(int was, int i = 0) { was == 0 ? skorpionKippt(i) : was == 1 ? tpRumst(0, 3) : tpStrecke(); }  // nur für Tests
@@ -3796,6 +3837,23 @@ struct Welt {
     void eilen();                           // R macht Karren, Loren, Teppich und Ponys schneller
     float eilig() const { return 1 + .35f * spiel.eile; }
     bool bossSchild() const, starkSchild(const Gegner& g) const;  // gerade prallt alles ab
+    // Boss mit Ziel, ziel.cpp
+    const ZielPlan* zielHier() const { return boss.art == BA::Keiner ? nullptr : zielPlan(boss.art, plan.arena ? ZM::Leicht : ZM::Voll); }
+    bool hatZiel() const { return zielHier(); }
+    ZM zielArt() const { return !hatZiel() ? ZM::Aus : plan.arena ? ZM::Leicht : ZM::Voll; }
+    bool zielFest() const { return hatZiel() && !boss.panzer.offen; }  // gerade gilt: erst die Aufgabe, dann das K.O.
+    int bossRunden() const, zielStuecke() const, zielFertig() const, koZeit() const;
+    int astHerzen() const { return 5 + spielerzahl() / 2 + (stufe >= Stufe::Schwer) - (stufe == Stufe::Leicht); }  // Baumriese: so viele Schläge hält ein Ast
+    ZS aufgabe() const;                    // was gerade zu tun ist. Keine: Er liegt, rappelt sich auf oder hat gar kein Ziel
+    bool panzerDa() const;                 // Schläge prallen ab
+    bool zielTeil(int i) const;            // dieser Körper gehört zur Aufgabe und lässt sich hauen
+    bool zielpunkt(int nr, V2& ort) const; // boss.cpp: alle gerade offenen wunden Punkte des Bosses, nr = 0, 1, … Zum Anvisieren und Werfen
+    std::vector<ZielOrt> zielOrte() const; // die Dinge der Aufgabe: Pfeil, Leuchten, Computerfreunde
+    bool zielComputer(int i, float koennen, Eingabe& e) const, zielLaesst(int i) const;  // Laesst: Computerfreunde lassen dem Menschen den Vortritt
+    void zielNeu() { zielRunde(); }                                          // ebenso: die Runde von vorn
+    void bossKoTest() { bossKo(); }
+    void schlagTest(int i, int schaden) { schadeGegner(i, schaden, {0, -1}, 0, 0, Ha::Neben); }
+    void zielTest() { panzerAb(aufgabe(), ge[size_t(boss.vorn())].pos, -1); }  // nur für Tests und Prüfbilder: ein Stück weiter
     void bossTest(int angriff) { bossZiel(), bossAnsage(angriff, w.br.gross); }  // nur für Tests und Prüfbilder
     V2 tauPlatz(int k) const;
     int tauFrei(int i) const;
@@ -4339,6 +4397,11 @@ private:
     int teil(V2 pos, float dick);
     int bossZiel();
     int zugleich() const { return std::max(1, spielerzahl() - 1); }  // so viele Helden trifft ein Angriff zugleich
+    bool panzerAb(ZS was, V2 ort, int wer), panzerHaelt(int i, int held, Ha art, V2 richtung), zielVorKo();
+    void zielPrallt(V2 ort, int held, V2 richtung, bool ding), bossKo(), bossRappelt(), zielTakt(), zielRunde(), zielBereit(), scharRein();
+    int zielAngriff();
+    float zielWucht() const, zielLeben() const;
+    int zielGruppe() const;
     bool schuettelbaum();
     bool schleimkoenig();
     void koenigTeilen();

@@ -326,8 +326,8 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
     // Bosse: immer erst ausweichen (rot), dann der Trick (gold), dann draufhauen (grün), dieselben Farben wie der Hinweis im Kampf
     static const Anleitung BOSS[] = {
         {"Der Schüttelbaum!",
-         "Klopft ihm den Staub aus der Krone!",
-         {{"S", "Aus den Kreisen laufen, da landen Äpfel"}, {"A", "Goldenen Apfel zurückschlagen"}, {"A", "Kracht er an einen Baum: draufhauen!"}}},
+         "Erst muss er umfallen, dann haut drauf!",
+         {{"S", "Leuchtet er grau, prallt alles ab"}, {"A", "Was gelb leuchtet, hilft: Goldäpfel zurückschlagen"}, {"A", "Leuchtet er grün: alle drauf!"}}},
         {"Der Schleimkönig!",
          "Achtet auf seinen Schatten!",
          {{"S", "Weg vom Schatten, dort landet er"}, {"A", "Pustepilze auf ihn schießen"}, {"A", "Klebt er platt am Boden: draufhauen!"}}},
@@ -335,8 +335,8 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          "Er rennt aufs Tor! Risse flickt ihr dort mit Y",
          {{"S", "Weg vom Hammer und aus seiner Bahn"}, {"Y", "Rennt er los: am Seil neben dem Tor ziehen"}, {"A", "Liegt er im Heu: draufhauen!"}}},
         {"Der alte Baumriese!",
-         "Achtet auf den Boden!",
-         {{"S", "Vor den wandernden Hügeln weglaufen"}, {"S", "Zwei Hügel zusammenlocken: Sie verknoten sich"}, {"A", "Liegt sein Arm am Boden: draufhauen!"}}},
+         "Erst muss er umfallen, dann haut drauf!",
+         {{"A", "Steckt sein Ast fest und leuchtet gelb: abhauen!"}, {"S", "Später: zwei gelbe Hügel zusammenlocken"}, {"A", "Liegt er da und leuchtet grün: alle drauf!"}}},
         {"Der Wichtelturm!",
          "Bringt den Turm zum Purzeln!",
          {{"S", "In die Lücken zwischen den Kreisen stellen"}, {"S", "Schneekugel groß rollen und unter den Turm schieben"}, {"A", "Liegen sie alle da: draufhauen!"}}},
