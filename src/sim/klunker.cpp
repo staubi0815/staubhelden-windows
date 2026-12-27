@@ -64,9 +64,9 @@ void Welt::klTakt() {
             t.o = p.pos;
             if (!p.aktiv || p.z == SZ::Blase) t.z = 2, t.wer = -1, t.t = 0;
         } else if (t.z == 4) {
-            t.o = t.o + t.v * DT, t.h -= .9f * DT;
+            t.o = t.o + t.v * DT, t.h = 1.6f * (1 - float(t.t) / float(t.dauer)) + 3 * float(t.t) / float(t.dauer) * (1 - float(t.t) / float(t.dauer));
             const bool trifft = laenge(t.o - g.pos) < 1 + g.dick;
-            if (!trifft && t.t < 55 && t.h > .2f) continue;
+            if (!trifft && t.t < t.dauer) continue;
             melde(EA::KlPlatsch, t.o, float(t.wer), El::Kein, {trifft ? 1.f : 0.f, 0});
             const int wer = t.wer;
             t = {};
@@ -88,11 +88,9 @@ void Welt::klTakt() {
 void Welt::klWirft(int i) {
     auto& t = meister.torte[klTraegt(i)];
     auto& p = sp[size_t(i)];
-    const V2 d = ge[size_t(boss.teil[0])].pos - p.pos;
-    V2 r = p.blick;
-    if (laenge(d) < 11 && punkt(norm(d), r) > .3f) r = norm(d);  // wer ungefähr hinschaut, trifft
-    p.blick = r;
-    t.z = 4, t.t = 0, t.o = p.pos + r * .5f, t.v = r * 14.f, t.h = 1.5f + p.y;
+    const V2 d = p.ziel - p.pos;  // dorthin, wo der Zielring lag
+    if (laenge(d) > .3f) p.blick = norm(d);
+    t.z = 4, t.t = 0, t.dauer = 12 + int(laenge(d) * 2.6f), t.o = p.pos, t.v = d * (1 / (float(t.dauer) * DT)), t.h = 1.5f + p.y;
     melde(EA::KlWirft, p.pos, float(i));
 }
 // 6 Riesensprung mit Bodenwelle, je Drittel einmal mehr. 7 Sternenregen, danach ist er außer Puste
@@ -143,8 +141,8 @@ bool Welt::klComputer(int i, float koennen, Eingabe& e) const {
     if (p.z != SZ::Frei) return false;
     const V2 d = ge[size_t(boss.teil[0])].pos - p.pos;
     if (klTraegt(i) >= 0) {
-        e.ziel = norm(d), e.weg = norm(d) * (laenge(d) > 6 ? 1.f : .25f);
-        if (laenge(d) < 7.5f && punkt(p.blick, norm(d)) > .7f) e.angriff = takt % 16 < 3;
+        if (laenge(d) < 6.5f || p.zielt > 0) return ringComputer(i, .5f + .5f * koennen, ge[size_t(boss.teil[0])].pos, e);
+        e.ziel = e.weg = norm(d);
         return true;
     }
     if (!meister.panzer || float((uint32_t(meister.seit / 200 + i * 7) * 2654435761u >> 16) % 100) > 35 + 65 * koennen) return false;

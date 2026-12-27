@@ -714,8 +714,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     }
     if (!ritter && !tamo && zf < k) e.ziel = norm(d);  // rückwärts gehen und weiter schießen
     if (p.z == SZ::Wurf) {                             // Landepunkt passt, also loslassen
-        e.weg = {};
-        e.abwehr = p.t < 6;
+        w.ringComputer(i, k, w.ge[z].pos, e);
         return e;
     }
     // Aufladen: gute Spieler halten A, wenn mehrere da sind. Wer lädt, hält durch, bis der Schlag voll ist.

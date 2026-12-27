@@ -1975,14 +1975,18 @@ struct Ding {
     V2 ziel;               // dorthin fliegt der nächste Stein. Bleibt nach dem Schuss, wie es war
     int hilft = -1, hilfT = 0;  // Katapult: Dieser Freund zieht mit, dann fliegt ein Riesenstein
 };
+constexpr int WURF_TIPP = 9;       // kürzer gedrückt fliegt es einfach ein Stück nach vorn
+constexpr float WURF_KURZ = 3;    // und zwar so weit
 struct Last {  // geworfener Krug, Kiste oder Fass
     bool lebt = false;
     int ding = 0, wer = 0, t = 0, dauer = 1;
     V2 von, nach;
     float y0 = 0;  // so hoch stand der Werfer
+    bool punkt = false;  // auf einen wunden Punkt, der darf auch neben dem Platz liegen
+    bool flach() const { return laenge(nach - von) < 3.4f; }  // weite Würfe gehen im Bogen über die Vorderen hinweg
     float f() const { return float(t) / float(dauer); }
     V2 wo() const { return von + (nach - von) * f(); }
-    float hoehe() const { return (1.75f + y0) * (1 - f()) + 4 * .75f * f() * (1 - f()) + .15f * f(); }
+    float hoehe() const { return (1.75f + y0) * (1 - f()) + 4 * (flach() ? .45f : .3f + .22f * laenge(nach - von)) * f() * (1 - f()) + .15f * f(); }
 };
 constexpr float SPANN_NAH = 2.2f;             // so nah am Katapult selbst kann man nicht zielen
 constexpr int SPANN_KURZ = 12;                // wer Y nur antippt, schießt noch nicht
@@ -2179,6 +2183,11 @@ struct Spieler {
     int ladung = 0, sprungPause = 0, abwehrPause = 0, merken = 0;  // merken: früh gedrückter Folgeschlag
     int xMerken = 0, yMerken = 0, bMerken = 0;  // X, Rolle und Abwehr, die gedrückt wurden, bevor es ging
     int anvisiert = -1;                                            // Gegner, dem Blick und Angriffe folgen
+    bool wund = false;                                             // genauer: der wunde Punkt des Bosses dort, wo wundOrt ist. Schließt er sich, bleibt der Boss
+    V2 wundOrt;
+    bool wunder() const { return wund && anvisiert >= 0; }
+    int zielt = 0;                                                 // hält A mit etwas in der Hand: so viele Takte schon. -1: abgebrochen, bis er loslässt
+    bool itemZielt = false;                                        // zielt gerade mit der Stinkbombe
     bool voll = false, rennt = false, halten = false;  // voll: aufgeladener Schlag. halten: Blick folgt nicht dem Weg
     V2 ziel;                                           // wohin die Spezialattacke geht
     V2 rolle;                                          // Richtung von Rolle und Ansturm
@@ -2480,7 +2489,7 @@ struct Meister {
     int seit = 0, ruhe = 0, stand = 0;  // seit: so lange glänzt er. ruhe: dann glänzt er wieder. stand: Hälfte, zu der schon Verstärkung kam
     float sprung = 0;                   // so hoch ist er gerade in der Luft
     struct Torte {
-        int z = 0, t = 0, wer = -1;  // z: 1 kommt vom Publikum geflogen, 2 liegt da, 3 in der Hand, 4 fliegt auf ihn zu
+        int z = 0, t = 0, wer = -1, dauer = 55;  // z: 1 kommt vom Publikum geflogen, 2 liegt da, 3 in der Hand, 4 fliegt auf ihn zu
         V2 o, v;
         float h = 0;
     } torte[KL_TORTEN];
@@ -3717,7 +3726,13 @@ struct Welt {
     void staerken(int i, int dauer, float mal);
     void schlagPfahl(int k, int von);  // löst die Welle aus. von -1: das Totem schlägt von selbst, schwächer
     int lastBei(int i) const;          // was er gerade hochheben kann, -1 = nichts
-    V2 lastZiel(int i) const;
+    V2 lastZiel(int i) const;         // hier landet es, wenn er jetzt loslässt
+    V2 zielOrt(int i) const;          // wo sein anvisiertes Ziel ist: der Gegner oder der wunde Punkt des Bosses
+    bool zielpunkt(int nr, V2& ort) const;  // alle gerade offenen wunden Punkte des Bosses, nr = 0, 1, … Zum Anvisieren und Werfen
+    float wurfWeite(int i) const;     // so weit reicht der Ring mit dem, was er gerade in der Hand hat
+    bool trifftDort(V2 o, float r) const;   // steht dort etwas, das man treffen kann?
+    bool ringAn(int i) const { return sp[i].zielt > WURF_TIPP && sp[i].z == SZ::Frei; }  // sein Zielring ist zu sehen
+    bool ringComputer(int i, float koennen, V2 wohin, Eingabe& e) const;  // Computerfreund schiebt seinen Ring dorthin und lässt los
     int armeFrei(int i) const;         // Klapper: so viele Arme hat er noch am Körper
     float lockt(int i) const;          // so weit lockt sein Knochenhaufen, 0 = gar nicht
     int totemNah(int i) const;         // sein Totem, das ein Trommelschlag erreicht, -1 = keins
@@ -4321,7 +4336,11 @@ private:
     void sprungschlag(int i);
     void hebeAuf(int i, int k);
     void lastFaellt(int i);
-    void lastHeld(int i, Eingabe& e, bool& neuA, bool neuY);
+    void lastHeld(int i, Eingabe& e, bool& neuA, bool neuY, bool weicht);
+    bool zielen(int i, Eingabe& e, bool neu, bool haelt, bool weicht);
+    void ringSchieben(int i, Eingabe& e, float weit), itemZielen(int i, Eingabe& e, bool weicht);
+    V2 wurfZieht(V2 o) const;
+    bool ersterZiel(int i, float weit);
     void lastTakt();
     // fallen.cpp
     void steinBricht(Ding& d, V2 wo, int wer), fallenTakt();

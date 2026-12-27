@@ -344,8 +344,7 @@ bool Welt::ruedigerComputer(int i, float k, Eingabe& e) const {
     e = Eingabe{};  // hat eine
     if (ruOffen() && r.hoerer != i) {
         if (laenge(d) > 5.f) return e.weg = norm(d), true;
-        e.weg = norm(d) * .3f, e.ziel = norm(d), e.angriff = wurf < .35f + .65f * k && takt % 12 < 4;
-        return true;
+        return ringComputer(i, .5f + .5f * k, kopf, e);  // das Maul ist groß und hält still
     }
     if (laenge(d) > 6.5f) e.weg = norm(d);
     else if (laenge(d) < 4.5f) e.weg = norm(norm(d) * -1.f + norm(feldMitte() - p.pos) * .4f);

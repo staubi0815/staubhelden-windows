@@ -1967,6 +1967,9 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e);
 static bool klEreignis(const Welt& w, const Ereignis& e);
 static void klArmSpur(const Welt& w, const Geschoss& s);  // klapper.h
 static void klBoden(const Welt& w, int i);
+static void nutzenTakt(const Welt& w);  // tragen.h
+struct SigTon;
+static SigTon nutzenTon(const Welt& w, int ding);
 static bool kfEreignis(const Welt& w, const Ereignis& e);  // kraftlauf.h
 static void kfTakt(const Welt& w);
 static bool wgEreignis(const Welt& w, const Ereignis& e);  // wege.h
@@ -2881,7 +2884,7 @@ void viewTakt(const Welt& w) {
     ballSpur(w);
     katapultSpur(w);
     fahrtSpur(w), schlSpur(w), schneeSpur(w), lichtTakt(w), rollenTakt(w), schlachtTakt(w), glockenTakt(w), fussTakt(w), wuTakt(w), dsTakt(w), gwTakt(w), kuTakt(w), teTakt(w), loTakt(w), mbTakt(w), gaTakt(w), skTakt(w), ogTakt(w), hofTakt(w), abTakt(w),
-        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
+        yetiTaktBild(w), bruchTaktBild(w), nutzenTakt(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
     rucksackTaktBild(w);
     rittSpur(w);
     krakeSpur(w);
@@ -3441,6 +3444,7 @@ static void leuchte(V2 p, float weit, float stark) {
 #include "wald.h"
 static Color kraftFarbe(Kr k);
 #include "tau.h"
+#include "signal.h"
 #include "riesen.h"
 #include "boss.h"
 #include "bande.h"
@@ -3502,6 +3506,7 @@ static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade
 #include "hoehle.h"
 #include "grossmaul.h"
 #include "bruch.h"
+static void spielerForm(int i, float x, float y, float r, float a = 1);
 #include "tragen.h"
 #include "fallen.h"
 #include "rucksack.h"
@@ -3655,14 +3660,16 @@ static void effekte(const Welt* w) {
                 }
             if (p.anvisiert >= 0 && w->ge[p.anvisiert].lebt &&
                 !(w->boss.heu &&
-                  w->ge[p.anvisiert].art == Art::Teil)) {  // vier Pfeile kreisen um den anvisierten Gegner
-                auto& g = w->ge[p.anvisiert];
-                float r = koerper(g) + .22f + .06f * sinf(w->takt * .15f);
-                kreis(g.pos, .058f + i * .004f, r + .05f, {40, 30, 62, 200}, .24f, 0);
-                kreis(g.pos, .06f + i * .004f, r, SPF[i], .15f, .2f);
+                  w->ge[p.anvisiert].art == Art::Teil)) {  // vier Punkte kreisen um den anvisierten Gegner oder den wunden Punkt
+                const V2 o = w->zielOrt(i);
+                float r = (p.wunder() ? .62f : koerper(w->ge[p.anvisiert])) + .22f;
+                for (int k = 0; k < i; k++)  // haben mehrere dasselbe Ziel, liegen die Ringe umeinander
+                    if (w->sp[k].aktiv && w->sp[k].anvisiert == p.anvisiert && w->sp[k].wunder() == p.wunder() && laenge(w->zielOrt(k) - o) < .3f) r += .27f;
+                kreis(o, .058f + i * .004f, r + .05f, {40, 30, 62, 200}, .24f, 0);
+                kreis(o, .06f + i * .004f, r, SPF[i], .15f, .12f);
                 for (int k = 0; k < 4; k++) {
                     float a = w->takt * .04f + k * PI / 2 + i * .4f;
-                    kreis(g.pos + V2{sinf(a), cosf(a)} * (r + .16f), .07f, .2f, SPF[i], .06f, 1);
+                    kreis(o + V2{sinf(a), cosf(a)} * (r + .1f), .07f, .2f, SPF[i], .06f, 1);
                 }
             }
             if (p.z == SZ::Luft && p.sturz > 0) {  // so groß schlägt Runa gleich ein
@@ -3677,17 +3684,6 @@ static void effekte(const Welt* w) {
                     kreis(p.pos, .06f, 1.15f + .06f * sinf(w->takt * .4f), {255, 250, 200, 255}, .16f);
                 } else
                     kreis(p.pos, .06f, 1.9f - .85f * v, mitA(c, .35f + .5f * v), .1f, .05f);
-            }
-            if (p.z == SZ::Wurf && !p.voll) {  // Landekreis und Flugbogen
-                bool netz = w->ist(i, Held::Schuetze, NETZ);
-                Color c = netz ? Color{255, 226, 150, 255} : Color{120, 210, 255, 255};  // Rot gehört den Gegnern
-                kreis(p.ziel, .065f, w->wurfRadius(i), c, .13f, .28f);
-                kreis(p.ziel, .07f, .22f, WHITE, .06f, 1);
-                for (int k = 1; k < 18; k++) {
-                    auto q = bogen(p.pos, p.ziel, (k + fmodf(w->takt * .06f, 1.f)) / 18.f, false);
-                    steht(q, .36f, 0, zuv(6), c);
-                    steht(q, .2f, 0, zuv(6), WHITE);
-                }
             }
             if (!w->plan.dorf && p.z != SZ::Blase &&
                 p.energie >= 50)  // Spezialattacke bereit: goldener Schein am Boden
@@ -3716,7 +3712,9 @@ static void effekte(const Welt* w) {
             }
         }
         pfahlBoden(*w);
+        nutzenBoden(*w);
         lastBoden(*w);
+        wurfBoden(*w), wurfBogen(*w);
         fallenBoden(*w);
         kraftBoden(*w);
         ballBoden(*w);
@@ -3781,7 +3779,7 @@ static void effekte(const Welt* w) {
         for (auto& f : w->wu)
             if (f.lebt)
                 kreis(f.nach, .05f, f.stinkt ? w->w.k.item_wolke : f.klein ? 1.3f : w->wurfRadius(f.besitzer),
-                      mitA(f.stinkt ? ITEM_FARBE[3] : f.netz ? Color{255, 226, 150, 255} : Color{110, 200, 255, 255}, .5f + .5f * f.t / f.dauer),
+                      mitA(f.stinkt ? ITEM_FARBE[3] : SPF[f.besitzer], .5f + .5f * f.t / f.dauer),
                       .1f, .15f);
         for (auto& z : w->zo)
             if (z.lebt) {
@@ -4013,7 +4011,10 @@ static void effekte(const Welt* w) {
         for (auto& f : w->wu)
             if (f.lebt) {
                 auto q = bogen(f.von, f.nach, float(f.t) / f.dauer, f.klein);
-                steht(q, f.netz ? 1.f : f.klein ? .55f : .9f, f.t * .2f, suv(f.stinkt ? S_ITEM + 3 : f.netz ? 7 : 6), WHITE);
+                const bool brennt = !f.netz && !f.stinkt;  // die Lunte: blinkt rot, immer schneller
+                const float rest = float(f.dauer - f.t);
+                steht(q, (f.netz ? 1.f : f.klein ? .55f : .9f) * (brennt ? sigKnalltGross(rest) : 1), f.t * .2f, suv(f.stinkt ? S_ITEM + 3 : f.netz ? 7 : 6),
+                      brennt && sigKnalltTon(rest).s > .5f ? SIG_ROT : WHITE);
             }
         for (int i = 0; i < 4; i++) {
             auto& p = w->sp[i];
@@ -4597,7 +4598,7 @@ static void kreuzBild(float x, float y, float g, Color c) {
 }
 // Runde Waffenauswahl um den Helden: Steuerkreuz hoch und runter dreht sie weiter
 // Jeder Spieler hat eine Form und eine Zahl: über dem Kopf und unten in seinem Feld
-static void spielerForm(int i, float x, float y, float r, float a = 1) {
+static void spielerForm(int i, float x, float y, float r, float a) {
     static const int ECKEN[4] = {0, 4, 3, 4};
     static const float DREH[4] = {0, 45, -90, 0}, GR[4] = {1, 1.2f, 1.42f, 1.3f};
     const float ab = i == 2 ? r * .22f : 0;
@@ -4616,14 +4617,15 @@ static void zielZeichen(const Welt& w) {
     static int war[4] = {-1, -1, -1, -1}, seit[4] = {};
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
-        const int z = p.aktiv && !p.computer && p.z != SZ::Blase ? p.anvisiert : -1;
-        if (z != war[i]) war[i] = z, seit[i] = w.takt;
+        const int z = p.aktiv && !p.computer && p.z != SZ::Blase ? p.anvisiert : -1, merk = z < 0 ? -1 : z + (p.wund ? 1000 : 0);
+        if (merk != war[i]) war[i] = merk, seit[i] = w.takt;
         if (z < 0 || !w.ge[z].lebt) continue;
         const auto& g = w.ge[z];
         const float neu = std::clamp(1 - float(w.takt - seit[i]) / 14, 0.f, 1.f), r = 15 + 16 * neu;  // springt groß ins Bild
-        Vector2 m = bildOrt({g.pos.x, 1.75f + 1.3f * g.dick, g.pos.z}, kam);
+        const V2 o = w.zielOrt(i);
+        Vector2 m = bildOrt({o.x, p.wund ? 1.5f : 1.75f + 1.3f * g.dick, o.z}, kam);
         for (int k = 0; k < i; k++)
-            if (w.sp[k].aktiv && !w.sp[k].computer && w.sp[k].anvisiert == z) m.x += 34;
+            if (w.sp[k].aktiv && !w.sp[k].computer && w.sp[k].anvisiert == z && laenge(w.zielOrt(k) - o) < .3f) m.x += 34;
         m.x = std::clamp(m.x, 40.f, 1240.f), m.y = std::clamp(m.y - 6 * fabsf(sinf(w.takt * .12f)), 70.f, 600.f);
         const auto pfeil = [&](float q, Color c) { DrawTriangle({m.x - q, m.y - q * .8f}, {m.x, m.y + q * 1.05f}, {m.x + q, m.y - q * .8f}, c); };
         pfeil(r + 7, {40, 30, 62, 255}), pfeil(r + 3, WHITE), pfeil(r - 1, SPF[i]);
@@ -5370,7 +5372,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 schlZeichen(w), kroneZeichen(w), lichtZeichen(w), rollenZeichen(w), schlachtZeichen(w),
                 glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
         totemZeichen(w);
-        lastZeichen(w);
+        lastZeichen(w), ringZahl(w);
         ratZeichen(w);
     blasenBild(w);
         kraftMarken(w);
@@ -5433,7 +5435,7 @@ void viewHilfe(const Welt& w) {
         const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", tamo ? "Kreuz" : "L", "ZR"};
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
         const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "trommeln, halten: laden" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
-                              ab[h], tamo ? "anderes Totem" : "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
+                              ab[h], tamo ? "anderes Totem" : "Ziel anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);
         for (int n = 0; n < w.sp[i].lernt && !w.plan.arena; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[h][n])), {x + float(n) * 46.f, y - 58, 42, 42}, {}, 0, WHITE);

@@ -91,7 +91,7 @@ static void klunker() {
                 for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9;
                 for (auto& q : x.meister.torte)
                     if (torte && q.z == 2 && x.klTraegt(0) < 0 && x.sp[0].z == SZ::Frei) x.sp[0].pos = q.o;
-                if (x.klTraegt(0) >= 0) nahm = true, x.sp[0].blick = norm(x.ge[size_t(g)].pos - x.sp[0].pos), e[0].angriff = t % 6 < 3;
+                if (x.klTraegt(0) >= 0) nahm = true, e[0].fix = x.sp[0].anvisiert < 0 && t % 2, e[0].angriff = x.sp[0].anvisiert >= 0 && t % 6 < 3;  // anvisieren, werfen
                 x.tick(e), traf |= zahl(x, EA::KlMatt) && x.boss.z == BZ::Wanken && x.boss.lohn;
             }
             PRUEFE(!x.meister.panzer && nahm == torte && traf == torte && (torte ? t < 12 * TAKT : t > 20 * TAKT));

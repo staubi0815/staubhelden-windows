@@ -56,8 +56,8 @@ static Zahl ruhig(Welt& x, int n) {
 static Zahl y(Welt& x, int n = 12, int i = 0) {  // großer Controller: Y hilft nur
     return lauf(x, n, [&](int t, auto& e) { e[i].hilf = t < 3; });
 }
-static Zahl a(Welt& x, int n = 50, int i = 0) {
-    return lauf(x, n, [&](int t, auto& e) { e[i].angriff = t < 3; });
+static Zahl a(Welt& x, int n = 55, int i = 0) {  // L, dann A
+    return lauf(x, n, [&](int t, auto& e) { e[i].fix = t < 2, e[i].angriff = t > 3 && t < 7; });
 }
 static int gegner(Welt& x, V2 p, int leben = 60, Art art = Art::Knochling) {
     const int g = x.erzeuge(art, p);
@@ -92,7 +92,7 @@ int main() {
             y(x);
             const int g = gegner(x, x.sp[0].pos + V2{4, 0}), h = gegner(x, x.sp[0].pos + V2{4, 3});
             bool lahm = false;
-            lauf(x, 40, [&](int t, auto& e) { e[0].angriff = t < 3, lahm |= x.ge[g].z == GZ::Betaeubt; });
+            lauf(x, 50, [&](int t, auto& e) { e[0].fix = t < 2, e[0].angriff = t > 3 && t < 7, lahm |= x.ge[g].z == GZ::Betaeubt; });
             weh[k] = 60 - x.ge[g].leben;
             PRUEFE(lahm && x.ge[h].leben == 60);
         }
@@ -106,7 +106,7 @@ int main() {
         const V2 wo = x.sp[0].pos;
         a(x);
         bool da = false;
-        for (auto& h : x.ha) da |= h.lebt && h.fund == Fund::Herz && h.pos.x > wo.x + 3;
+        for (auto& h : x.ha) da |= h.lebt && h.fund == Fund::Herz && h.pos.x > wo.x + 2.5f;
         PRUEFE(da && x.dinge[krug].fertig);
     }
     puts("Y stellt ihn heil wieder ab, danach lässt er sich noch einmal heben oder zerschlagen");
@@ -164,7 +164,7 @@ int main() {
             auto x = neu({h, -1, -1, -1});
             auto z = lauf(x, 1, [&](int, auto& e) { tippt(e[0]); });
             PRUEFE(x.sp[0].last == krug && z[EA::Gehoben] == 1);
-            z = lauf(x, 1, [&](int, auto& e) { e[0].angriff = true; });  // und sofort weiterwerfen
+            z = lauf(x, 2, [&](int t, auto& e) { e[0].angriff = !t; });  // und sofort weiterwerfen
             PRUEFE(x.sp[0].last < 0 && z[EA::Geworfen] == 1);
             int spaet = 0;
             for (int was = 0; was < 2; was++)
@@ -199,13 +199,13 @@ int main() {
         y(x);
         const int g = gegner(x, x.sp[0].pos + V2{4, 0}, 60, Art::Topfling);
         x.ge[g].blick = {-1, 0};
-        a(x, 30);
+        a(x, 45);
         PRUEFE(x.ge[g].leben < 60 && ungedeckt(x.ge[g]));
         auto v = neu({3, -1, -1, -1});
         y(v);
         v.pf[0] = Pfahl{true, v.sp[0].pos + V2{2, 0}, 0, 0, 0, 0};
         const int h = gegner(v, v.sp[0].pos + V2{.8f, 2.4f});
-        auto z = a(v, 30);
+        auto z = lauf(v, 40, [](int t, auto& e) { e[0].angriff = t < 3; });
         PRUEFE(z[EA::PfahlWelle] >= 1 && v.ge[h].leben < 60);
     }
     printf("Tragen: %d Prüfungen, %d Fehler\n", geprueft, fehler);

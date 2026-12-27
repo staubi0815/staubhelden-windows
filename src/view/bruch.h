@@ -8,6 +8,7 @@ static bool bruchDing(const Welt& w, const Ding& d) {
     const bool eckig = d.nr == int(BR::Kiste);
     auto& l = stelle(d.nr == int(BR::Melone) ? T_ST_MELONE : d.nr == int(BR::Sandball) ? T_OA_BALL : T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
                      GROSS[d.nr] * (1 + .08f * sinf(z * 3)));
+    if (const auto ton = nutzenTon(w, int(&d - w.dinge.data())); ton.s > 0) sigAn(l, ton), l.kipp = .1f * sigWackel(float(w.takt));  // wird gerade gebraucht
     if (d.nr == int(BR::Strauch)) {  // raschelt, wenn jemand vorbeiläuft
         float nah = 9;
         for (auto& p : w.sp)

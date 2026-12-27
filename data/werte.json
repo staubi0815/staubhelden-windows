@@ -47,7 +47,7 @@
     "lauf_runa": 5, "lauf_pimm": 4, "lauf_finn": 3, "lauf_tamo": 4, "lauf_klapper": 3, "lauf_spur": 130, "pfad_schaden": 0.1, "pfad_schutz": 0.04, "pfad_stern": 0.06, "pfad_gegner": 1.1, "huelle_zeit": 720,
     "bruch_herz": 0.05, "bruch_not": 0.13, "bruch_stern": 0.15, "bruch_kraft": 35, "bruch_item": 0.02,
     "_last": "Aufheben und werfen: Schaden je Krug, Kiste, Fass, Umkreis, Weite, Takte Betäubung, mal Tempo beim Tragen",
-    "last_krug": 4, "last_kiste": 6, "last_fass": 9, "last_radius": 1.4, "last_weit": 7.5, "last_betaeubt": 40, "last_tempo": 0.88,
+    "last_krug": 4, "last_kiste": 6, "last_fass": 9, "last_radius": 1.4, "last_weit": 7, "last_betaeubt": 40, "last_tempo": 0.88,
     "_rucksack": "Zwei Leben sind ein Herz. Zeiten in Takten, 60 sind eine Sekunde",
     "item_herzen": 6, "item_wolke": 2.7, "item_zeit": 360, "item_pause": 480, "item_pause_hart": 1200,
     "stink_takt": 45, "helfer_zeit": 1200, "helfer_schaden": 2, "helfer_pause": 50, "trank_zeit": 600,

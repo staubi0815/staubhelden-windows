@@ -268,7 +268,7 @@ static void arenaBoden(const Welt& w) {
         if (m.sprung > .3f) kreis(bossOrt(w), .05f, 1.9f - .15f * m.sprung, {40, 30, 62, 140}, .5f, .55f);
         if (m.panzer) kreis(bossOrt(w), .05f, 2.1f + .12f * sinf(w.takt * .12f), GOLDGELB, .16f, .2f);
         for (const auto& t : m.torte)
-            if (t.z == 1 || t.z == 2) kreis(t.o, .055f, 1.05f + .1f * sinf(w.takt * .13f), {255, 164, 194, 255}, .13f, .3f);
+            if (t.z == 1) sigBaldBoden(t.o, 1.05f);  // gleich liegt sie da. Danach leuchtet sie gelb: nutzenOrte in tragen.h
     }
     if (m.waffe == 0) {
         kreis(m.kugel, .05f, .7f, {40, 30, 62, 110}, .5f, .5f);  // Schatten der Kugel

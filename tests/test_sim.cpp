@@ -318,8 +318,10 @@ int main() {
         x.sp[0].pos = {0, 4}, x.sp[1].pos = {1, -1};
         int g = setze(x, Art::Krieger, {0, -1}), l = x.ge[g].leben, l0 = x.sp[1].leben;
         E4 e{};
-        e[0].abwehr = true;
-        lauf(x, e, 20);
+        e[0].abwehr = e[0].fix = true;  // anvisiert sitzt der Punkt auf ihm
+        lauf(x, e, 2);
+        e[0].fix = false;
+        lauf(x, e, 18);
         PRUEFE(x.sp[0].z == SZ::Wurf && laenge(x.wurfZiel(0) - x.ge[g].pos) < .3f && x.ge[g].leben == l);
         V2 z = x.wurfZiel(0);
         bool knall = false, richtig = false;
@@ -329,7 +331,7 @@ int main() {
                 if (q.art == EA::Explosion) knall = true, richtig = laenge(q.pos - z) < .05f;
         }
         PRUEFE(knall && richtig && x.ge[g].leben < l && x.sp[1].leben == l0 && x.sp[0].abwehrPause > 0);
-        x.sp[0].abwehrPause = 0;  // Stick verschiebt den Landepunkt, aber nicht zu weit
+        x.sp[0].abwehrPause = 0, x.sp[0].anvisiert = -1;  // ohne Ziel verschiebt der Stick den Landepunkt, aber nicht zu weit
         e[0].weg = {1, 0};
         lauf(x, e, 200);
         PRUEFE(laenge(x.wurfZiel(0) - x.sp[0].pos) <= w.k.wurf_weite + .1f && x.wurfZiel(0).x > 5);
