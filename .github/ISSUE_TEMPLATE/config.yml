@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: Fahrplan
-    url: https://github.com/staubi0815/staubhelden-windows/blob/main/ROADMAP.md
-    about: Was als Nächstes kommt und was wir bewusst nicht machen. Bitte vor einem Wunsch kurz hineinschauen.
-  - name: Anleitung
-    url: https://github.com/staubi0815/staubhelden-windows#spielen
-    about: Herunterladen, starten, Tasten.

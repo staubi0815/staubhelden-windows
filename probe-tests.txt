@@ -1,0 +1,12 @@
+test_sim
+test_gleich
+zufall 25 1-1
+zufall 25 5-4
+zufall 25 5-5
+zufall 25 7-3
+zufall 25 7-5
+zufall 25 8-2
+zufall 25 9-1
+zufall 25 9-2
+zufall 25 9-3
+zufall 25 9-4

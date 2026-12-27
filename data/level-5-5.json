@@ -26,7 +26,7 @@
     {"was": "haufen", "ort": [103.6, 8.6]},
     {"was": "saft", "ort": [98, -1.4]},
     {"was": "schild", "ort": [106, -1.4], "text": "Der Moorkrake hilft euch! Stellt euch auf seinen Arm, dann fliegt ihr aufs Dach."},
-    {"was": "goldtruhe", "ort": [153, -1], "inhalt": "herz"}
+    {"was": "goldtruhe", "ort": [143, -2.2], "inhalt": "herz"}
   ],
   "kaputt": {"krug": [[13.1, -4.4], [62.4, -1.4], [79.0, -7.4], [99.4, 9.6], [12.0, -4.8]], "kiste": [[-7.6, -5.0], [24.8, -2.6], [67.2, 6.4], [94.6, 8.4], [144, 6.4]], "fass": [[23.2, -2.4], [63.4, 6.6], [72.4, 8.6], [93.6, -7.6], [145.2, 6.6]]},
   "podeste": [[20.6, 6.0, 1, "stern"], [153.4, 5.4, 2, "herz"]],
