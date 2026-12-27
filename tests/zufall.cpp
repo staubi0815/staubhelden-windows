@@ -113,6 +113,11 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
                 return "Held springt ohne Grund";
             }
         }
+        if (x.kampf < 0 && vor.kampf < 0 && x.plan.blatt.empty() && x.plan.treibsand.empty() && !x.hopser.fliegt[size_t(i)] && !vor.hopser.fliegt[size_t(i)] && x.fremd(vor.sp[i].pos, p.pos)) {
+            bool bei = false;  // zu den anderen geholt
+            for (int k = 0; k < 4; k++) bei |= k != i && x.sp[k].aktiv && laenge(x.sp[k].pos - p.pos) < 4;
+            if (!bei) return "In einen fremden Gang geraten";
+        }
         if (x.kampf < 0 && !x.hopser.fliegt[size_t(i)] && x.kampfZahl < int(x.plan.kampf.size()) && !x.plan.kampf[x.kampfZahl].f.drin(p.pos, -2.5f) &&
             !vorher[x.kampfZahl][raster(p.pos)])
             return "Kampfplatz übersprungen";
@@ -346,7 +351,7 @@ static void sammler(int r) {
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
     x.starteLevel(w, plan, Stufe(r / 12 % 3), h, 31u * r + 5);
     for (int i = 1; i < n; i++) x.sp[i].computer = true;
-    int truhen = 0, gibAuf = 0, letztes = -1, ziel = -1;
+    int truhen = 0, gibAuf = 0, letztes = -1, ziel = -1, naechst = 1 << 30;
     while (!x.gewonnen && x.takt < TAKT * 60 * (plan.arena ? 90 : 20)) {
         if (std::getenv("SPUR") && x.takt % 3600 == 0) fprintf(stderr, "  %s r%d Minute %d: Ziel %d, Kampf %d/%d, Held %.1f %.1f, %ld s\n", plan.nummer.c_str(), r, x.takt / 3600, ziel, x.kampf, x.kampfZahl, double(x.sp[0].pos.x), double(x.sp[0].pos.z), long(std::clock() / CLOCKS_PER_SEC));
         std::array<Eingabe, 4> e;
@@ -376,6 +381,8 @@ static void sammler(int r) {
                     int a = weit[raster(d.pos)];
                     if (a >= 0 && a < kurz) kurz = a, ziel = int(k);
                 }
+                if (ziel != letztes) naechst = 1 << 30;
+                if (ziel >= 0 && kurz < naechst) naechst = kurz, gibAuf = 0;  // er kommt voran, auch wenn der Weg lang ist
             }
             float nah = ziel >= 0 ? laenge(x.dinge[ziel].pos - p.pos) : 0;
             if (ziel >= 0) {

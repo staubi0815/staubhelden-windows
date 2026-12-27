@@ -3622,6 +3622,7 @@ struct Welt {
     bool gerade(V2 a, V2 b) const;
     V2 trocken(V2 von, V2 nach, bool& geht) const;  // wie wegZu, aber nie durch den Treibsand
     V2 wegZu(V2 von, V2 nach) const;  // dorthin, notfalls das nächste Zwischenziel um die Ecke
+    bool fremd(V2 von, V2 nach) const;  // von hier kommt man nicht zu Fuß dorthin
     const Ding* fehlender() const;    // am Ende des Wegs: der nächste Bewohner, der noch fehlt
     bool gegnerBei(V2 p, float weit, bool sichtbar = false) const;  // steht da jemand, der kämpfen will?
     bool bossKampf() const { return boss.art != BA::Keiner && boss.z != BZ::Befreit; }

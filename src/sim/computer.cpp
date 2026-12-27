@@ -385,7 +385,12 @@ static Eingabe laufen(const Welt& w, int i) {
     else if (!w.plan.weg.empty()) {
         int nr = std::min(w.wegNr, int(w.plan.weg.size()) - 1);
         // vor dem verschlossenen Tor warten, auch wer noch einmal weit zurückgelaufen ist
-        while (nr > 0 && !w.torOffen && !w.gerade(p.pos, w.plan.weg[size_t(nr)]) && laenge(w.wegZu(p.pos, w.plan.weg[size_t(nr)]) - w.plan.weg[size_t(nr)]) < .01f) nr--;
+        auto fuehrtHin = [&](V2 q) {
+            bool geht;
+            w.trocken(p.pos, q, geht);
+            return geht || laenge(w.wegZu(p.pos, q) - q) > .01f;  // auch durch den Treibsand
+        };
+        while (nr > 0 && !w.torOffen && !fuehrtHin(w.plan.weg[size_t(nr)])) nr--;
         const V2 z = w.plan.weg[size_t(nr)];
         // vorn warten, bis alle da sind, aber nicht auf einem Blatt oder Schäfchen
         float hinten = 0;

@@ -653,6 +653,11 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
     geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return flaecheOffen(f) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
     return q;
 }
+bool Welt::fremd(V2 von, V2 nach) const {  // von hier kommt man nicht zu Fuß dorthin
+    bool geht;
+    trocken(von, nach, geht);
+    return !geht;
+}
 V2 Welt::wegZu(V2 von, V2 nach) const {
     bool geht, hin;
     const V2 q = trocken(von, nach, geht);
@@ -1030,10 +1035,15 @@ void Welt::zusammen() {
                    (std::fabs(sp[k].pos.x - p.pos.x) > WEITE_X * .5f ||
                     std::fabs(sp[k].pos.z - p.pos.z) > weiteZ() * .5f);
         };
+        auto trennt = [&](int k) {  // hierher geholt, wäre er zu weit vom Dritten weg
+            for (int m = 0; m < MAX_SPIELER; m++)
+                if (m != i && m != k && sp[m].aktiv && std::fabs(sp[m].pos.x - p.pos.x) > WEITE_X && std::fabs(sp[m].pos.x - p.pos.x) > std::fabs(sp[m].pos.x - sp[k].pos.x)) return true;
+            return false;
+        };
         bool zieht = false;
         for (int k = 0; k < MAX_SPIELER; k++)
             if (fern(k)) {
-                if (amZiel(k) || (sp[k].laeuft && (!sp[k].computer || p.computer)))  // Computer kommen Menschen nach
+                if (amZiel(k) || trennt(k) || (sp[k].laeuft && (!sp[k].computer || p.computer)))  // Computer kommen Menschen nach
                     zieht = true;
                 else if (holRuhe[k] == 0)  // höchstens alle drei Sekunden, sonst reißen zwei an einem
                     holen(k, p.pos), holRuhe[k] = 180;

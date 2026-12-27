@@ -45,8 +45,14 @@ int Welt::suBodenBei(int i) const {
     if (!suLaeuft() || suppe.fertig || suppe.traegt[size_t(i)] >= 0) return -1;
     int b = -1;
     float nah = NAH;
-    for (size_t k = 0; k < suppe.zutat.size(); k++)
-        if (const float d = laenge(feldMitte() + suppe.zutat[k].o - sp[i].pos); suppe.zutat[k].z == 0 && d < nah) nah = d, b = int(k);
+    bool gut = false;  // was noch hineinmuss, geht vor. Sonst greift man vor dem Regal immer wieder das Falsche vom Boden
+    for (size_t k = 0; k < suppe.zutat.size(); k++) {
+        const float d = laenge(feldMitte() + suppe.zutat[k].o - sp[i].pos);
+        const bool passt = suFehlt(suppe.zutat[k].art) > 0;
+        if (suppe.zutat[k].z == 0 && d < NAH && (passt > gut || (passt == gut && d < nah))) nah = d, b = int(k), gut = passt;
+    }
+    if (b >= 0 && !gut)
+        if (const int r = suRegalBei(i); r >= 0 && suFehlt(r) > 0) return -1;
     return b;
 }
 bool Welt::suHilft(int i) const {

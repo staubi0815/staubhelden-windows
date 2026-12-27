@@ -594,8 +594,11 @@ void Welt::sprung(int i, V2 weg) {
     if (darfGraben(i)) return eingraben(i, weg);
     if (p.held == Held::Magier) {
         melde(EA::Teleport, p.pos);
+        const V2 von = p.pos;
         p.pos = p.pos + p.rolle * 3.8f;
         imFeld(p.pos, .5f);
+        if (level && kampf < 0 && plan.blatt.empty() && plan.treibsand.empty())  // nicht durch die Mauer in einen Gang, aus dem niemand herausfindet
+            for (int n = 9; n > 0 && fremd(von, p.pos); n--) p.pos = n > 1 ? von + p.rolle * (.38f * float(n)) : von, imFeld(p.pos, .5f);
         p.schutz = std::max(p.schutz, 20);
         if (p.anvisiert >= 0) p.blick = norm(ge[p.anvisiert].pos - p.pos);
         melde(EA::Teleport, p.pos);
