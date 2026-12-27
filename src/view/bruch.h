@@ -1,7 +1,7 @@
 // Krüge, Kisten, Fässer und Sträucher zum Kaputthauen. Wird nur von view.cpp eingebunden.
 static bool bruchDing(const Welt& w, const Ding& d) {
     if (d.art != DA::Bruch) return false;
-    if (d.fertig || !imBlick(d.pos, 36)) return true;
+    if (d.fertig || !imBlick(d.pos, 36) || fassLiegt(w, d)) return true;
     static const float GROSS[6] = {1.12f, 1.05f, 1.08f, 1.12f, 1.2f, 1.1f};
     const bool schnee = d.pos.x > bPlan.schneeAb;
     const float z = d.pos.x * 1.7f + d.pos.z * 2.3f;  // jeder steht ein bisschen anders

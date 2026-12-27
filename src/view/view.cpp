@@ -326,6 +326,7 @@ enum {
     T_BR_KRONE_HERBST,
     T_BR_KRONE_FREI,
     T_BR_ARM,
+    T_BR_STUMPF,
     T_WURZELHUEGEL,
     T_WURZEL_AUF,
     T_WURZELSPITZE,
@@ -343,7 +344,7 @@ enum {
     T_SG_0, T_SG_1, T_SG_2, T_SG_3, T_SG_4, T_SG_5, T_SG_KARREN, T_TA_MUSCHEL, T_TA_DECKEL, T_TA_S0, T_TA_S1, T_TA_S2, T_TA_S3, T_TA_KORB, T_TA_QUALLE, T_TA_LOCH, T_KORALLE, T_KORALLE2, T_SEEGRAS, T_LINSE,
     T_LT_LATERNE, T_LT_SPIEGEL, T_LT_DOPPEL, T_LT_SCHIENE, T_LT_GLAS, T_LT_KRISTALL, T_LT_MOTTE, T_LT_FLUEGEL, T_LT_TURM, T_LT_PLATTFORM, T_LT_LAMPE, T_LT_KRANZ, T_LT_SCHIFF, T_LT_BOOT,
     T_KB_SCHIFF, T_KB_BOCK, T_KB_RAD, T_KB_LAFETTE, T_KB_ROHR, T_KB_KISTE, T_KB_KUGEL, T_KB_BOMBE, T_KB_LECK, T_KB_FLICKEN, T_KB_TURM, T_KB_STAUBROHR, T_KB_FASS, T_KB_FESTUNG, T_GO_0, T_GO_1, T_GO_2, T_GO_ROHR, T_GO_LIDER, T_GO_BRAUEN,
-    T_ES_KREBS, T_ES_BRAUEN, T_ES_LIDER, T_ES_BEINE_0, T_ES_BEINE_1, T_ES_SCHERE, T_ES_ZANGE, T_ES_SCHWANZ, T_ES_KANNE, T_ES_TRUHE, T_ES_DECKEL, T_ES_SCHIFF, T_ES_ANKER, T_ES_GLIED, T_ES_KIND, T_ES_NEST, T_ES_BURG, T_ES_AKKORDEON,
+    T_ES_KREBS, T_ES_BRAUEN, T_ES_LIDER, T_ES_BEINE_0, T_ES_BEINE_1, T_ES_SCHERE, T_ES_ZANGE, T_ES_SCHWANZ, T_ES_KANNE, T_ES_TRUHE, T_ES_DECKEL, T_ES_SCHIFF, T_ES_ANKER, T_ES_GLIED, T_ES_SCHLOSS, T_ES_RISSE_1, T_ES_RISSE_2, T_ES_LOCH_1, T_ES_LOCH_2, T_ES_KIND, T_ES_NEST, T_ES_BURG, T_ES_AKKORDEON,
     T_WL_1, T_WL_2, T_WL_3, T_WL_BAND, T_WL_REST, T_WL_HAUFEN, T_WL_EIMER,
     T_GL_SCHLOT, T_GL_MURMEL, T_GL_KAEFER, T_GL_KAEFER_HEISS, T_GL_MAUS, T_GL_GEROELL1, T_GL_GEROELL2, T_GL_BROCKEN, T_GL_FELS, T_GL_STEIN, T_GL_TURMFELS, T_GL_KRISTALL, T_GL_LATERNE, T_GL_PODEST1, T_GL_PODEST2, T_GL_PODEST3, T_LR_LORE, T_LR_GLEIS, T_LR_LANG, T_LR_BOCK, T_LR_ENDE, T_LR_FELS, T_LR_BALKEN, T_LR_STEIN, T_LR_FLEDER, T_LR_FLUEGEL, T_LR_TOR, T_EI_EIMER, T_EI_VOLL, T_EI_HAHN, T_EI_ASCHE, T_EI_BLASE, T_FR_GEIST, T_FR_STARR, T_FR_SCHLAF, T_FW_HAUS, T_FW_HAUS_AUS, T_FW_FUNKE, T_FW_BROCKEN, T_FW_RIESE, T_FW_RAKETE, T_ZG_EIS, T_ZG_EISSTAPEL, T_ZG_BOGEN, T_ZG_FELS0, T_ZG_FELS1, T_ZG_FELS2, T_DR_AUGEN, T_DR_KOPF, T_DR_KOPF_ZU, T_DR_KOPF_FROH, T_DR_NASE, T_DR_GLIED, T_DR_SCHAL, T_DR_SPITZE, T_DR_RUMPF, T_DR_FLUEGEL_R, T_DR_FLUEGEL_L, T_DR_FELS, T_DR_FELS_RISS, T_DR_TUCH, T_DR_KNUELL, T_DR_RUECKEN, T_DR_WELLE, T_DF_FLUSE, T_DF_WOLKE, T_DF_WOLKCHEN, T_DF_SCHLOSS, T_DF_GEIGE, T_STK_MANTEL, T_STK_MANTEL_ZU, T_STK_HAND, T_STK_RIESE, T_STK_JUNGE, T_STK_JUNGE_FROH, T_STK_FLOETE, T_STK_UHR, T_STK_SPIEGEL, T_PORTAL, T_PORTAL_LICHT, T_STARKKRONE, T_WL_TRAEGER, T_WL_BOMBE, T_WL_KIPP, T_WL_GOLEM, T_WL_KERN, T_WL_ARM, T_WL_FELS, T_GR_TROLL, T_GR_TROLLARM, T_GR_TROLLKEULE, T_GR_KEKS, T_GR_MAGUS, T_GR_HUT, T_GR_STAB, T_GR_SCHUETZ, T_GR_BOGEN, T_GR_PFEIL, T_GR_HEXE, T_GR_LOEFFEL, T_GR_KESSEL, T_GR_FLASCHE, T_GR_SCHATZ, T_JU_TORTE, T_JU_SAHNE, T_JU_KLECKS, T_JU_VASE, T_JU_KNALL, T_JU_RIESE, T_JU_RISS1, T_JU_RISS2, T_JU_RISS3, T_JU_VIEL_AUF, T_JU_VIEL_ZU, T_JU_VIEL_SATT, T_JU_BALLON, T_JU_BALLON_GOLD, T_JU_BALLON_BUNT, T_JU_PINATA, T_JU_SEIL, T_JU_BONBON, T_JU_BONBON2, T_JU_BONBON3, T_JU_WULST, T_JU_TURM, T_JU_BUDE, T_JU_MAST, T_JU_FAEHNCHEN, T_SP_TANNE, T_SP_BAUM, T_SP_HAUS1, T_SP_HAUS2, T_SP_HAUS3,
     T_TROMMELMAUS,
@@ -561,6 +562,7 @@ enum {
     T_RI_SCHWERT,
     T_RI_SCHILD,
     T_RI_TROMPETE,
+    T_LEUCHTERKERZE,
     T_KL_KOPF0, T_KL_KOPF1, T_KL_KOPF2, T_KL_KOPF3, T_KL_KOPF4, T_KL_KOPF5, T_KL_KOPF6, T_KL_KOPF7, T_KL_KOPF8, T_KL_KOPF9, T_KL_KOPF10, T_KL_ARM,
     T_LZ_PONY,
     T_LZ_MAEHNE,
@@ -1198,6 +1200,7 @@ static void ladeDinge() {
                              "br_krone_herbst",
                              "br_krone_frei",
                              "br_arm",
+                             "br_stumpf",
                              "wurzelhuegel",
                              "wurzel_auf",
                              "wurzelspitze",
@@ -1215,7 +1218,7 @@ static void ladeDinge() {
                              "sg_0", "sg_1", "sg_2", "sg_3", "sg_4", "sg_5", "sg_karren", "ta_muschel", "ta_deckel", "ta_s0", "ta_s1", "ta_s2", "sg_5", "ta_korb", "ta_qualle", "ta_loch", "koralle", "koralle2", "seegras", "linse",
                              "lt_laterne", "lt_spiegel", "lt_doppel", "lt_schiene", "lt_glas", "lt_kristall", "lt_motte", "lt_fluegel", "lt_turm", "lt_plattform", "lt_lampe", "lt_kranz", "lt_schiff", "lt_boot",
                              "kb_schiff", "kb_bock", "kb_rad", "kb_lafette", "kb_rohr", "kb_kiste", "kb_kugel", "kb_bombe", "kb_leck", "kb_flicken", "kb_turm", "kb_staubrohr", "kb_fass", "kb_festung", "go_0", "go_1", "go_2", "go_rohr", "go_lider", "go_brauen",
-                             "es_krebs", "es_brauen", "es_lider", "es_beine_0", "es_beine_1", "es_schere", "es_zange", "es_schwanz", "es_kanne", "es_truhe", "es_deckel", "es_schiff", "es_anker", "es_glied", "es_kind", "es_nest", "es_burg", "es_akkordeon",
+                             "es_krebs", "es_brauen", "es_lider", "es_beine_0", "es_beine_1", "es_schere", "es_zange", "es_schwanz", "es_kanne", "es_truhe", "es_deckel", "es_schiff", "es_anker", "es_glied", "es_schloss", "es_risse_1", "es_risse_2", "es_loch_1", "es_loch_2", "es_kind", "es_nest", "es_burg", "es_akkordeon",
                              "wl_1", "wl_2", "wl_3", "wl_band", "wl_rest", "wl_haufen", "wl_eimer",
                              "gl_schlot", "gl_murmel", "gl_kaefer", "gl_kaefer_heiss", "gl_maus", "gl_geroell1", "gl_geroell2", "gl_brocken", "gl_fels", "gl_stein", "gl_turmfels", "gl_kristall", "gl_laterne", "gl_podest1", "gl_podest2", "gl_podest3", "lr_lore", "lr_gleis", "lr_lang", "lr_bock", "lr_ende", "lr_fels", "lr_balken", "lr_stein", "lr_fleder", "lr_fluegel", "lr_tor", "ei_eimer", "ei_voll", "ei_hahn", "ei_asche", "ei_blase", "fr_geist", "fr_starr", "fr_schlaf", "fw_haus", "fw_haus_aus", "fw_funke", "fw_brocken", "fw_riese", "fw_rakete", "zg_eis", "zg_eisstapel", "zg_bogen", "zg_fels0", "zg_fels1", "zg_fels2", "dr_augen", "dr_kopf", "dr_kopf_zu", "dr_kopf_froh", "dr_nase", "dr_glied", "dr_schal", "dr_spitze", "dr_rumpf", "dr_fluegel_r", "dr_fluegel_l", "dr_fels", "dr_fels_riss", "dr_tuch", "dr_knuell", "dr_ruecken", "dr_welle", "df_fluse", "df_wolke", "df_wolkchen", "df_schloss", "df_geige", "stk_mantel", "stk_mantel_zu", "stk_hand", "stk_riese", "stk_junge", "stk_junge_froh", "stk_floete", "stk_uhr", "stk_spiegel", "portal", "portal_licht", "starkkrone", "wl_traeger", "wl_bombe", "wl_kipp", "wl_golem", "wl_kern", "wl_arm", "wl_fels", "gr_troll", "gr_trollarm", "gr_trollkeule", "gr_keks", "gr_magus", "gr_hut", "gr_stab", "gr_schuetz", "gr_bogen", "gr_pfeil", "gr_hexe", "gr_loeffel", "gr_kessel", "gr_flasche", "gr_schatz", "ju_torte", "ju_sahne", "ju_klecks", "ju_vase", "ju_knall", "ju_riese", "ju_riss1", "ju_riss2", "ju_riss3", "ju_viel_auf", "ju_viel_zu", "ju_viel_satt", "ju_ballon", "ju_ballon_gold", "ju_ballon_bunt", "ju_pinata", "ju_seil", "ju_bonbon", "ju_bonbon2", "ju_bonbon3", "ju_wulst", "ju_turm", "ju_bude", "ju_mast", "ju_faehnchen", "tanne_klein", "baum", "haus1", "haus2", "haus3",
                              "trommelmaus",
@@ -1433,6 +1436,7 @@ static void ladeDinge() {
                              "ri_schwert",
                              "ri_schild",
                              "ri_trompete",
+                             "ta_kerze",
                              "klapper_kopf0", "klapper_kopf1", "klapper_kopf2", "klapper_kopf3", "klapper_kopf4", "klapper_kopf5", "klapper_kopf6", "klapper_kopf7", "klapper_kopf8", "klapper_kopf9", "klapper_kopf10", "klapper_arm",
                              "lz_pony",
                              "lz_maehne",
@@ -1523,6 +1527,22 @@ static Bild bSp[4], bGe[MAX_GEGNER];
 static float schritt[4 + MAX_GEGNER];
 static Color pfahlFarbe(int art);
 static void bossEreignis(const Welt& w, const Ereignis& e);
+struct SigTon;  // signal.h
+SigTon zielTon(const Welt& w, V2 ort);  // ziel.h: Farbe für ein Ding, wenn es gerade zur Aufgabe am Boss gehört
+static float zielPrallt = 0;            // gerade abgeprallt, 1 bis 0
+static int zielSchaut = 0;              // so lange schaut der Boss noch zu dem Ding, das gerade offen liegt
+static V2 zielSchautHin;
+static bool zielEreignis(const Welt& w, const Ereignis& e);
+static void zielTaktBild(const Welt& w);
+static void zielFunken(const Welt& w);
+static void zielBoden(const Welt& w);
+static void zielPfeile(const Welt& w);
+static void zielZeile(const Welt& w);
+static void zielHelfer(const Welt& w);
+static void astflugBild();
+static bool fassEreignis(const Welt& w, const Ereignis& e);  // fass.h
+static void fassTaktBild(const Welt& w);
+static void sagtEinmal(const char* t, V2 p, Color c);  // orgel.h
 static void bossEffekte(const Welt& w);
 static void bossTaktBild(const Welt& w);
 static void schleimTakt(const Welt& w);
@@ -1964,6 +1984,7 @@ static void kuTakt(const Welt& w);
 static void teTakt(const Welt& w);
 static bool lzEreignis(const Welt& w, const Ereignis& e);  // lanze.h
 static bool ritterEreignis(const Welt& w, const Ereignis& e);
+static bool leuchterEreignis(const Welt& w, const Ereignis& e);
 static bool klEreignis(const Welt& w, const Ereignis& e);
 static void klArmSpur(const Welt& w, const Geschoss& s);  // klapper.h
 static void klBoden(const Welt& w, int i);
@@ -1977,6 +1998,7 @@ static void sdTakt(const Welt& w), sdLeuchten(const Welt& w), sdBoden(const Welt
 static void kfHinweis(const Welt& w, const Ereignis& e);
 static void lzTakt(const Welt& w);
 static void ritterTaktBild(const Welt& w);
+static void leuchterTaktBild(const Welt& w);
 static void lzZeile(const Welt& w);
 static void suZeile(const Welt& w);
 static void teZeile(const Welt& w);
@@ -2761,10 +2783,10 @@ void viewEreignisse(const Welt& w) {
                 break;
             default:
                 if (!wgEreignis(w, e) && !sdEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
-                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
+                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !leuchterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
-                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e))
+                    !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e) && !fassEreignis(w, e) && !zielEreignis(w, e))
                     bossEreignis(w, e);
                 break;
         }
@@ -2877,11 +2899,12 @@ void viewTakt(const Welt& w) {
         if (g.lebt && g.el != El::Kein && g.el != El::Bombe && w.takt % 3 == 0)
             plus(FA::Funke, g.pos + V2{zf() * .2f - .1f, zf() * .2f - .1f}, .85f, .34f, 16, farbe(g.el), {0, .01f, 0});
     bossEffekte(w);
+    zielTaktBild(w), zielFunken(w), fassTaktBild(w);
     kraftSpur(w);
     ballSpur(w);
     katapultSpur(w);
     fahrtSpur(w), schlSpur(w), schneeSpur(w), lichtTakt(w), rollenTakt(w), schlachtTakt(w), glockenTakt(w), fussTakt(w), wuTakt(w), dsTakt(w), gwTakt(w), kuTakt(w), teTakt(w), loTakt(w), mbTakt(w), gaTakt(w), skTakt(w), ogTakt(w), hofTakt(w), abTakt(w),
-        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
+        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), leuchterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
     rucksackTaktBild(w);
     rittSpur(w);
     krakeSpur(w);
@@ -3441,6 +3464,8 @@ static void leuchte(V2 p, float weit, float stark) {
 #include "wald.h"
 static Color kraftFarbe(Kr k);
 #include "tau.h"
+#include "signal.h"
+#include "fass.h"
 #include "riesen.h"
 #include "boss.h"
 #include "bande.h"
@@ -3472,6 +3497,7 @@ static Color kraftFarbe(Kr k);
 #include "grosse.h"
 #include "arena.h"
 #include "ritter.h"
+#include "leuchter.h"
 #include "lanze.h"
 #include "strand.h"
 #include "tiefe.h"
@@ -3508,6 +3534,7 @@ static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade
 #include "schlitten.h"
 #include "tafel.h"
 #include "rat.h"
+#include "ziel.h"
 #include "antwort.h"
 #include "edel.h"
 #include "dorf.h"
@@ -3734,7 +3761,7 @@ static void effekte(const Welt* w) {
         skBoden(*w);
         krBoden(*w), ogBoden(*w), hofBoden(*w), abBoden(*w);
         yetiBoden(*w);
-        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w), moBoden(*w), nbBoden(*w), hsBoden(*w), qkBoden(*w), hlBoden(*w), gmBoden(*w), ksScheine(*w);
+        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), leuchterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w), moBoden(*w), nbBoden(*w), hsBoden(*w), qkBoden(*w), hlBoden(*w), gmBoden(*w), ksScheine(*w);
         rittBoden(*w);
         krakeBoden(*w);
         buschBoden(*w);
@@ -3764,7 +3791,7 @@ static void effekte(const Welt* w) {
                 umarmungBoden(f, w->takt);
             else if (f.lebt)
                 gefahrBild(f, w->takt);
-        drSicher(*w), stkLichter(*w), wildeBoden(*w);
+        drSicher(*w), stkLichter(*w), wildeBoden(*w), zielBoden(*w);
         for (auto& h : w->ha)
             if (h.lebt) flach(zei(6), h.pos, .05f, 1.2f + .1f * sinf(w->takt * .07f), 0, {255, 170, 150, 190});
         for (auto& g : w->ge)
@@ -5197,7 +5224,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         skBild(w), juBild(w), kristallBild(w);
         krBild(w), ogBild(w), hofBild(w), abBild(w);
         scherbenBild();
-        yetiGefahren(w), lzBild(w), ritterBild(w), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w), wsBild(w), moBild(w), nbBild(w), hsBild(w), qkBild(w), hlBild(w), gmSzene(w);
+        yetiGefahren(w), lzBild(w), ritterBild(w), leuchterBild(w), schildflugBild(), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w), wsBild(w), moBild(w), nbBild(w), hsBild(w), qkBild(w), hlBild(w), gmSzene(w);
         schlBild(w);
         if (w.spiel.art == SA::Talfahrt)
             fahrtBild(w);
@@ -5249,6 +5276,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         size_t ab = lagen.size();
         bossBild(w);
         bossDurch(w, ab);
+        zielHelfer(w), astflugBild();
         kroneFrei(w);
         aepfelBild(w);
         sternschnuppen(w), klTorten(w);
@@ -5371,6 +5399,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
         totemZeichen(w);
         lastZeichen(w);
+        zielPfeile(w);
         ratZeichen(w);
     blasenBild(w);
         kraftMarken(w);

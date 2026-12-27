@@ -1245,6 +1245,15 @@ struct RiWurf {  // Schwert oder Schild fliegt hin, dreht sich dort und kommt au
     V2 ort(int t) const;
     bool fliegt(int t) const { return da && t > start; }
 };
+// Kronleuchter an einem Seil, leuchter.cpp
+enum { LZ_HAENGT, LZ_FAELLT, LZ_LIEGT, LZ_STEIGT };
+struct Leuchter {
+    V2 ort, haken;                 // darunter kracht es, hier ist das Seil festgemacht
+    int z = LZ_HAENGT, t = 0;
+    int seil = -1, riss = 0;       // Körper zum Draufhauen, angeschnitten für so viele Takte
+    int wer = -1;
+    bool trifft = false;
+};
 struct Ritter {
     bool wache = false, ab = false;            // hinter dem Schild, Kopf ist unterwegs
     V2 kopf, v, von, nach;                     // wo er liegt, wie er rollt, sein Hüpfer
@@ -1255,8 +1264,25 @@ struct Ritter {
     int ende = 0, getroffen = 0;
     bool luecke = false;                       // er wankt nicht, nur das Schwert steckt oder ihm ist schwindlig
     V2 lauf;                                   // beim Wirbeln
+    std::array<Leuchter, 3> leuchter;          // nur im Abenteuer
+    int geht = 0, schreck = 0, sitzt = 0;      // Angeben: so lange schreitet er. Schaut nach oben, sitzt benommen da
+    bool nackt = false;                        // sein Schild ist in dieser Runde weg
+};
+// Fässer zum Werfen, knallfass.cpp
+enum { FZ_FORT, FZ_ROLLT, FZ_LIEGT, FZ_HAND, FZ_BRENNT };
+struct Knallfass {
+    int ding = -1, z = FZ_FORT, t = 0, brennt = 0;  // brennt: so lange noch bis zum Knall
+    bool funke = false;
+    V2 von, nach;
+};
+struct FassTreffer {
+    bool da = false;
+    int wer = -1;
+    bool funke = false;
+    V2 ort;
 };
 // 5-4 Die Kanonengolems
+constexpr int GO_EILIG = 60;      // so lange vor dem Knall blinkt sie rot
 constexpr float GO_HOCH = 1.75f;  // so hoch ist ein Würfel, im Turm stehen sie aufeinander
 struct GoKugel {
     int z = 0, t = 0, golem = 0, held = -1, brennt = 0;  // z: 1 rollt, 2 liegt und zischt, 3 fliegt zurück
@@ -1267,8 +1293,10 @@ struct Golems {
     std::array<int, 3> liegt{}, laedt{}, springt{}, stoss{-99, -99, -99};  // umgefallen, zielt noch so lange, in der Luft, Takt des letzten Schusses
     std::array<float, 3> hoch{};
     std::array<V2, 3> ziel;
+    std::array<int, 3> raus{-99, -99, -99};  // Takt, als er aus dem Turm flog
+    V2 fuss;                      // hier steht der Turm
     int turm = 0;                 // 1 stapeln sich, 2 steht
-    float wackel = 0, dreh = 0;   // bei 1 kippt er
+    float wackel = 0, dreh = 0;   // wackel: gerade getroffen, 1 bis 0
 };
 // 5-5 Der Einsiedler
 struct Einsiedler {
@@ -1277,9 +1305,14 @@ struct Einsiedler {
     V2 armOrt, von, quer{1, 0};
     std::array<int, 4> flug{}, steht{};                  // so lange fliegt dieser Held schon, so lange steht er auf dem Arm
     std::array<V2, 4> ab;
-    int wuerfe = 0, gemeinsam = 0, gelandet = 0, gerumst = 0, wirbelt = 0;
-    float winkel = 0, dreht = 0, weit = 0;               // Anker
-    bool zu = false;                                     // Deckel zu, überall hart
+    int gerumst = 0, wirbelt = 0, risse = 0;             // so oft hat es am Haus schon gekracht
+    float winkel = 0, dreht = 0, weit = 0;               // Anker beim Wirbel
+    bool zu = false;                                     // Deckel zu
+    std::array<int, 2> schloss{}, schlossTeil{-1, -1};   // so viele Schläge hält es noch aus, Körper zum Draufhauen
+    int anker = 0, ankerT = 0, ankerTeil = -1, zug = 0;  // 0 an Bord, 1 fliegt, 2 steckt. zug: so fest wird schon gezerrt
+    V2 ankerOrt, ankerVon, ankerZiel;
+    float kette = 0;
+    std::array<bool, 4> zieht{};                         // dieser Held hält ihn
 };
 // 6-4 Der Drache
 constexpr float DR_RAGT = 3.2f, DR_SCHATTEN = 5, DR_TUCH = 2.7f;  // so weit reicht der Kopf auf den Platz, so lang ist der Schatten eines Felsens
@@ -1296,6 +1329,8 @@ struct Drache {
     bool geputzt = false;
     std::array<bool, 4> haelt{};
     std::array<DrFels, 4> fels{};
+    int fassUhr = 0, russ = -999;         // bis das nächste Fass kommt, Takt des letzten Treffers
+    float hoch = 0;                       // so hoch schwebt er
 };
 // 6-5 Der Staubkönig
 constexpr float STK_LICHT = 2.5f, STK_STEIN = 2.f, STK_NAH = 3.f;
@@ -1333,6 +1368,40 @@ enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumr
 constexpr int BOSSE = 22;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
+// Boss mit Ziel: erst die Aufgabe, dann liegt er K.O. Regeln in ziel.cpp, Texte und Bilder in view/ziel.h, Anleitung in docs/BOSSBAUSTEIN.md
+enum class ZS : uint8_t { Keine, Apfel, Baum, Ast, Wurzel, Knallfass, Funkenfass, Leuchter, Kopf, Kugel, Turm, Dach, Schloss, Anker };  // Aufgaben. Neue hier anhängen
+constexpr int ZIELARTEN = 14, ZIEL_RUNDEN = 3, ZIEL_STUECKE = 4;
+enum class ZM : uint8_t { Aus, Leicht, Voll };  // Aus: direkter Kampf (Arena). Leicht: kurze Aufgabe, danach verwundbar (große Bosse der Arena). Voll: Abenteuer
+struct ZielPlan {
+    BA art;
+    ZS was[ZIEL_RUNDEN][ZIEL_STUECKE];     // je Runde die Panzerstücke der Reihe nach. Leere Zeile: So viele Runden hat er nicht
+    std::vector<int> fuellt[ZIEL_RUNDEN];  // diese Angriffe kommen je Runde zwischen den Aufgaben
+    Art schar;                             // wer dazwischen vom Rand hereinläuft
+};
+const ZielPlan* zielPlan(BA a, ZM art = ZM::Voll);  // nullptr: Dieser Boss kämpft wie früher
+void zielTestPlan(const ZielPlan& p);               // nur für Tests: noch ein Eintrag für die Arena
+struct ZielOrt {                 // ein Ding, um das es gerade geht
+    V2 ort;
+    float hoch = 1.6f, gross = 1;  // so hoch hüpft der Pfeil, Radius des goldenen Rings
+    bool jetzt = true;             // gerade lässt sich damit etwas tun. Sonst: nur schon einmal gezeigt
+    int herz = 0, voll = 0;        // eigene Herzen, 0 heißt keine
+};
+struct Panzer {
+    int fertig = 0;              // je erledigtem Stück ein Bit
+    int ko = 0;                  // so oft lag er in dieser Runde schon
+    int seit = 0, ohne = 0;      // Takte ohne Fortschritt, Takte ohne Gelegenheit
+    int hilfe = 0;               // ein Freund ist unterwegs, zählt herunter
+    int schar = 0;               // bis die nächsten hereinlaufen
+    bool neu = false;            // nach dem Aufrappeln beginnt eine neue Runde
+    bool kraft = false;          // ein Kraftschlag hat in dieser Runde schon ein Stück gebrochen
+    V2 hilfeOrt;
+    std::array<int, 4> nein{};   // so lange bekommt dieser Held kein rotes X mehr
+    std::array<int, 4> prall{};  // so oft ist er hintereinander abgeprallt
+    std::array<int, 2> ast{};    // Baumriese: Herzen des linken und rechten Asts, 0 heißt abgehauen
+    int schlaegt = 0;            // Baumriese: mit diesen Ästen holt er gerade aus, je ein Bit
+    bool tau = false;            // Baumriese: das Tauziehen war schon
+    bool offen = false;          // Arena: Der Panzer ist in dieser Runde weg, jeder Schlag zählt
+};
 // Arena: Diese Regel gilt nur für eine Welle
 enum class Rg : uint8_t { Keine, Winzig, Nacht, Eis, Riesen, Eilig, Sterne };
 constexpr int REGELN = 7;
@@ -1340,6 +1409,8 @@ struct BossWerte {
     std::string name;
     int leben, schaden, punkte;
     float tempo, dick;  // dick: Radius des Körpers über das übliche Maß hinaus
+    std::array<float, STUFEN> wucht{1, 1, 1, 1};  // Boss mit Ziel: Schaden im ganzen Kampf mal so viel, je Stufe
+    int lebenZiel = 0;                            // so viel Leben hat er im Abenteuer, wenn es in der Arena anders ist. 0: überall gleich
 };
 struct BossRegeln {                            // gelten für alle, Zeiten in Ticks, Gruppen nach Schwierigkeit
     int klein, gross, ganz;                    // Ansage je Größe des Angriffs, mal Stufenfaktor
@@ -1941,7 +2012,7 @@ enum class DA : uint8_t {
 };
 enum class FP : uint8_t { Ruht, Warnt, Trifft };  // Fallen
 constexpr float PODEST_H[4] = {0, .95f, 1.75f, 2.9f}, PODEST_R = 1.25f;  // Höhe und Radius der Trittfläche
-enum class BR : uint8_t { Krug, Kiste, Fass, Strauch, Sandball, Melone };  // Sandball: nur vom Ameisenlöwen. Melone: nur bei Rüdiger
+enum class BR : uint8_t { Krug, Kiste, Fass, Strauch, Sandball, Melone, Knallfass, Funkenfass };  // Sandball: nur vom Ameisenlöwen. Melone: nur bei Rüdiger. Knallfass, Funkenfass: nur bei Bossen, knallfass.cpp
 extern const char* const BRUCH_NAMEN[4];
 enum class Fund : uint8_t { Nichts, Herz, Stern, Wuerfeln, Item };  // was darin liegt
 // Rucksack, rucksack.cpp
@@ -2433,7 +2504,7 @@ struct Gefahr {
     bool trifft(V2 p) const;                // genau jetzt
 };
 
-enum class BZ : uint8_t { Auftritt, Laeuft, Angriff, Luecke, Wanken, Wandel, Zieht, Klau, Befreit };
+enum class BZ : uint8_t { Auftritt, Laeuft, Angriff, Luecke, Wanken, Wandel, Zieht, Klau, Befreit, Rappelt };  // Rappelt: steht nach dem K.O. wieder auf
 struct Boss {
     BA art = BA::Keiner;
     BZ z = BZ::Auftritt;
@@ -2448,7 +2519,8 @@ struct Boss {
     bool doppelt = false;                                  // der vorige kam schon zweimal
     bool kette = false;                                    // danach ist die Lücke länger
     std::array<int, 8> gezeigt{};                          // wie oft jeder Angriff schon kam
-    std::array<int, 3> teil{-1, -1, -1};                   // Körper in der Gegnerliste
+    std::array<int, 4> teil{-1, -1, -1, -1};               // Körper in der Gegnerliste. Der letzte: sein Kopf, solange er K.O. am Boden liegt
+    Panzer panzer;                                         // nur bei Bossen mit Ziel
     V2 von, nach;                                          // Bewegung im Angriff
     bool luft = false;                                     // gerade nicht zu treffen
     bool schild = false, puste = false;                    // Schild: siehe bossSchild. puste: Danach ist er außer Atem, Treffer tun mehr weh
@@ -2939,6 +3011,9 @@ enum class EA : uint16_t {
     RiKling,         // vorn auf die Rüstung, wert = Held, nach.x: 1 auf den Schild
     RiStoss, RiWirft, RiZurueck, RiFaengt,
     RiKopfAb,
+    RiSeil, RiSeilAb,          // Kronleuchter: Seil angeschnitten, durch. wert = Held
+    RiLeuchter,                // er kracht herunter. wert = 1: auf den Ritter
+    RiPose,
     RiKopf,          // wert = Held
     RiStolpert,      // wert = Held
     RiRuft,          // wert = Spruch 0 bis 3
@@ -2946,9 +3021,11 @@ enum class EA : uint16_t {
     GoZielt, GoSchuss,         // Kanonengolems. wert = welcher, nach = Richtung
     GoBleibt, GoKnall,         // die Kugel liegt und zischt, dann platzt sie
     GoZurueck, GoTrifft,       // wert = Held, nach.x = welcher
-    GoFaellt, GoAuf, GoKling, GoRumst, GoTurm, GoRing, GoKippt, GoWuetend,
+    GoFaellt, GoAuf, GoRumst, GoTurm, GoRing, GoKippt, GoWuetend,
     EsTee, EsHolt, EsSchnapp, EsZu, EsRutscht, EsPrallt, EsKlappe, EsSalve, EsKette, EsWirbel,  // Einsiedler. Tee: nach = wohin
-    EsKling, EsArm, EsWurf, EsDach, EsKippt, EsHausWeg, EsHausNeu,  // Wurf, Dach: wert = Held, nach.x = so viele Würfe schon
+    EsArm, EsWurf, EsDach, EsHausWeg, EsHausNeu,  // Wurf, Dach: wert = Held, nach.x = so viele Risse schon
+    EsSchloss, EsSchlossAb,                       // Schlag aufs Schloss, es fliegt davon. wert = Held, welches
+    EsLos, EsAnker, EsPackt, EsZerrt, EsPlanke,   // der Anker reißt sich los, steckt, wird gepackt, zerrt, reißt eine Planke heraus
     YetiRollt,       // wert = Schnee 0 bis 1
     YetiSchmilzt,    // in ein Feuer gerollt
     YetiFeuer,       // eine Schale brennt wieder
@@ -3118,7 +3195,7 @@ enum class EA : uint16_t {
     FrLos, FrKuehlt, FrFang, FrSchmilzt, FrWarm, FrPustet, FrStarr, FrKnabbert, FrKalt, FrRunde, FrFertig,
     FwLos, FwNiest, FwRiese, FwSchuss, FwLeer, FwKnall, FwGoldLos, FwGold, FwTeilt, FwTrifft, FwFaengt, FwHaus, FwDaneben, FwLicht, FwTopf, FwDunkel, FwNochmal, FwRunde, FwFreund, FwFertig,  // Knall und Fängt: nach.z = Kette
     ZgLos, ZgNimmt, ZgLegt, ZgWirft, ZgFaengt, ZgLandet, ZgSpuckt, ZgSchmilzt, ZgAutsch, ZgAuf, ZgHuepft, ZgGibt, ZgBereit, ZgMuede, ZgKopfAb, ZgHa, ZgHatschi, ZgPurzelt, ZgTat, ZgKnall, ZgRunde, ZgFertig,
-    DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
+    DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
@@ -3127,6 +3204,8 @@ enum class EA : uint16_t {
     WinkNein,  // Minispiel: Diese Taste ging hier nicht oder etwas ging schief. wert: Held, nach.x: Wink, warum
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
+    // Boss mit Ziel. PanzerAb: ein Stück ist erledigt, wert = Held oder -1, nach.x = Aufgabe mal 10 + erledigte Stücke, nach.z = alle Stücke. PanzerKling: nach = von dort kam der Schlag
+    PanzerAb, PanzerKling, ZielNein, ZielHilfe, BossKo, BossRappelt, AstHieb, AstAb, FassRollt, FassDa, FassZuendet, FassTickt, FassKnall, FassFort, FassTrifft, DrSchwebt,  // ZielNein: wert = Held, nach.x = Aufgabe. Ast: wert = links 0, rechts 1
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
 constexpr int WIRK_FERN = 6, WIRK_KRAFT = 9, STOSS_ENDE = 13, WURF_ENDE = 16, KUPPEL_ENDE = 16, NETZE_JE = 3,
@@ -3164,7 +3243,7 @@ enum class WA : uint8_t { Zeit, Frist, Strecke };   // die schnellste Zeit, eine
 enum class WK : uint8_t { Keine, Feld, Weg };       // Staubkristalle tauchen irgendwo auf oder liegen an der Strecke
 struct WertRegel {
     WA art = WA::Zeit;
-    std::array<int, 4> dauer{};  // Sekunden je Stufe
+    std::array<int, 4> dauer{};  // Sekunden je Stufe. Ab Mittel je weiterem Helden 15 % mehr
     WK kristall = WK::Keine;
     std::array<int, 4> mehr{};   // so viele Abschnitte oder Runden kommen je Stufe dazu
 };
@@ -3243,6 +3322,7 @@ struct Welt {
     Golems golem;
     Einsiedler krebs;
     Drache drache;
+    std::array<Knallfass, 4> faesser{};
     Staubkoenig koenig;
     Sandburg burg;
     std::vector<Schlot> schlote;
@@ -3546,9 +3626,15 @@ struct Welt {
     V2 wlOrt(int k) const;
     int wlWallBei(V2 p) const, wlSandBei(V2 p) const, wlHalt(int k) const;
     bool wlComputer(int i, float koennen, Eingabe& e) const;
+    V2 esSchlossOrt(int k) const;
+    bool esSitzt() const;                          // die Truhe ist zu, die Schlösser sind dran
     bool esFliegt(int i) const;                     // Einsiedler: der Krake hat diesen Helden geworfen
     V2 esHausOrt(int k) const;
     bool einsiedlerComputer(int i, float koennen, Eingabe& e) const;
+    bool fassDing(int ding, const Knallfass** wo = nullptr) const, fassComputer(int i, float k, V2 ziel, bool darf, bool funke, Eingabe& e) const;  // knallfass.cpp
+    int fassTraegt(bool funke) const, fassZahl(bool funke) const;
+    bool drFliegt() const;
+    V2 drNase() const;
     V2 drVor() const, drQuer() const, drWurzel() const, drTuchOrt() const;  // Drache: Blickrichtung, am Rand entlang, wo der Hals hereinkommt
     float drTief() const, drBreit() const;
     V2 stkStein(int k) const;  // Staubkönig: Orte der Klangsteine, wie viele klingen, wie bunt die Welt schon ist
@@ -3788,7 +3874,10 @@ struct Welt {
     bool itemGeben(int i, It it);
     int itemLos(int i);
     void itemFuerAlle();  // jeder bekommt eines
-    void bossTest() { bossTreffer(boss.leben); }  // nur für Tests und Prüfbilder: zur zweiten Hälfte
+    void bossTest() {  // nur für Tests und Prüfbilder: zur nächsten Runde
+        if (hatZiel()) bossKo();
+        bossTreffer(boss.leben);
+    }
     void lzTest(int runde) { spiel.runde = runde, haltepunkt = runde - 1, lanze.richtung = runde % 2 ? 1 : -1, lzAnritt(); }  // nur für Tests und Prüfbilder
     void golemPruef(V2 o) { golem.kugel = {}, golemKugel(0, ge[size_t(boss.teil[0])].pos + o); }  // nur für Tests: Golem 0 legt eine Kugel dorthin
     void wuestePruef(int was, int i = 0) { was == 0 ? skorpionKippt(i) : was == 1 ? tpRumst(0, 3) : tpStrecke(); }  // nur für Tests
@@ -3796,6 +3885,23 @@ struct Welt {
     void eilen();                           // R macht Karren, Loren, Teppich und Ponys schneller
     float eilig() const { return 1 + .35f * spiel.eile; }
     bool bossSchild() const, starkSchild(const Gegner& g) const;  // gerade prallt alles ab
+    // Boss mit Ziel, ziel.cpp
+    const ZielPlan* zielHier() const { return boss.art == BA::Keiner ? nullptr : zielPlan(boss.art, plan.arena ? ZM::Leicht : ZM::Voll); }
+    bool hatZiel() const { return zielHier(); }
+    ZM zielArt() const { return !hatZiel() ? ZM::Aus : plan.arena ? ZM::Leicht : ZM::Voll; }
+    bool zielFest() const { return hatZiel() && !boss.panzer.offen; }  // gerade gilt: erst die Aufgabe, dann das K.O.
+    int bossRunden() const, zielStuecke() const, zielFertig() const, koZeit() const;
+    int astHerzen() const { return 5 + spielerzahl() / 2 + (stufe >= Stufe::Schwer) - (stufe == Stufe::Leicht); }  // Baumriese: so viele Schläge hält ein Ast
+    ZS aufgabe() const;                    // was gerade zu tun ist. Keine: Er liegt, rappelt sich auf oder hat gar kein Ziel
+    bool panzerDa() const;                 // Schläge prallen ab
+    bool zielTeil(int i) const;            // dieser Körper gehört zur Aufgabe und lässt sich hauen
+    bool zielpunkt(int nr, V2& ort) const; // boss.cpp: alle gerade offenen wunden Punkte des Bosses, nr = 0, 1, … Zum Anvisieren und Werfen
+    std::vector<ZielOrt> zielOrte() const; // die Dinge der Aufgabe: Pfeil, Leuchten, Computerfreunde
+    bool zielComputer(int i, float koennen, Eingabe& e) const, zielLaesst(int i) const;  // Laesst: Computerfreunde lassen dem Menschen den Vortritt
+    void zielNeu() { zielRunde(); }                                          // ebenso: die Runde von vorn
+    void bossKoTest() { bossKo(); }
+    void schlagTest(int i, int schaden) { schadeGegner(i, schaden, {0, -1}, 0, 0, Ha::Neben); }
+    void zielTest() { panzerAb(aufgabe(), ge[size_t(boss.vorn())].pos, -1); }  // nur für Tests und Prüfbilder: ein Stück weiter
     void bossTest(int angriff) { bossZiel(), bossAnsage(angriff, w.br.gross); }  // nur für Tests und Prüfbilder
     V2 tauPlatz(int k) const;
     int tauFrei(int i) const;
@@ -3886,7 +3992,11 @@ struct Welt {
     V2 teStapel() const;
     int teWach() const;               // so viele spielen gerade wirklich mit
     bool teComputer(int i, float koennen, Eingabe& e) const;
-    bool ritterComputer(int i, float koennen, Eingabe& e) const;
+    bool ritterComputer(int i, float koennen, Eingabe& e) const, leuchterComputer(int i, Eingabe& e) const;
+    int leuchterNah(V2 p) const, ritterWahl() const;
+    void ritterKerzen(int ansage);
+    int leuchterUeber(V2 p) const;    // dieser Leuchter hängt über der Stelle, sonst -1
+    bool leuchterReif(int k) const;   // der Ritter steht gerade darunter
     bool golemWach(int k) const, golemComputer(int i, float koennen, Eingabe& e) const;
     bool lzLaeuft() const;            // Lanzenstechen
     int lzBis() const;                // so viele Takte bis zum Treffen
@@ -4191,17 +4301,21 @@ private:
     void ritterTakt();
     bool ritterTreffer(int i, int held, V2 richtung, Ha art, float& f);
     bool knochenritter();
+    void leuchterStarten(), leuchterWeg(), leuchterTakt();
+    bool leuchterHieb(int i, int held, V2 richtung), leuchterPose(), ritterKopfHieb(int i, int held, V2 richtung, Ha art);
     // golem.cpp
-    void einsiedlerStarten(), einsiedlerTakt(), esKippt(int held), einsiedlerTreffer(int i, int held, V2 richtung, Ha art, float& f);
-    bool einsiedler();
-    void dracheStarten(), dracheTakt(), dracheTreffer(int i, int held, Ha art, float& f), drFelsen(bool sofort), drTuch(), drTuchTakt();
+    void einsiedlerStarten(), einsiedlerTakt(), esBereit(), esWeg(), esAnker();
+    bool einsiedler(), esHieb(int i, int held, V2 richtung);
+    void dracheStarten(), dracheTakt(), dracheTreffer(int i, float& f), drFelsen(bool sofort), drTuch(), drTuchTakt();
+    void drFaesser();
     bool dracheAngriff(), drTuchHeld(int i, const Eingabe& e);
     void koenigStarten(), koenigTakt(), koenigTreffer(int i, float& f), stkWaechst(), stkErinnert(), stkSturm(), stkSturmTakt();
     bool koenigAngriff(), koenigHeld(int i, const Eingabe& e), stkHuepft(int klein), stkSchiesst(int klein), stkDreht();
     void dfStarten(), dfFaellt(int i, bool kostet = true), dfSchlag(int i, float weit), dfNiest(bool gewollt);
     bool dfSpiel(), dfHeld(int i, const Eingabe& e, bool neuA, bool neuX);
-    void golemStarten(), golemTakt(), golemKugel(int k, V2 bis), golemFaellt(int k, int held), golemKippt(int held);
-    bool golemTreffer(int i, int held, V2 richtung, Ha art, float& f), kanonengolems();
+    void golemStarten(), golemTakt(), golemKugel(int k, V2 bis), golemFaellt(int k, int held), golemKo();
+    int golemStock(int k) const;
+    bool kanonengolems();
     // yeti.cpp
     void yetiStarten();
     void yetiTakt();
@@ -4339,6 +4453,11 @@ private:
     int teil(V2 pos, float dick);
     int bossZiel();
     int zugleich() const { return std::max(1, spielerzahl() - 1); }  // so viele Helden trifft ein Angriff zugleich
+    bool panzerAb(ZS was, V2 ort, int wer), panzerHaelt(int i, int held, Ha art, V2 richtung), zielVorKo();
+    void zielPrallt(V2 ort, int held, V2 richtung, bool ding), bossKo(), bossRappelt(), zielTakt(), zielRunde(), zielBereit(), scharRein();
+    int zielAngriff();
+    float zielWucht() const, zielLeben() const;
+    int zielGruppe() const;
     bool schuettelbaum();
     bool schleimkoenig();
     void koenigTeilen();
@@ -4413,6 +4532,9 @@ private:
     void trugStarten(), trugTakt(), trugAlle(), trugPlatzt(int i), oasenStarten(), oasenTakt();
     void loewe(int i, int ziel, float weit), loeweSagtAn(int i), loeweRaus(int i, int von), loeweWirft(V2 nach);
     bool loewePlatz(int i, V2& o), loeweGetroffen(int i, int held, Ha art);
+    void fassWeg(), fassFort(Knallfass& f), fassRein(V2 von, V2 nach, bool funke), fassKnall(Knallfass& f, V2 o, int wer, bool weh);  // knallfass.cpp
+    bool fassPlatz(V2 ziel, V2& o);
+    FassTreffer fassTakt(V2 ziel, float r);
     void ruedigerStarten(), ruMelonen(), ruedigerTakt(), ruedigerTreffer(int i, float& f);  // ruediger.cpp
     V2 ruMelonenOrt(int k) const;
     bool ruFrisst(int ding, int wer, V2 o), ruedigerAngriff();

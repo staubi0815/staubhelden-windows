@@ -34,10 +34,12 @@ static Rat ratMeister(const Welt& w, int was) {
         default: return w.meister.fliegen() && w.meister.flug[0].t > 40 ? rTrick("Bumerang zurückschlagen!", "A") : rWeg("Raus aus der Bahn!");
     }
 }
+static Rat zielRat(const Welt& w);  // ziel.h
 static Rat bossRat(const Welt& w) {
     const auto& b = w.boss;
     if (!bossDa(w) || w.wahlZeit || w.gewonnen || w.verloren || w.wellenPause > 0 || b.teil[0] < 0) return {};
     if (b.z == BZ::Auftritt || b.z == BZ::Wandel || (b.z == BZ::Zieht && b.art != BA::Knarz) || b.z == BZ::Befreit) return {};
+    if (w.zielFest()) return zielRat(w);
     const V2 o = w.ge[size_t(b.vorn())].pos;
     const float kopf = 2.4f + 2.2f * w.ge[size_t(b.vorn())].dick;
     const bool an = b.z == BZ::Angriff, warnt = an && b.t < b.ansage;
@@ -58,31 +60,12 @@ static Rat bossRat(const Welt& w) {
         return oben ? rDrauf("Auf den Staub im Ohr hauen!") : kitzelt || w.spielerzahl() < 2 ? rBei(rTrick("Den Arm hinauflaufen!"), w.grGelenk(), 1.6f) : rBei(rTrick("Einer kitzelt den Daumen!", "Y"), w.grDaumen(), 1.8f);
     }
     if (b.z == BZ::Wanken) return rBei(rDrauf(b.art == BA::Grossmaul ? (w.gross.klemmt >= 0 ? "Einer hält, alle anderen hauen!" : "Auf den wehen Zahn hauen!") : "Jetzt draufhauen!"), o, b.art == BA::Baumriese || b.art == BA::Staubkoenig ? 3.f : kopf);
-    if (b.art == BA::Baumriese) {
-        for (auto& p : w.sp)
-            if (p.aktiv && p.fest > 0) return w.spielerzahl() > 1 ? rBei(rTrick("Freund freihauen!", "A"), p.pos, 2.6f) : rTrick("Schnell drücken!", "A");
-        if (b.teil[1] >= 0 && w.ge[size_t(b.teil[1])].lebt) return rBei(rDrauf("Auf den Arm hauen!"), w.ge[size_t(b.teil[1])].pos, 1.7f);
-    }
-    if (b.art == BA::Kanonengolems)
-        for (auto& q : w.golem.kugel)
-            if (q.z == 2) return rTrick("Kugel zurückschlagen!", "A");
-    if (b.art == BA::Einsiedler && (w.krebs.arm == 1 || w.krebs.arm == 2) && !(an && (a == 3 || a == 5))) return w.krebs.arm == 1 ? rBei(rTrick("Auf den Krakenarm stellen!"), w.krebs.armOrt, 1.5f) : rTrick("Auf den Krakenarm stellen!");
-    if (b.art == BA::Drache && w.drache.liegt) return rBei(rDrauf("Auf die Nase hauen!"), o, 3);
     if (b.art == BA::Staubkoenig && b.z == BZ::Luecke) {
         if (b.teil[1] >= 0 && w.ge[size_t(b.teil[1])].lebt) return rBei(rDrauf("Auf die Hand hauen!"), w.ge[size_t(b.teil[1])].pos, 2.2f);
         if (b.angriff == 0) return rBei(rDrauf("Er hustet: draufhauen!"), o, 4.2f);
     }
     if (b.puste && b.z == BZ::Luecke && !(b.art == BA::Knochenritter && !b.phase)) return rBei(rDrauf("Außer Puste: draufhauen!"), o, kopf);
     switch (b.art) {
-        case BA::Schuettelbaum:
-            if (a == 0 && warnt) return rWeg("Raus aus den Kreisen!");
-            if (a == 1) return rWeg("Weg von ihm!");
-            if (a == 2) {
-                const Ding* d = ratDing(w, DA::Baum, -1, o);
-                return !d ? rWeg("Raus aus der Bahn!") : b.baum >= 0 ? rWeg("Jetzt zur Seite!") : rBei(rTrick("Vor einen Baum locken!"), d->pos, 4);
-            }
-            if (w.baelle(BS::Gold)) return rTrick("Goldenen Apfel zurückschlagen!", "A");
-            return rDrauf("Draufhauen!");
         case BA::Schleimkoenig:
             if (a == 0) return rWeg("Weg vom Schatten!");
             if (a == 1) return rWeg("Dreimal ausweichen!");
@@ -99,12 +82,6 @@ static Rat bossRat(const Welt& w) {
             }
             return rDrauf("Draufhauen!");
         }
-        case BA::Baumriese:
-            if (a == 0) return rTrick("Weglaufen, Wurzeln zusammenlocken!");
-            if (a == 1) return rWeg("Raus aus dem Streifen!");
-            if (a == 2) return rWeg("Raus aus dem Kreis!");
-            if (a == 3) return rWeg("Durch die goldene Lücke!");
-            return rDrauf("Draufhauen!");
         case BA::Wichtelturm:
             if (a == 0) return rWeg("In die Lücken stellen!");
             if (a == 1) return rWeg("Raus aus dem Streifen!");
@@ -130,31 +107,6 @@ static Rat bossRat(const Welt& w) {
             if (a == 2) return rWeg("Raus aus der Bahn, es kommt zurück!");
             if (a == 3) return rTrick("Auf den Kopf hauen!", "A");
             return b.phase ? rDrauf("Draufhauen!") : rTrick("Von hinten draufhauen!", "A");
-        case BA::Kanonengolems:
-            if (a == 0) return rWeg("Raus aus der Bahn!");
-            if (a == 1) return rWeg("Weg von den Kreisen!");
-            if (a == 2) return rDrauf("Turm umhauen!");
-            return rDrauf("Von der Seite draufhauen!");
-        case BA::Einsiedler:
-            if (a == 0) return rWeg("Raus aus den Kreisen!");
-            if (a == 1) return rWeg("Weg von der Schere!");
-            if (a == 2) return rWeg("Raus aus der Bahn!");
-            if (a == 3) return rWeg("Über die Ringe springen!", "B");
-            if (a == 4) return rWeg("Zwischen die Streifen!");
-            if (a == 5) return rWeg("Über den Anker springen!", "B");
-            return rDrauf("Von vorn draufhauen!");
-        case BA::Drache: {
-            if (a == 0) {
-                const DrFels* f = nullptr;
-                for (auto& q : w.drache.fels)
-                    if (q.z == 2 && (!f || laenge(q.o - w.drache.weht * 6 - o) < laenge(f->o - w.drache.weht * 6 - o))) f = &q;
-                return f && warnt ? rBei(rWeg("Hinter einen Felsen!"), f->o, 3) : warnt ? rWeg("Zur Seite!") : Rat{};
-            }
-            if (a == 1) return rWeg("Gegen den Wind laufen!");
-            if (a == 2 || a == 3) return rWeg("Raus aus dem Streifen!");
-            if (a == 4) return rWeg("Über die Ringe springen!", "B");
-            return rTrick("Nah bei einem Felsen bleiben!");
-        }
         case BA::Staubkoenig:
             if (a == 0) return rWeg("Weglaufen, er zieht euch an!");
             if (a == 1) return rWeg("Raus zwischen den Händen!");

@@ -1,0 +1,11 @@
+test_boss messe 60 4-5
+test_boss messe 60 6-4
+test_boss
+test_arena
+test_ritter
+test_drache
+test_gleich
+test_haenger 1 4-5
+test_haenger blase 4-5
+zufall 3 4-5
+zufall 3 6-4

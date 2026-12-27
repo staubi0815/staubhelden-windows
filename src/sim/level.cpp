@@ -731,7 +731,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     lichtBauen();
     rollBauen();
     schlachtBauen();
-    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, koenig = {}, teppich = {}, huetchen = {};
+    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, faesser = {}, koenig = {}, teppich = {}, huetchen = {};
     schlote.clear();
     for (V2 q : plan.schlote) schlote.push_back({q});
     if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();

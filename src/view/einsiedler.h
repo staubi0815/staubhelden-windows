@@ -188,12 +188,22 @@ static void sandburgZeichen(const Welt& w) {
 static float esDreh = 0, esGang = 0, esSchnapp = 0, esKnall = 0, esKracht = 0, esNeuHaus = 0, esTaucht = 0;
 static int esSeite = 1, esTipp = 0;
 static V2 esOrt;
+struct EsWeg {  // ein Schloss oder eine Planke segelt davon
+    V2 p;
+    float t = 99, seite = 0;
+    V2 r{};
+};
+static EsWeg esWeg;
 static bool esDa(const Welt& w) { return bossDa(w) && w.boss.art == BA::Einsiedler; }
 struct EsHaltung {
     float y = 0, kipp = 0, roll = 0, hoch = 1, ts = 0, gang = 0, deckel = -.32f;
     float arm[2] = {}, hebt[2] = {}, offen[2] = {.2f, .2f}, vor[2] = {};  // links, rechts: zur Seite, hoch, Zange, gestreckt
     bool zu = false, boese = false, blinzelt = false;
     Color ton = WHITE;
+    float uhr = 0;
+    int risse = 0;                        // so oft hat es am Haus schon gekracht
+    std::array<bool, 2> schloss{true, true};
+    std::array<SigTon, 2> schlossTon{};
 };
 static void esHaus(int haus, V2 o, float dreh, const EsHaltung& h) {
     auto setz = [&](int was, V2 p, float y, float kipp) {
@@ -206,7 +216,17 @@ static void esHaus(int haus, V2 o, float dreh, const EsHaltung& h) {
     if (haus == 1) {  // der Deckel hängt hinten am Scharnier
         const float cy = cosf(h.kipp), sy = sinf(h.kipp);
         setz(T_ES_DECKEL, esDort(o, dreh, 0, -1.76f * cy + 1.42f * sy), h.y + (1.42f * cy + 1.76f * sy) * h.hoch, h.kipp + h.deckel);
+        const float k = h.kipp + h.deckel, ck = cosf(k), sk = sinf(k);
+        for (int n = 0; n < 2; n++)  // zwei Schlösser vorn am Deckel
+            if (h.schloss[size_t(n)]) {
+                const bool gelb = h.schlossTon[size_t(n)].s > 0;
+                const float y = -.42f, z = 2.32f, zappelt = gelb ? .3f * sigWackel(h.uhr) : 0;
+                auto& l = stelle(T_ES_SCHLOSS, esDort(o, dreh, n ? .72f : -.72f, -1.76f * cy + 1.42f * sy + z * ck + y * sk), h.y + (1.42f * cy + 1.76f * sy + y * ck - z * sk) * h.hoch, dreh, gelb ? 1.45f + .1f * sigAtem(h.uhr) : 1.1f, h.kipp, h.ton, h.ts * .4f);
+                l.form[3] = h.roll + zappelt;
+                sigAn(l, h.schlossTon[size_t(n)]);
+            }
     }
+    for (int k = 0; k < std::min(h.risse, 2) && haus != 1; k++) setz((haus ? T_ES_LOCH_1 : T_ES_RISSE_1) + k, o, h.y, h.kipp);
 }
 // haus -1: nackt, 3: seine Burg aus Sand
 static void esKoerper(int haus, V2 o, float dreh, const EsHaltung& h) {
@@ -295,16 +315,26 @@ static void esBild(const Welt& w) {
         esDreh = 0, esKoerper(0, f.mitte() + V2{0, -hf.z * .3f}, 0, h);
         return;
     }
+    if (esWeg.t < 46) {
+        const float u = esWeg.t / 46;
+        const V2 r = esWeg.seite != 0 ? V2{esWeg.seite * 2.6f, 1.6f} : esWeg.r * 4.f;
+        if (esWeg.seite != 0) stelle(T_ES_SCHLOSS, esWeg.p + r * u, 1 + 7 * u * (1 - u) - .8f * u, 5 * u, 1.3f, 6 * u, SIG_GELB, .3f);
+        else
+            for (int k = 0; k < 3; k++) stelle(T_LR_BALKEN, esWeg.p + r * u + V2{float(k - 1) * 1.1f * u, .3f * float(k)}, 1.2f + 8 * u * (1 - u) - u, float(k) + 4 * u, .5f, 7 * u + float(k));
+    }
     const auto& g = w.ge[size_t(b.teil[0])];
     const float t = float(b.t);
     if (b.z != BZ::Befreit) esOrt = g.pos;
     V2 o = esOrt;
     int haus = b.z == BZ::Befreit ? -1 : s.haus;
     EsHaltung h;
+    h.risse = s.risse, h.uhr = T;
+    for (size_t k = 0; k < 2; k++) h.schloss[k] = s.schloss[k] > 0, h.schlossTon[k] = zielTon(w, w.esSchlossOrt(int(k)));
     h.ton = MOTTENLILA, h.ts = .16f, h.boese = true, h.gang = esGang, h.blinzelt = w.takt % 170 < 8;
     h.hoch = 1 + .02f * sinf(T * .07f);
     for (int k = 0; k < 2; k++) h.hebt[k] = .22f + .08f * sinf(T * .09f + float(k) * 2), h.offen[k] = .2f + .16f * sinf(T * .13f + float(k)), h.arm[k] = .1f;
     if (s.gerumst) h.hoch -= .2f * float(s.gerumst) / 24 * fabsf(cosf(float(s.gerumst) * .4f)), h.roll = .08f * sinf(float(s.gerumst) * .8f);
+    if (w.panzerDa()) h.ton = sigPanzerTon(zielPrallt).c, h.ts = sigPanzerTon(zielPrallt).s, h.roll += .06f * zielPrallt * sinf(zielPrallt * 18);
     if (b.z == BZ::Auftritt) {  // Augen auf, Scheren hoch
         const float f2 = std::clamp((t - 24) / 26, 0.f, 1.f);
         h.blinzelt = t < 24, h.y = .7f * sinf(std::clamp((t - 24) / 20, 0.f, 1.f) * PI);
@@ -323,8 +353,16 @@ static void esBild(const Welt& w) {
         if (b.angriff == 4) h.hoch = 1 + .06f * an - .16f * esKnall, h.roll = .03f * sinf(T * 1.2f) * an;
         if (b.angriff == 5 && s.wirbelt > b.ansage) h.roll = .06f * sinf(T * .3f), h.gang = T * .3f;
     }
-    if (b.z == BZ::Wanken) {  // umgekippt: liegt auf dem Haus und strampelt
-        const float u = std::min(1.f, t / 10), auf = std::clamp((float(b.dauer) - t) / 12, 0.f, 1.f);
+    if (b.z == BZ::Luecke && s.zu)  // zu und schwindlig: Die Truhe eiert
+        h.zu = true, h.ton = {92, 98, 136, 255}, h.ts = .85f, h.deckel = .03f * fabsf(sinf(T * .23f)), h.roll = .07f * sinf(T * .16f) * std::max(.3f, 1 - t / 90);
+    if (s.anker) {  // die Kette hält ihn fest, er stemmt sich dagegen
+        const float zerrt = std::min(1.f, float(s.zug) / 60);
+        h.kipp = .1f + .2f * zerrt + .04f * zerrt * sinf(T * .9f), h.y = .12f * zerrt, h.gang = T * (.2f + .3f * zerrt), h.boese = false, h.roll = .05f * sinf(T * .14f);
+        for (int k = 0; k < 2; k++) h.hebt[k] = .7f + .4f * zerrt + .3f * sinf(T * .3f + float(k) * 3), h.offen[k] = .5f + .3f * sinf(T * .4f + float(k));
+    }
+    if (b.z == BZ::Wanken || b.z == BZ::Rappelt) {  // K.O.: liegt auf dem Haus und strampelt
+        const float u = std::min(1.f, t / 10), auf = b.z == BZ::Rappelt ? 1 - std::min(1.f, t / 40) : 1;
+        if (b.z == BZ::Wanken) h.ton = sigOffenTon(T).c, h.ts = sigOffenTon(T).s;
         h.kipp = -.62f * u * auf, h.y = .42f * u * auf, h.gang = T * .45f, h.blinzelt = w.takt / 14 % 2, h.roll = .07f * sinf(T * .2f), h.boese = false;
         for (int k = 0; k < 2; k++) h.hebt[k] = .8f + .35f * sinf(T * .33f + float(k) * 3), h.arm[k] = .35f, h.offen[k] = .5f + .3f * sinf(T * .4f + float(k));
     }
@@ -374,20 +412,36 @@ static void esBild(const Welt& w) {
                 for (float d = 1.6f; d < weit; d += .36f) stelle(T_ES_GLIED, o + r * d, .42f + .08f * sinf(d * 2 + T * .3f), a, 1.15f, 0, {255, 90, 70, 255}, warm);
                 stelle(T_ES_ANKER, o + r * weit, .42f, a, 1.05f, 0, {255, 90, 70, 255}, warm);
             }
+    if (s.anker) {  // Kette und Anker. Hängt sie durch, liegt er noch, straff wird sie erst beim Ziehen
+        const V2 d = s.ankerOrt - o;
+        const float weit = laenge(d), a = atan2f(d.x, d.z), f = s.anker == 1 ? std::min(1.f, float(s.ankerT) / 28) : 1, hoch = 5 * f * (1 - f), lose = s.zug ? .02f : .22f;
+        const V2 r = norm(d);
+        const SigTon ton = zielTon(w, s.ankerOrt);
+        for (float v = 1.2f; v < weit - .1f; v += .34f) {
+            const float u = v / std::max(1.f, weit);
+            auto& l = stelle(T_ES_GLIED, o + r * v, std::max(.12f, .75f * (1 - u) + .45f * u - lose * sinf(u * PI) * 2) + hoch * u + (s.zug ? .03f * sinf(T * 1.3f + v * 5) : 0), a, 1.4f);
+            sigAn(l, ton);
+        }
+        auto& l = stelle(T_ES_ANKER, o + r * (weit - .75f), (s.zug ? .75f : .62f) + hoch, a, 1.5f + .12f * sigAtem(T) * (ton.s > 0), s.anker == 1 ? 0 : .32f);
+        l.form[3] = .16f * sigWackel(T) * (ton.s > 0);
+        sigAn(l, ton);
+        for (size_t i = 0; i < 4; i++)
+            if (s.zieht[i] && s.zug && w.takt % 5 == int(i)) plus(FA::Staub, w.sp[i].pos - r * .4f, .1f, .4f, 20, SANDSTAUB, {-r.x * .03f, .03f, -r.z * .03f});
+    }
     // Der helfende Arm
     if (s.arm) {
         const float at = float(s.armT), u = s.arm == 1 ? std::clamp(at / 50, 0.f, 1.f) : s.arm == 2 ? 1 : std::clamp(1 - at / 40, 0.f, 1.f), v = u * u * (3 - 2 * u);
         const Vector3 fuss{kr.x - 1.2f, -.4f, kr.z + 1.2f};
         Vector3 da{kr.x - 2 + (s.armOrt.x - kr.x + 2) * v, .16f + (s.arm == 3 ? 5.5f * sinf(std::min(1.f, at / 16) * PI * .5f) * u : 2.4f * sinf(v * PI)), kr.z + 2 + (s.armOrt.z - kr.z - 2) * v};
+        const size_t arm = lagen.size();
         krakeArm(fuss, da, 1.4f + 1.6f * (1 - v), 1.15f, .25f, T, true);
+        const SigTon ton = s.arm == 2 ? zielTon(w, s.armOrt) : SigTon{};
+        for (size_t i = arm; i < lagen.size(); i++) sigAn(lagen[i], ton);
     }
 }
-static void esBoden(const Welt& w) {
-    if (!esDa(w)) return;
-    const auto& s = w.krebs;
-    const float T = w.takt, puls = .5f + .5f * sinf(T * .18f);
-    if (s.arm == 1) kreis(s.armOrt, .06f, 1.5f * std::min(1.f, float(s.armT) / 50), GOLDGELB, .1f, .12f);
-    if (s.arm == 2) kreis(s.armOrt, .06f, 1.5f + .08f * puls, GOLDGELB, .16f, .2f), kreis(s.armOrt, .07f, 1.05f - .1f * puls, WHITE, .06f, 0);
+static void esBoden(const Welt& w) {  // dunkel darunter, damit sich das Gelb vom Sand abhebt
+    if (esDa(w) && w.krebs.anker == 2) kreis(w.krebs.ankerOrt, .045f, 1.25f, {40, 30, 62, 170}, .5f, .5f);
+    if (esDa(w) && w.krebs.arm == 2) kreis(w.krebs.armOrt, .045f, 1.6f, {40, 30, 62, 130}, .5f, .5f);
 }
 static void esTakt(const Welt& w) {
     if (!esDa(w)) {
@@ -400,25 +454,21 @@ static void esTakt(const Welt& w) {
     const float lief = esOrt.x > 1e5f ? 0 : laenge(g.pos - esOrt), will = b.z == BZ::Befreit || (b.z == BZ::Wandel && (b.t < 45 || b.t > 98)) ? 0 : atan2f(g.blick.x, g.blick.z);
     esGang = b.z == BZ::Laeuft && lief > .004f ? fmodf(esGang + .3f, 2 * PI) : 0;
     esDreh += remainderf(will - esDreh, 2 * PI) * .16f;
+    esWeg.t = std::min(99.f, esWeg.t + 1);
     esKnall = std::max(0.f, esKnall - .06f), esSchnapp = std::max(0.f, esSchnapp - .05f), esKracht = std::max(0.f, esKracht - .05f);
     const V2 o = g.pos;
     if (b.z == BZ::Laeuft && s.haus == 0 && w.takt % 11 == 0) plus(FA::Staub, esDort(o, esDreh, 2, -.2f), 2.6f, .35f, 40, {240, 240, 246, 255}, {.01f, .035f, 0});  // sie dampft
     if (s.zu && lief > .05f && w.takt % 2 == 0) plus(FA::Staub, o + V2{zf() * 2 - 1, zf() * 2 - 1}, .2f, .7f, 28, SANDSTAUB, {0, .03f, 0});
     if (b.z == BZ::Wandel && b.t > 45 && b.t < 105 && b.t % 4 == 0) plus(FA::Staub, o + V2{zf() - .5f, 0}, .1f, .5f, 24, SANDSTAUB, {0, .03f, 0});
-    if (b.z == BZ::Wanken && w.takt % 14 == 0) plus(FA::Stern, o + V2{zf() * 2 - 1, .6f}, 2.5f, .4f, 30, WHITE, {0, .02f, 0});
+    if ((b.z == BZ::Wanken || (b.z == BZ::Luecke && s.zu)) && w.takt % 14 == 0) plus(FA::Stern, o + V2{zf() * 2 - 1, .6f}, 2.5f, .4f, 30, WHITE, {0, .02f, 0});
     if (s.wirbelt > b.ansage && w.takt % 3 == 0)
         for (auto& q : w.gf)
             if (q.lebt && q.form == GF::Zeiger && q.von == b.teil[0]) plus(FA::Staub, o + V2{sinf(q.winkel(q.t)), cosf(q.winkel(q.t))} * s.weit, .3f, .5f, 20, SANDSTAUB, {0, .03f, 0});
     if (s.arm == 1 && s.armT == 1)
         for (int k = 0; k < 10; k++) plus(FA::Funke, {w.feldMitte().x + 3 + zf() * 3, w.feldMitte().z - w.feldHalb().z - 4}, .3f, .5f, 34, GISCHT, {zf() * .1f - .05f, .1f + .08f * zf(), .04f});
 }
-static void esZeichen(const Welt& w) {
-    if (!esDa(w) || w.wahlZeit || w.krebs.arm != 2) return;
-    hinPfeil(w.krebs.armOrt, 1.5f, GOLDGELB, float(w.takt));
-    if (esTipp < 4) {
-        const Vector2 q = bildOrt({w.krebs.armOrt.x, 0, w.krebs.armOrt.z + 1.9f}, kam);
-        viewText("Draufstellen!", std::clamp(q.x, 130.f, 1150.f), std::clamp(q.y, 120.f, 600.f), 28, GOLDGELB, 1);
-    }
+static void esZeichen(const Welt& w) {  // bei den ersten beiden Malen zeigt ein Pfeil auf den Arm
+    if (esDa(w) && !w.wahlZeit && w.krebs.arm == 2 && esTipp < 2) hinPfeil(w.krebs.armOrt, 1.5f, SIG_GELB, float(w.takt));
 }
 static bool esEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;
@@ -441,14 +491,24 @@ static bool esEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::EsKette: sagtEinmal("Rassel, rassel!", o, {214, 224, 244, 255}); return true;
         case EA::EsWirbel: if (!viewRat) melden(w.spielerzahl() > 1 ? "Springt über den Anker!" : "Spring über den Anker!", GOLDGELB, 80); return true;
-        case EA::EsKling: ringsum(FA::Funke, o, 1.2f, 6, .28f, 16, {255, 236, 190, 255}, .1f, .05f), sagtEinmal(e.nach.x < .5f ? "Kling!" : e.nach.x < 1.5f ? "Klong!" : "Klonk!", o, {214, 224, 244, 255}); return true;
-        case EA::EsArm: if (!viewRat || esTipp < 3) melden(esTipp < 3 ? "Der Moorkrake hilft! Stellt euch auf seinen Arm" : "Der Arm kommt!", {255, 190, 210, 255}, 110); return true;
+        case EA::EsArm: if (esTipp < 1) melden("Der Moorkrake hilft!", {255, 190, 210, 255}, 100); return true;
         case EA::EsWurf: esTipp++, plus(FA::Ring, o, .2f, 1.8f, 16, WHITE), sagtEinmal("Huiii!", o, {255, 206, 226, 255}); return true;
         case EA::EsDach:
             esKracht = 1, wackel = std::max(wackel, .5f), ringsum(FA::Stern, o, 2.6f, 10, .5f, 34, GOLDGELB, .1f, .08f), ringsum(FA::Staub, o, 2, 10, .9f, 30, MOTTENLILA, .09f, .04f);
-            if (w.boss.z != BZ::Wanken) sagtEinmal("Rums aufs Dach!", o, GOLDGELB);
             return true;
-        case EA::EsKippt: wackel = std::max(wackel, .8f), ringsum(FA::Staub, o, .4f, 20, 1.2f, 38, SANDSTAUB, .13f, .05f); return true;  // „Jetzt!" sagt schon die große Lücke
+        case EA::EsSchloss: wackel = std::max(wackel, .15f), ringsum(FA::Funke, o, 1, 7, .32f, 18, {255, 236, 170, 255}, .1f, .06f); return true;
+        case EA::EsSchlossAb:
+            wackel = std::max(wackel, .4f), plus(FA::Ring, o, 1, 1.8f, 16, GOLDGELB), ringsum(FA::Stern, o, 1.1f, 9, .4f, 34, GOLDGELB, .1f, .1f);
+            esWeg = {o, 0, e.wert > .5f ? 1.f : -1.f};
+            return true;
+        case EA::EsLos: sagtEinmal("Hoppla!", o, {214, 224, 244, 255}); return true;
+        case EA::EsAnker: wackel = std::max(wackel, .4f), plus(FA::Ring, o, .1f, 2.2f, 18, WHITE), ringsum(FA::Staub, o, .2f, 14, .9f, 30, SANDSTAUB, .1f, .06f); return true;
+        case EA::EsPackt: plus(FA::Ring, o, .8f, 1.3f, 14, GOLDGELB), ringsum(FA::Funke, o, .8f, 6, .3f, 18, GOLDGELB, .07f, .06f); return true;
+        case EA::EsZerrt: wackel = std::max(wackel, .12f), ringsum(FA::Staub, o, .2f, 6, .5f, 22, SANDSTAUB, .07f, .04f); return true;
+        case EA::EsPlanke:
+            wackel = std::max(wackel, .7f), ringsum(FA::Staub, o, 1.2f, 16, 1, 36, {214, 166, 112, 255}, .12f, .08f), ringsum(FA::Stern, o, 1.8f, 9, .45f, 36, GOLDGELB, .1f, .1f);
+            esWeg = {o, 0, 0, e.nach};
+            return true;
         case EA::EsHausWeg: {  // sein Haus zerspringt
             wackel = std::max(wackel, .7f);
             const Color F[3] = {{150, 206, 226, 255}, {214, 166, 112, 255}, {178, 126, 84, 255}}, c = F[std::clamp(int(e.wert), 0, 2)];

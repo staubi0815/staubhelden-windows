@@ -134,6 +134,55 @@ int main(int argc, char** argv) {
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
         PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
     }
+    {  // Ohne Eintrag für die Arena hat dort kein Boss einen Panzer: Daneben stehen und draufhauen gewinnt
+        for (BA wen : {BA::Kettenkarl, BA::Brummelyeti, BA::BumerangBert, BA::Knochenritter, BA::Goldritter, BA::Schuettelbaum, BA::Baumriese})
+            for (int n : {1, 4}) {
+                auto x = gegen(wen, {0, n > 1 ? 1 : -1, n > 1 ? 2 : -1, n > 1 ? 3 : -1}, Stufe::Mittel, 5);
+                PRUEFE(x.zielArt() == ZM::Aus && !x.panzerDa());
+                int kling = 0, t = 0;
+                for (; t < 360 * TAKT && x.boss.z != BZ::Befreit; t++) {
+                    std::array<Eingabe, 4> e;
+                    const auto& g = x.ge[size_t(x.boss.vorn())];
+                    for (int i = 0; i < n; i++) {
+                        auto& q = x.sp[size_t(i)];
+                        q.leben = q.maxLeben, q.schutz = 9, q.fest = 0;
+                        q.pos = g.pos + V2{std::sin(float(i) * 1.57f), std::cos(float(i) * 1.57f)} * (g.dick + 1.1f);
+                        e[size_t(i)].angriff = t % 10 < 4, e[size_t(i)].ziel = norm(g.pos - q.pos);
+                    }
+                    x.tick(e);
+                    for (auto& q : x.ereignisse) kling += q.art == EA::PanzerKling;
+                }
+                PRUEFE(x.boss.z == BZ::Befreit && !kling);
+                printf("  Arena, nur draufhauen zu %d: %-16s %3d s\n", n, x.bossWerte().name.c_str(), t / TAKT);
+            }
+    }
+    {  // Mit Eintrag: ein Stück Panzer am Anfang und eines bei der Hälfte, danach langes K.O., dazwischen normal verwundbar
+        zielTestPlan({BA::Schuettelbaum, {{ZS::Apfel}, {ZS::Apfel}}, {{1}, {1}}, Art::Knochling});
+        auto x = gegen(BA::Schuettelbaum, {0, 1, -1, -1}, Stufe::Mittel, 5);
+        auto lauf = [&](auto bis) {
+            for (int t = 0; t < 1200 && !bis(); t++) {
+                for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9, q.pos = x.feldMitte() + V2{0, x.feldHalb().z - 1};
+                x.tick({});
+            }
+        };
+        const int boss = x.boss.vorn(), lang = x.koZeit();
+        PRUEFE(x.zielArt() == ZM::Leicht && x.bossRunden() == 2 && zielPlan(BA::Schuettelbaum)->was[0][1] == ZS::Apfel);
+        for (int r = 0; r < 2; r++) {
+            PRUEFE(x.panzerDa() && x.zielStuecke() == 1 && x.boss.phase == r);
+            const int vor = x.boss.leben;
+            x.schlagTest(boss, 40);
+            PRUEFE(x.boss.leben == vor);
+            x.zielTest();
+            PRUEFE(x.boss.z == BZ::Wanken && x.boss.dauer == lang && lang == 390 * 3 / 2);
+            lauf([&] { return x.boss.z == BZ::Laeuft; });
+            PRUEFE(!x.panzerDa() && x.hatZiel() && x.aufgabe() == ZS::Keine);
+            x.schlagTest(boss, 7);
+            PRUEFE(x.boss.leben < vor && x.boss.phase == r);
+            x.schlagTest(boss, 100000);  // auch hier höchstens bis zur Hälfte, dann verwandelt er sich
+            PRUEFE(r ? x.boss.z == BZ::Befreit : x.boss.z == BZ::Wandel && x.boss.phase == 1 && x.boss.leben == x.boss.maxLeben / 2);
+            if (!r) lauf([&] { return x.boss.z == BZ::Laeuft; });
+        }
+    }
     for (int st = 0; st < STUFEN; st++) {  // Nachschub: in Welle 1 zweimal, in Welle 3 dreimal, mit dem Boss einmal
         Welt x;
         x.starteLevel(w, p, Stufe(st), {0, 1, -1, -1}, 7);

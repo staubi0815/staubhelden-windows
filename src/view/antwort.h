@@ -71,11 +71,17 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::Abprall:
             if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
             break;
-        case EA::SchildKling: hart(int(e.wert), "Schild! Kurz warten!"); break;
+        case EA::SchildKling: if (!w.zielFest()) hart(int(e.wert), "Schild! Kurz warten!"); break;
         case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
-        case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;
-        case EA::Knoten: alle("Er hängt fest: draufhauen!"); break;
+        case EA::PanzerAb: {
+            const auto& z = ZIELWORTE[size_t(std::clamp(int(e.nach.x) / 10, 0, ZIELARTEN - 1))];
+            const int n = int(e.nach.x) % 10, soll = int(e.nach.z);
+            const auto t = std::string(z.ja) + (n < soll ? TextFormat(" Noch %d", soll - n) : "");
+            z.taste == 'A' && antwortMensch(w, wer) ? ja('A', t) : alle(t);
+            break;
+        }
+        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : ZIELWORTE[size_t(std::clamp(int(e.nach.x), 0, ZIELARTEN - 1))].nein); break;
         case EA::SeilZug: ja('Y', "Das Tor geht auf!"); break;
         case EA::InsHeu: alle("Er steckt im Heu!"); break;
         case EA::Los: {
@@ -199,17 +205,10 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (const int i = antwortNah(w, e.pos, 3); i >= 0) antworte(i, true, 'Y', "Das Feuer brennt!", w.sp[size_t(i)].pos);
             break;
         case EA::RiKopf: ja('A', "Kopf getroffen!"); break;
-        case EA::RiStolpert: alle("Er stolpert: draufhauen!"); break;
+        case EA::RiStolpert: if (!w.zielFest()) alle("Er stolpert: draufhauen!"); break;
         case EA::RiKling: hart(wer, "Harte Rüstung! Von hinten!"); break;
         case EA::GoZurueck: ja('A', "Zurückgeschlagen!"); break;
-        case EA::GoTrifft: alle("Volltreffer!"); break;
-        case EA::GoKling: hart(wer, "Zu hart! Von der Seite!"); break;
-        case EA::GoKippt: alle("Der Turm kippt: draufhauen!"); break;
-        case EA::EsKling: hart(wer, "Zu hart! Von vorn!"); break;
-        case EA::EsDach: ja('S', e.nach.x < e.nach.z ? TextFormat("Rums! Noch %d-mal", int(e.nach.z - e.nach.x)) : "Rums aufs Dach!"); break;
-        case EA::EsKippt: alle("Umgekippt: draufhauen!"); break;
-        case EA::DrKling: hart(wer, "Zu hart! Erst muss er liegen"); break;
-        case EA::DrPlumps: alle("Er liegt: auf die Nase hauen!"); break;
+        case EA::FassTrifft: ja('A', "Volltreffer!"); break;
         case EA::BumerangZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BumerangBonk: alle("Bonk! Draufhauen!"); break;
         case EA::KlPlatsch: e.nach.x > 0 ? ja('A', "Mitten ins Gesicht!") : nein('A', "Daneben!"); break;

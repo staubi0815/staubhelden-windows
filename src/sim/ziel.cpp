@@ -1,0 +1,410 @@
+// Boss mit Ziel: Panzer aus Stücken, K.O. am Boden, Aufrappeln. Aufbau und wie man einen Boss einträgt: docs/BOSSBAUSTEIN.md
+#include "sim.h"
+#include <algorithm>
+#include <cmath>
+namespace sim {
+// ---------- Je Boss eine Zeile ----------
+// Abenteuer: Ohne Aufgabe tut ihm nichts weh
+static const ZielPlan PLAENE[] = {
+    {BA::Schuettelbaum, {{ZS::Apfel, ZS::Apfel, ZS::Apfel}, {ZS::Baum}}, {{1}, {1}}, Art::Knochling},
+    {BA::Knochenritter, {{ZS::Leuchter, ZS::Leuchter}, {ZS::Kopf, ZS::Kopf, ZS::Kopf}, {ZS::Leuchter, ZS::Kopf, ZS::Leuchter}}, {{0, 2}, {3, 2}, {0, 2, 3}}, Art::Knochling},
+    {BA::Kanonengolems, {{ZS::Kugel, ZS::Kugel, ZS::Kugel}, {ZS::Turm, ZS::Turm, ZS::Turm}}, {{1}, {1}}, Art::Knochling},
+    {BA::Einsiedler, {{ZS::Dach, ZS::Dach}, {ZS::Schloss, ZS::Schloss}, {ZS::Anker, ZS::Dach, ZS::Anker}}, {{0, 1}, {1}, {4}}, Art::Knochling},
+    {BA::Drache, {{ZS::Knallfass, ZS::Knallfass}, {ZS::Funkenfass, ZS::Funkenfass}, {ZS::Knallfass, ZS::Funkenfass, ZS::Knallfass}}, {{0, 2}, {5}, {0, 2, 4, 1}}, Art::Knochling},
+    {BA::Baumriese, {{ZS::Ast, ZS::Ast}, {ZS::Wurzel}, {ZS::Ast, ZS::Wurzel, ZS::Ast}}, {{2}, {2, 3}, {2, 3}}, Art::Kobold},
+};
+// Arena: nur die großen Bosse, Welle 10, 20 und 31. Je Runde höchstens ein Stück, danach langes K.O. und normaler Kampf. Leere Zeile: in dieser Runde kein Panzer.
+// Wer hier fehlt, kämpft in der Arena ganz ohne Panzer, auch wenn er oben steht
+static std::vector<ZielPlan> ARENA = {};
+// Mit diesem Angriff kommt die Gelegenheit zur Aufgabe. -1: Sie hängt an keinem
+static int angriffFuer(ZS a) {
+    switch (a) {
+        case ZS::Apfel: return 0;
+        case ZS::Baum: return 2;
+        case ZS::Ast: return 1;
+        case ZS::Wurzel: return 0;
+        case ZS::Funkenfass: return 5;
+        case ZS::Leuchter: return 4;
+        case ZS::Kugel: return 0;
+        case ZS::Turm: return 2;
+        case ZS::Schloss: return 2;
+        case ZS::Anker: return 5;
+        default: return -1;
+    }
+}
+// So lange dauert die Lücke höchstens, wenn dieser Angriff dazwischenkommt (Grundwert der Ansage, danach Takte)
+constexpr int GELEGENHEIT = 6 * TAKT;
+
+const ZielPlan* zielPlan(BA a, ZM art) {
+    if (art == ZM::Voll) {
+        for (auto& p : PLAENE)
+            if (p.art == a) return &p;
+    } else if (art == ZM::Leicht)
+        for (auto& p : ARENA)
+            if (p.art == a) return &p;
+    return nullptr;
+}
+void zielTestPlan(const ZielPlan& p) { ARENA.push_back(p); }
+int Welt::bossRunden() const {
+    if (const auto* p = zielHier(); p && zielArt() == ZM::Voll) {
+        int n = 0;
+        for (auto& r : p->was) n += r[0] != ZS::Keine;
+        return n;
+    }
+    return boss.art == BA::Einsiedler || boss.art == BA::Klunkerkoenig ? 3 : 2;  // die ziehen zweimal um
+}
+int Welt::zielStuecke() const {
+    const auto* p = zielHier();
+    int n = 0;
+    if (p)
+        for (ZS a : p->was[std::clamp(boss.phase, 0, ZIEL_RUNDEN - 1)]) n += a != ZS::Keine;
+    return n;
+}
+int Welt::zielFertig() const {
+    int n = 0;
+    for (int k = 0; k < ZIEL_STUECKE; k++) n += boss.panzer.fertig >> k & 1;
+    return n;
+}
+bool Welt::panzerDa() const { return zielFest() && (boss.z == BZ::Laeuft || boss.z == BZ::Angriff || boss.z == BZ::Luecke); }
+ZS Welt::aufgabe() const {
+    if (!panzerDa()) return ZS::Keine;
+    const auto& r = zielHier()->was[std::clamp(boss.phase, 0, ZIEL_RUNDEN - 1)];
+    for (int k = 0; k < ZIEL_STUECKE; k++)
+        if (r[k] != ZS::Keine && !(boss.panzer.fertig >> k & 1)) return r[k];
+    return ZS::Keine;
+}
+int Welt::koZeit() const {
+    constexpr int T[STUFEN] = {480, 390, 330, 270};
+    return T[int(stufe)] * (spielerzahl() == 1 ? 5 : 4) / 4 * (zielArt() == ZM::Leicht ? 3 : 2) / 2;  // allein ist man nicht so schnell da
+}
+
+// ---------- Je Aufgabe: worum es geht ----------
+std::vector<ZielOrt> Welt::zielOrte() const {
+    std::vector<ZielOrt> o;
+    switch (aufgabe()) {
+        case ZS::Apfel:
+            for (auto& f : gf)
+                if (f.lebt && f.gold && f.t < f.ansage) o.push_back({f.pos, 1.2f, .8f, false});
+            for (auto& g : ge)
+                if (g.lebt && g.art == Art::Ball && g.sorte == BS::Gold) o.push_back({g.pos, 1.7f, .9f, true});
+            break;
+        case ZS::Baum:
+            for (auto& d : dinge)
+                if (d.art == DA::Baum && begehbar(d.pos, 1) && takt >= d.prall) o.push_back({d.pos, 4.4f, 1.5f, boss.z == BZ::Angriff && boss.angriff == 2});
+            break;
+        case ZS::Ast:
+            for (int k : {0, 1})
+                if (const int t = boss.teil[size_t(k + 1)]; t >= 0 && ge[size_t(t)].lebt)
+                    o.push_back({ge[size_t(t)].pos, 2.1f, 1.3f, true, boss.panzer.ast[size_t(k)], astHerzen()});
+            break;
+        case ZS::Wurzel:
+            for (auto& g : ge)
+                if (g.lebt && g.art == Art::Wurzel && g.knoten < 0) o.push_back({g.pos, 1.7f, .9f, g.z == GZ::Laeuft});
+            if (std::count_if(o.begin(), o.end(), [](auto& q) { return q.jetzt; }) < 2)  // eine allein verknotet sich nicht
+                for (auto& q : o) q.jetzt = false;
+            break;
+        case ZS::Knallfass:
+        case ZS::Funkenfass: {  // wer eines trägt, sieht zuerst, wohin damit
+            const bool funke = aufgabe() == ZS::Funkenfass;
+            if (boss.art == BA::Drache && fassTraegt(funke) >= 0) o.push_back({drNase(), funke ? 3.6f : 2.4f, 1.7f, !funke || drFliegt()});
+            for (auto& f : faesser)
+                if (f.z == FZ_LIEGT && f.funke == funke) o.push_back({dinge[size_t(f.ding)].pos, 1.4f, .85f, true});
+            break;
+        }
+        case ZS::Leuchter:  // das Seil leuchtet, sobald er darunter steht
+            for (int k = 0; k < int(ritter.leuchter.size()); k++)
+                if (ritter.leuchter[size_t(k)].z == LZ_HAENGT) o.push_back({ritter.leuchter[size_t(k)].haken, 2.6f, 1.1f, leuchterReif(k)});
+            break;
+        case ZS::Kopf:
+            if (ritter.ab) o.push_back({ritter.kopf, 2.f, 1.f, ritter.ruhe <= 0});
+            break;
+        case ZS::Kugel:
+        case ZS::Turm:  // liegende Kugeln. Kurz vor dem Knall ist es keine Einladung mehr, zurückschlagen geht trotzdem
+            for (auto& q : golem.kugel)
+                if (q.z == 1 || q.z == 2) o.push_back({q.z == 1 ? q.nach : q.o, 1.4f, .9f, q.z == 2 && q.brennt - q.t > GO_EILIG});
+            break;
+        case ZS::Dach:
+            if (krebs.arm == 1 || krebs.arm == 2) o.push_back({krebs.armOrt, 1.5f, 1.5f, krebs.arm == 2});
+            break;
+        case ZS::Schloss:
+            for (int k : {0, 1})
+                if (krebs.schloss[size_t(k)] > 0 && esSitzt()) o.push_back({esSchlossOrt(k), 1.4f, .7f, true});
+            break;
+        case ZS::Anker:
+            if (krebs.anker) o.push_back({krebs.anker == 1 ? krebs.ankerZiel : krebs.ankerOrt, 1.2f, 1.f, krebs.anker == 2});
+            break;
+        case ZS::Keine: break;
+    }
+    return o;
+}
+// Dieser Körper gehört zur Aufgabe: Schläge darauf prallen nicht ab
+bool Welt::zielTeil(int i) const {
+    const ZS a = aufgabe();
+    if (a == ZS::Leuchter)
+        for (int k = 0; k < int(ritter.leuchter.size()); k++)
+            if (ritter.leuchter[size_t(k)].seil == i) return leuchterReif(k);
+    if (boss.art == BA::Einsiedler) return i == krebs.ankerTeil || i == krebs.schlossTeil[0] || i == krebs.schlossTeil[1];
+    if (a == ZS::Kopf) return boss.art == BA::Knochenritter && ritter.ab && i == boss.teil[1];
+    return a == ZS::Ast && (i == boss.teil[1] || i == boss.teil[2]);
+}
+// Vor jeder Runde und nach jedem Aufrappeln: alles hinstellen, was die Aufgabe braucht
+void Welt::zielBereit() {
+    auto& p = boss.panzer;
+    if (boss.art == BA::Einsiedler) esBereit();
+    if (boss.art == BA::Baumriese) {  // so viele Äste, wie noch abzuhauen sind. Der rechte bleibt bis zuletzt
+        int rest = 0;
+        const auto& r = zielHier()->was[size_t(boss.phase)];
+        for (int k = 0; k < ZIEL_STUECKE; k++) rest += r[k] == ZS::Ast && !(p.fertig >> k & 1);
+        p.ast = {rest > 1 ? astHerzen() : 0, rest > 0 ? astHerzen() : 0};
+    }
+}
+// Alle Stücke sind weg. Wahr: Vor dem K.O. kommt noch etwas anderes
+bool Welt::zielVorKo() {
+    auto& p = boss.panzer;
+    if (boss.art == BA::Baumriese && boss.phase == 1 && !p.tau) {  // aus dem Wurzelknoten wird das Seil, an dem sie ihn umziehen
+        p.tau = true;
+        for (auto& f : gf)
+            if (f.von >= 0) f.lebt = false;
+        wurzelnWeg();
+        tauStarten();
+        return true;
+    }
+    return false;
+}
+
+// ---------- Gemeinsamer Ablauf ----------
+void Welt::zielRunde() {
+    auto& p = boss.panzer;
+    p.fertig = p.ko = p.seit = p.ohne = p.hilfe = 0, p.schar = 4 * TAKT;
+    p.kraft = p.neu = false, p.offen = !zielStuecke();
+    zielBereit();
+}
+bool Welt::panzerAb(ZS was, V2 ort, int wer) {
+    auto& p = boss.panzer;
+    if (!panzerDa() || was == ZS::Keine) return false;
+    const auto& r = zielHier()->was[size_t(boss.phase)];
+    int k = 0;
+    while (k < ZIEL_STUECKE && (r[k] != was || p.fertig >> k & 1)) k++;
+    if (k == ZIEL_STUECKE) return false;
+    p.fertig |= 1 << k;
+    p.seit = p.ohne = p.hilfe = 0, p.prall.fill(0);
+    gutschrift(wer, 10);
+    melde(EA::PanzerAb, ort, float(wer), El::Kein, {float(int(was) * 10 + zielFertig()), float(zielStuecke())});
+    if (zielFertig() == zielStuecke() && !zielVorKo()) bossKo();
+    return true;
+}
+// Ein Schlag trifft den Boss, und er liegt nicht. Wahr: Mehr passiert nicht
+bool Welt::panzerHaelt(int i, int held, Ha art, V2 richtung) {
+    if (!panzerDa()) return false;
+    auto& g = ge[size_t(i)];
+    auto& p = boss.panzer;
+    if (art == Ha::Neben) return true;
+    if (leuchterHieb(i, held, richtung) || ritterKopfHieb(i, held, richtung, art) || esHieb(i, held, richtung)) return true;
+    if (zielTeil(i)) {  // sein Ast steckt im Boden: Jeder Schlag zählt gleich, egal wie stark
+        if (g.blitz > 0) return true;
+        const int k = i == boss.teil[2];
+        g.blitz = 9, p.seit = 0, p.prall.fill(0);
+        if (held >= 0) sterneDazu(held, 3);
+        p.ast[size_t(k)] -= ksVoll ? 2 : 1, g.leben = std::max(1, p.ast[size_t(k)]);
+        melde(EA::AstHieb, g.pos, float(k), El::Kein, richtung);
+        if (p.ast[size_t(k)] > 0) return true;
+        const V2 o = g.pos;
+        p.ast[size_t(k)] = 0, g.lebt = false, boss.teil[size_t(k + 1)] = -1;
+        melde(EA::AstAb, o, float(k), El::Kein, richtung);
+        panzerAb(ZS::Ast, o, held);
+        return true;
+    }
+    // Ein Riese oder ein voll geladener Schlag bricht einmal je Runde ein Stück heraus, nie das letzte
+    if (held >= 0 && !p.kraft && (ksVoll || sp[size_t(held)].kraft == Kr::Riese) && zielFertig() + 1 < zielStuecke() && aufgabe() != ZS::Ast) {
+        p.kraft = true, g.blitz = 8;
+        return panzerAb(aufgabe(), g.pos, held);
+    }
+    if (g.blitz <= 0) zielPrallt(g.pos, held, richtung, false);
+    g.blitz = 5;
+    return true;
+}
+// Kling: tut ihm nicht weh. Erst wer fünfmal hintereinander abprallt, bekommt das rote X mit dem Grund
+void Welt::zielPrallt(V2 ort, int held, V2 richtung, bool ding) {
+    auto& p = boss.panzer;
+    melde(EA::PanzerKling, ort, float(held), El::Kein, richtung);
+    if (held < 0 || ++p.prall[size_t(held)] < 5 || p.nein[size_t(held)] > 0) return;
+    p.nein[size_t(held)] = 3 * TAKT;
+    melde(EA::ZielNein, sp[size_t(held)].pos, float(held), El::Kein, {float(int(aufgabe())), ding ? 1.f : 0.f});
+}
+void Welt::bossKo() {
+    auto& b = boss;
+    b.wanken = 0, b.folge = -1, b.luft = false;
+    b.panzer.ko++, b.panzer.schlaegt = 0;
+    for (auto& f : gf)
+        if (f.von >= 0) f.lebt = false;
+    wurzelnWeg(), fassWeg(), leuchterWeg(), esWeg();
+    for (int g = 0; g < MAX_GEGNER; g++) {
+        if (ge[size_t(g)].lebt && ge[size_t(g)].art == Art::Ball && ge[size_t(g)].sorte == BS::Gold) ge[size_t(g)].lebt = false;
+        if (ge[size_t(g)].lebt && int(ge[size_t(g)].art) < ARTEN) betaeube(g, koZeit() * 3 / 4);  // sein Gefolge fällt vor Schreck mit um
+    }
+    for (int k : {1, 2})
+        if (b.art == BA::Baumriese && b.teil[size_t(k)] >= 0) ge[size_t(b.teil[size_t(k)])].lebt = false, b.teil[size_t(k)] = -1;
+    if (b.art == BA::Baumriese) b.teil[3] = teil(ge[size_t(b.teil[0])].pos + V2{(b.phase + b.panzer.ko) % 2 ? 2.6f : -2.6f, 2.7f}, 1.1f);  // schräg nach vorn: Das Gesicht liegt vor den Helden
+    if (b.art == BA::Kanonengolems) golemKo();
+    bossZustand(BZ::Wanken, koZeit());
+    b.lohn = true;
+    melde(EA::BossKo, ge[size_t(b.teil[3] >= 0 ? b.teil[3] : b.vorn())].pos, float(koZeit()));
+}
+constexpr int RAPPELT = 56, STOESST = 22;
+void Welt::bossRappelt() {
+    if (boss.teil[3] >= 0) ge[size_t(boss.teil[3])].lebt = false, boss.teil[3] = -1;
+    bossZustand(BZ::Rappelt, RAPPELT);
+    melde(EA::BossRappelt, ge[size_t(boss.vorn())].pos, 3 + ge[size_t(boss.vorn())].dick);
+}
+// Welcher Angriff kommt als nächster? Die Aufgabe, und dazwischen nur, was in die Zeit passt oder während schon etwas daliegt
+int Welt::zielAngriff() {
+    auto& b = boss;
+    const ZS a = aufgabe();
+    const int dran = angriffFuer(a);
+    const auto& f = zielHier()->fuellt[size_t(b.phase)];
+    if (b.art == BA::Knochenritter) return ritterWahl();
+    if (a == ZS::Funkenfass) return dran;  // die Fässer liegen schon da, nur er muss noch hinauf
+    if (f.empty() || !b.zahl) return dran >= 0 ? dran : f.empty() ? 0 : f[0];
+    const auto orte = zielOrte();
+    const bool da = std::any_of(orte.begin(), orte.end(), [](auto& o) { return o.jetzt; });
+    auto lang = [&](int k) { return b.gezeigt[k] < kennenlernen() ? std::max(ansagezeit(w.br.gross), int(w.br.gross * w.stufe[0].ansage)) : ansagezeit(w.br.gross); };  // beim ersten Mal sagt er länger an
+    int fuell = 0;
+    for (int k : f) fuell = std::max(fuell, lang(k));
+    if (dran >= 0 && !da && (b.zuletzt != dran || b.panzer.ohne + fuell + lang(dran) + 200 > GELEGENHEIT)) return dran;
+    std::vector<int> kann;
+    for (int k : f)
+        if (b.art != BA::Baumriese || k != 3 || a == ZS::Wurzel) kann.push_back(k);  // beim Karussell laufen Wurzeln mit, Äste hat er dann keine
+    return kann.empty() ? dran : kann[zufall.n() % kann.size()];
+}
+// Während der Panzer steht, läuft immer wieder eine kleine Schar von einer Seite herein
+void Welt::scharRein() {
+    if (arenaDa()) return;  // dort hat er sein eigenes Gefolge
+    int da = 0;
+    for (auto& g : ge) da += g.lebt && int(g.art) < ARTEN;
+    if (da > spielerzahl() / 2 || --boss.panzer.schar > 0) return;
+    boss.panzer.schar = 9 * TAKT;
+    const int n = spielerzahl() + std::max(0, int(stufe) - 1);
+    const V2 m = feldMitte(), h = feldHalb();
+    const float seite = zufall.n() % 2 ? 1.f : -1.f, z = zufall.f(-.2f, .6f) * h.z;
+    for (int k = 0; k < n; k++)
+        if (const int g = erzeuge(zielHier()->schar, {m.x + seite * (h.x - .6f - .9f * float(k / 3)), m.z + z + 1.3f * float(k % 3 - 1)}); g >= 0) ge[size_t(g)].matt = true;
+}
+// So hart haut ein Boss mit Ziel und sein Gefolge: wucht aus werte.json, für Gruppen mehr. Wer oft scheitert, hat es leichter, nur auf Hardcore nicht
+float Welt::zielWucht() const {
+    if (zielArt() != ZM::Voll) return 1;  // die Arena hat ihren eigenen Ausgleich
+    constexpr std::array JE{0.f, .6f, .6f, .9f};
+    return bossWerte().wucht[size_t(stufe)] * (1 + JE[size_t(stufe)] * float(zielGruppe())) * (hart() ? 1 : std::max(.25f, 1 - .15f * float(pech)));
+}
+int Welt::zielGruppe() const {  // so viele spielen außer dem ersten wirklich mit
+    int n = 0;
+    for (int i = 0; i < MAX_SPIELER; i++) n += dabei(i);
+    return std::max(0, n - 1);
+}
+float Welt::zielLeben() const {  // Gruppen räumen im K.O. zusammen ab, also hält er bei ihnen mehr aus
+    constexpr std::array JE{0.f, .16f, .18f, .35f};
+    const float eigen = bossWerte().lebenZiel ? float(bossWerte().lebenZiel) / float(bossWerte().leben) : 1;
+    return zielArt() == ZM::Voll ? eigen * (1 + JE[size_t(stufe)] * float(zielGruppe())) * (hart() ? 1 : std::max(.4f, 1 - .12f * float(pech))) : 1;
+}
+void Welt::zielTakt() {
+    auto& b = boss;
+    auto& p = b.panzer;
+    if (b.teil[3] >= 0 && b.z != BZ::Wanken && b.z != BZ::Befreit) ge[size_t(b.teil[3])].lebt = false, b.teil[3] = -1;
+    for (int& n : p.nein) n = std::max(0, n - 1);
+    if (b.z == BZ::Rappelt) {
+        const auto& g = ge[size_t(b.vorn())];
+        if (b.t == STOESST) {  // ein Ruck, und alle rutschen ein Stück weg. Weh tut das nicht
+            for (auto& q : sp)
+                if (const V2 d = q.pos - g.pos; q.aktiv && q.z != SZ::Blase && laenge(d) < g.dick + 5) q.schub = (laenge(d) > .1f ? norm(d) : V2{0, 1}) * 9.f;
+            melde(EA::BossWirkt, g.pos, g.dick + 2.6f);
+        }
+        if (b.t < b.dauer) return;
+        if (p.neu) {  // die Runde ist geschafft: Er verwandelt sich
+            zielRunde();
+            melde(EA::BossWandel, g.pos);
+            return bossZustand(BZ::Wandel, 180);
+        }
+        if (zielArt() == ZM::Leicht) {  // Arena: Bis zur nächsten Runde geht es ohne Panzer weiter
+            p.offen = true, b.zahl = 0;
+            return bossZustand(BZ::Laeuft, 20);
+        }
+        // Dieselbe Aufgabe noch einmal, nur kürzer
+        const int n = zielStuecke(), rest = stufe >= Stufe::Schwer ? (n + 1) / 2 : std::max(1, n / 2);
+        p.fertig = (1 << (n - rest)) - 1, p.seit = p.ohne = 0, b.zahl = 0;
+        zielBereit();
+        return bossZustand(BZ::Laeuft, 20);
+    }
+    if (!panzerDa()) return;
+    p.seit++;
+    const auto orte = zielOrte();
+    p.ohne = std::any_of(orte.begin(), orte.end(), [](auto& o) { return o.jetzt; }) ? 0 : p.ohne + 1;
+    scharRein();
+    if (b.art == BA::Baumriese && aufgabe() == ZS::Wurzel && p.ohne > 0 && p.ohne % 150 == 0) {  // es sollen immer zwei unterwegs sein
+        int da = 0;
+        for (auto& g : ge) da += g.lebt && g.art == Art::Wurzel && g.knoten < 0 && g.z == GZ::Laeuft;
+        const V2 o = ge[size_t(b.vorn())].pos;
+        for (int k = da; k < 2; k++) wurzelLos(o + V2{k ? 1.7f : -1.7f, ge[size_t(b.vorn())].dick + 1.4f}, k ? bossZiel() : b.ziel, -1);
+    }
+    // Kommt lange niemand weiter, erledigt ein Freund aus der Welt einen Schritt
+    if (stufe <= Stufe::Mittel && p.seit >= 45 * TAKT && !p.hilfe) {
+        p.hilfe = 110, p.hilfeOrt = orte.empty() ? ge[size_t(b.vorn())].pos + V2{0, ge[size_t(b.vorn())].dick + 1.6f} : orte[0].ort;
+        melde(EA::ZielHilfe, p.hilfeOrt);
+    }
+    if (p.hilfe > 0 && --p.hilfe == 0) {
+        const ZS a = aufgabe();
+        if (a == ZS::Ast)
+            for (int k : {0, 1})
+                if (p.ast[size_t(k)] > 0) {
+                    if (int& t = b.teil[size_t(k + 1)]; t >= 0) ge[size_t(t)].lebt = false, t = -1;
+                    p.ast[size_t(k)] = 0, melde(EA::AstAb, p.hilfeOrt, float(k), El::Kein, {0, 1});
+                    break;
+                }
+        panzerAb(a, p.hilfeOrt, -1);
+    }
+}
+
+// ---------- Computerfreunde ----------
+// Ein Mensch ist dabei: Dann bleibt ihm das nächste Ding, bis er eine Weile nichts daraus macht
+bool Welt::zielLaesst(int i) const {
+    if (!sp[size_t(i)].computer || boss.panzer.seit > (stufe == Stufe::Leicht ? 11 : 8) * TAKT) return false;
+    for (auto& q : sp)
+        if (q.aktiv && !q.computer && q.z != SZ::Blase && takt - q.regt < 5 * TAKT) return true;
+    return false;
+}
+bool Welt::zielComputer(int i, float k, Eingabe& e) const {
+    const auto& p = sp[size_t(i)];
+    const ZS a = aufgabe();
+    if (a == ZS::Keine || p.z == SZ::Blase || p.kraft != Kr::Keine || float((takt / 90 * 37 + i * 61) % 100) > 40 + 65 * k) return false;
+    if (a == ZS::Baum) {  // vor oder hinter einen Baum stellen, damit er dagegenkracht
+        if (zielLaesst(i) || (i != boss.ziel && gegnerBei(p.pos, 3, true))) return false;
+        const V2 o = ge[size_t(boss.vorn())].pos;
+        V2 hin;
+        float nah = 1e9f;
+        for (auto& q : zielOrte()) {
+            const V2 r = norm(q.ort - o);
+            const V2 s = begehbar(q.ort + r * 1.7f, .5f) ? q.ort + r * 1.7f : q.ort - r * 1.7f;
+            if (laenge(s - p.pos) < nah) nah = laenge(s - p.pos), hin = s;
+        }
+        if (nah > 1e8f) return false;
+        if (nah > .5f) e.weg = norm(hin - p.pos) * std::min(1.f, nah);
+        return true;
+    }
+    if (a == ZS::Wurzel) {  // die eigene Wurzel quer durch eine andere ziehen
+        const Gegner *meine = nullptr, *andere = nullptr;
+        for (auto& g : ge) {
+            if (!g.lebt || g.art != Art::Wurzel || g.knoten >= 0 || g.z != GZ::Laeuft) continue;
+            if (g.jagt == i && !meine) meine = &g;
+            else if (!andere || laenge(g.pos - p.pos) < laenge(andere->pos - p.pos)) andere = &g;
+        }
+        if (!meine || !andere) return false;
+        V2 hin = andere->pos + norm(andere->pos - meine->pos) * 2.5f;
+        if (andere->jagt == i) {  // beide hinter mir her: im Bogen weglaufen, dann kommen sie zusammen
+            const V2 weg = norm(p.pos - (meine->pos + andere->pos) * .5f), zur = feldMitte() + V2{0, 2} - p.pos;
+            hin = p.pos + weg * 2 + V2{weg.z, -weg.x} * (punkt(V2{weg.z, -weg.x}, zur) > 0 ? 1.6f : -1.6f);
+        }
+        imFeld(hin, .6f);
+        if (laenge(hin - p.pos) > .2f) e.weg = norm(hin - p.pos);
+        return true;
+    }
+    return false;  // Äpfel: ballspiel, Äste: wie jeder Gegner
+}
+}  // namespace sim
