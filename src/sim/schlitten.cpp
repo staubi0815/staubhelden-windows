@@ -308,7 +308,8 @@ bool Welt::schlSpiel() {
         auto& r = s.r[i];
         if (!sp[i].aktiv) continue;
         if (r.kugel > 0) {
-            if (--r.kugel == 0) schlRaus(i, i % 2 ? 2.f : -2.f), frei++;
+            if (r.kugel > 1 || nbMunter()) r.kugel--;  // tut gar keiner etwas, bleiben sie kleben
+            if (!r.kugel) schlRaus(i, i % 2 ? 2.f : -2.f), frei++;
             continue;
         }
         if (s.aus || r.schutz > 0 || r.pos.x > s.x - s.abstand + .4f || r.hoehe() > 2) continue;

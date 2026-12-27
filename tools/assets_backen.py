@@ -1351,6 +1351,8 @@ def riesen():
     bau('br_krone_frei', krone(((104, 176, 86), (124, 196, 98), (90, 162, 80)), lambda q, z: [kugel(q + np.array((math.sin(k * 1.257), math.cos(k * 1.257) * .6, math.cos(k * 1.257) * .8)) * .19, .17, ((255, 196, 216), (255, 232, 240))[k % 2], .8, 4) for k in range(5)] + [kugel(q + (0, .05, .05), .11, (255, 226, 110), 1, 4)], 7))
     # Arm: Schulter im Nullpunkt, reicht 4 m nach +z, am Ende eine Hand aus Zweigen
     bau('br_arm', [ast((0, 0, 0), (.18, .22, 1.3), .34, .28, RI, 9), ast((.18, .22, 1.3), (-.08, .08, 2.6), .28, .24, RD, 9), ast((-.08, .08, 2.6), (0, 0, 3.5), .24, .26, RI, 9), kugel((0, 0, 3.6), .42, RM, .8, 10), ast((.18, .22, 1.3), (.6, .7, 1.7), .1, .05, RD, 6), ei((.64, .78, 1.76), (.22, .14, .2), MO, 7)] + [ast((x * .55, 0, 3.7), (x, -.06, 4.3 - abs(x) * .4), .14, .08, RD, 6) for x in (-.62, -.22, .22, .62)])
+    # Abgehauen: ein kurzer Stumpf mit heller Schnittfläche und Jahresringen
+    bau('br_stumpf', [ast((0, 0, 0), (.1, .12, .72), .36, .33, RI, 10)] + [ast((.1 + .001 * k, .12, .7 + .02 * k), (.1, .12, .73 + .02 * k), r, r, f, 12) for k, (r, f) in enumerate(((.31, (238, 206, 150)), (.21, (206, 164, 108)), (.13, (244, 216, 164))))] + [ast((.1 + math.sin(w) * .27, .12 + math.cos(w) * .27, .66), (.1 + math.sin(w) * .3, .12 + math.cos(w) * .3, .92), .07, .015, RD, 5) for w in (.4, 1.9, 3.1, 4.6)])
     ER, EB = (122, 92, 78), (146, 112, 92)
     bau('wurzelhuegel', [ei((0, 0, 0), (.78, .5, .78), ER, 14), ei((.15, .12, .1), (.5, .46, .5), EB, 12)] + [ei((math.sin(w) * .74, .03, math.cos(w) * .74), (.2, .13, .2), (ER, EB)[k % 2], 7) for k, w in enumerate([q * .785 for q in range(8)])] + [ast((0, .45, .1), (.12, .85, .18), .11, .07, RM, 6), ast((.12, .85, .18), (-.05, 1.08, .3), .07, .03, RM, 6), ei((.3, .9, .16), (.2, .05, .12), MO, 6)])
     def ranke(w, r, h, k): e = np.array((math.sin(w), 0, math.cos(w))); y = np.array((0, 1, 0)); p = [e * r * .3 - y * .1, e * r + y * h * .45, e * r * .95 + y * h * .85, e * r * .45 + y * h]; return [ast(a, b, k * (1 - .27 * i), k * (.73 - .25 * i), (RI, RM, RD)[i], 7) for i, (a, b) in enumerate(zip(p, p[1:]))]
@@ -2071,6 +2073,9 @@ def meister():
     bau('m_bumerang', flach(arm(-1) + arm(1) + [kugel((0, 0, -.18), .19, (250, 176, 72), 1, 9)]) + [zacken((0, 0, 0), .001, .5, .001, GO)])
     # Langes Schwert, stumpf und rund an der Spitze
     bau('m_schwert', [scheibe(-.3, .42, .06, .06, H2, None, 8), kugel((0, -.34, 0), .11, RO, 1, 8), kasten((0, .16, 0), (.36, .055, .09), GO), kasten((0, .92, 0), (.115, .72, .035), (236, 240, 252)), kasten((0, .9, 0), (.035, .66, .05), (255, 226, 130)), ei((0, 1.64, 0), (.115, .14, .035), (236, 240, 252), 8)])
+    # Helm von Hammerhans, sitzt auf dem Kopf (Nullpunkt: Rand). Und ein Edelstein vom Mantel des Klunkerkönigs in seiner Fassung
+    bau('m_helm', [scheibe(0, .26, .7, .68, E2, None, 20), scheibe(.26, .22, .68, .55, E2, None, 20), scheibe(.48, .16, .55, .33, E2, None, 20), scheibe(.64, .07, .33, .08, E2, E2, 20), scheibe(-.08, .17, .76, .76, GD, GO, 20), kasten((0, -.2, .7), (.1, .26, .05), GO), scheibe(.66, .14, .15, .1, GD, GO, 10), kugel((0, .88, 0), .17, (226, 72, 66), 1, 10)] + [kasten((s * .69, -.26, -.05), (.06, .27, .26), E1) for s in (-1, 1)] + [ei((math.sin(w) * .77, 0, math.cos(w) * .77), (.07, .07, .07), WE, 7) for w in [k * math.tau / 10 for k in range(10)]])
+    bau('m_klunker', [scheibe(.02, .24, .5, .33, (150, 222, 255), (226, 248, 255), 6), scheibe(-.56, .58, .05, .5, (70, 168, 246), None, 6), scheibe(-.62, .2, .1, .24, GD, GO, 8)] + [ast((math.sin(w) * .16, -.52, math.cos(w) * .16), (math.sin(w) * .5, .04, math.cos(w) * .5), .06, .05, GO, 6) for w in (.52, 2.62, 4.71)])
 
 def schanze():
     """4-3: Riesenarmbrust, Mauersteine, Schild, Rollturm mit Zielscheiben und Staubwolke"""
@@ -2726,6 +2731,25 @@ def tiefe():
     L = [ei((0, .72, 0), (.5, .5, .2), (156, 220, 255), 16), ei((0, .72, .06), (.32, .32, .17), (206, 242, 255), 12), ei((-.14, .9, .18), (.1, .07, .05), WE, 7)] + ring((0, .72, 0), .54, .075, GO, 20, 'z') + [scheibe(0, .1, .34, .26, GD, GO, 14), scheibe(.1, .1, .12, .1, GO, None, 10)] + [ast((math.cos(w) * .58, .72 + math.sin(w) * .58, 0), (math.cos(w) * .8, .72 + math.sin(w) * .8, 0), .05, .02, GO, 5) for w in (q * .7854 for q in range(8)) if math.sin(w) > -.9]
     bau('linse', L)
 
+def einsiedler_ziel(bau, kasten, ast, ei, kugel, bogen):
+    """Was an seinen Häusern kaputtgeht: Vorhängeschloss (Mitte im Nullpunkt), Risse in der Kanne, Löcher im Schiff."""
+    ST, S2, DU, GO, HO = (170, 178, 204), (214, 220, 238), (44, 34, 58), (226, 168, 62), (238, 200, 146)
+    bau('es_schloss', [kasten((0, 0, 0), (.36, .31, .15), ST), kasten((0, .27, 0), (.39, .06, .18), GO), kasten((0, -.27, 0), (.39, .06, .18), GO), kugel((0, .05, .16), .09, DU, 1, 8), ast((0, .02, .17), (0, -.15, .17), .045, .06, DU, 6), ei((-.18, .13, .15), (.07, .05, .02), S2, 6)]
+        + bogen([(-.22, .3, 0), (-.23, .56, 0), (-.12, .74, 0), (.12, .74, 0), (.23, .56, 0), (.22, .3, 0)], (.075,) * 6, S2, 8))
+    def auf(w, h, k=1.015):  # Punkt auf der Kanne: Winkel rundum, Höhe von 0 (Bauch) bis 1 (oben)
+        r = math.cos(h * math.pi / 2); return (math.sin(w) * 1.42 * r * k, 1.32 + 1.22 * math.sin(h * math.pi / 2) * k, -.62 + math.cos(w) * 1.24 * r * k)
+    for nr, start in ((1, .9), (2, 2.0)):
+        L = []
+        for s in range(3):
+            w = start + s * 2.1; P = [auf(w + d, h) for d, h in ((0, .74), (.16, .58), (-.1, .42), (.14, .24), (-.04, .06), (.1, -.14))]
+            L += bogen(P, (.03, .075, .08, .07, .055, .02), DU, 4) + bogen([P[2], auf(w - .32, .36), auf(w - .42, .2)], (.06, .045, .015), DU, 4) + bogen([P[3], auf(w + .36, .16), auf(w + .44, -.02)], (.055, .04, .015), DU, 4)
+        bau(f'es_risse_{nr}', L)
+    for nr, v in ((1, 1), (2, -1)):
+        L = [ei((v * .62, 1.8, -1.75), (.44, .07, .42), DU, 12), ei((v * 1.42, 1.2, -1.3), (.14, .3, .36), DU, 10)]
+        for w in range(7): L += [ast((v * .62 + math.cos(w * .9) * .5, 1.82, -1.75 + math.sin(w * .9) * .48), (v * .62 + math.cos(w * .9 + .3) * .3, 1.98 + .1 * (w % 2), -1.75 + math.sin(w * .9 + .3) * .28), .07, .02, HO, 5)]
+        for w in range(6): L += [ast((v * 1.5, 1.2 + math.sin(w * 1.05) * .34, -1.3 + math.cos(w * 1.05) * .42), (v * 1.68, 1.2 + math.sin(w * 1.05 + .3) * .16, -1.3 + math.cos(w * 1.05 + .3) * .2), .06, .02, HO, 5)]
+        bau(f'es_loch_{nr}', L)
+
 def einsiedler():
     """5-5: der Einsiedlerkrebs mit seinen drei Häusern, die Krebskinder und alles für die Sandburg"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -2801,6 +2825,7 @@ def einsiedler():
     # Anker (Ring im Nullpunkt, zeigt nach +z) und ein Kettenglied
     bau('es_anker', ring((0, 0, 0), .2, .07, EI, 10) + [ast((0, 0, .2), (0, 0, 1.3), .1, .1, EI, 7), ast((-.42, 0, .42), (.42, 0, .42), .08, .08, GD, 6)] + bogen([(-.66, 0, .78), (-.42, 0, 1.2), (0, 0, 1.36), (.42, 0, 1.2), (.66, 0, .78)], (.05, .11, .13, .11, .05), EI, 7) + [ei((v * .66, 0, .76), (.16, .08, .16), E3, 7) for v in (-1, 1)])
     bau('es_glied', [ei((0, .0, 0), (.09, .07, .17), EI, 7)])
+    einsiedler_ziel(bau, kasten, ast, ei, kugel, bogen)
     # Krebskind: winzig, große Augen, kein Haus
     bau('es_kind', [ei((0, .26, 0), (.3, .22, .24), (255, 150, 130), 12), ei((0, .2, .06), (.24, .14, .2), K4, 10), ei((.0, .22, -.26), (.17, .14, .15), RO, 8)] + [ast((v * .1, .4, .1), (v * .13, .56, .15), .04, .035, (255, 150, 130), 5) for v in (-1, 1)] + augen(.135, .62, .17, .11) + mund(.27, .235, .07) + [t for v in (-1, 1) for t in (ei((v * .36, .24, .2), (.12, .09, .15), K1, 7), ast((v * .24, .16, .02), (v * .44, .02, .06), .035, .02, K3, 4), ast((v * .22, .16, -.1), (v * .4, .02, -.16), .035, .02, K3, 4))])
     # Nest: Muscheln im Kreis, Seegras in der Mitte

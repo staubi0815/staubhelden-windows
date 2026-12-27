@@ -174,7 +174,7 @@ static void loewe() {
             const V2 b = x.dinge.back().pos - x.sp[0].pos, l = g.pos - x.sp[0].pos;
             g.frist = 9999;
             if (x.sp[0].last < 0) e[0].weg = laenge(b) > 1 ? norm(b) : V2{}, e[0].sprung = laenge(b) <= 1 && t % 10 < 3;
-            else e[0].weg = laenge(l) > 5 ? norm(l) : norm(l) * .2f, e[0].angriff = laenge(l) <= 5 && t % 20 < 3;
+            else e[0].weg = laenge(l) > 5 ? norm(l) : V2{}, e[0].fix = x.sp[0].anvisiert < 0 && t % 2, e[0].angriff = x.sp[0].anvisiert >= 0 && laenge(l) <= 5 && t % 20 < 3;
             x.tick(e), raus += war(x, EA::LoeweRaus);
         }
         PRUEFE(raus == 1 && g.zahl == 4, "Held %d wirft ihn nicht heraus", held);

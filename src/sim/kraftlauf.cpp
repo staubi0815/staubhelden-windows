@@ -102,7 +102,7 @@ void Welt::kraftlaufen(int i, const Eingabe& e) {
         grabStoss(i, w.k.grab_radius, w.k.lauf_klapper * st, 7);
     } else {
         if (p.held == Held::Schnitzer) setzePfahl(i, .9f, false);
-        if (p.held == Held::Magier && p.anvisiert >= 0) p.blick = norm(ge[size_t(p.anvisiert)].pos - p.pos);
+        if (p.held == Held::Magier && p.anvisiert >= 0) p.blick = norm(zielOrt(i) - p.pos);
         melde(EA::KraftLauf, p.pos, float(i), el, {2, 1.4f});
     }
 }

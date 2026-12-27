@@ -120,6 +120,7 @@ void Welt::kzTreffer(int i, int schaden, float& f) {
         auto& u = z.fuss[size_t(z.dran)];
         if (u.z == KZF_STECKT) {
             const float vor = u.muede;
+            z.ratlos = 0;
             u.muede += float(schaden) * f / (float(boss.maxLeben) * FUSS_BRAUCHT);
             if (int(vor * 4) != int(u.muede * 4)) melde(EA::KzMuede, u.ort, std::min(1.f, u.muede));
         }
@@ -198,6 +199,7 @@ void Welt::kzTakt() {  // läuft immer mit
         } else if (--z.steckt <= 0)
             u.z = KZF_DA, u.t = 0, kzFussFrei(), melde(EA::KzLos, u.ort, float(k));
     }
+    if (b.z == BZ::Laeuft || b.z == BZ::Angriff || b.z == BZ::Zieht) z.ratlos++;
     if (b.z == BZ::Zieht) kzZiehen();
     z.hielt = z.zieht, z.zieht = {-1, -1};
 }
@@ -211,6 +213,7 @@ void Welt::kzZiehen() {
     if (++z.geduld > KN_GEDULD && !z.wurm) z.wurm = true, melde(EA::KzHilft, kzKordel(z.zieht[0] >= 0 ? 1 : 0));
     if (n > vor && n == 2) melde(EA::KzBeide, g.pos);
     if (n == 2 || (n && z.wurm)) {
+        z.ratlos = 0;
         const float alt = z.zug;
         z.zug += 1.f / float(ZUG_LANG);
         if (int(alt * 5) != int(z.zug * 5)) melde(EA::KzZieht, g.pos, std::min(1.f, z.zug));

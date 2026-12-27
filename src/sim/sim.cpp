@@ -472,7 +472,7 @@ void Welt::geschosseUndZonen() {
                 if (p.z == SZ::Schild && punkt(norm(s.v * -1.f), p.blick) > -.35f) {  // Schild wirft zurück
                     bool perfekt = p.t < w.k.schild_fenster;
                     s.art = GA::Zauber;
-                    s.v = (p.anvisiert >= 0 ? norm(ge[p.anvisiert].pos - s.pos) : norm(s.v * -1.f)) * 10.f;
+                    s.v = (p.anvisiert >= 0 ? norm(zielOrt(k) - s.pos) : norm(s.v * -1.f)) * 10.f;
                     s.besitzer = k;
                     s.schaden *= perfekt ? 5 : 3;
                     s.ttl = 90;
@@ -852,7 +852,7 @@ void Welt::auswahlStarten() {
         while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
         p.laeuft = p.halten = p.rennt = p.voll = false;
         p.ladung = p.graebt = p.kraftlauf = 0;
-        p.anvisiert = -1;
+        p.anvisiert = -1, p.wund = false, p.zielt = 0;
         p.schub = p.gleit = {};
         if (p.z == SZ::Blase) befreie(int(&p - sp.data()), -1);
         p.rettet = p.oeffnet = -1;

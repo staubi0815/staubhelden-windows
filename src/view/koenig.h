@@ -1,6 +1,7 @@
 // 6-5: der Staubkönig in seinen drei Phasen, der Spiegelsaal und der graue Schleier. Regeln in src/sim/staubkoenig.cpp. Wird von glut.h eingebunden
 static const Color STKSTAUB{190, 172, 198, 255}, STKLILA{164, 142, 196, 255};
 static const Color STK_BUNT[STK_STEINE] = {{120, 214, 110, 255}, {255, 150, 70, 255}, {110, 200, 255, 255}, {255, 214, 84, 255}, {90, 220, 200, 255}, {255, 110, 120, 255}};
+static float stkLiegt = 0;  // so weit ist er im K.O. schon vornübergekippt
 static float stkGrau = 0, stkWelt = 0, stkY = .2f, stkHandY = 6, stkFroh = 0;
 static int stkLernt[4][2] = {};
 static bool stkDa(const Welt& w) { return w.kampf >= 0 && bossDa(w) && w.boss.art == BA::Staubkoenig; }
@@ -69,6 +70,23 @@ static void stkErinnerung(const Welt& w) {  // alte Bekannte, ganz aus Staub
             stelle(T_DF_FLUSE, f2.pos + (f2.nach - f2.pos) * u, .1f + .15f * fabsf(sinf(u * 20)), PI / 2, 2.1f, 12 * u, {120, 104, 140, 255}, .5f);
         }
 }
+static void stkKristalle(const Welt& w) {  // drei Staubkristalle nähren seinen Mantel
+    const auto& s = w.koenig;
+    const float T = w.takt;
+    for (size_t k = 0; k < s.kristall.size(); k++) {
+        if (s.kristall[k] < 0) continue;
+        const auto& g = w.ge[size_t(s.kristall[k])];
+        const float voll = float(s.herz[k]) / float(std::max(1, w.astHerzen())), ruck = g.blitz > 0 ? .12f * sinf(float(g.blitz) * 1.6f) : .05f * sigWackel(T);
+        const SigTon t = g.blitz > 6 ? SigTon{WHITE, .8f} : zielTon(w, g.pos);
+        for (int q = 0; q < 3; q++) {  // eine Gruppe aus drei Spitzen, je Schlag bricht etwas ab
+            const float a = 2.1f * float(q) + float(k), gr = (q ? .62f : 1.f) * (.72f + .28f * voll);
+            if (q == 2 && voll < .34f) continue;
+            auto& l = stelle(T_STAUBKRISTALL, g.pos + V2{sinf(a), cosf(a)} * (q ? .72f : 0.f), 1.05f * gr, a, 2.5f * gr, ruck + (q ? .3f : 0.f), {176, 104, 236, 255}, .35f);
+            l.form[1] = q ? 1.4f : 2.f;
+            if (!q || g.blitz > 6) sigAn(l, t);  // die große Spitze leuchtet, die kleinen bleiben lila
+        }
+    }
+}
 static void stkSteine(const Welt& w) {  // die sechs Klangsteine, für jede Welt einer
     static const int WAS[STK_STEINE] = {T_STK_FLOETE, T_TROMMEL, T_GLOCKENSPIEL, T_RI_TROMPETE, T_ES_AKKORDEON, T_DF_GEIGE};
     static const float GR[STK_STEINE] = {.8f, 1.05f, 1.f, 1.f, .85f, .72f}, HOCH[STK_STEINE] = {.0f, .1f, -.1f, .75f, .05f, .0f};
@@ -110,9 +128,10 @@ static void stkBild(const Welt& w) {
     const auto& g = w.ge[size_t(b.teil[0])];
     stkSpielzeug(w, m, h);
     if (b.z == BZ::Befreit) return void(stelle(T_STK_JUNGE_FROH, m, .5f * fabsf(sinf(T * .13f)), .3f * sinf(T * .07f), 1.35f));
-    const bool hell = toenung(g).s > .1f;  // sein Mantel ist das Einzige, was im Grauen lila bleibt
-    const Color c = hell ? toenung(g).c : Color{126, 44, 226, 255};
-    const float ts = hell ? toenung(g).s * .5f : s.riesig ? .1f : .36f, blick = atan2f(g.blick.x, g.blick.z);
+    const bool ko = b.z == BZ::Wanken, fest = w.panzerDa(), hell = toenung(g).s > .1f && !fest;  // sein Mantel ist das Einzige, was im Grauen lila bleibt
+    const SigTon zt = ko ? sigOffenTon(T) : sigPanzerTon(zielPrallt);
+    const Color c = hell ? toenung(g).c : ko || fest ? zt.c : Color{126, 44, 226, 255};
+    const float ts = hell ? toenung(g).s * .5f : ko || fest ? zt.s : s.riesig ? .1f : .36f, blick = atan2f(g.blick.x, g.blick.z);
     if (b.z == BZ::Zieht) {
         stkSteine(w);
         const bool froh = s.fertig > 0;
@@ -120,17 +139,23 @@ static void stkBild(const Welt& w) {
         stelle(froh ? T_STK_JUNGE_FROH : T_STK_JUNGE, m + V2{zittert, 0}, froh ? .5f * fabsf(sinf(T * .13f)) : 0, s.stille || froh ? 0 : .3f * sinf(T * .02f), 1.35f * da);
         return;
     }
+    stkKristalle(w);
     if (s.riesig) {
         const V2 o = g.pos - V2{0, .5f};
         const float holt = b.z == BZ::Angriff && b.angriff == 5 && s.lichter ? std::min(1.f, float(b.t) / float(s.bis)) : 0, waechst = b.z == BZ::Wandel ? std::min(1.f, float(b.t - 90) / 60) : 1;
-        auto& l = stelle(T_STK_RIESE, o, -1.2f + stkY - 5 * (1 - waechst), .06f * sinf(T * .025f) + blick * .25f, .92f * (.4f + .6f * waechst), b.z == BZ::Wanken ? .16f + .03f * sinf(T * .1f) : -.1f * holt, c, ts);
+        auto& l = stelle(T_STK_RIESE, o, -1.2f + stkY - 5 * (1 - waechst), .06f * sinf(T * .025f) + blick * .25f, .92f * (.4f + .6f * waechst), stkLiegt * 1.05f - .1f * holt, c, ts);
         l.form[1] = 1 + .02f * sinf(T * .05f) + .1f * holt, l.form[0] = 1 + .05f * holt;
         const auto& hd = s.hand;
         for (int v : {-1, 1}) {  // die eine sucht, die andere liegt am Rand
             const bool sucht = hd.z && (hd.links ? v < 0 : v > 0);
             const V2 q = sucht ? hd.o : m + V2{float(v) * 6.2f, -h.z + .6f + .2f * sinf(T * .04f + float(v))};
             const float zuckt = sucht && hd.z == 2 ? .12f * sinf(T * .9f) : 0;
-            stelle(T_STK_HAND, q + V2{zuckt, -.5f}, sucht ? stkHandY : .55f + .1f * sinf(T * .05f), float(v) * -.12f, sucht ? 2.5f : 2.1f, sucht && hd.z < 3 ? -.12f : 0, c, sucht && hd.z == 4 ? .25f + .15f * sinf(T * .2f) : ts).form[0] = v < 0 ? 1.f : -1.f;
+            stelle(T_STK_HAND, q + V2{zuckt, -.5f}, sucht ? stkHandY : .55f + .1f * sinf(T * .05f), float(v) * -.12f, sucht ? 2.5f : 2.1f, sucht && hd.z < 3 ? -.12f : 0, c, ts).form[0] = v < 0 ? 1.f : -1.f;
+            if (!sucht || hd.z != 4) continue;
+            const float wach = s.wach, hupf = .1f * fabsf(sinf(T * (.08f + .3f * wach)));  // der Klangstein steckt oben darin
+            stelle(T_KLANGPLATTE, q, 1.95f, 0, .75f, 0, SIG_GELB, .5f);
+            auto& st = stelle(T_KLANGSTEIN, q, 2.75f + hupf, T * (.02f + .1f * wach), 1.15f, .1f * sigWackel(T));
+            sigAn(st, zielTon(w, hd.o)), leuchte(q, 3.5f + 2 * wach, .4f + .5f * wach);
         }
         return stkErinnerung(w);
     }
@@ -200,7 +225,6 @@ static void stkBoden(const Welt& w) {
     }
     if (b.luft && b.angriff == 2) kreis(o, .05f, 1.35f + .15f * puls, {40, 30, 62, 190}, .5f, .6f);
     if (s.hand.z == 1 || s.hand.z == 2) kreis(s.hand.o, .05f, 1.9f + .1f * puls, {40, 30, 62, 170}, .5f, .5f);
-    if (s.hand.z == 4) kreis(s.hand.o, .06f, 2.1f + .12f * puls, GOLDGELB, .14f, .18f);
     if (b.z != BZ::Zieht) return;
     if (!s.stille)
         for (int k = 0; k < STK_STEINE; k++) {
@@ -259,7 +283,14 @@ static void stkTakt(const Welt& w) {
         for (int k = 0; k < 7; k++) plus(FA::Staub, w.feldMitte() + V2{(zf() - .5f) * 32, (zf() - .5f) * 22}, .4f + 2 * zf(), 2.6f, 46, STKSTAUB, {0, .03f, 0}, zf() * 360);
     if (s.riesig && w.takt % 12 == 0) plus(FA::Staub, g.pos + V2{(zf() - .5f) * 8, 0}, 1 + 3 * zf(), .8f, 50, mitA(STKSTAUB, .7f), {(zf() - .5f) * .03f, .02f, .02f}, zf() * 360);
     if (s.wer >= 0 && w.takt % 4 == 0) plus(FA::Staub, s.geist.o + V2{(zf() - .5f) * 2.4f, (zf() - .5f)}, .3f + zf(), .6f, 34, mitA(STKSTAUB, .8f), {0, .03f, 0}, zf() * 360);
-    if (h.z == 4 && w.takt % 6 == 0) plus(FA::Stern, h.o + V2{cosf(T * .12f) * 1.6f, sinf(T * .12f)}, 1.8f, .45f, 22, GOLDGELB, {0, .01f, 0});
+    stkLiegt += ((b.z == BZ::Wanken ? 1.f : 0.f) - stkLiegt) * (b.z == BZ::Wanken ? .16f : .1f);
+    if (h.z == 4 && std::any_of(s.spielt.begin(), s.spielt.end(), [](int q) { return q >= 0; }) && w.takt % 8 == 0) notenflug(h.o, 2.6f, 1, SIG_GELB);
+    if (w.panzerDa() && w.takt % 4 == 0)  // Staub zieht von den Kristallen zu ihm
+        for (int k : s.kristall)
+            if (k >= 0) {
+                const V2 o = w.ge[size_t(k)].pos, d = g.pos - o;
+                plus(FA::Staub, o, 1.1f, .55f, 40, {186, 120, 240, 230}, {d.x / 40, .02f, d.z / 40}, zf() * 360);
+            }
     if (b.z == BZ::Luecke && !s.riesig && b.schritt < 0 && w.takt % 16 == 0) plus(FA::Staub, g.pos + g.blick * 1.2f, 2.3f, .7f, 26, STKSTAUB, {g.blick.x * .07f, .02f, g.blick.z * .07f}, zf() * 360);
     if (b.z != BZ::Zieht) return;
     const V2 m = w.feldMitte();
@@ -300,7 +331,9 @@ static void stkZeichen(const Welt& w) {
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.computer || !viewArt[i] || p.z == SZ::Blase) continue;
-        if (w.boss.z == BZ::Zieht && s.stille >= STK_STILLE && !s.fertig) drHilfe(w, i, p.pos, 3.2f, laenge(p.pos - w.feldMitte()) < STK_NAH ? "drücken!" : "zu ihm!", 0, s.drueckt[size_t(i)] ? s.umarmt : 0);
+        if (s.hand.z == 4 && w.aufgabe() == ZS::Faust) {
+            if (laenge(p.pos - s.hand.o) < STK_FAUST) drHilfe(w, i, p.pos, 3.2f, "spielen!", 0, s.wach);
+        } else if (w.boss.z == BZ::Zieht && s.stille >= STK_STILLE && !s.fertig) drHilfe(w, i, p.pos, 3.2f, laenge(p.pos - w.feldMitte()) < STK_NAH ? "drücken!" : "zu ihm!", 0, s.drueckt[size_t(i)] ? s.umarmt : 0);
         else if (w.boss.z == BZ::Zieht && !s.stille && s.sturm > 90) {
             int nah = -1;
             for (int k = 0; k < STK_STEINE; k++)
@@ -342,6 +375,9 @@ static bool stkEreignis(const Welt& w, const Ereignis& e) {
         case EA::StkZielt: return true;
         case EA::StkPatscht: ringsum(FA::Staub, e.pos, .3f, 18, 1.5f, 38, STKSTAUB, .2f, .05f), wackel = std::max(wackel, .45f); return true;
         case EA::StkWaechst: ringsum(FA::Staub, e.pos, 1, 22, 2.4f, 60, STKSTAUB, .25f, .1f), wackel = .6f; return true;
+        case EA::StkHieb: ringsum(FA::Funke, e.pos, 1, 7, .34f, 22, {214, 160, 255, 255}, .1f, .08f), wackel = std::max(wackel, .15f); return true;
+        case EA::StkSplittert: ringsum(FA::Funke, e.pos, .9f, 18, .6f, 40, {214, 160, 255, 255}, .16f, .13f), ringsum(FA::Stern, e.pos, 1, 8, .4f, 36, WHITE, .09f, .1f), wackel = std::max(wackel, .4f); return true;
+        case EA::StkFaust: ringsum(FA::Staub, e.pos, .8f, 18, 1.5f, 40, STKSTAUB, .2f, .06f), ringsum(FA::Stern, e.pos, 2, 12, .5f, 44, SIG_GELB, .12f, .1f), wackel = std::max(wackel, .5f); return true;
         case EA::StkErinnert: sagtEinmal(ALTE[std::clamp(k, 0, 2)], e.pos, STKSTAUB), ringsum(FA::Staub, e.pos, .4f, 14, 1.4f, 40, STKSTAUB, .1f, .08f); return true;
         case EA::StkPlumpst: ringsum(FA::Staub, e.pos, .2f, 14, 1.1f, 32, STKSTAUB, .17f, .04f), wackel = std::max(wackel, .3f); return true;
         case EA::StkLaedt: return true;

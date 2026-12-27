@@ -29,7 +29,7 @@
   "dinge": [
     {"was": "schild", "ort": [5.6, -1.2], "text": "Springen: B drücken! In der Luft noch einmal: höher!"},
     {"was": "schild", "ort": [12, -0.4], "text": "Staub im Weg? A drücken!"},
-    {"was": "schild", "ort": [22.6, 5.6], "text": "Krug, Kiste, Fass: Y hebt auf, A wirft!"},
+    {"was": "schild", "ort": [22.6, 5.6], "text": "Krug, Kiste, Fass: Y hebt auf. A halten: zielen, loslassen: werfen!"},
     {"was": "haufen", "ort": [18.5, -0.4]}, {"was": "haufen", "ort": [18.5, 1.1]}, {"was": "haufen", "ort": [18.5, 2.7]}, {"was": "haufen", "ort": [18.5, 4.3]},
     {"was": "haufen", "ort": [-7.5, 4.6]},
     {"was": "schild", "ort": [39.4, -18.2], "text": "Truhe: hingehen und Y halten!"},

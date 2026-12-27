@@ -371,7 +371,8 @@ bool Welt::gmComputer(int i, float k, Eingabe& e) const {
     const V2 d = hin - p.pos;
     e = Eingabe{};
     if (laenge(d) > .7f) return e.weg = norm(d), e.renn = laenge(d) > 5, true;
-    e.weg = norm(g.pos - p.pos) * .3f, e.angriff = fern ? !p.voll : takt % 12 < 4, e.spezial = p.energie >= 100 && takt % 50 < 3;  // Kugeln und Pfeile voll aufgeladen
+    (fern ? e.ziel : e.weg) = norm(g.pos - p.pos) * (fern ? 1.f : .3f);  // wer schießt, bleibt stehen
+    e.angriff = fern && p.z == SZ::Angriff && p.ladung > 0 ? !p.voll : takt % 12 < 4, e.spezial = p.energie >= 100 && takt % 50 < 3;  // Kugeln und Pfeile voll aufgeladen
     return true;
 }
 }  // namespace sim

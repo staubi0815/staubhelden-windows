@@ -13,6 +13,7 @@ struct DrHaltung {
     bool gesund = false;
     Color ton = WHITE;
     float ts = 0;
+    SigTon kopfTon, nasenTon;  // Ruß im Gesicht, leuchtende Nase
 };
 static V2 drLok(V2 m, float dreh, float x, float z) { return m + V2{x * cosf(dreh) + z * sinf(dreh), -x * sinf(dreh) + z * cosf(dreh)}; }
 static void drGlied(Vector3 p, float dreh, float kipp, float gr, Color ton, float ts) { stelle(T_DR_GLIED, {p.x, p.z}, p.y, dreh, gr, kipp, ton, ts); }
@@ -28,11 +29,11 @@ static void drHals(Vector3 a, Vector3 b, float hoch, int n, float r0, float r1, 
         if (schal > 0 && k == int(schal * float(n) + .5f)) stelle(T_DR_SCHAL, {p.x, p.z}, p.y, dreh, gr * .98f, kipp * .7f);
     }
 }
-static void drKopf(V2 p, float y, float dreh, float kipp, float roll, int auge, float nase, bool gesund, float gr, Color ton, float ts) {
+static void drKopf(V2 p, float y, float dreh, float kipp, float roll, int auge, float nase, bool gesund, float gr, Color ton, float ts, SigTon leuchtet = {}) {
     stelle(auge == 1 ? T_DR_KOPF_ZU : auge == 2 ? T_DR_KOPF_FROH : T_DR_KOPF, p, y, dreh, gr, kipp, ton, ts).form[3] = roll;
     const float ny = 1.3f, nz = 1.95f, vor = nz * cosf(kipp) + ny * sinf(kipp), hoch = ny * cosf(kipp) - nz * sinf(kipp);  // die Nase kippt mit
     const V2 o = drLok(p, dreh, -hoch * sinf(roll) * gr, vor * gr);
-    stelle(T_DR_NASE, o, y + hoch * cosf(roll) * gr, dreh, gr * nase, kipp, gesund ? DRROSA : Color{255, 90, 70, 255}, gesund ? .75f : std::max(0.f, nase - 1.1f) * .5f);
+    sigAn(stelle(T_DR_NASE, o, y + hoch * cosf(roll) * gr, dreh, gr * nase, kipp, gesund ? DRROSA : Color{255, 90, 70, 255}, gesund ? .75f : std::max(0.f, nase - 1.1f) * .5f), leuchtet);
 }
 static void drFluegel(V2 m, float y, float dreh, float gr, float hebt, Color ton, float ts, float weit = 2.1f, float z = -2.7f) {
     stelle(T_DR_FLUEGEL_R, drLok(m, dreh, weit, z), y, dreh, gr, 0, ton, ts).form[3] = hebt;
@@ -44,7 +45,7 @@ static void drKoerper(const DrHaltung& h, float T, bool schwanz) {
     drFluegel(h.wurzel, h.wy + 3.f * h.atmet, h.wdreh, 1.15f, h.hebt, h.ton, h.ts);
     const V2 a = drLok(h.wurzel, h.wdreh, 0, -.8f), b = drLok(h.kopf, h.dreh, 0, -1.f);
     drHals({a.x, h.wy + 2.1f, a.z}, {b.x, h.y + 1.25f, b.z}, .5f, 5, 1.12f, .86f, .62f, h.ton, h.ts);
-    drKopf(h.kopf, h.y, h.dreh, h.kipp, h.roll, h.auge, h.nase, h.gesund, 1.05f, h.ton, h.ts);
+    drKopf(h.kopf, h.y, h.dreh, h.kipp, h.roll, h.auge, h.nase, h.gesund, 1.05f, h.kopfTon.s > 0 ? h.kopfTon.c : h.ton, h.kopfTon.s > 0 ? h.kopfTon.s : h.ts, h.nasenTon);
     if (!schwanz) return;
     const float wedelt = .5f * sinf(T * .05f);
     for (int k = 0; k < 5; k++) {
@@ -111,12 +112,25 @@ static void drKampfBild(const Welt& w) {
             stelle(T_DF_FLUSE, q.pos + (q.nach - q.pos) * u, .15f + .2f * fabsf(sinf(u * 14)), atan2f(vor.x, vor.z), 1.6f, 9 * u, {190, 172, 186, 255}, .5f);
         }
     h.wdreh = atan2f(vor.x, vor.z), h.wurzel = w.drWurzel() + quer * (s.quer * .72f), h.kopf = b.z == BZ::Befreit ? w.drWurzel() + vor * DR_RAGT + quer * s.quer : g.pos;
+    for (auto& q : w.gf)  // was er beim Schweben herunterschüttelt
+        if (q.lebt && q.form == GF::Kreis && q.von == b.teil[0] && !q.wirkt() && b.angriff == 5) {
+            const float u = float(q.t) / float(std::max(1, q.ansage));
+            stelle(T_DF_FLUSE, q.nach + (q.pos - q.nach) * u, .3f + 5.f * (1 - u * u), u * 5, 1.7f, 4 * u, {190, 172, 186, 255}, .5f);
+        }
     h.dreh = atan2f(g.blick.x, g.blick.z), h.ton = toenung(g).c, h.ts = toenung(g).s * .5f;
+    if (g.blitz <= 0 && (w.panzerDa() || b.z == BZ::Wanken)) {
+        const SigTon q = w.panzerDa() ? sigPanzerTon(zielPrallt) : sigOffenTon(T);
+        h.ton = q.c, h.ts = q.s;
+    }
+    if (w.panzerDa()) h.roll += .1f * zielPrallt * sinf(zielPrallt * 18) + .05f * sinf(float(zielSchaut) * .9f) * (zielSchaut > 16), h.nasenTon = zielTon(w, w.drNase());
+    if (const float u = float(w.takt - s.russ) / 110; u < 1 && b.z != BZ::Wanken) h.kopfTon = {{42, 38, 48, 255}, .72f * std::min(1.f, 2.5f * (1 - u))};
     float y = .75f, kipp = 0;
     if (s.liegt) {
         y = -.12f, kipp = .1f, h.auge = 1, h.hebt = -.6f, h.nase = 1.2f + .06f * sinf(T * .3f);
-        if (b.z == BZ::Wanken) h.roll = .12f * sinf(T * .12f);
+        h.roll = .12f * sinf(T * .12f);
     }
+    if (b.z == BZ::Luecke && w.takt - s.russ < 46) y = .35f, kipp = .2f * fabsf(sinf(T * .3f)), h.auge = 1, h.nase = 1.35f + .1f * sinf(T * .6f);  // hustet
+    if (b.z == BZ::Rappelt) y = .75f * std::min(1.f, float(b.t) / 40), kipp = .1f * sinf(T * .9f), h.roll = .1f * sinf(T * .8f), h.auge = b.t < 24 ? 1 : 0, h.hebt = -.3f + .6f * fabsf(sinf(T * .25f));
     if (b.z == BZ::Wandel) y = 1.6f, kipp = -.25f + .1f * sinf(T * .9f), h.auge = 1, h.hebt = .5f * sinf(T * .4f), h.nase = 1.5f;
     if (b.z == BZ::Angriff) {
         if (b.angriff == 0) {  // Ha… haa… haaa…
@@ -144,6 +158,8 @@ static void drKampfBild(const Welt& w) {
                 h.wurzel = w.drWurzel(), h.kopf = h.wurzel + vor * DR_RAGT, h.wy = 12 * r * r, y = h.wy + 1.2f, h.dreh = h.wdreh;
                 if (u >= 1) h.atmet = 1 - .1f * expf(-(geflogen - float(s.sinkt)) * .2f), h.auge = 0;
             }
+        } else if (b.angriff == 5) {  // schwebt mit schweren Flügelschlägen über dem Rand
+            h.wy = 3.3f * s.hoch + .25f * s.hoch * sinf(T * .16f), y = h.wy + .9f + .4f * s.hoch, h.hebt = .1f + .8f * sinf(T * .3f) * s.hoch, h.neigt = -.1f * s.hoch, kipp = .22f * s.hoch;
         } else {  // Hicks!
             const int je = std::max(50, b.ansage * 4 / 5);
             const float seit = an < 0 ? -1 : fmodf(an, float(je)), hupf = seit >= 0 && seit < 16 ? sinf(PI * seit / 16) : 0;
@@ -159,7 +175,7 @@ static void drKampfBild(const Welt& w) {
         l.form[1] = 1 + .6f * fabsf(sinf(T * .1f)) * (s.troet ? 1.f : .3f);
     }
     if (b.z == BZ::Befreit) y = 1.1f + .35f * fabsf(sinf(T * .1f)), h.auge = 2, h.gesund = true, h.nase = 1, h.roll = .12f * sinf(T * .1f), h.hebt = .1f + .7f * sinf(T * .25f), h.ts = 0, h.dreh = h.wdreh;
-    drHoch += (y - drHoch) * (b.z == BZ::Angriff && b.angriff == 3 ? 1.f : .24f), drNicken += (kipp - drNicken) * .3f, drNase += (h.nase - drNase) * .3f;
+    drHoch += (y - drHoch) * (b.z == BZ::Angriff && (b.angriff == 3 || b.angriff == 5) ? 1.f : .24f), drNicken += (kipp - drNicken) * .3f, drNase += (h.nase - drNase) * .3f;
     h.y = drHoch, h.kipp = drNicken, h.nase = drNase;
     const bool fegt = b.z == BZ::Angriff && b.angriff == 2;
     drKoerper(h, T, !fegt);
@@ -436,11 +452,17 @@ static bool drEreignis(const Welt& w, const Ereignis& e) {
             }
             return true;
         case EA::DrPlumps:
-            wackel = std::max(wackel, .4f), ringsum(FA::Staub, o, .3f, 14, 1.1f, 34, WHITE, .1f, .03f), sagtEinmal("Jetzt!", o + V2{0, -1}, GOLDGELB);
+            wackel = std::max(wackel, .8f);
+            for (int k = 0; k < 2; k++) ringsum(FA::Staub, o, .3f, 16, 1.5f, 40, WHITE, .11f + .06f * float(k), .03f);
             return true;
-        case EA::DrKling:
-            plus(FA::Stern, o, 1.6f, .7f, 14, DRTUERKIS);
-            if (w.takt % 5 == 0) sagtEinmal("Harte Schuppen!", o, DRTUERKIS);
+        case EA::FassTrifft:
+            wackel = std::max(wackel, .7f);
+            for (int k = 0; k < 16; k++) plus(FA::Staub, o + V2{2 * zf() - 1, 2 * zf() - 1}, 1 + 2 * zf(), 1.2f, 50, e.nach.x > .5f ? Color{170, 200, 240, 255} : Color{58, 52, 64, 255}, {.06f * zf() - .03f, .05f, .06f * zf() - .03f});
+            if (e.nach.x > .5f)
+                for (int k = 0; k < 9; k++) plus(FA::Kette, o + V2{2.4f * zf() - 1.2f, 0}, .5f + 3 * zf(), .16f, 22, k % 2 ? FASSBLAU : BLITZHELL, {o.x + 6 * zf() - 3, .5f + 4 * zf(), o.z + 3 * zf() - 1.5f}, zf() * 99);
+            return true;
+        case EA::DrSchwebt:
+            ringsum(FA::Staub, o, .3f, 16, 1.2f, 40, ASCHE, .16f, .03f);
             return true;
         case EA::DrRichtet:
             if (!viewRat) melden("Er holt mit den Flügeln aus!", WHITE, 80);

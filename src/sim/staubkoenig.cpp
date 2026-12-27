@@ -7,9 +7,9 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float ZIEHT[STUFEN] = {1.4f, 1.9f, 2.3f, 2.7f}, RIESE_HART[STUFEN] = {.6f, .5f, .5f, .55f}, HAND_WEICH = 1.35f;
+constexpr float ZIEHT[STUFEN] = {1.4f, 1.9f, 2.3f, 2.7f}, WECKT[STUFEN] = {1.1f, .9f, .8f, .7f};
 constexpr float LUECKE[STUFEN] = {.62f, .52f, .44f, .38f};
-constexpr int RING_ALLE[STUFEN] = {190, 160, 140, 122};
+constexpr int RING_ALLE[STUFEN] = {190, 160, 140, 122}, STECKT[STUFEN] = {480, 420, 370, 330};
 }  // namespace
 V2 Welt::stkStein(int k) const {
     const float a = (float(k) + .5f) * 1.04720f;
@@ -60,18 +60,85 @@ void Welt::koenigTakt() {
     }
     for (auto& h : s.klatsch)
         if (h.t >= 0 && ++h.t > h.ansage + 26) h.t = -1;
-    if (b.teil[1] >= 0 && b.z != BZ::Luecke && b.z != BZ::Wanken) {  // die Hand geht wieder hoch
-        ge[size_t(b.teil[1])].lebt = false, b.teil[1] = -1;
-        s.hand.z = 0;
-    }
+    stkZiel();
     if (s.riesig && b.z != BZ::Zieht) g.pos = feldMitte() + V2{0, 1.3f - feldHalb().z}, g.blick = norm(g.blick + V2{0, .3f});
     if (b.z == BZ::Zieht) stkSturmTakt();
 }
-// Der Riese ist oben hart, seine liegende Hand nicht
-void Welt::koenigTreffer(int i, float& f) {
-    if (boss.art != BA::Staubkoenig) return;
-    if (stufe != Stufe::Hardcore) f *= 1 + (helfer ? .3f : 0.f) + .2f * float(std::min(pech, 4)) + float(std::max(0, koenig.lang - 150 * TAKT)) / (60 * TAKT);  // mit der Zeit wird er müde
-    if (koenig.riesig) f *= i == boss.teil[0] ? RIESE_HART[int(stufe)] : HAND_WEICH;
+// ---------- Seine Aufgaben: Runde 1 drei Staubkristalle zerschlagen, Runde 2 den Klangstein in der steckenden Faust wecken ----------
+void Welt::stkBereit() {  // so viele Kristalle, wie noch Stücke fehlen, jedes Mal woanders
+    auto& s = koenig;
+    for (int& k : s.kristall)
+        if (k >= 0) ge[size_t(std::exchange(k, -1))].lebt = false;
+    s.steckt = 0, s.wach = 0;
+    if (boss.phase == 1 && !s.riesig && boss.z != BZ::Rappelt) stkWaechst();
+    if (boss.phase) return;
+    const V2 m = feldMitte(), h = feldHalb();
+    const V2 wo[3] = {{-h.x * .6f, h.z * .34f}, {h.x * .6f, h.z * .34f}, {0, -h.z * .6f}};
+    for (int k = 0; k < zielStuecke() - zielFertig(); k++) {
+        const int g = s.kristall[size_t(k)] = teil(m + wo[(k + boss.panzer.ko) % 3], .25f);
+        if (g >= 0) ge[size_t(g)].z = GZ::Pause, s.herz[size_t(k)] = astHerzen();
+    }
+}
+bool Welt::stkRest(int i) const {
+    if (klStein(i)) return meister.herz[size_t(i == meister.stein[1])] * 2 <= astHerzen();
+    for (size_t k = 0; k < koenig.kristall.size(); k++)
+        if (koenig.kristall[k] == i) return koenig.herz[k] * 2 <= astHerzen();
+    return false;
+}
+bool Welt::stkHieb(int i, int held, V2 richtung) {  // jeder Schlag zählt gleich, egal wie stark
+    if (!zielTeil(i)) return false;
+    auto& s = koenig;
+    auto& g = ge[size_t(i)];
+    const size_t k = size_t(std::find(s.kristall.begin(), s.kristall.end(), i) - s.kristall.begin());
+    if (g.blitz > 0) return true;
+    g.blitz = 9, boss.panzer.seit = 0, boss.panzer.prall.fill(0);
+    if (held >= 0) sterneDazu(held, 3);
+    s.herz[k] -= ksVoll ? 2 : 1;
+    melde(EA::StkHieb, g.pos, float(held), El::Kein, richtung);
+    if (s.herz[k] > 0) return true;
+    s.kristall[k] = -1, g.lebt = false;
+    melde(EA::StkSplittert, g.pos, float(held));
+    panzerAb(ZS::Kristall, g.pos, held);
+    return true;
+}
+void Welt::stkZiel() {
+    auto& b = boss;
+    auto& s = koenig;
+    const ZS a = aufgabe();
+    int da = 0, nah = -1;
+    for (size_t k = 0; k < s.kristall.size(); k++)
+        if (s.kristall[k] >= 0) da++, nah = nah < 0 || laenge(ge[size_t(s.kristall[k])].pos - b.panzer.hilfeOrt) < laenge(ge[size_t(s.kristall[size_t(nah)])].pos - b.panzer.hilfeOrt) ? int(k) : nah;
+    if (nah >= 0 && b.z != BZ::Auftritt && (a != ZS::Kristall || da > zielStuecke() - zielFertig()))  // ein Freund oder ein Riese hat ein Stück gebrochen
+        melde(EA::StkSplittert, ge[size_t(s.kristall[size_t(nah)])].pos, -1), ge[size_t(std::exchange(s.kristall[size_t(nah)], -1))].lebt = false;
+    if (s.hand.z != 4) return void(s.weckt.fill(false));
+    const int n = int(std::count(s.weckt.begin(), s.weckt.end(), true));
+    int wer = -1;
+    for (int i = 0; i < MAX_SPIELER; i++)
+        if (s.weckt[size_t(i)]) wer = i;
+    s.weckt.fill(false);
+    if (n) b.panzer.seit = 0;
+    else s.steckt--;
+    s.wach = std::max(0.f, s.wach + (n ? float(n) * WECKT[int(stufe)] / float(90 + 30 * zielGruppe()) : -.0006f));
+    const bool fertig = a == ZS::Faust && s.wach >= 1;
+    if (a == ZS::Faust && !fertig && zielFertig() == s.schon && (s.steckt > 0 || b.z == BZ::Angriff)) return;  // solange er noch etwas anderes tut, bleibt sie stecken
+    if (b.teil[1] >= 0) ge[size_t(std::exchange(b.teil[1], -1))].lebt = false;
+    s.hand.z = 0, s.wach = 0;
+    const auto erschrickt = [&] {  // vergisst, was er gerade vorhatte. So kommt die nächste Faust bald
+        if (b.z != BZ::Angriff || b.angriff < 4 || !panzerDa()) return;
+        for (auto& f : gf)
+            if (f.von < 0) f.lebt = false;
+        s.wer = -1, s.lichter = 0, b.schritt = -1;
+        bossZustand(BZ::Luecke, 30);
+    };
+    if (!fertig) return a == ZS::Faust && zielFertig() != s.schon ? erschrickt() : void();
+    for (int i = 0; i < MAX_SPIELER; i++)
+        if (i != wer && s.spielt[size_t(i)] >= 0) gutschrift(i, 5);
+    melde(EA::StkFaust, s.hand.o, float(wer), El::Kein, {s.hand.links ? 1.f : 0.f, 0});
+    panzerAb(ZS::Faust, s.hand.o, wer);
+    erschrickt();
+}
+void Welt::koenigTreffer(int, float& f) {
+    if (boss.art == BA::Staubkoenig && helfer && !hart()) f *= 1.3f;
 }
 // 0 Sog, 1 Klatschhände, 2 Mantelsprung. Als Riese: 3 Patscher, 4 Erinnerung, 5 Staubdecke
 bool Welt::koenigAngriff() {
@@ -101,7 +168,7 @@ bool Welt::koenigAngriff() {
         return true;
     }
     if (b.angriff == 1) {  // zwei Hände klatschen zusammen, wer dazwischen steht, wird gezwickt
-        const int male = 2 + (st > 0) + (st > 2), je = klein + 26, wen = spielerzahl() > 2 ? 2 : 1;
+        const int male = 2 + (st > 0) + (st > 2), je = klein + 26, wen = spielerzahl() > 2 && st > 1 ? 2 : 1;
         for (int k = 0; k < male; k++) {
             if (b.t != 1 + k * je) continue;
             for (int q = 0; q < wen; q++) {
@@ -143,7 +210,7 @@ bool Welt::koenigAngriff() {
         return true;
     }
     if (b.angriff == 3) {  // die Hand sucht jemanden, bleibt stehen und klatscht hin. Die letzte bleibt liegen
-        const int male = 2 + (st > 1), sucht = 46, je = sucht + klein + 30;
+        const int male = 1 + (st > 1), sucht = 46, je = sucht + klein + 30;
         const int k = std::min((b.t - 1) / je, male - 1), t = b.t - 1 - k * je;
         if (t == 0) bossZiel(), s.hand.links = !s.hand.links, s.hand.z = 1, s.hand.t = 0, s.hand.o = b.ziel >= 0 ? g.pos + (sp[size_t(b.ziel)].pos - g.pos) * .5f : m;
         s.hand.t++;
@@ -158,7 +225,7 @@ bool Welt::koenigAngriff() {
             gefahr(GF::Ring, s.hand.o, s.hand.o, 8.f + .6f * float(st), 1.8f, 1, 66 - 4 * st, schaden, nr);
         }
         if (b.t < male * je) return false;
-        b.teil[1] = teil(s.hand.o, 1.f), s.hand.z = 4, s.hand.t = 0;
+        b.teil[1] = teil(s.hand.o, 1.f), s.hand.z = 4, s.hand.t = 0, s.steckt = STECKT[st], s.schon = zielFertig(), s.wach = 0;
         if (b.teil[1] >= 0) ge[size_t(b.teil[1])].z = GZ::Pause;
         b.schritt = -1;
         return true;
@@ -278,7 +345,7 @@ void Welt::stkSturm() {
     s.riesig = false, s.sturm = 1, s.ring = 0, s.stille = 0, s.umarmt = 0, s.fertig = 0, s.wer = -1, s.lichter = 0, s.sog = 0;
     s.stein.fill(0), s.spielt.fill(-1), s.drueckt.fill(false);
     for (auto& h : s.klatsch) h.t = -1;
-    s.hand.z = 0;
+    s.hand.z = 0, boss.panzer.offen = true;
     if (boss.teil[1] >= 0) ge[size_t(boss.teil[1])].lebt = false, boss.teil[1] = -1;
     boss.leben = 1, boss.wanken = 0, boss.folge = -1, boss.phase = haltepunkt = 2;
     ruhe();
@@ -290,9 +357,20 @@ void Welt::stkSturm() {
     melde(EA::StkSturm, g.pos);
 }
 bool Welt::koenigHeld(int i, const Eingabe& e) {  // Y halten: spielen oder drücken
-    if (boss.art != BA::Staubkoenig || boss.z != BZ::Zieht) return false;
+    if (boss.art != BA::Staubkoenig) return false;
     auto& s = koenig;
     auto& p = sp[size_t(i)];
+    if (s.hand.z == 4 && aufgabe() == ZS::Faust) {  // Y halten: den Klangstein in der Faust wecken
+        const int vorher = s.spielt[size_t(i)];
+        const V2 d = s.hand.o - p.pos;
+        s.spielt[size_t(i)] = -1;
+        if (p.z != SZ::Frei || !(e.sprung || e.hilf) || p.y > .1f || p.last >= 0 || blaseBei(i) >= 0 || laenge(d) > STK_FAUST) return false;
+        if (vorher < 0) melde(EA::StkSpielt, s.hand.o, s.hand.links ? 2.f : 4.f);
+        s.spielt[size_t(i)] = s.hand.links ? 2 : 4, s.weckt[size_t(i)] = true;
+        p.laeuft = p.rennt = false, p.schub = p.gleit = {}, p.ladung = 0, p.blick = norm(d);
+        return true;
+    }
+    if (boss.z != BZ::Zieht) return void(s.spielt[size_t(i)] = -1), false;
     const int vorher = s.spielt[size_t(i)];
     const bool kann = p.z == SZ::Frei && e.sprung && p.y < .1f && !s.fertig;
     s.spielt[size_t(i)] = -1, s.drueckt[size_t(i)] = false;
