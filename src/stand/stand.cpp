@@ -28,6 +28,7 @@ bool Stand::geschafft(const std::string& nummer) const {
 void Stand::allesOffen(const std::string& nummer) {
     if (nummer.size() != 3 || nummer[0] < '1' || nummer[0] > '9') return;
     auto& l = level[nummer];
+    alleKleider = true;
     l.geschafft = true, l.je[0] |= 1;
     if (nummer[0] < '7') l.ziele = {true, true, true}, l.je[0] = 7;
     if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
@@ -88,12 +89,25 @@ std::array<int, STEINE> Stand::stufen(int held) const {
         if (const int s = traegt[size_t(held)][size_t(k)]; s >= 0) n[size_t(s)] = steine[size_t(s)];
     return n;
 }
+Stand::Weg Stand::kleidWeg(int k) const {
+    if (k == 1) return {geschafft("1-5"), 1};
+    if (k == 2) return {geschafft("2-5"), 1};
+    if (k == 3) return {noten(), NOTEN_FUER_STERNE};
+    if (k == 4) return {std::any_of(level.begin(), level.end(), [](auto& l) { return l.second.stufe == 3; }), 1};
+    if (k >= 5 && k <= 8)  // die Geschichte bis zum Drachen, spätere Welten zählen nicht: So bleibt das Ziel, wo es ist
+        return {int(std::count_if(level.begin(), level.end(), [&](auto& l) { return l.first[0] >= '1' && l.first[0] <= '6' && (l.second.auf(k - 5) & 1); })), KLEID_LEVEL};
+    if (k == 9) {
+        int n = 0;
+        for (auto& [name, v] : best)
+            if (name.ends_with("_2_s")) n += std::min(3, wertAuf(name, 0));  // je Spiel das beste Ergebnis. Die alten Sterne ohne _2 zählen nicht mehr
+        return {n, KLEID_STERNE};
+    }
+    if (k == 10) return {wertAuf("arena", 0), KLEID_WELLEN};
+    return {k == 0, 1};
+}
 bool Stand::kleidFrei(int k) const {
-    if (k == 1) return geschafft("1-5");
-    if (k == 2) return geschafft("2-5");
-    if (k == 3) return noten() >= NOTEN_FUER_STERNE;
-    if (k == 4) return std::any_of(level.begin(), level.end(), [](auto& l) { return l.second.stufe == 3; });
-    return k == 0;
+    const Weg w = kleidWeg(k);
+    return w.hat >= w.soll || (alleKleider && k > 0 && k <= KLEIDER);
 }
 int Stand::kleider() const {
     int n = 0;

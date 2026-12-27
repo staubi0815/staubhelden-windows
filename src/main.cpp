@@ -191,8 +191,13 @@ static ErfolgBild erfolge(const std::vector<MiniSpiel>& m, const stand::Stand& s
             for (size_t k = 0; k < 4; k++) z.sterne[k] = (1 << q.sterne[k]) - 1, z.best[k] = viewRekord(q.bild, q.best[k]);
             b.zeilen.push_back(z);
         }
-    else
+    else if (reiter == 2)
         for (int k = 0; k < STUFEN; k++) b.wellen[size_t(k)] = s.wertAuf("arena", k);
+    else
+        for (int k = 1; k <= KOSTUEME; k++) {
+            const auto g = s.kleidWeg(k);
+            b.kleid[size_t(k)] = {std::min(g.hat, g.soll), g.soll}, b.frei[size_t(k)] = s.kleidFrei(k);
+        }
     return b;
 }
 // Das Dorf, wie es nach diesem Spielstand aussieht: Es wohnt dort, wer schon befreit ist
@@ -236,6 +241,8 @@ static void rechne(Welt& w, int takte, float k = .6f) {
 }
 
 static void zweimal(const char* n, auto zeichne) {  // Überblendungen brauchen ein zweites Bild
+    static const char* const nur = getenv("BILD");  // nur Bilder, deren Name das enthält: spart viel Zeit beim Nachsehen
+    if (nur && !strstr(n, nur)) return;
     for (int i = 0; i < 2; i++) {
         BeginDrawing();
         zeichne();
@@ -252,6 +259,10 @@ static int wesenBilder() {  // alle Modelle nebeneinander
     zweimal("w-kostueme-vorn", [&] { viewKleider(0); });
     zweimal("w-kostueme-hinten", [&] { viewKleider(1); });
     zweimal("w-kostueme-lauf", [&] { viewKleider(2); });
+    zweimal("w-besondere-vorn", [&] { viewKleider(3); });
+    zweimal("w-besondere-hinten", [&] { viewKleider(4); });
+    zweimal("w-besondere-lauf", [&] { viewKleider(5); });
+    for (int k = 1; k <= KOSTUEME; k++) zweimal(("w-kleid-" + std::to_string(k)).c_str(), [&] { viewKleider(10 + k); });
     return 0;
 }
 static int dorfBilder() {
@@ -2292,9 +2303,9 @@ static int spielBilder() {
                 const int g = int(m.art) % 3;
                 s.sterneMerke(wertStamm(m.art), g, 1 + g), s.best[wertName(m.art)][size_t(g)] = wertRegel(m.art).art == WA::Zeit ? 3000 + g * 700 : 30 + g * 9;
             }
-        for (int k = 0; k < 4; k++) {
-            auto b = erfolge(miniSpiele(), s, k == 3 ? 0 : k);
-            b.oben = k == 3 ? int(b.zeilen.size()) - ERFOLG_ZEILEN : 0;
+        for (int k = 0; k < 5; k++) {
+            auto b = erfolge(miniSpiele(), s, k == 4 ? 0 : k);
+            b.oben = k == 4 ? int(b.zeilen.size()) - ERFOLG_ZEILEN : 0;
             zweimal(("spiele-7-erfolge-" + std::to_string(k)).c_str(), [&] { viewErfolge(b, 1.f); });
         }
     }
@@ -2334,7 +2345,7 @@ static int spielBilder() {
         if (m.level == "1-1") w.nurSpielen(m.platz, true);
     for (int t = 0; t < 60 * 200 && !w.gewonnen; t++) rechne(w, 1, .9f);
     rechne(w, 60);
-    zweimal("spiele-4-neu", [&] { viewSpielErgebnis(w, {}, 3, int(SA::Fussball), w.wertung.punkte, true); });
+    zweimal("spiele-4-neu", [&] { viewSpielErgebnis(w, {}, 3, int(SA::Fussball), w.wertung.punkte, true), viewNeuesKleid(9, 4); });
     zweimal("spiele-5-ergebnis", [&] { viewSpielErgebnis(w, {}, 3, int(SA::Fussball), w.wertung.punkte + 4, false); });
     std::array<Platz, 4> p;
     for (int i = 0; i < 4; i++) p[size_t(i)] = {true, i == 0, i == 3, i};
@@ -2554,7 +2565,7 @@ static int arenaBilder(int teil) {
         rechne(w, 110, 1), bild("a8-koenig-frei", [&] { viewZeichne(w, {}, true); });
         fehlt += w.boss.z != BZ::Befreit;
         for (int t = 0; t < 60 * 60 && !w.gewonnen; t++) rechne(w, 1, 1);
-        zweimal("a4-ergebnis-31", [&] { viewArenaErgebnis(w, {}, 4, 31, 24); });
+        zweimal("a4-ergebnis-31", [&] { viewArenaErgebnis(w, {}, 4, 31, 24), viewNeuesKleid(10, 4); });
         if (fehlt) printf("%d Bilder ohne den richtigen Moment\n", fehlt);
         return fehlt > 0;
     }
@@ -2827,6 +2838,16 @@ int main(int c, char** v) {
     Bildschirm optZurueck = Bildschirm::Menue;
     int optZeile = 0, optKonto = 0;
     std::vector<std::pair<bool, std::string>> optStand;  // je Konto: leer, und was geschafft ist
+    int neuesKleid = 0;
+    std::array<bool, KOSTUEME + 1> hatteKleid{};  // vor diesem Lauf, dann fällt auf, was dazukam
+    auto kleidMerken = [&] {
+        neuesKleid = 0;
+        for (int k = 0; k <= KOSTUEME; k++) hatteKleid[size_t(k)] = st.kleidFrei(k);
+    };
+    auto kleidNeu = [&] {  // hängt seit dem Start etwas Neues im Schrank? Das besonderste wird gezeigt
+        for (int k = 1; k <= KOSTUEME; k++)
+            if (st.kleidFrei(k) && !hatteKleid[size_t(k)]) neuesKleid = k;
+    };
     auto sichern = [&] {  // nur wenn sich etwas geändert hat
         st.stufe = int(stufe), st.musik = ton::musikAn();
         alt.zaehler = st.zaehler;
@@ -2850,7 +2871,6 @@ int main(int c, char** v) {
     stationSuchen();
     std::string frisch;     // Level, das gerade frei wurde
     std::string neuerHeld;  // Held, der gerade frei wurde
-    bool neuesKleid = false;
     LevelPlan dorfPlanJetzt;
     DorfBild dorfBild;
     std::array<bool, 4> umgezogen{};
@@ -2978,6 +2998,7 @@ int main(int c, char** v) {
         };
         auto start = [&] {  // Spiel aufbauen
             ernten();
+            kleidMerken();
             // Ab Level 31 geht es nur zu zweit: Wer allein ist, bekommt einen Computerfreund, und davor geht der wieder heim
             if (freund >= 0 && platz[freund].computer) platz[freund] = {};
             freund = -1;
@@ -3279,7 +3300,7 @@ int main(int c, char** v) {
             auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
             auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.5f || q.spiel.kreuz == 0; };
             auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .5f || q.spiel.kreuz == 2; };
-            if (const int d = einer(re) - einer(li)) erReiter = (erReiter + d + 3) % 3, erOben = 0, ton::spiel(ton::K::Knopf, .6f);
+            if (const int d = einer(re) - einer(li)) erReiter = (erReiter + d + ERFOLG_SEITEN) % ERFOLG_SEITEN, erOben = 0, ton::spiel(ton::K::Knopf, .6f);
             const auto b0 = erfolge(minis, st, erReiter);
             bool h = false, r = false;
             for (auto& q : k) h |= hoch(q), r |= runter(q);
@@ -3337,7 +3358,7 @@ int main(int c, char** v) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             const auto& m = minis[size_t(mini)];
             viewSpielErgebnis(w, e, float(jetzt - seiteAb), int(m.art), st.wert(wertName(m.art), int(stufe)), miniNeu);
-            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb));
+            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb)), viewNeuesKleid(neuesKleid, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 1.2) {
                 if (einer(B))
                     sichern(), zumMenue();
@@ -3462,10 +3483,10 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::ArenaErgebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewArenaErgebnis(w, e, float(jetzt - seiteAb), st.arena(int(stufe)), arenaVor);
-            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb));
+            viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb)), viewNeuesKleid(neuesKleid, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 1.5 && einer(A)) {
                 if (w.gewonnen)  // endlos: dieselben Helden, von vorn, aber alle sind stärker
-                    viewBuehne(&plan), w.arenaWeiter(), siegZeit = 0, viewKamera(w, true), wo = Bildschirm::Spiel;
+                    viewBuehne(&plan), w.arenaWeiter(), kleidMerken(), siegZeit = 0, viewKamera(w, true), wo = Bildschirm::Spiel;
                 else
                     zurArena();
             } else if (jetzt - seiteAb > 1.5 && einer(B)) {
@@ -3711,7 +3732,7 @@ int main(int c, char** v) {
                                                          : ton::M::Boss);
             if (pause) ton::leiser(.35f);
             if (arena) {  // jede geschaffte Welle zählt, gesichert wird nach jeder Runde
-                st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft());
+                if (st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft())) kleidNeu();
                 const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + w.leben;
                 if (wert != arenaLief && (karten || w.verloren)) arenaLief = wert, st.arenaHalt(int(stufe), wert), ernten(), gespeichert = sichern();
             }
@@ -3722,14 +3743,13 @@ int main(int c, char** v) {
                 miniNeu = wertRegel(art).art == WA::Zeit ? st.rekord(wertStamm(art), int(stufe), w.wert()) : st.punkte(wertStamm(art), int(stufe), w.wert());
                 const std::string stern = wertStamm(art) + "_s";
                 const int hatte = st.wert(stern, int(stufe));
-                st.sterneMerke(wertStamm(art), int(stufe), w.sterne());
+                st.sterneMerke(wertStamm(art), int(stufe), w.sterne()), kleidNeu();
                 geerntet = st.torStand(0).offen ? std::max(0, st.wert(stern, int(stufe)) - hatte) * EDEL_SPIELSTERN : 0;
                 st.diamanten += geerntet;
                 sichern();
             } else if (w.gewonnen && w.level && siegZeit == 0) {  // gleich sichern, nicht erst nach dem Buch
                 auto vorher = felder(st);
                 const bool kannte = st.frei(int(Held::Schnitzer)), kannte2 = st.frei(int(Held::Klapper));
-                const int kleider = st.kleider();
                 auto sterne = [&] {
                     const auto l = st.level.find(plan.nummer);
                     return l == st.level.end() ? 0 : int(std::count(l->second.ziele.begin(), l->second.ziele.end(), true));
@@ -3741,7 +3761,7 @@ int main(int c, char** v) {
                     ernten(), st.diamanten += mehr, geerntet += mehr;
                 }
                 neuerHeld = !kannte && st.frei(int(Held::Schnitzer)) ? "Tamo, der Totem-Hexer" : !kannte2 && st.frei(int(Held::Klapper)) ? "Klapper, der Knochling" : "";
-                neuesKleid = st.kleider() > kleider;
+                kleidNeu();
                 gelernt();
                 gespeichert = sichern();
                 auto f = felder(st);

@@ -1,11 +1,11 @@
 // Dorf: Nachbarn, Kleiderschrank, Spieluhr und Ball. Teil von view.cpp.
 #pragma once
 static const char* const KLEID[HELDEN][KOSTUEME + 1] = {
-    {"Runa wie immer", "Blumenritterin", "Paladinin", "Sternenritterin", "Goldene Runa"},
-    {"Pimm wie immer", "Pilzzauberer", "Eulenzauberer", "Sternenzauberer", "Goldener Pimm"},
-    {"Finn wie immer", "Fuchs", "Pirat", "Sternenschütze", "Goldener Finn"},
-    {"Tamo wie immer", "Panda", "Drache", "Sternenbär", "Goldener Tamo"},
-    {"Klapper wie immer", "Kürbisklapper", "Zylinderklapper", "Sternenklapper", "Goldener Klapper"}};
+    {"Runa wie immer", "Blumenritterin", "Paladinin", "Sternenritterin", "Goldene Runa", "Bienenritterin", "Eisritterin", "Feuerritterin", "Drachenritterin", "Hofnärrin", "Champion Runa"},
+    {"Pimm wie immer", "Pilzzauberer", "Eulenzauberer", "Sternenzauberer", "Goldener Pimm", "Bienenzauberer", "Eiszauberer", "Feuerzauberer", "Drachenzauberer", "Zaubernarr", "Champion Pimm"},
+    {"Finn wie immer", "Fuchs", "Pirat", "Sternenschütze", "Goldener Finn", "Bienenschütze", "Eisschütze", "Feuerschütze", "Drachenschütze", "Pfeilnarr", "Champion Finn"},
+    {"Tamo wie immer", "Panda", "Drache", "Sternenbär", "Goldener Tamo", "Honigbär", "Eisbär", "Feuerbär", "Schattenbär", "Tanzbär", "Champion Tamo"},
+    {"Klapper wie immer", "Kürbisklapper", "Zylinderklapper", "Sternenklapper", "Goldener Klapper", "Summklapper", "Eisklapper", "Glutklapper", "Drachenklapper", "Kicherklapper", "Champion Klapper"}};
 static const DorfBild* dorf = nullptr;  // nur gesetzt, während das Dorf gezeichnet wird
 
 static void dorfLeute(const Welt& w) {
@@ -169,12 +169,12 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
         DrawRectangleRounded({x - 146, 548, 292, 9}, 1, 6, SPF[i]);
         viewText(KLEID[h][p[i].kostuem], x, 562, 33, WHITE, 1);
         for (int k = 0; k <= KOSTUEME; k++) {
-            float cx = x + (k - KOSTUEME * .5f) * 40;
-            DrawCircleV({cx, 612}, k == p[i].kostuem ? 14 : 11,
+            float cx = x + (k - KOSTUEME * .5f) * 26;
+            DrawCircleV({cx, 612}, k == p[i].kostuem ? 13 : 10,
                         !d.frei[k]          ? Color{84, 76, 116, 255}
                         : k == p[i].kostuem ? Color{255, 220, 96, 255}
                                             : Color{214, 204, 240, 255});
-            if (!d.frei[k]) viewText("?", cx, 600, 24, {170, 160, 200, 255}, 1);
+            if (!d.frei[k]) viewText("?", cx, 601, 21, {170, 160, 200, 255}, 1);
         }
         const bool wahl = std::count(d.frei.begin(), d.frei.end(), true) > 1;
         if (wahl)

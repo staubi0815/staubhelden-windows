@@ -18,19 +18,41 @@ static void erfolgWellen(const ErfolgBild& b, float zeit) {
         }
     }
 }
+static void erfolgKleider(const ErfolgBild& b, float zeit) {
+    static Texture2D bilder{};  // tools/kleiderbilder.py: zehn Bilder, fünf nebeneinander
+    if (!bilder.id) bilder = lade("kleider.png");
+    static const char* const WIE[KOSTUEME] = {"Schafft den Schleimkönig", "Schafft den Flüsterwald", "Findet 6 Notenblätter", "Ein Level auf Hardcore", "30 Level auf Leicht", "30 Level auf Mittel", "30 Level auf Schwer", "30 Level auf Hardcore", "75 Sterne in Minispielen", "31 Wellen in der Arena"};
+    for (int k = 0; k < KOSTUEME; k++) {
+        const float x = 26 + float(k % 5) * 247, y = 80 + float(k / 5) * 298;
+        const bool frei = b.frei[size_t(k + 1)];
+        const auto [hat, soll] = b.kleid[size_t(k + 1)];
+        DrawRectangleRounded({x, y, 238, 288}, .08f, 8, frei ? Color{74, 58, 118, 255} : Color{40, 30, 62, 235});
+        if (bilder.id) DrawTexturePro(bilder, {float(k % 5) * 238, float(k / 5) * 180, 238, 180}, {x + 7, y + 7, 224, 169.4f}, {}, 0, frei ? WHITE : Color{70, 62, 96, 255});
+        if (!frei) DrawTexturePro(tWelt, wfeld(11), {x + 91, y + 62, 56, 56}, {}, 0, WHITE);
+        viewText(KLEIDNAME[k + 1], x + 119, y + 178, 32, frei ? Color{255, 226, 130, 255} : Color{200, 192, 220, 255}, 1);
+        viewText(WIE[k], x + 119, y + 214, 21, {225, 220, 240, 255}, 1);
+        if (frei) viewText("Hängt im Schrank!", x + 119, y + 246, 24, {160, 255, 160, 255}, 1);
+        else {
+            kuStand(std::clamp(float(hat) / float(soll), 0.f, 1.f), GOLDGELB, x + 84, y + 262, 136);
+            viewText(TextFormat("%d/%d", hat, soll), x + 192, y + 247, 25, WHITE, 1);
+        }
+    }
+    (void)zeit;
+}
 void viewErfolge(const ErfolgBild& b, float zeit) {
     spielGrund(zeit);
-    static const char* const REITER[3] = {"Kampagne", "Minispiele", "Wellen"};
+    static const char* const REITER[ERFOLG_SEITEN] = {"Kampagne", "Minispiele", "Wellen", "Kostüme"};
     viewText("Erfolge", 60, 8, 56, {255, 238, 170, 255});
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < ERFOLG_SEITEN; k++) {
         const bool hier = k == b.reiter;
-        const float x = 400 + float(k) * 276;
-        DrawRectangleRounded({x, 14, 264, 50}, .5f, 8, hier ? Color{255, 214, 90, 255} : Color{40, 30, 62, 235});
-        if (hier) dunkel2d(REITER[k], x + 132, 20, 36, {58, 40, 84, 255});
-        else viewText(REITER[k], x + 132, 20, 36, {200, 192, 220, 255}, 1);
+        const float x = 312 + float(k) * 232;
+        DrawRectangleRounded({x, 14, 222, 50}, .5f, 8, hier ? Color{255, 214, 90, 255} : Color{40, 30, 62, 235});
+        if (hier) dunkel2d(REITER[k], x + 111, 20, 36, {58, 40, 84, 255});
+        else viewText(REITER[k], x + 111, 20, 36, {200, 192, 220, 255}, 1);
     }
     constexpr float SP[4] = {650, 806, 962, 1118};
-    if (b.reiter == 2) erfolgWellen(b, zeit);
+    if (b.reiter == 3) erfolgKleider(b, zeit);
+    else if (b.reiter == 2) erfolgWellen(b, zeit);
     else {
         std::array<int, 4> fertig{}, sterne{};
         int alle = 0;
@@ -76,5 +98,5 @@ void viewErfolge(const ErfolgBild& b, float zeit) {
         }
     }
     DrawRectangle(0, 678, 1280, 42, {40, 30, 62, 235});
-    viewTasten(b.reiter == 2 ? "Links, rechts: Seite      B zurück" : "Links, rechts: Seite      Hoch, runter: blättern      B zurück", 640, 682, 30, WHITE);
+    viewTasten(b.reiter >= 2 ? "Links, rechts: Seite      B zurück" : "Links, rechts: Seite      Hoch, runter: blättern      B zurück", 640, 682, 30, WHITE);
 }

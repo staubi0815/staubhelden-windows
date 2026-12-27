@@ -537,7 +537,7 @@ enum {
     T_RI_SCHWERT,
     T_RI_SCHILD,
     T_RI_TROMPETE,
-    T_KL_KOPF0, T_KL_KOPF1, T_KL_KOPF2, T_KL_KOPF3, T_KL_KOPF4, T_KL_ARM,
+    T_KL_KOPF0, T_KL_KOPF1, T_KL_KOPF2, T_KL_KOPF3, T_KL_KOPF4, T_KL_KOPF5, T_KL_KOPF6, T_KL_KOPF7, T_KL_KOPF8, T_KL_KOPF9, T_KL_KOPF10, T_KL_ARM,
     T_LZ_PONY,
     T_LZ_MAEHNE,
     T_LZ_SCHWEIF,
@@ -625,7 +625,7 @@ static Figur ladeFigur(const char* name) {
     Figur f;
     int gr = 0;
     unsigned char* d = LoadFileData((ordner + name + ".fig").c_str(), &gr);
-    if (!d || memcmp(d, "FIG3", 4)) {
+    if (!d || (memcmp(d, "FIG3", 4) && memcmp(d, "FIG4", 4))) {
         TraceLog(LOG_FATAL, "Figur nicht lesbar: %s", name);
         return f;
     }
@@ -634,8 +634,11 @@ static Figur ladeFigur(const char* name) {
     memcpy(&f.hand, d + 20, 4);
     memcpy(&f.k0, d + 24, 12);
     memcpy(&f.k1, d + 36, 12);
-    memcpy(f.grenze, d + 48, sizeof f.grenze);
-    size_t o = 48 + sizeof f.grenze;
+    uint32_t zahl = 5;  // FIG4: Hier steht, wie viele es sind
+    size_t o = 48;
+    if (d[3] == '4') memcpy(&zahl, d + o, 4), o += 4;
+    for (uint32_t i = 0; i <= KOSTUEME; i++) memcpy(&f.grenze[i], d + o + 4 * std::min(i, zahl - 1), 4);
+    o += 4 * zahl;
     f.indizes = f.grenze[0], f.alle = int(k[1]);
     f.knochen = k[2];
     const int S = 40;
@@ -1395,7 +1398,7 @@ static void ladeDinge() {
                              "ri_schwert",
                              "ri_schild",
                              "ri_trompete",
-                             "klapper_kopf0", "klapper_kopf1", "klapper_kopf2", "klapper_kopf3", "klapper_kopf4", "klapper_arm",
+                             "klapper_kopf0", "klapper_kopf1", "klapper_kopf2", "klapper_kopf3", "klapper_kopf4", "klapper_kopf5", "klapper_kopf6", "klapper_kopf7", "klapper_kopf8", "klapper_kopf9", "klapper_kopf10", "klapper_arm",
                              "lz_pony",
                              "lz_maehne",
                              "lz_schweif",
@@ -2674,8 +2677,9 @@ static Vector3 bogen(V2 a, V2 b, float f, bool klein) {
     V2 p = a + (b - a) * f;
     return {p.x, (klein ? .2f : 1.2f) * (1 - f) + .15f * f + 4 * hoch * f * (1 - f), p.z};
 }
+#include "kleid.h"
 void viewTakt(const Welt& w) {
-    antwortTakt(w);
+    antwortTakt(w), kleidTakt(w);
     for (auto& e : eff) {
         e.t++;
         if (e.a == FA::Kette) continue;
@@ -5534,8 +5538,15 @@ void viewBuch(const Seite& s, int nr, int von, float zeit, const Einstellung& e)
         DrawCircleV({640 + (i - (von - 1) * .5f) * 24, 676}, i == nr ? 7 : 4, {150, 104, 84, 255});
 }
 // Schlussseite: drei gemeinsame Ziele, für jeden ein Orden
+static void kleidBanner(int kleid, float y) {
+    DrawRectangleRounded({640 - 330, y, 660, 42}, .5f, 8, {92, 70, 150, 240});
+    viewText(("Neues Kostüm im Dorf: " + std::string(KLEIDNAME[kleid]) + "!").c_str(), 640, y + 6, 30, {255, 238, 170, 255}, 1);
+}
+void viewNeuesKleid(int kleid, float zeit) {
+    if (kleid > 0 && zeit > 1) kleidBanner(kleid, 526 - 60 * std::max(0.f, 1.3f - zeit));
+}
 void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeichert, const std::string& neu,
-                  const std::string& held, bool kleid) {
+                  const std::string& held, int kleid) {
     viewZeichne(w, e, false);
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 95});
     viewText(TextFormat("%s  %s", w.plan.nummer.c_str(), w.plan.name.c_str()), 640, 20, 40, WHITE, 1);
@@ -5567,8 +5578,7 @@ void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeiche
         DrawRectangleRounded({640 - 400 * g, 136, 800 * g, 42}, .5f, 8, {214, 88, 80, 240});
         if (g >= 1) viewText("Lichtental singt wieder. Danke, ihr Staubhelden!", 640, 141, 31, {255, 244, 200, 255}, 1);
     } else if (kleid) {
-        DrawRectangleRounded({640 - 290, 136, 580, 42}, .5f, 8, {92, 70, 150, 240});
-        viewText("Im Dorf hängt etwas Neues im Schrank!", 640, 142, 30, {255, 238, 170, 255}, 1);
+        kleidBanner(kleid, 136);
     }
     viewTasten("A zur Karte      Y noch einmal      B zum Menü", 640, 628, 34, WHITE);
     std::string t = gespeichert > 0    ? "Gespeichert! Hier ist ein guter Platz zum Aufhören."
@@ -5792,8 +5802,26 @@ void viewKleider(int seite) {  // alle Kostüme zum Prüfen, seite 1: von hinten
     lampenZahl = 0;
     kam.up = {0, 1, 0};
     kam.target = {0, .6f, .2f}, kam.position = {0, 9.5f, 12.5f};
-    for (int h = 0; h < HELDEN; h++)
-        for (int k = 0; k <= KOSTUEME; k++) {
+    if (seite >= 10) {  // eins allein, für die Seite „Kostüme"
+        static const int WER[KOSTUEME + 1] = {0, 0, 2, 1, 4, 3, 1, 2, 0, 4, 3};
+        const int k = seite - 10, h = WER[k];
+        auto& q = b[0];
+        auto& f = figurVon(h);
+        q.anim = -1;
+        pose(f, q, f.finde("Idle"), 8, true, 1);
+        kam.target = {0, 1.15f, 0}, kam.position = {0, 3.2f, 5.6f};
+        ein(f, q, {0, 0}, 0, norm(V2{.35f, 1}), 1, WHITE, 0, k);
+    }
+    for (int h = 0; h < HELDEN && seite > 2 && seite < 10; h++)  // 3, 4, 5: die besonderen von vorn, von hinten, im Lauf
+        for (int k = 5; k <= KOSTUEME; k++) {
+            auto& q = b[h * (KOSTUEME + 1) + k];
+            auto& f = figurVon(h);
+            q.anim = -1;
+            pose(f, q, f.finde(seite == 5 ? "Running_A" : "Idle"), 8, true, 1);
+            ein(f, q, {(k - 7.5f) * 2.7f + (h % 2 ? .35f : -.35f), -5.2f + h * 2.75f}, 0, {seite == 4 ? .3f : -.15f, seite == 4 ? -1.f : 1.f}, 1.05f, WHITE, 0, k);
+        }
+    for (int h = 0; h < HELDEN && seite < 3; h++)
+        for (int k = 0; k <= 4; k++) {
             auto& q = b[h * (KOSTUEME + 1) + k];
             auto& f = figurVon(h);
             pose(f, q, f.finde(seite == 2 ? "Running_A" : "Idle"), 8, true, 1);

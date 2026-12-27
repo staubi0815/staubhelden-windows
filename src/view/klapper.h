@@ -126,7 +126,7 @@ static void klTeile(const Welt& w) {
             stelle(T_KL_KOPF0 + std::clamp(viewKostuem[i], 0, KOSTUEME), p.pos, p.y + .44f * p.gross + klHops(w, i), atan2f(p.blick.x, p.blick.z), 1.05f * p.gross, fmodf(klRoll[i], 2 * PI));
     for (auto& s : w.gs)
         if (s.lebt && s.art == GA::Arm) {
-            const bool gold = viewKostuem[s.besitzer] == KOSTUEME;
+            const bool gold = viewKostuem[s.besitzer] == 4;
             stelle(T_KL_ARM, s.pos, 1.f, float(w.takt) * (s.heim ? -.5f : .5f), s.voll ? 1.9f : 1.25f, 0, gold ? Color{255, 206, 90, 255} : WHITE, gold ? .5f : 0);
         }
 }

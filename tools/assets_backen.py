@@ -296,7 +296,7 @@ def figur(quell, ziel, teile, anims, extra=None, klinge=None, kostueme=None, ohn
         for name, p, n, u in L:
             gi = [j['nodes'][x]['name'] for x in gel].index(name); b = np.zeros((len(p), 4), int); b[:, 0] = gi; w = np.zeros((len(p), 4)); w[:, 0] = 1; dazu(p, n, u, b, w, np.arange(len(p)))
         grenzen.append(sum(map(len, I)))
-    grenzen += [grenzen[-1]] * (5 - len(grenzen))
+    grenzen += [grenzen[-1]] * (5 - len(grenzen)); viele = len(grenzen) > 5  # FIG4: mehr als vier Kostüme, die Zahl steht davor
     for name, p, n, u in ohnekleid:  # ganz hinten: nur zu sehen, wenn die Figur kein Kostüm trägt
         gi = [j['nodes'][x]['name'] for x in gel].index(name); b = np.zeros((len(p), 4), int); b[:, 0] = gi; w = np.zeros((len(p), 4)); w[:, 0] = 1; dazu(p, n, u, b, w, np.arange(len(p)))
     P, N, U, B, W, I = map(np.concatenate, (P, N, U, B, W, I))
@@ -329,8 +329,10 @@ def figur(quell, ziel, teile, anims, extra=None, klinge=None, kostueme=None, ohn
             for x in ordn: L = lokal(j['nodes'][x], w.get(x)); G[x] = G[g.vater[x]] @ L if x in g.vater else L
             for bi, gi in enumerate(nutzt): M[f, bi] = (G[gel[gi]] @ ibm[gi])[:3]
         A.append((name, M))
+    if viele:  # gleiche Ecken nur einmal: Bei zehn Kostümen wären es sonst mehr als 65536
+        _, erst, um2 = np.unique(np.round(np.hstack([P, N, U, B, W]), 5), axis=0, return_index=True, return_inverse=True); P, N, U, B, W, I = P[erst], N[erst], U[erst], B[erst], W[erst], um2.reshape(-1)[I]
     with open(f'{ZIEL}/{ziel}.fig', 'wb') as f:
-        f.write(b'FIG3' + struct.pack('<4Ii6f5I', len(P), len(I), len(nutzt), len(A), um[spur[0]] if spur[0] >= 0 else -1, *spur[1], *spur[2], *grenzen))
+        f.write((b'FIG4' if viele else b'FIG3') + struct.pack('<4Ii6f', len(P), len(I), len(nutzt), len(A), um[spur[0]] if spur[0] >= 0 else -1, *spur[1], *spur[2]) + (struct.pack('<I', len(grenzen)) if viele else b'') + struct.pack(f'<{len(grenzen)}I', *grenzen))
         v = np.zeros(len(P), [('p', '<f4', 3), ('n', '<f4', 3), ('u', '<f4', 2), ('b', 'u1', 4), ('w', 'u1', 4)])
         w = np.round(W / W.sum(1, keepdims=True) * 255).astype(int); w[:, 0] += 255 - w.sum(1)
         v['p'], v['n'], v['u'], v['b'], v['w'] = P, N, U, B, w; f.write(v.tobytes()); f.write(I.astype('<u2').tobytes()); f.write(b'\0' * (-f.tell() % 4))
@@ -1524,6 +1526,91 @@ def sterne(orte):
         P, N, C = zacken((0, 0, 0), r, .5, r * .3, (255, 224, 110)); c, s = math.cos(w), math.sin(w); R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); L.append(([R @ p + np.array(m) for p in P], [R @ n for n in N], C))
     return L
 
+# ---------- Besondere Kostüme ----------
+# Für jeden Helden dieselben sechs: Biene, Eis, Feuer, Schattendrache, Hofnarr, Champion. Hier nur, wo bei wem der Kopf endet und wo der Umhang hängt.
+# y, r: Kranz auf dem Kopf. hx, hy: Ansatz der Hörner. z: Rücken. vorn: Stirn. brust: Platz für den Orden, None: Dort hängt schon etwas
+BESONDER = {'ritter': dict(y=2.2, r=.47, hx=.36, hy=2.24, z=-.47, vorn=(2.12, .62), brust=.47), 'magier': dict(y=2.0, r=.5, hx=.3, hy=2.3, z=-.4, vorn=(2.1, .5), brust=.42),
+            'schuetze': dict(y=2.06, r=.5, hx=.36, hy=2.1, z=-.46, vorn=(2.1, .52), brust=.42), 'schnitzer': dict(y=2.24, r=.42, hx=.2, hy=2.36, z=-.46, vorn=(2.2, .47), brust=None),
+            'klapper': dict(y=2.02, r=.37, hx=.24, hy=2.08, z=-.3, vorn=(2.04, .36), brust=.34)}
+
+def haut(ecken, farbe):
+    """Dünne Fläche aus einem Fächer um die erste Ecke, von beiden Seiten zu sehen."""
+    e = [np.array(q, float) for q in ecken]; P, N, C = [], [], []
+    for a, b in zip(e[1:], e[2:]):
+        n = np.cross(a - e[0], b - e[0]); n = n / np.linalg.norm(n)
+        for v in (1, -1): P += [q + n * .012 * v for q in ((e[0], a, b) if v > 0 else (e[0], b, a))]; N += [n * v] * 3; C += [tuple(farbe) + (255,)] * 3
+    return P, N, C
+
+def besondere(held):
+    h = BESONDER[held]; y, r, z = h['y'], h['r'], h['z']; hart = held == 'klapper'; m = 5 if hart else 6  # Klapper hat schon viele Ecken
+    WE, GO, GD, SW = (255, 255, 250), (255, 214, 92), (222, 160, 48), (48, 40, 62)
+    rund = lambda n, ab=0.: [ab + q * 2 * math.pi / n for q in range(n)]
+    kopf, brust, huefte = [[] for _ in range(6)], [[] for _ in range(6)], [[] for _ in range(6)]
+    # 0 Biene: Fühler, vier Flügel, Streifen auf dem Umhang, Stachel
+    GE, BR = (255, 210, 72), (74, 50, 52)
+    for s in (-1, 1):
+        a, b, c = np.array((s * .13, y + .02, .16)), np.array((s * .24, y + .34, .22)), np.array((s * .4, y + .5, .34))
+        kopf[0] += [ast(a, b, .035, .03, BR, 5), ast(b, c, .03, .028, BR, 5), kugel(c, .1, GE, 1, 8)]
+        for w, l, d, f in ((.75, .98, .26, (232, 246, 255)), (-.02, .7, .2, (200, 228, 250))): brust[0].append(feder((s * .1, 1.02, z - .04), (s * (.1 + math.cos(w) * l), 1.02 + math.sin(w) * l, z - .26), d, .03, f))
+    brust[0] += [ei((0, 1.0 - .24 * k, z - .02 - .02 * k), (.37 + .02 * k, .065, .06), BR, 9) for k in range(3)]
+    huefte[0] = [ast((0, .42, z + .02), (0, .36, z - .34), .1, .012, BR, 6)]
+    # 1 Eis: Krone aus Kristallen, Kristallflügel, Zapfen auf den Schultern
+    E1, E2, E3 = (226, 248, 255), (142, 212, 255), (92, 160, 246)
+    kopf[1] = [scheibe(y - .02, .09, r, r * 1.02, E3, E2, 14)]
+    for q, w in enumerate(rund(8)): o = np.array((math.sin(w) * r, y + .04, math.cos(w) * r)); g = .46 if q == 0 else .34 if q % 2 == 0 else .22; kopf[1].append(ast(o, o * (1.12, 1, 1.12) + (0, g, 0), .085, .012, E1 if q % 2 == 0 else E2, 5))
+    for s in (-1, 1):
+        for k, (w, l) in enumerate(((1.15, .82), (.62, .98), (.1, .74), (-.4, .46))): brust[1].append(ast((s * .12, 1.0, z), (s * (.12 + math.cos(w) * l), 1.0 + math.sin(w) * l, z - .2), .1, .012, (E1, E2, E1, E3)[k], 5))
+        brust[1] += [ast((s * .4, 1.2, -.02), (s * .62, 1.46, -.06), .1, .012, E1, 5), ast((s * .46, 1.12, .06), (s * .72, 1.24, .06), .08, .012, E2, 5)]
+    # 2 Feuer: Flammenkrone und Feuerfedern
+    F1, F2, F3 = (255, 232, 110), (255, 158, 52), (238, 74, 44)
+    for q, w in enumerate(rund(9)):
+        o = np.array((math.sin(w) * r * .92, y - .02, math.cos(w) * r * .92)); g = .5 if q == 0 else (.42, .3, .36)[q % 3]; k = o * (1.1, 1, 1.1) + (0, g * .5, 0); e = o * (.98, 1, .98) + (.05 * (-1) ** q, g, -.04)
+        kopf[2] += [ast(o, k, .1, .1, F3, m), ast(k, e, .1, .012, F2, m)]
+    kopf[2] += [ast((0, y, 0), (.03, y + .52, -.04), .26, .02, F1, 7)]
+    for s in (-1, 1):
+        for k, (w, l) in enumerate(((1.25, .74), (.88, .98), (.5, 1.02), (.12, .84), (-.3, .56))): brust[2].append(feder((s * .1, 1.0, z - .02 * k), (s * (.1 + math.cos(w) * l), 1.0 + math.sin(w) * l, z - .22 - .02 * k), .13, .04, (F1, F2, F3, F2, F3)[k]))
+        brust[2] += [feder((s * .1, 1.0, z - .06), (s * (.1 + math.cos(w) * .5), 1.0 + math.sin(w) * .5, z - .24), .09, .04, F1) for w in (.85, .3)]
+    # 3 Schattendrache: Hörner, Zacken, große Flügel, Schwanz
+    D1, D2, D3 = (92, 74, 140), (176, 62, 206), (255, 110, 214)
+    hx, hy = h['hx'], h['hy']
+    for s in (-1, 1):
+        a, b, c = np.array((s * hx, hy, .06)), np.array((s * (hx + .24), hy + .2, -.02)), np.array((s * (hx + .2), hy + .52, .1))
+        kopf[3] += [ast(a, b, .11, .085, (236, 222, 236), 6), ast(b, c, .085, .012, (236, 222, 236), 6)]
+        A, S = np.array((s * .1, 1.02, z)), np.array((s * .5, 1.62, z - .16)); T = [np.array(q) for q in ((s * 1.22, 1.62, z - .34), (s * 1.16, 1.02, z - .32), (s * .74, .62, z - .26), (s * .14, .56, z - .08))]
+        rand = [T[0]]
+        for u, v in zip(T, T[1:]): rand += [(u + v) / 2 * .74 + S * .26, v]
+        brust[3] += [haut([S] + rand + [A], D2), ast(A, S, .07, .06, D1, m)] + [ast(S, t, .05, .02, D1, 5) for t in T[:3]] + [ast(S, S + (s * .02, .2, .02), .05, .01, (236, 222, 236), 5)]
+    kopf[3] += [ast((0, h['vorn'][0] + .16 - .02 * k * k + .06, .3 - .24 * k), (0, h['vorn'][0] + .44 - .05 * k * k, .2 - .27 * k), .1 - .012 * k, .012, D3, 5) for k in range(3)] + [ei((0, h['vorn'][0], h['vorn'][1]), (.09, .12, .05), D3, 7)]
+    huefte[3] = [ast((0, .44, z + .12), (.06, .2, z - .34), .15, .11, D1, 7), ast((.06, .2, z - .34), (.24, .26, z - .74), .11, .06, D1, 7), ast((.24, .26, z - .74), (.34, .5, z - .92), .06, .03, D1, 6)] + [haut([(.34, .46, z - .9), (.22, .62, z - .92), (.38, .84, z - .98), (.5, .58, z - .92)], D3)]
+    # 4 Hofnarr: Kappe mit drei Zipfeln und Glöckchen, bunter Kragen
+    N1, N2, N3 = (240, 76, 146), (52, 196, 196), (255, 206, 72)
+    kopf[4] = [ei((s * .035, y - .04, -.02), (r * 1.02, .26, r * 1.02), f, 11) for s, f in ((-1, N1), (1, N2))]
+    for f, a, b, c in ((N1, (-.22, y + .1, .04), (-.52, y + .42, .08), (-.86, y + .2, .14)), (N2, (.22, y + .1, .04), (.52, y + .42, .08), (.86, y + .2, .14)), (N3, (0, y + .14, -.08), (0, y + .56, -.22), (0, y + .42, -.6))):
+        kopf[4] += [ast(a, b, .2, .13, f, 7), ast(b, c, .13, .045, f, 7), kugel(np.array(c) + (0, -.05, 0), .1, GO, 1, 8), ei(np.array(c) + (0, -.09, .07), (.05, .02, .04), GD, 5)]
+    kopf[4] += [ei((math.sin(w) * r * 1.03, y - .1, math.cos(w) * r * 1.03 - .02), (.1, .07, .1), (N3, WE)[q % 2], 6) for q, w in enumerate(rund(10))]
+    kr = .34 if hart else .42
+    for q, w in enumerate(rund(10)): brust[4] += [ast((math.sin(w) * kr * .7, 1.24, math.cos(w) * kr * .7), (math.sin(w) * kr * 1.35, 1.1, math.cos(w) * kr * 1.35), .13, .03, (N1, N3, N2)[q % 3] if q < 9 else WE, 5)] + ([kugel((math.sin(w) * kr * 1.38, 1.08, math.cos(w) * kr * 1.38), .045, GO, 1, 5)] if q % 2 == 0 else [])
+    if not hart: brust[4] += [zacken((x, u, z - .05), .13, .7, .03, f, 4) for x, u, f in ((-.15, .82, N3), (.15, .82, N1), (0, .58, WE), (-.17, .36, N1), (.17, .36, N3))]
+    # 5 Champion: Lorbeerkranz, zwei Fahnen auf dem Rücken, Orden
+    L1, L2 = (255, 224, 104), (228, 168, 56)
+    for s in (-1, 1):
+        for k in range(6): w = s * (.32 + .47 * k); o = np.array((math.sin(w) * r * 1.04, y - .03 + .02 * k, math.cos(w) * r * 1.04)); t = np.array((math.sin(w - s * .5) * r * 1.3, y + .17 + .02 * k, math.cos(w - s * .5) * r * 1.3)); kopf[5].append(ast(o, (o + t) / 2, .05, .085, L1 if k % 2 else L2, 5)); kopf[5].append(ast((o + t) / 2, t, .085, .01, L1 if k % 2 else L2, 5))
+        a, b = np.array((s * .2, .62, z - .06)), np.array((s * .52, 2.3, z - .2)); q = lambda u, v: a + (b - a) * u + np.array((s * v, 0, -.04 * v)); R1, R2 = (232, 62, 72), (255, 255, 250)
+        brust[5] += [ast(a, b, .035, .03, GD, 5), kugel(b, .075, GO, 1, 7), haut([q(.97, 0), q(.99, .56), q(.86, .46), q(.72, .58), q(.7, 0)], R1), haut([q(.68, 0), q(.7, .5), q(.63, .48), q(.61, 0)], R2)]
+        P, N, C = zacken((0, 0, 0), .11, .5, .035, GO); mi = q(.855, .24); brust[5].append(([p + mi for p in P], N, C))
+    kopf[5] += [ei((0, h['vorn'][0] + .02, h['vorn'][1]), (.1, .1, .06), (232, 62, 72), 8)]
+    if h['brust']: brust[5] += [ei((0, .92, h['brust']), (.12, .12, .04), GO, 9), haut([(-.1, 1.16, h['brust'] - .06), (0, .96, h['brust'] + .03), (.1, 1.16, h['brust'] - .06)], (88, 150, 246))]
+    # Farben der Figur: haupt (Rüstung, Hut, Fell), stoff, rand
+    F = [((255, 216, 88), (238, 160, 40)), ((112, 78, 62), (62, 42, 48)), ((255, 236, 170), (228, 176, 84))], [((226, 246, 255), (126, 184, 238)), ((104, 168, 246), (46, 88, 184)), ((255, 255, 255), (196, 222, 244))], \
+        [((255, 138, 66), (200, 44, 40)), ((150, 42, 52), (84, 22, 44)), ((255, 228, 110), (226, 130, 40))], [((86, 70, 128), (38, 30, 68)), ((134, 54, 172), (66, 26, 106)), ((255, 120, 214), (166, 48, 156))], \
+        [((244, 84, 150), (176, 40, 112)), ((56, 198, 198), (26, 124, 146)), ((255, 220, 100), (228, 156, 44))], [((255, 252, 240), (222, 206, 184)), ((224, 58, 68), (134, 26, 50)), ((255, 228, 116), (218, 146, 46))]
+    felder = []
+    for haupt, stoff, rand_ in F:
+        felder.append({'ritter': {(3, 0): haupt, (7, 0): haupt, (4, 0): rand_, (6, 0): stoff, (0, 1): stoff, (1, 1): ((255, 255, 255), (206, 214, 234)), (2, 1): rand_, (3, 1): rand_, (5, 1): stoff, (6, 1): haupt, (7, 1): rand_},
+                       'magier': {(1, 1): haupt, (0, 1): stoff, (5, 0): stoff, (2, 1): stoff, (4, 0): rand_, (3, 0): rand_}, 'schuetze': {(1, 1): haupt, (0, 1): stoff, (3, 0): rand_, (5, 0): rand_, (6, 0): rand_, (3, 2): stoff},
+                       'schnitzer': {(7, 0): haupt, (2, 1): rand_, (0, 1): stoff, (3, 0): rand_, (6, 0): stoff, (3, 2): stoff}, 'klapper': {(1, 1): ((255, 248, 232), (232, 212, 190)), (5, 0): haupt, (6, 0): stoff, (7, 0): stoff, (3, 0): rand_}}[held])
+    return [(f, [q for q in (('head', a), ('chest', b), ('hips', c)) if q[1]]) for f, a, b, c in zip(felder, kopf, brust, huefte)]
+
 def helden():
     global SCHATTIERT; SCHATTIERT = False
     MB = {'nacht': ((74, 88, 196), (30, 26, 92)), 'lila': ((168, 120, 236), (84, 48, 160)), 'gold': ((255, 232, 128), (214, 138, 44)), 'gold2': ((240, 184, 76), (160, 92, 34)), 'weiss': ((255, 255, 255), (206, 214, 234)), 'rot': ((236, 80, 92), (138, 28, 60))}
@@ -1580,7 +1667,7 @@ def helden():
             ({(7, 0): ((250, 104, 92), (170, 38, 66)), (2, 1): ((255, 232, 164), (232, 176, 96)), (0, 1): ((96, 72, 120), (52, 38, 80)), (3, 0): MB['gold'], (6, 0): ((206, 62, 70), (128, 32, 56)), (3, 2): ((96, 72, 120), (52, 38, 80))}, [('head', drache), ('chest', ruecken), ('hips', dschwanz)]),
             ({(7, 0): MB['nacht'], (2, 1): MB['lila'], (0, 1): MB['lila'], (3, 0): MB['gold'], (6, 0): MB['gold2'], (3, 2): MB['nacht']}, [('head', sterne([((0, 2.3, .4), .17, 0), ((-.36, 2.02, .5), .09, -.5), ((.36, 2.02, .5), .09, .5), ((-.56, 1.84, .1), .1, -1.4), ((.56, 1.84, .1), .1, 1.4)])), ('chest', sterne([((0, .74, -.46), .19, math.pi), ((-.22, .4, -.45), .1, math.pi), ((.2, .34, -.45), .08, math.pi)]))]),
             ({(7, 0): MB['gold'], (2, 1): MB['weiss'], (0, 1): MB['rot'], (3, 0): MB['gold2'], (6, 0): MB['rot'], (3, 2): MB['rot']}, [('head', (koenigskrone(2.3, .36)))])]
-    K = {ziel: [kostuem(quell, ziel, i + 1, f, t) for i, (f, t) in enumerate(L)] for quell, ziel, L in (('Knight', 'ritter', runa), ('Mage', 'magier', pimm), ('Rogue_Hooded', 'schuetze', finn), ('Barbarian', 'schnitzer', tamo))}
+    K = {ziel: [kostuem(quell, ziel, i + 1, f, t) for i, (f, t) in enumerate(L + besondere(ziel))] for quell, ziel, L in (('Knight', 'ritter', runa), ('Mage', 'magier', pimm), ('Rogue_Hooded', 'schuetze', finn), ('Barbarian', 'schnitzer', tamo))}
     lauf = ['Walking_Backwards', 'Running_Strafe_Left', 'Running_Strafe_Right', 'Jump_Idle', 'Jump_Full_Short']
     ritter = ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Spinning', 'Blocking', 'Block_Hit', 'Hit_A', 'Cheer', 'Sit_Floor_Idle', 'Block_Attack', '2H_Melee_Attack_Chop'] + lauf
     schwer = [a for a in ritter if '1H_Melee' not in a]
@@ -2088,13 +2175,15 @@ def klapper():
     kappe = [ei((0, 1.99, -.03), (.475, .33, .475), (74, 88, 196), 12)] + ring(1.93, .45, .06, (GO, GD), 14, -.02) + sterne([((0, 2.12, .44), .14, 0), ((-.36, 2.1, .24), .08, -1.0), ((.36, 2.1, .24), .08, 1.0)]) + [ast((0, 2.28, -.05), (0, 2.46, -.05), .025, .02, GD, 5)] + sterne([((0, 2.55, -.05), .13, 0)])
     kopf = [gesicht() + muetze, gesicht() + kuerbis, gesicht() + zylinder, gesicht((56, 60, 150)) + kappe, gesicht((120, 60, 40), (255, 236, 150)) + koenigskrone(2.03, .36)]
     hals = [schal(WE, T1), [ei((math.sin(w) * .3, 1.25, math.cos(w) * .3), (.15, .05, .15), GR if q % 2 else (78, 156, 78), 7) for q, w in enumerate(k * .7854 for k in range(8))], fliege, schal((168, 120, 236), GO), schal((236, 80, 92), WE)]
-    teile = [kostuem('Skeleton_Minion', 'klapper', n, felder[n], [('head', kopf[n]), ('chest', hals[n])]) for n in range(5)]
+    extra = besondere('klapper'); augenfarbe = [SW, (46, 84, 170), (170, 44, 30), (150, 30, 130), SW, SW]
+    for n, (f, t) in enumerate(extra): t[0] = ('head', gesicht(augenfarbe[n]) + t[0][1]); felder.append(f); kopf.append(t[0][1])
+    teile = [kostuem('Skeleton_Minion', 'klapper', n, felder[n], [('head', kopf[n]), ('chest', hals[n])]) for n in range(5)] + [kostuem('Skeleton_Minion', 'klapper', n + 5, f, t) for n, (f, t) in enumerate(extra)]
     arme = [k + s for s in ('.r', '.l') for k in ('upperarm', 'lowerarm', 'wrist', 'hand')]
     figur('Skeleton_Minion', 'klapper', set(), ['Idle', 'Running_A', 'Throw', 'Taunt', 'Death_C_Skeletons', 'Death_C_Skeletons_Resurrect', 'Spellcast_Raise', '2H_Melee_Attack_Chop', 'Rolle', 'Hit_A', 'Cheer', 'Sit_Floor_Idle', 'Walking_Backwards', 'Running_Strafe_Left', 'Running_Strafe_Right', 'Jump_Idle', 'Jump_Full_Short'],
           kostueme=teile[1:], ohne={'Skeleton_Minion_Eyes'}, punkte=[(k, (0, 0, 1)) for k in ['head'] + arme + ['chest', 'spine', 'hips'] + [k + s for s in ('.l', '.r') for k in ('upperleg', 'lowerleg', 'foot', 'toes')]], ohnekleid=teile[0])
     os.replace(f'{ZIEL}/klapper-k0.png', f'{ZIEL}/klapper.png'); SCHATTIERT = war
     mitte = np.array((0, 1.74, 0))
-    for n in range(5):
+    for n in range(len(kopf)):
         b = Image.open(f'{ZIEL}/klapper{f"-k{n}" if n else ""}.png').convert('RGB')
         bau(f'klapper_kopf{n}', koerper('Skeleton_Minion', {'Skeleton_Minion_Head', 'Skeleton_Minion_Jaw'}, mitte, b) + [([np.array(p) - mitte for p in P], N, C) for P, N, C in kopf[n]])
     bau('klapper_arm', koerper('Skeleton_Minion', {'Skeleton_Minion_ArmRight'}, np.array((-.56, 1.11, 0)), Image.open(f'{ZIEL}/klapper.png').convert('RGB')))

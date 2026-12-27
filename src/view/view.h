@@ -10,7 +10,7 @@ struct Einstellung {
     float aufloesung = viewFein;
     int proben = viewProben;  // je Bildpunkt, für glatte Kanten. 0: keine Glättung
 };
-constexpr int KOSTUEME = 4;
+constexpr int KOSTUEME = 10;
 struct Platz {
     bool dabei = false, bereit = false, computer = false;
     int held = 0;
@@ -61,11 +61,13 @@ struct ErfolgZeile {
     std::array<std::string, 4> best{};  // Minispiele: der Rekord darunter
 };
 struct ErfolgBild {
-    int reiter = 0, oben = 0;  // 0 Kampagne, 1 Minispiele, 2 Wellen. oben: erste sichtbare Zeile
+    int reiter = 0, oben = 0;  // 0 Kampagne, 1 Minispiele, 2 Wellen, 3 Kostüme. oben: erste sichtbare Zeile
     std::vector<ErfolgZeile> zeilen;
     std::array<int, 4> wellen{};
+    std::array<std::array<int, 2>, KOSTUEME + 1> kleid{};  // hat und braucht
+    std::array<bool, KOSTUEME + 1> frei{};
 };
-constexpr int ERFOLG_ZEILEN = 9;  // so viele passen ins Bild
+constexpr int ERFOLG_SEITEN = 4, ERFOLG_ZEILEN = 9;  // so viele passen ins Bild
 void viewErfolge(const ErfolgBild& b, float zeit);
 const char* viewSpielTitel(int spiel);
 std::string viewRekord(int spiel, int wert);  // Zeit oder Punkte als Text, leer: noch keiner
@@ -75,7 +77,8 @@ void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int
 void viewBuch(const sim::Seite& s, int nr, int von, float zeit, const Einstellung& e);  // Bilderbuchseite
 // Schlussseite im Level. gespeichert: 1 ja, 0 ging nicht, -1 nichts sagen. neu: Level, das jetzt offen ist
 void viewErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int gespeichert, const std::string& neu,
-                  const std::string& held = "", bool kleid = false);  // held: gerade frei geworden. kleid: neues Kostüm
+                  const std::string& held = "", int kleid = 0);  // held: gerade frei geworden. kleid: neues Kostüm
+void viewNeuesKleid(int kleid, float zeit);  // Banner auf den Schlussseiten von Minispiel und Arena, 0: keins
 struct DorfBild {
     float lied = -1;                        // Sekunden, seit die Spieluhr spielt, -1 = still
     bool zweites = false;                   // welches ihrer beiden Lieder
@@ -102,7 +105,7 @@ void viewTasten(const char* t, float x, float y, float gr, Color f, int ausricht
 float viewMitte();                // Bildmitte in Metern, für die Seite eines Klangs
 bool viewImBild(sim::V2 p);       // liegt der Punkt im sichtbaren Bereich über der Anzeige?
 extern int viewKostuem[4];        // Kostüm je Spieler
-void viewKleider(int seite);      // alle Kostüme, zum Prüfen
+void viewKleider(int seite);      // alle Kostüme, zum Prüfen. ab 3: die besonderen, eins je Seite allein ab 10
 extern const char *viewHalbe, *viewBrummt;  // Hinweise, die nur auf manchen Geräten gelten
 extern int viewPlus;             // Starttaste im Bild: 1 Plus, 2 Minus (linker halber Controller), 3 beide
 extern bool viewSchlaeft[4];      // drückt schon lange nichts mehr, der Computer spielt für ihn

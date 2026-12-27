@@ -13,7 +13,8 @@ struct Level {
     int auf(int schwer) const;    // für „Erfolge": was schwerer geschafft ist, zählt auch für alles Leichtere
     bool operator==(const Level&) const = default;
 };
-constexpr int KLEIDER = 4;  // Kostüme je Held, 0 ist immer das normale
+constexpr int KLEIDER = 10;  // Kostüme je Held, 0 ist immer das normale. Ab 5 die besonderen für eine volle Stufe, seit 0.64.1
+constexpr int KLEID_LEVEL = 30, KLEID_STERNE = 75, KLEID_WELLEN = 31;  // so viele Level je Stufe, Sterne aus Minispielen, Wellen am Stück
 constexpr int TASCHE = 6;   // so viele verschiedene Items
 constexpr int NOTEN_FUER_STERNE = 6;
 constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
@@ -76,7 +77,12 @@ struct Stand {
     bool arenaHalt(int schwer, int wert);          // merkt ihn sich, 0 löscht ihn
     int noten() const;
     bool geschafft(const std::string& nummer) const;
-    bool kleidFrei(int k) const;  // 1 Wiese, 2 Flüsterwald, 3 Notenblätter, 4 irgendein Level auf Hardcore
+    struct Weg {
+        int hat = 0, soll = 1;
+    };
+    Weg kleidWeg(int k) const;    // 1 Wiese, 2 Flüsterwald, 3 Notenblätter, 4 irgendein Level auf Hardcore, 5 bis 8 Welt 1 bis 6 auf Leicht bis Hardcore, 9 Minispiele, 10 Arena
+    bool kleidFrei(int k) const;
+    bool alleKleider = false;     // Stand zum Testen: alle hängen im Schrank. Wird nicht gespeichert
     int kleider() const;          // so viele hängen im Schrank, das normale zählt nicht
     bool frei(int held) const;    // Runa, Pimm und Finn immer, Tamo nach dem alten Baumriesen, Klapper nach dem Knochenritter
     void allesOffen(const std::string& nummer);  // Testspielstand: dieses Level gilt als geschafft, bis Welt 6 mit allen Sternen

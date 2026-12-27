@@ -78,6 +78,33 @@ int main() {
         s.merke("1-1", {true, true, false}, 2);
         PRUEFE((auf("1-1") == std::array<int, 4>{7, 7, 3, 0}));
     }
+    {  // Besondere Kostüme: 30 Level je Stufe, 75 Sterne aus Minispielen, 31 Wellen
+        Stand s;
+        const auto alle = [&](int stufe, int bis) {
+            for (int k = 0; k < bis; k++) s.merke(std::to_string(k / 5 + 1) + "-" + std::to_string(k % 5 + 1), {true, false, false}, stufe);
+        };
+        alle(1, 29);
+        PRUEFE(!s.kleidFrei(5) && s.kleidWeg(5).hat == 29 && s.kleidWeg(6).hat == 29 && s.kleidWeg(7).hat == 0);
+        for (auto* n : {"7-1", "8-1", "9-1"}) s.merke(n, {true, true, true}, 3);
+        PRUEFE(!s.kleidFrei(5) && !s.kleidFrei(8) && s.kleidFrei(4));  // spätere Welten füllen die Lücke nicht
+        alle(1, 30);
+        PRUEFE(s.kleidFrei(5) && s.kleidFrei(6) && !s.kleidFrei(7) && !s.kleidFrei(8));
+        alle(3, 30);
+        PRUEFE(s.kleidFrei(7) && s.kleidFrei(8) && !s.kleidFrei(9) && !s.kleidFrei(10));
+        for (int k = 0; k < 24; k++) s.sterneMerke("spiel" + std::to_string(k) + "_2", k % 4, 3);
+        s.sterneMerke("alt", 0, 3), s.sterneMerke("spiel1_2", 0, 3);  // ohne _2 zählt es nicht, dasselbe Spiel nur einmal
+        PRUEFE(s.kleidWeg(9).hat == 72 && !s.kleidFrei(9));
+        s.sterneMerke("neu_2", 0, 3), s.arenaMerke(0, 30);
+        PRUEFE(s.kleidFrei(9) && !s.kleidFrei(10));
+        s.arenaMerke(2, 33);
+        PRUEFE(s.kleidFrei(10) && s.kleider() == 9);  // nur die Notenblätter fehlen
+        s.platz[1].kleid[2] = 10;
+        const auto n = ausText(alsText(s));
+        PRUEFE(n && n->platz[1].kleid[2] == 10 && n->kleidFrei(8));
+        Stand t;
+        t.allesOffen("1-1");
+        PRUEFE(t.kleider() == KLEIDER);
+    }
     {  // Arena: die meisten Wellen zählen, je Stufe
         Ablage q(ordner);
         auto s = q.lade();
@@ -176,7 +203,7 @@ int main() {
     }
     {  // Kostüme: Wiese, Flüsterwald, sechs Notenblätter, irgendein Level auf Hardcore
         Stand s;
-        PRUEFE(s.kleidFrei(0) && s.kleider() == 0 && !s.kleidFrei(5) && !s.kleidFrei(-1));
+        PRUEFE(s.kleidFrei(0) && s.kleider() == 0 && !s.kleidFrei(11) && !s.kleidFrei(-1));
         s.merke("1-5", {false, true, false}, 3);  // nicht geschafft: zählt nicht
         PRUEFE(s.kleider() == 0);
         s.merke("1-5", {true, false, false}, 0);
@@ -194,9 +221,9 @@ int main() {
         s.platz[1].kleid = {1, 0, 4, 2}, s.gesehen = 3;
         auto n = ausText(alsText(s));
         PRUEFE(n && n->platz == s.platz && n->gesehen == 3 && n->kleider() == 4);
-        s.platz[1].kleid = {9, -3, 4, 2}, s.gesehen = 77;
+        s.platz[1].kleid = {99, -3, 4, 2}, s.gesehen = 77;
         n = ausText(alsText(s));
-        PRUEFE(n && (n->platz[1].kleid == std::array<int, 5>{4, 0, 4, 2, 0}) && n->gesehen == 4);
+        PRUEFE(n && (n->platz[1].kleid == std::array<int, 5>{KLEIDER, 0, 4, 2, 0}) && n->gesehen == KLEIDER);
     }
     {  // Bestzeiten der Minispiele: nur schneller zählt, je Stufe getrennt, bleiben beim Speichern
         Stand s;
