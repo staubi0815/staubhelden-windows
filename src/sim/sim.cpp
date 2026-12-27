@@ -644,7 +644,8 @@ void Welt::ablauf() {
                 if (sp[i].aktiv && sp[i].z == SZ::Blase) befreie(i, -1);
         } else if (juengste > 100) {
             neuerVersuch();
-        }
+        } else if (level && kampf < 0)
+            zusammen();  // auch lauter Blasen treiben nicht auseinander
         return;
     }
     if (torKaputt > 0 && (boss.art == BA::Keiner || boss.z != BZ::Befreit)) {
