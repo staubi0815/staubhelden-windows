@@ -54,7 +54,8 @@ void Welt::drRand(V2& p, float r) const {
     if (boss.art != BA::Drache || kampf < 0) return;
     for (auto& f : drache.fels)
         if (f.z == 2)
-            if (const V2 d = p - f.o; laenge(d) < .95f + r) p = f.o + (laenge(d) > .01f ? norm(d) : V2{0, 1}) * (.95f + r);
+            if (const V2 d = p - f.o; laenge(d) < .95f + r)  // landet er auf einem, der gerade nichts abbekommt, schiebt er ihn in ein paar Takten beiseite und nicht mit einem Ruck
+                p = p + (laenge(d) > .01f ? norm(d) : V2{0, 1}) * std::min(.4f, .95f + r - laenge(d));
 }
 // Läuft immer mit: Kopf, Felsen, Taschentuch
 void Welt::dracheTakt() {
