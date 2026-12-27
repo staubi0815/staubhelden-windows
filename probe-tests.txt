@@ -1,0 +1,5 @@
+test_boss messe 60 6-5
+test_boss ziel
+test_koenig
+test_haenger 1 6-5
+test_haenger blase 6-5

@@ -70,6 +70,7 @@ void Welt::einfrieren(int i, int von) {
 void Welt::element(int i, El el, int von) {
     auto& g = ge[i];
     if (!g.lebt || steht(g.art) || g.flach || kugelt(g.art) || unten(g) || loeweSitzt(g)) return;
+    if (el == El::Feuer && g.art == Art::Teil && panzerDa()) return;  // am Panzer brennt nichts, und Glut würde sein Gelb verdecken
     if (el == El::Feuer) {
         if (!g.brand) melde(EA::Brand, g.pos);
         g.brand = int(w.k.feuer_brand) * 40;
@@ -174,6 +175,10 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.art == Art::Wurzel) {  // auch hier zählt jeder Schlag gleich
         if (art == Ha::Neben || g.blitz > 0) return;
         g.blitz = 9;
+        if (aufgabe() == ZS::Wurzel && g.knoten < 0) {  // die soll sich verknoten, nicht zerhauen lassen
+            zielPrallt(g.pos, held, richtung, true);
+            return;
+        }
         melde(EA::Treffer, g.pos, 1);
         if (von >= 0) sterneDazu(von, 3);
         if (--g.leben > 0) return;
@@ -203,6 +208,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         g.blitz = 5;
         return;
     }
+    if (ganz && panzerHaelt(i, held, art, richtung)) return;
     if (bandeGetroffen(i, richtung, stoss, held, art, schaden)) {
         if (el == El::Eis) element(i, el, held);  // Kälte kommt auch durch den Deckel
         return;
@@ -226,11 +232,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f);
-    if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
-        f *= .12f;
-        if (g.blitz <= 0) melde(EA::Abprall, g.pos);
-    }
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f), eigenKling(i, held, art, richtung);
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
     if (ganz ? boss.puste && !boss.lohn : g.puste && g.z == GZ::Pause && !riesig(g.art)) f *= ganz && boss.z == BZ::Wanken ? 1.25f : 1.5f;  // außer Atem nach der großen Attacke
@@ -362,7 +364,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
             gehalten(k, false);
             return;
         }
-    float s = schaden * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
+    float s = schaden * zielWucht() * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
               (1 - w.held[int(p.held)].ruestung) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
               (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
               (p.kraft != Kr::Riese  ? 1
@@ -377,7 +379,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
         }
     int e = int(s);  // Rest als Glück: halber Schaden heißt, dass jeder zweite halbe Treffer nur schubst
     if (zufall.f(0, 1) < s - e) e++;
-    if (hart() && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
+    if ((hart() || zielArt() == ZM::Voll) && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
     if (plan.arena) e = std::min(e, std::max(2, int(float(p.maxLeben) * (hart() ? .7f : .45f))));  // auch in Welle 30 wirft kein einziger Treffer um
     if (e && !p.computer) schummel.treffer++;
     if (schummel.heil) e = 0;

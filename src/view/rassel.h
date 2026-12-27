@@ -17,6 +17,7 @@ struct RkHaltung {
     int kinder = 0;                                     // je Kind ein Bit: sitzt auf dem Rücken
     bool schlaeft = false;
     Toenung t = {WHITE, 0};
+    SigTon gelb;                                        // die Rassel steckt: hier etwas tun
 };
 static void rkKind(V2 p, float y, float dreh, float gr, bool wach, float roll = 0, Toenung t = {WHITE, 0}) {
     stelle(T_RK_KIND, p, y, dreh, gr, 0, t.c, t.s).form[3] = roll;
@@ -64,6 +65,7 @@ static void rkLage(V2 p, const RkHaltung& h, float T) {
     const float flach = laenge(r), steigt = atan2f(flach, c.y - v.y);
     const float stS = .62f * h.staub;
     auto& l = stelle(T_RK_RASSEL, {c.x, c.z}, c.y, atan2f(r.x, r.z), G * 1.12f * (1 + .1f * h.zuckt), steigt, h.staub > 0 ? RKSTAUB : GOLDGELB, h.staub > 0 ? stS : .12f + .08f * sinf(T * .1f));
+    if (h.gelb.s > 0) sigAn(l, h.gelb);
     l.form[3] = .3f * z;
     for (int k = 0; k < RK_KINDER; k++) {  // sechs Kinder auf dem Rücken, zwei Reihen
         if (!(h.kinder & (1 << k))) continue;
@@ -91,7 +93,11 @@ static void rkBild(const Welt& w) {
         return rkLage(b.von, h, T);
     }
     const auto& g = w.ge[size_t(b.teil[0])];
-    h.t = toenung(g), h.t.s = std::min(h.t.s, .38f), h.dreh = atan2f(g.blick.x, g.blick.z);
+    h.t = toenung(g), h.t.s = std::min(h.t.s, .38f), h.gelb = zielTon(w, r.ort), h.dreh = atan2f(g.blick.x, g.blick.z);
+    if (g.blitz <= 0 && (w.panzerDa() || b.z == BZ::Wanken)) {
+        const SigTon s = b.z == BZ::Wanken ? sigOffenTon(T) : sigPanzerTon(zielPrallt);
+        h.t = {s.c, s.s};
+    }
     if (b.z == BZ::Wanken) {
         h.auge = 3, h.roll = .13f * sinf(T * .12f), h.y = -.22f, h.hoch = .94f, h.offen[0] = h.offen[1] = 0;
         return rkLage(g.pos, h, T);
@@ -117,11 +123,6 @@ static void rkBild(const Welt& w) {
             }
             h.kipp = seit < 14 ? .14f : -.08f;
         }
-        if (b.angriff == 3) {  // tanzt zu ihrem eigenen Takt
-            const float seit = float(w.takt - r.schlag);
-            h.y = seit < 16 ? .35f * sinf(PI * seit / 16) : 0, h.roll = .07f * sinf(T * .16f), h.schere[0] = h.schere[1] = -.6f;
-        }
-        if (b.angriff == 4) h.y = .12f * fabsf(sinf(T * .3f));
         if (b.angriff == 0 && r.steckt > 0) h.kipp = -.06f + .05f * sinf(T * .5f), h.schritt = T * .35f, h.y = 0;  // zieht mit allen Beinen
     }
     rkLage(g.pos, h, T);
@@ -232,8 +233,7 @@ static void rkBoden(const Welt& w) {
     if (!bossDa(w) || w.boss.art != BA::Rasselina || !w.bossKampf()) return;
     const auto& r = w.rassel;
     if (w.rkSteckt()) {
-        kreis(r.ort, .06f, 1.9f + .08f * sinf(T * .2f), GOLDGELB, .14f, .16f + .06f * sinf(T * .2f));
-        if (r.opfer >= 0) kreis(w.sp[size_t(r.opfer)].pos, .07f, .95f + .07f * sinf(T * .3f), {255, 96, 110, 255}, .14f, .16f);  // den schaut sie an
+        if (r.opfer >= 0 && !w.rkDarf(r.opfer)) kreis(w.sp[size_t(r.opfer)].pos, .07f, .95f + .07f * sinf(T * .3f), {255, 96, 110, 255}, .14f, .16f);  // den schaut sie an
     }
     for (auto& k : r.kind)
         if (k.z == RK_KUGEL) kreis(k.pos, .06f, .62f, {255, 120, 150, 255}, .12f, .22f);
@@ -255,7 +255,6 @@ static void rkTaktBild(const Welt& w) {
     rkHin = std::clamp(rkHin + (gleich ? .2f : -.07f), 0.f, 1.f);
     float soll = 0;
     if (kampf) {
-        if (w.boss.angriff == 3 && w.boss.z == BZ::Angriff) soll = w.takt - r.schlag < 14 ? 1.3f : .2f;
         if (r.steckt > 0) soll = r.ruettel > 0 ? .5f + .8f * r.ruettel : .15f;
     } else if (w.plan.gruft && w.boss.z != BZ::Befreit)
         soll = w.takt % 120 < 40 && w.takt % 20 < 12 ? .8f : 0;
@@ -279,7 +278,7 @@ static void rkTasten(const Welt& w) {
             continue;
         }
         if (!w.bossKampf() || w.boss.art != BA::Rasselina || !w.rkSteckt()) continue;
-        if (i == w.rassel.opfer) viewText("Sie schaut dich an!", o.x, o.y + 4 * sinf(float(w.takt) * .15f), 28, {255, 150, 150, 255}, 1);
+        if (!w.rkDarf(i)) viewText("Sie schaut dich an!", o.x, o.y + 4 * sinf(float(w.takt) * .15f), 28, {255, 150, 150, 255}, 1);
         else if (laenge(p.pos - w.rassel.ort) < RK_GREIFT) tastenRing(o, w.rassel.ruettel, quer, "rütteln: halten!", w.takt, false, 0);
     }
 }

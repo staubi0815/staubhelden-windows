@@ -2895,6 +2895,61 @@ static int bossBilder(int nur) {
     }
     return 0;
 }
+// Bosse mit Ziel: jeder Abschnitt einmal zu zweit und zu viert. z<Boss>-<Spieler>-<Runde>-<was>. Dazu ein Lauf, in dem niemand etwas tut
+static int zielBilder(int nur) {
+    for (auto& [nummer, l] : alleLevel)
+        for (size_t platz = 0; platz < l.kampf.size(); platz++) {
+            BA art = l.kampf[platz].boss;
+            int welle = -1;  // in der Arena kommt er mit einer Welle
+            for (size_t k = 0; k < l.kampf[platz].arena.size(); k++)
+                if (const BA a = l.kampf[platz].arena[k].boss; l.arena && zielPlan(a, ZM::Leicht) && (!nur || int(a) == nur)) art = a, welle = int(k);
+            const bool eigen = art == BA::Ruediger || art == BA::Knarz || art == BA::Grossmaul || art == BA::Berta || art == BA::Granit;
+            if ((!eigen && !zielPlan(art, l.arena ? ZM::Leicht : ZM::Voll)) || (nur && int(art) != nur)) continue;
+            for (int n : {2, 4, 0}) {
+                if (eigen && !n) continue;
+                waehle(nummer);
+                static LevelPlan q;
+                q = plan;
+                if (auto& k = q.kampf[platz]; welle >= 0) k.wellen = {k.wellen[size_t(welle)]}, k.arena = {k.arena[size_t(welle)]};
+                viewBuehne(&q);
+                Welt w;
+                w.starteLevel(werte, q, Stufe::Mittel, n == 4 ? std::array{0, 1, 2, 3} : std::array{0, 2, -1, -1}, 7);
+                if (welle >= 0) w.arenaAb(int(platz));
+                else w.kampfZahl = int(platz);
+                for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = plan.kampf[platz].f.mitte() + V2{-3.f + 2 * i, 4};
+                viewKamera(w, true), viewArt[0] = 1, viewArt[1] = 2;
+                std::set<std::string> da;
+                int offen = 0, seitPrall = 99, seitHieb = 99, seitStueck = 99;
+                for (int t = 0; t < TAKT * (n ? 300 : 60) && w.boss.z != BZ::Befreit; t++) {
+                    for (auto& p : w.sp) p.leben = std::max(p.leben, p.maxLeben), p.schutz = std::max(p.schutz, n ? 0 : 9), p.computer = false;
+                    if (n) rechne(w, 1, .5f);
+                    else {
+                        std::array<Eingabe, 4> e;
+                        e[0].angriff = t % 20 < 4, e[0].weg = w.kampf >= 0 && w.boss.teil[0] >= 0 ? norm(w.ge[size_t(w.boss.teil[0])].pos - w.sp[0].pos) : V2{};
+                        w.tick(e), viewEreignisse(w), viewTakt(w);
+                    }
+                    if (w.kampf < 0 || w.boss.z == BZ::Auftritt) continue;
+                    const auto orte = w.zielOrte();
+                    offen = std::any_of(orte.begin(), orte.end(), [](auto& o) { return o.jetzt; }) ? offen + 1 : 0;
+                    seitPrall++, seitHieb++, seitStueck++;
+                    for (auto& e : w.ereignisse) seitPrall = e.art == EA::PanzerKling ? 0 : seitPrall, seitHieb = e.art == EA::AstHieb ? 0 : seitHieb, seitStueck = e.art == EA::PanzerAb ? 0 : seitStueck;
+                    auto mach = [&](const char* was, bool jetzt) {
+                        const std::string name = TextFormat("z%d-%d-%d-%s", int(art), n, w.boss.phase + 1, was);
+                        if (jetzt && da.insert(name).second) zweimal(name.c_str(), [&] { viewZeichne(w, {}, true); });
+                    };
+                    if (!n) {
+                        mach("text", w.panzerDa() && w.boss.panzer.seit == 27 * TAKT), mach("nein", w.takt > 400 && seitPrall == 4 && viewAntwort & 2), mach("hilfe", w.boss.panzer.hilfe == 25);
+                        continue;
+                    }
+                    mach("panzer", (w.panzerDa() || w.eigenPanzer()) && !offen && w.boss.t > 6), mach("prallt", (w.panzerDa() || w.eigenPanzer()) && seitPrall == 3), mach("aufgabe", offen > 14 && w.takt % 60 == 30 && seitHieb > 24);
+                    mach("angriff", w.boss.z == BZ::Angriff && w.boss.t == w.boss.ansage * 3 / 4), mach("hieb", seitHieb == 3), mach("stueck", seitStueck == 10);
+                    mach("ko0", w.boss.z == BZ::Wanken && w.boss.t == 12), mach("ko", w.boss.z == BZ::Wanken && w.boss.t == 90), mach("rappelt", w.boss.z == BZ::Rappelt && w.boss.t == 24), mach("wandel", w.boss.z == BZ::Wandel && w.boss.t == 100), mach("tau", w.tauLaeuft() && w.tau.runde == 1 && w.tau.t == 30);
+                }
+                printf("Ziel %d zu %d: Runde %d, Takt %d\n", int(art), n, w.boss.phase + 1, w.takt);
+            }
+        }
+    return 0;
+}
 static int arenaBilder(int teil) {
     waehle("A");
     int fehlt = 0;
@@ -3004,7 +3059,7 @@ static int arenaBilder(int teil) {
             baue(w, 6, 0, 11);
             if (&k == K) rechne(w, 50, .6f), bild("a8-koenig-auftritt", [&] { viewZeichne(w, {}, true); });
             for (int t = 0; t < 600 && w.boss.z != BZ::Laeuft; t++) rechne(w, 1, .3f);
-            rechne(w, 40, .3f), w.boss.phase = w.meister.stand = k.phase, w.meister.ruhe = 999, w.bossTest(k.angriff);
+            rechne(w, 40, .3f), w.boss.phase = w.meister.stand = k.phase, w.boss.panzer.offen = true, w.bossTest(k.angriff);
             const int soll = int(k.ab * float(w.boss.ansage)) + k.dazu;
             for (int t = 0; t < 700 && w.boss.z == BZ::Angriff && (w.boss.t < soll || w.boss.schritt); t++) rechne(w, 1, .2f);
             bild(TextFormat("a8-koenig-%s", k.name), [&] { viewZeichne(w, {}, true); });
@@ -3012,7 +3067,6 @@ static int arenaBilder(int teil) {
         Welt w;
         baue(w, 6, 0, 12);
         for (int t = 0; t < 600 && w.boss.z != BZ::Laeuft; t++) rechne(w, 1, .3f);
-        w.boss.phase = w.meister.stand = 1, w.meister.ruhe = 0;
         auto torte = [&](int z) { return std::any_of(std::begin(w.meister.torte), std::end(w.meister.torte), [&](auto& q) { return q.z == z; }); };
         auto heil = [&] { for (auto& p : w.sp) p.leben = p.maxLeben; };
         auto bis = [&](auto was) { for (int t = 0; t < 2400 && !was(); t++) heil(), rechne(w, 1, .8f); };
@@ -3141,7 +3195,7 @@ int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
-    int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
+    int abPlatz = 0, willArena = 0, willBoss = -1, willZiel = -1, willWert = -1;
     std::string willLevel, nurAblauf, willFilm, willAbspiel;
     bool willSmiley = false;
     for (int i = 1; i < c; i++) {
@@ -3160,6 +3214,7 @@ int main(int c, char** v) {
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
         if (!strcmp(v[i], "--wertung")) willWert = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         if (!strcmp(v[i], "--bosse")) willBoss = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
+        if (!strcmp(v[i], "--ziel")) willZiel = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         willDorf |= !strcmp(v[i], "--dorf");
         willTitel |= !strcmp(v[i], "--titel");
         amZiel |= !strcmp(v[i], "--ziel");                                    // zum Prüfen kurz vor dem Ziel anfangen
@@ -3230,6 +3285,7 @@ int main(int c, char** v) {
     if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);
     if (willBoss >= 0) return bossBilder(willBoss);
+    if (willZiel >= 0) return zielBilder(willZiel);
     if (willWert >= 0) return wertBilder(willWert);
     if (willBilder) return bilder();
     if (willAblauf) return viewBuehne(nullptr), ablaeufe(nurAblauf);

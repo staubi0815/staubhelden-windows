@@ -4,10 +4,11 @@ static int lastModell(const Welt& w, const Ding& d) {
     (void)w;
     if (d.nr == int(BR::Sandball)) return T_OA_BALL;
     if (d.nr == int(BR::Melone)) return T_ST_MELONE;
+    if (d.nr >= int(BR::Knallfass)) return T_JU_KNALL;
     return T_KRUG + d.nr + (d.pos.x > bPlan.schneeAb ? 4 : 0);
 }
 static void lastBild(const Welt& w) {
-    static const float GROSS[6] = {1.12f, 1.05f, 1.08f, 1, 1.2f, 1.1f};
+    static const float GROSS[8] = {1.12f, 1.05f, 1.08f, 1, 1.2f, 1.1f, FASS_GROSS, FASS_GROSS};
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.last < 0) continue;
@@ -18,11 +19,12 @@ static void lastBild(const Welt& w) {
         auto& l = stelle(lastModell(w, d), o, p.y + kopf * auf + .5f * sinf(PI * u) + (p.laeuft ? .07f * fabsf(sinf(w.takt * .22f)) : 0),
                          atan2f(p.blick.x, p.blick.z), GROSS[d.nr]);
         l.form[3] = p.laeuft ? .07f * sinf(w.takt * .22f) : 0;
+        fassFarbe(w, p.last, l);
     }
     for (auto& f : w.lf) {
         if (!f.lebt) continue;
         const auto& d = w.dinge[size_t(f.ding)];
-        stelle(lastModell(w, d), f.wo(), f.hoehe(), atan2f(f.nach.x - f.von.x, f.nach.z - f.von.z), GROSS[d.nr], f.t * .26f);
+        fassFarbe(w, f.ding, stelle(lastModell(w, d), f.wo(), f.hoehe(), atan2f(f.nach.x - f.von.x, f.nach.z - f.von.z), GROSS[d.nr], f.t * .26f));
         if (f.t % 2 == 0) plus(FA::Staub, f.wo(), f.hoehe() + .3f, .35f, 14, {240, 226, 200, 255}, {0, .01f, 0});
     }
 }

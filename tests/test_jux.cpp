@@ -77,25 +77,45 @@ static void klunker() {
         for (bool torte : {false, true}) {
             Welt x = drin(9, n, Stufe::Mittel, 5, false);
             for (int t = 0; t < 400 && x.boss.z != BZ::Laeuft; t++) x.tick({});
-            PRUEFE(x.boss.art == BA::Klunkerkoenig && x.boss.z == BZ::Laeuft && !x.meister.panzer);
-            x.boss.phase = 1, x.boss.z = BZ::Laeuft, x.boss.dauer = 60;
+            PRUEFE(x.boss.art == BA::Klunkerkoenig && x.boss.z == BZ::Laeuft && x.aufgabe() == ZS::Torte);
             for (int t = 0; t < 5 && !x.meister.panzer; t++) x.tick({});
             PRUEFE(x.meister.panzer);
             const int g = x.boss.teil[0], vor = x.boss.leben;
             x.schlagPruef(g, 40, {1, 0});
-            PRUEFE(vor - x.boss.leben < 12);
+            PRUEFE(vor == x.boss.leben);
             bool nahm = false, traf = false;
             int t = 0;
-            for (; t < 30 * TAKT && x.meister.panzer; t++) {
+            for (; t < 60 * TAKT && x.meister.panzer; t++) {
                 E4 e{};
                 for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9;
                 for (auto& q : x.meister.torte)
                     if (torte && q.z == 2 && x.klTraegt(0) < 0 && x.sp[0].z == SZ::Frei) x.sp[0].pos = q.o;
                 if (x.klTraegt(0) >= 0) nahm = true, x.sp[0].blick = norm(x.ge[size_t(g)].pos - x.sp[0].pos), e[0].angriff = t % 6 < 3;
-                x.tick(e), traf |= zahl(x, EA::KlMatt) && x.boss.z == BZ::Wanken && x.boss.lohn;
+                x.tick(e), traf |= zahl(x, EA::KlMatt) > 0;
             }
-            PRUEFE(!x.meister.panzer && nahm == torte && traf == torte && (torte ? t < 12 * TAKT : t > 20 * TAKT));
+            PRUEFE(!x.meister.panzer && x.boss.z == BZ::Wanken && x.boss.lohn && nahm == torte && traf == torte && (torte ? t < 12 * TAKT : t > 40 * TAKT));
         }
+    {  // zweites Drittel: Die Edelsteine sitzen links und rechts am Mantel und gehen mit ihm mit
+        Welt x = drin(9, 2, Stufe::Mittel, 5, false);
+        for (int t = 0; t < 400 && x.boss.z != BZ::Laeuft; t++) x.tick({});
+        x.boss.phase = 1, x.zielNeu(), x.tick({});
+        PRUEFE(x.aufgabe() == ZS::Klunker && x.zielStuecke() == 2 && x.zielOrte().size() == 2);
+        const int g = x.boss.teil[0], vor = x.boss.leben;
+        for (int k = 0; k < 2; k++) {
+            const int s = x.meister.stein[size_t(k)];
+            PRUEFE(s >= 0 && laenge(x.ge[size_t(s)].pos - x.ge[size_t(g)].pos) < 2.6f);
+            for (int n = 0; n < x.astHerzen(); n++) {
+                PRUEFE(x.klStein(s) && x.boss.z != BZ::Wanken);
+                x.schlagPruef(s, 5, {1, 0});
+                for (int t = 0; t < 10; t++) {
+                    for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9, q.pos = x.feldMitte() + V2{0, x.feldHalb().z - 1};
+                    x.tick({});
+                }
+            }
+            PRUEFE(!x.klStein(s));
+        }
+        PRUEFE(x.boss.z == BZ::Wanken && x.boss.leben == vor);
+    }
     for (int st = 0; st < STUFEN; st++) {  // zu besiegen, und danach ist die Arena geschafft
         Welt x = drin(9, 4, Stufe(st), 3, true);
         int t = 0, matt = 0, stark = 0;
@@ -105,7 +125,7 @@ static void klunker() {
             x.tick(e), matt += zahl(x, EA::KlMatt), stark += zahl(x, EA::Starker);
         }
         printf("Klunkerkönig Stufe %d: %s nach %d s, %d mal matt, %d Große\n", st, x.gewonnen ? "besiegt" : "steht noch", t / TAKT, matt, stark);
-        PRUEFE(x.gewonnen && matt && stark == 2 && x.arenaWelle() == 31);
+        PRUEFE(x.gewonnen && matt && (stark == 2 || !st) && x.arenaWelle() == 31);  // auf Leicht ist er oft schneller besiegt, als die Großen hereinstapfen
     }
 }
 int main(int argc, char** argv) {

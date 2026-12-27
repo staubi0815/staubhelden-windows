@@ -115,6 +115,11 @@ void Welt::meisterTakt() {
         klTakt();
         if (b.z != vorher) return;  // eine Torte mitten ins Gesicht
     }
+    if (b.art == BA::Hammerhans) {
+        const auto vorher = b.z;
+        hhHelm();
+        if (b.z != vorher) return;  // Helm ab
+    }
     if (b.z == BZ::Laeuft || b.z == BZ::Luecke || b.z == BZ::Wandel || b.z == BZ::Befreit) m.los = false;
     if (b.z != BZ::Angriff)
         for (auto& f : m.flug) f.lebt = false;
@@ -207,6 +212,29 @@ bool Welt::meisterAngriff() {
             return schwertsturm();
     }
 }
+// Außer Puste: Dann ist er offen. Solange er noch gepanzert ist, verschnauft er nur kurz
+void Welt::meisterMatt(int dauer) {
+    boss.lohn = false;
+    bossZustand(panzerDa() ? BZ::Luecke : BZ::Wanken, zielFest() ? 24 : dauer);
+}
+// Hammerhans, Welle 20: Sein Helm ist hart. Von der Seite rollen Knallfässer herein, und nach einem Treffer fliegt der Helm davon (knallfass.cpp)
+void Welt::hhHelm() {
+    auto& m = meister;
+    const V2 o = ge[size_t(boss.teil[0])].pos;
+    if (aufgabe() != ZS::Helm) {
+        m.uhr = 0;
+        if (fassZahl(false)) fassWeg();
+        return;
+    }
+    if (++m.uhr > 0 && fassZahl(false) < (spielerzahl() > 2 ? 3 : 2)) {
+        m.uhr = -80;
+        if (V2 q; fassPlatz(o, q)) fassRein({feldMitte().x + (q.x > feldMitte().x ? 1.f : -1.f) * (feldHalb().x - .5f), q.z}, q, false);
+    }
+    const auto t = fassTakt(o, 1.3f + ge[size_t(boss.teil[0])].dick);
+    if (!t.da) return;
+    melde(EA::FassTrifft, o, float(t.wer));
+    panzerAb(ZS::Helm, o, t.wer);
+}
 // 0 Kreisen, 1 Wurf, danach steckt die Kugel fest, 2 Fegen: über die Kette springen
 bool Welt::kettenkarl(int a) {
     auto& b = boss;
@@ -248,8 +276,7 @@ bool Welt::kettenkarl(int a) {
                 schadeSpieler(i, schaden, m.kugel, -1);
             }
         if (nun < lang) return false;
-        b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[st] * 3 / 4);  // jetzt ist ihm selbst schwindlig
+        meisterMatt(w.br.luecke[st] * 3 / 4);  // jetzt ist ihm selbst schwindlig
         return true;
     }
     if (a == 1) {
@@ -279,8 +306,7 @@ bool Welt::kettenkarl(int a) {
             b.schritt = 1, b.t = 0;
             return false;
         }
-        b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[st] * 5 / 4);  // sie steckt fest
+        meisterMatt(w.br.luecke[st] * 5 / 4);  // sie steckt fest
         m.los = true;
         return true;
     }
@@ -308,8 +334,7 @@ bool Welt::kettenkarl(int a) {
         b.schritt = 1, b.t = 0;
         return false;
     }
-    b.lohn = false;
-    bossZustand(BZ::Wanken, w.br.luecke[st]);
+    meisterMatt(w.br.luecke[st]);
     m.los = true;
     return true;
 }
@@ -334,8 +359,7 @@ bool Welt::hammerhans(int a) {
         if (b.t > b.ansage - flug) g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(b.t - b.ansage + flug) / flug);
         if (b.t == b.ansage) melde(EA::BossWirkt, b.nach, 3.6f);
         if (b.t < b.ansage + 12) return false;
-        b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[st] * 6 / 5);  // der Hammer steckt im Boden
+        meisterMatt(w.br.luecke[st] * 6 / 5);  // der Hammer steckt im Boden
         return true;
     }
     if (a == 1) {
@@ -376,8 +400,7 @@ bool Welt::hammerhans(int a) {
         b.t = 0;
         return false;
     }
-    b.lohn = false;
-    bossZustand(BZ::Wanken, w.br.luecke[st]);
+    meisterMatt(w.br.luecke[st]);
     return true;
 }
 // Drei Bahnen: hin, hinüber, heim. seite: auf welcher Seite er zurückkommt
@@ -450,8 +473,7 @@ bool Welt::schwertsturm() {
         b.t = 0;
         return false;
     }
-    b.lohn = false;
-    bossZustand(BZ::Wanken, w.br.luecke[st]);
+    meisterMatt(w.br.luecke[st]);
     return true;
 }
 // Über die fegende Kette springen, den heimkehrenden Bumerang treffen

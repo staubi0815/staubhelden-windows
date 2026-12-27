@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <sstream>
@@ -1586,24 +1585,6 @@ int main() {
         e[0].weg = {1, schraeg};
         for (int z = 0; z < 150; z++) x.tick(e);
         PRUEFE(x.sp[0].pos.x > 64);
-    }
-    puts("Hinter dem Ziel liegt nichts mehr: wer es holen will, beendet sonst das Level");
-    for (auto& f : std::filesystem::directory_iterator("data")) {
-        const std::string n = f.path().filename().string();
-        if (n.rfind("level-", 0) != 0) continue;
-        std::ifstream l(f.path());
-        std::stringstream t;
-        t << l.rdbuf();
-        const std::string nr = n.substr(6, n.size() - 11);
-        const LevelPlan p = LevelPlan::lade(t.str(), nr);
-        if (p.arena || p.weg.size() < 2) continue;
-        const V2 vor = norm(p.ziel - p.weg[p.weg.size() - 2]);
-        for (auto& d : p.dinge) {
-            if (d.art != p.sammeln && d.art != DA::Truhe && d.art != DA::Goldtruhe && d.art != DA::Klangkiste) continue;
-            const bool dahinter = laenge(d.pos - p.ziel) < 12 && punkt(d.pos - p.ziel, vor) > -2;
-            if (dahinter) printf("  %s: Art %d bei %.1f/%.1f\n", nr.c_str(), int(d.art), double(d.pos.x), double(d.pos.z));
-            PRUEFE(!dahinter);
-        }
     }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;

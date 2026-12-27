@@ -57,7 +57,7 @@ static int bossPlatz(const LevelPlan& p) {
 }
 struct Ergebnis {
     double zeit = 0, neu = 0, weh = 0, wanken = 0;
-    int gut = 0;
+    int gut = 0, frei = 0;
 };
 // Computerspieler gegen den Boss. nurLaufen: ein Unverwundbarer schlägt nicht, zählt aber die Treffer
 static Ergebnis kampf(const LevelPlan& p, int n, Stufe s, float k, int runden, int held = -1) {
@@ -72,7 +72,7 @@ static Ergebnis kampf(const LevelPlan& p, int n, Stufe s, float k, int runden, i
             int wandel = 0, wank = 0, vorher = x.boss.leben;
             double weh = 0;
             bool frei = false;
-            while (!frei && x.takt < TAKT * 60 * 12) {
+            while (!frei && !x.verloren && x.takt < TAKT * 60 * 12) {
                 E4 in;
                 for (int i = 0; i < n; i++) in[i] = computerspieler(x, i, k);
                 std::array<int, 4> voll;
@@ -94,16 +94,18 @@ static Ergebnis kampf(const LevelPlan& p, int n, Stufe s, float k, int runden, i
                 frei = gab(x, EA::BossFrei);
             }
             std::lock_guard<std::mutex> l(m);
-            PRUEFE(frei);
-            PRUEFE(wandel == 1);
-            e.zeit += x.takt / 60. / runden, e.neu += double(x.versuche) / runden, e.weh += weh / n / runden;
+            PRUEFE(frei || (s == Stufe::Hardcore && x.verloren));
+            if (frei) PRUEFE(x.versuche ? wandel < x.bossRunden() : wandel == x.bossRunden() - 1);  // ein Neustart kurz vor der Verwandlung überspringt sie
+            if (frei) e.zeit += x.takt / 60., e.frei++;
+            e.neu += double(x.versuche) / runden, e.weh += weh / n / runden;
             e.wanken += double(wank) / runden;
-            e.gut += x.versuche == 0;
+            e.gut += frei && x.versuche == 0;
         }
     };
     std::thread t(arbeit);
     arbeit();
     t.join();
+    e.zeit /= std::max(1, e.frei);
     return e;
 }
 // Der goldene Schild: lässt nichts durch, dauert nicht ewig, und danach steht der Boss offen. Für alle Bosse
@@ -140,12 +142,219 @@ static void schilde() {
             printf("  %-24s Schild %2d-mal, längster %4.1f s, %2.0f %% der Zeit, Kling %3d, außer Puste %2d, frei %d\n", x.bossWerte().name.c_str(), auf, laengste / 60., 100. * summe / std::max(1, x.takt), kling, puste, x.boss.z == BZ::Befreit);
             if (art != BA::Einsiedler) PRUEFE(!durch);  // wer beim Krebs auf dem Dach landet, kommt auch so durch
             PRUEFE(laengste < 60 * 9);
+            if (zielPlan(art)) {  // Bosse mit Ziel tragen Gold nur beim Verwandeln und Aufrappeln
+                PRUEFE(!summe && !puste && auf > 0);
+                continue;
+            }
             if (art != BA::Klunkerkoenig && art != BA::Grossmaul && art != BA::Berta && art != BA::Granit) PRUEFE(auf > 0 && puste > 0);
         }
     };
     std::thread t(arbeit);
     arbeit();
     t.join();
+}
+// ---------- Bosse mit Ziel: erst die Aufgabe, dann das K.O. ----------
+static std::vector<std::string> zielLevel() {
+    std::vector<std::string> v;
+    for (int welt = 1; welt <= 9; welt++)
+        for (int l = 1; l <= 5; l++) {
+            const auto nr = std::to_string(welt) + "-" + std::to_string(l);
+            if (auto p = plan(nr); bossPlatz(p) >= 0 && zielPlan(p.kampf[size_t(bossPlatz(p))].boss)) v.push_back(nr);
+        }
+    return v;
+}
+static void heil(Welt& x) {
+    for (auto& q : x.sp)
+        if (q.aktiv) q.leben = q.maxLeben;
+}
+// Schaden gibt es nur im K.O., je K.O. höchstens eine Runde, und die Gelegenheit kommt rechtzeitig
+struct Wache {
+    int phase = 0, leben = 0, ohne = 0, ko = 0, stuecke = 0;
+    void sieh(const Welt& x, BZ vorher) {
+        if (x.boss.leben < leben) PRUEFE(vorher == BZ::Wanken || vorher == BZ::Zieht || gab(x, EA::BossKo));
+        PRUEFE(x.boss.phase <= phase + 1);
+        if (x.boss.z != BZ::Befreit) PRUEFE(x.boss.leben >= x.boss.maxLeben * (x.bossRunden() - 1 - x.boss.phase) / x.bossRunden());
+        phase = x.boss.phase, leben = x.boss.leben;
+        ohne = std::max(ohne, x.boss.panzer.ohne);
+        ko += gab(x, EA::BossKo), stuecke += gab(x, EA::PanzerAb);
+    }
+};
+static void ziele() {
+    for (const auto& nr : zielLevel()) {
+        const auto p = plan(nr);
+        const int platzNr = bossPlatz(p);
+        const auto name = w.boss[size_t(p.kampf[size_t(platzNr)].boss) - 1].name;
+        // Nur draufhauen: Der Held steht vier Minuten daneben und drückt A
+        for (int n : {1, 4})
+            for (uint32_t saat : {3u, 4u, 5u}) {
+                auto x = platz(p, platzNr, {0, n > 1 ? 1 : -1, n > 1 ? 2 : -1, n > 1 ? 3 : -1}, Stufe::Schwer, saat);
+                Wache wache{0, x.boss.leben};
+                int kling = 0, nein = 0;
+                for (int t = 0; t < 240 * TAKT && x.boss.z != BZ::Befreit; t++) {
+                    E4 e;
+                    const auto& g = x.ge[size_t(x.boss.vorn())];
+                    heil(x);
+                    for (int i = 0; i < n; i++) {
+                        x.sp[size_t(i)].pos = g.pos + V2{std::sin(i * 1.57f), std::cos(i * 1.57f)} * (g.dick + 1.1f);
+                        x.sp[size_t(i)].schutz = 9;
+                        e[size_t(i)].angriff = t % 10 < 4, e[size_t(i)].ziel = norm(g.pos - x.sp[size_t(i)].pos);
+                    }
+                    const auto vorher = x.boss.z;
+                    x.tick(e);
+                    wache.sieh(x, vorher);
+                    kling += gab(x, EA::PanzerKling);
+                    for (auto& q : x.ereignisse) nein += q.art == EA::ZielNein && int(q.wert) == 0;
+                }
+                PRUEFE(x.boss.z != BZ::Befreit && x.boss.phase < x.bossRunden() - 1);
+                PRUEFE(kling > 20 && nein > 5 && nein <= 81);
+                printf("  %-15s nur draufhauen zu %d: K.O. %d, Runde %d, Kling %d, Hinweise %d\n", name.c_str(), n, wache.ko, x.boss.phase + 1, kling, nein);
+            }
+        // Jede Aufgabe allein mit jedem Helden und zu viert, ohne Hilfe aus der Welt (die gibt es auf Schwer nicht)
+        for (int held = 0; held <= HELDEN; held++) {
+            double zeit = 0;
+            int ohne = 0, stuecke = 0, ko = 0;
+            for (int r = 0; r < 3; r++) {
+                auto x = platz(p, platzNr, held < HELDEN ? std::array{held, -1, -1, -1} : std::array{r, 3, 4, (r + 1) % 3}, Stufe::Schwer, uint32_t(40 + r * 7));
+                Wache wache{0, x.boss.leben};
+                while (x.boss.z != BZ::Befreit && x.takt < 60 * TAKT * 8) {
+                    E4 e;
+                    heil(x);
+                    for (int i = 0; i < 4; i++)
+                        if (x.sp[size_t(i)].aktiv) e[size_t(i)] = computerspieler(x, i, .6f);
+                    const auto vorher = x.boss.z;
+                    x.tick(e);
+                    wache.sieh(x, vorher);
+                    if (x.boss.panzer.ohne == 6 * TAKT + 1) printf("  zu lange ohne Gelegenheit: Held %d Zustand %d Angriff %d Takt %d, Aufgabe %d, Ziel %d\n", held, int(x.boss.z), x.boss.angriff, x.boss.t, int(x.aufgabe()), x.boss.ziel);
+                }
+                PRUEFE(x.boss.z == BZ::Befreit);
+                zeit += x.takt / 180., ohne = std::max(ohne, wache.ohne), stuecke += wache.stuecke, ko += wache.ko;
+            }
+            PRUEFE(ohne <= 6 * TAKT);
+            printf("  %-15s Held %d: %3.0f s, Stücke %d, K.O. %d, längste Zeit ohne Gelegenheit %.1f s\n", name.c_str(), held, zeit, stuecke, ko, ohne / 60.);
+        }
+        // Gelegenheit spätestens alle sechs Sekunden, auch wenn niemand etwas tut. Hilfe kommt auf Leicht und Mittel nach 45 Sekunden
+        for (int s = 0; s < STUFEN; s++)
+            for (int n : {1, 2, 4}) {
+                int ohne = 0, hilfe = 0;
+                for (int phase = 0; phase < ZIEL_RUNDEN; phase++) {
+                    auto x = platz(p, platzNr, {0, n > 1 ? 1 : -1, n > 2 ? 2 : -1, n > 2 ? 3 : -1}, Stufe(s), uint32_t(11 + phase));
+                    if (phase >= x.bossRunden()) break;
+                    x.boss.phase = x.haltepunkt = phase, x.zielNeu();
+                    for (int t = 0; t < 60 * TAKT; t++) {
+                        heil(x);
+                        for (int i = 0; i < n; i++) x.sp[size_t(i)].schutz = 9;
+                        x.tick({});
+                        if (x.boss.panzer.ohne == 6 * TAKT + 1) printf("  zu lange ohne Gelegenheit: Runde %d Zustand %d Angriff %d Takt %d, Aufgabe %d\n", phase, int(x.boss.z), x.boss.angriff, x.boss.t, int(x.aufgabe()));
+                        ohne = std::max(ohne, x.boss.panzer.ohne), hilfe += gab(x, EA::ZielHilfe) + gab(x, EA::RkHilft);  // bei Rasselina zieht Zischel mit
+                    }
+                }
+                PRUEFE(ohne <= 6 * TAKT);
+                PRUEFE(s <= 1 ? hilfe > 0 : !hilfe);
+                printf("  %-15s Stufe %d zu %d: niemand tut etwas, längste Zeit ohne Gelegenheit %.1f s, Hilfe %d\n", name.c_str(), s, n, ohne / 60., hilfe);
+            }
+        // Computerfreunde lösen jede Aufgabe zügig selbst. Ist ein Mensch dabei, hat er zuerst den Vortritt
+        for (int phase = 0; phase < ZIEL_RUNDEN; phase++) {
+            double allein = 0, mit = 0;
+            int runden = 0;
+            for (uint32_t saat = 1; saat <= 12; saat++)
+                for (bool mensch : {false, true}) {
+                    auto x = platz(p, platzNr, {mensch ? 0 : 2, mensch ? 2 : -1, -1, -1}, Stufe::Schwer, saat * 13);
+                    if (phase >= (runden = x.bossRunden())) break;
+                    const int wer = mensch;
+                    x.sp[0].computer = !mensch, x.sp[size_t(wer)].computer = true;
+                    x.boss.phase = x.haltepunkt = phase, x.zielNeu();
+                    int t = 0;
+                    for (bool da = false; t < 90 * TAKT && !da; t++) {
+                        E4 e;
+                        heil(x);
+                        e[size_t(wer)] = computerspieler(x, wer, .8f);
+                        if (mensch) x.sp[0].schutz = 9, e[0].weg = {t % 60 < 30 ? .3f : -.3f, 0};  // tritt auf der Stelle
+                        x.tick(e);
+                        da = gab(x, EA::PanzerAb);
+                    }
+                    (mensch ? mit : allein) += t / 12. / TAKT;
+                }
+            if (phase >= runden) break;
+            printf("  %-15s Runde %d: erstes Stück eines Computerfreunds nach %.1f s, neben einem Menschen nach %.1f s\n", name.c_str(), phase + 1, allein, mit);
+            PRUEFE(allein < 30 && mit > 8 && mit < 45);
+        }
+        // Deckel, Aufrappeln und Neustart an der richtigen Runde
+        for (int s = 0; s < STUFEN; s++) {
+            auto x = platz(p, platzNr, {0, -1, -1, -1}, Stufe(s));
+            x.sp[0].computer = false;
+            for (int i = 0; i < 200; i++) heil(x), x.tick({});
+            const int runden = x.bossRunden();
+            for (int r = 0; r < runden; r++) {
+                PRUEFE(x.boss.phase == r && x.boss.leben == x.boss.maxLeben * (runden - r) / runden && x.zielFertig() == 0);
+                // ein Neustart mitten in der Runde fängt genau diese wieder an. Auf Hardcore gibt es keinen
+                if (s < 3) {
+                    x.zielTest();
+                    x.sp[0].z = SZ::Blase, x.sp[0].leben = 0, x.sp[0].t = 0;
+                    for (int i = 0; i < 110; i++) x.tick({});
+                    PRUEFE(x.versuche == r + 1 && x.boss.phase == r && x.boss.leben == x.boss.maxLeben * (runden - r) / runden && x.zielFertig() == 0);
+                    for (int i = 0; i < 200; i++) heil(x), x.tick({});
+                }
+                // ein K.O. ohne Schaden: Er rappelt sich auf, und die Aufgabe ist kürzer
+                x.bossKoTest();
+                PRUEFE(x.boss.z == BZ::Wanken && x.boss.dauer == x.koZeit());
+                for (int i = 0; i < x.koZeit() + 2; i++) heil(x), x.sp[0].pos = x.feldMitte() + V2{0, x.feldHalb().z - 1}, x.tick({});
+                PRUEFE(x.boss.z == BZ::Rappelt && x.bossSchild() && x.boss.phase == r);
+                for (int i = 0; i < 60; i++) heil(x), x.tick({});
+                PRUEFE(x.panzerDa() && !x.bossSchild() && x.aufgabe() != ZS::Keine && (x.zielFertig() > 0 || x.zielStuecke() == 1));
+                // ein riesiger Schlag im K.O. nimmt höchstens diese eine Runde
+                x.bossKoTest();
+                x.schlagTest(x.boss.teil[0], 100000);
+                PRUEFE(r + 1 < runden ? x.boss.z == BZ::Rappelt && x.boss.phase == r + 1 && x.boss.leben == x.boss.maxLeben * (runden - r - 1) / runden : x.boss.z == BZ::Befreit || x.boss.z == BZ::Zieht);
+                for (int i = 0; i < 300 && x.boss.z != BZ::Laeuft && x.boss.z != BZ::Befreit && x.boss.z != BZ::Zieht; i++) heil(x), x.tick({});
+            }
+        }
+    }
+}
+// Schwere und Dauer: allein, zu zweit, zu viert. Geschafft heißt ohne Neustart. Aufruf: test_boss messe [Runden] [Level]
+// Bosse mit eigenem Ablauf zeigen dieselben Zeichen: nie Gelb für mehr als drei Dinge, nie Panzer und Grün zugleich, und es dauert nie lange, bis wieder etwas zu tun ist
+static void eigene() {
+    for (const char* nr : {"7-3", "8-3", "8-5", "9-3", "9-5"}) {
+        const auto p = plan(nr);
+        for (int n : {1, 2, 4}) {
+            Welt x = platz(p, bossPlatz(p), {0, n > 1 ? 2 : -1, n > 2 ? 1 : -1, n > 2 ? 3 : -1}, Stufe::Mittel, 5);
+            int viel = 0, beides = 0, draussen = 0, ohne = 0, laengste = 0, gelb = 0, gruen = 0, klingt = 0, falsch = 0, voll = 0;
+            for (int t = 0; t < 60 * 420 && x.boss.z != BZ::Befreit; t++) {
+                E4 e;
+                heil(x);
+                for (int i = 0; i < n; i++) x.sp[size_t(i)].computer = true, e[size_t(i)] = computerspieler(x, i, .8f);
+                x.tick(e);
+                if (!x.bossKampf() || x.boss.z == BZ::Auftritt || x.boss.z == BZ::Wandel || x.boss.z == BZ::Befreit) continue;
+                int jetzt = 0;
+                for (auto& o : x.zielOrte()) jetzt += o.jetzt, draussen += std::fabs(o.ort.x - x.feldMitte().x) > x.feldHalb().x + 2 || std::fabs(o.ort.z - x.feldMitte().z) > x.feldHalb().z + 2;  // bis dahin reicht ein Arm
+                ZielOrt o;
+                const bool offen = x.eigenOffen(o), innen = x.boss.art == BA::Knarz && x.knarz.innen;
+                V2 q;
+                viel += jetzt > 3, beides += offen && x.eigenPanzer(), gelb += jetzt > 0, gruen += offen, klingt += gab(x, EA::PanzerKling);
+                falsch += offen && !x.zielpunkt(0, q), voll = std::max(voll, x.eigenFertig());
+                ohne = jetzt || offen || innen ? 0 : ohne + 1, laengste = std::max(laengste, ohne);
+            }
+            printf("  %s zu %d: Gelb %d s, Grün %d s, längste Pause %.1f s, klingt %d mal, zu viel %d, beides %d, draußen %d, ohne Ziel %d\n", nr, n, gelb / 60, gruen / 60, laengste / 60., klingt, viel, beides, draussen, falsch);
+            PRUEFE(viel == 0 && beides == 0 && draussen == 0 && falsch == 0);
+            PRUEFE(gelb > 200 && gruen > 200);
+            PRUEFE(x.boss.z == BZ::Befreit);
+        }
+    }
+}
+static void messe(int runden, const std::string& nur) {
+    for (const auto& nr : zielLevel()) {
+        if (!nur.empty() && nr != nur) continue;
+        const auto p = plan(nr);
+        printf("%s: geschafft ohne Neustart / Sekunden / Herzen je Held\n", w.boss[size_t(p.kampf[size_t(bossPlatz(p))].boss) - 1].name.c_str());
+        for (float k : {.3f, .6f, .85f})
+            for (int s = getenv("NUR") ? atoi(getenv("NUR")) : 0; s < (getenv("NUR") ? atoi(getenv("NUR")) + 1 : STUFEN); s++) {
+                printf("  Können %.2f Stufe %d |", k, s);
+                for (int n : {1, 2, 4}) {
+                    const auto e = kampf(p, n, Stufe(s), k, runden);
+                    printf("  %3.0f %% %4.0f s %4.1f", 100. * e.gut / runden, e.zeit, e.weh);
+                }
+                puts("");
+            }
+    }
 }
 static void tabelle(const LevelPlan& p, int runden) {
     printf("%s: Sekunden / Neustarts / verlorene Herzen / Wanken bei 1, 2, 3, 4 Spielern\n",
@@ -182,7 +391,10 @@ static void nurLaufen(const LevelPlan& p) {
                 x.sp[0].leben = x.sp[0].maxLeben, x.torHalt = x.torVoll;
                 for (auto& g : x.ge)  // nur der Boss selbst zählt
                     if (int(g.art) < ARTEN) g.lebt = false;
-                if (t == TAKT * 25) x.boss.leben = x.boss.maxLeben / 2 + 1;
+                if (t == TAKT * 25 && x.hatZiel())
+                    x.bossTest();
+                else if (t == TAKT * 25)
+                    x.boss.leben = x.boss.maxLeben / 2 + 1;
                 E4 e;
                 e[0] = computerspieler(x, 0, 1.f);
                 e[0].sprung = e[0].abwehr = e[0].spezial = e[0].angriff = false;
@@ -231,7 +443,8 @@ static void haltepunkt(const LevelPlan& p) {
 static void siegBleibt(const LevelPlan& p) {
     auto x = platz(p, bossPlatz(p), {0, 1, -1, -1}, Stufe::Leicht);
     for (int i = 0; i < 200; i++) x.tick({}), x.sp[0].leben = x.sp[1].leben = 9;
-    x.boss.phase = 1, x.boss.leben = 1, x.krone.gejagt = true;
+    x.boss.phase = x.bossRunden() - 1, x.boss.leben = 1, x.krone.gejagt = true;
+    if (x.hatZiel()) x.boss.z = BZ::Wanken, x.boss.t = 0, x.boss.dauer = 1 << 20;
     int g = x.boss.teil[0];
     x.ge[g].z = GZ::Pause, x.ge[g].brand = 41, x.ge[g].brandVon = 1;
     x.teamPunkte = x.teamZiel() - 1;
@@ -243,6 +456,13 @@ static void siegBleibt(const LevelPlan& p) {
 int main(int c, char** v) {
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 6;
     w = Werte::lade(lies("data/werte.json"));
+    const std::string nur = c > 1 ? v[1] : "";
+    if (nur == "messe") return messe(c > 2 ? atoi(v[2]) : 20, c > 3 ? v[3] : ""), printf("%d Prüfungen, %d Fehler\n", int(anzahl), int(fehler)), fehler ? 1 : 0;
+    puts("Bosse mit Ziel");
+    ziele();
+    puts("Bosse mit eigenem Ablauf");
+    eigene();
+    if (nur == "ziel") return printf("%d Prüfungen, %d Fehler\n", int(anzahl), int(fehler)), fehler ? 1 : 0;
     auto apfel = plan("1-3");
     puts("Apfelbaum: vier Schläge befreien ihn, danach wirft er nicht mehr und lässt Äpfel fallen");
     {
@@ -430,7 +650,7 @@ int main(int c, char** v) {
         auto p = plan(nr);
         siegBleibt(p);
         puts("Boss: Haltepunkt bei der Hälfte, Laufen genügt, Dauer");
-        haltepunkt(p);
+        if (!zielPlan(p.kampf[size_t(bossPlatz(p))].boss)) haltepunkt(p);  // die mit Ziel: siehe ziele()
         nurLaufen(p);
         tabelle(p, runden);
     }

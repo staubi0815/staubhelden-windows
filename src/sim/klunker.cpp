@@ -1,10 +1,10 @@
-// Der Klunkerkönig, Welle 31: der große Endboss der Arena. Er führt alle Waffen der Meister, springt hoch und lässt Sterne regnen. Ab dem zweiten
-// Drittel glänzt er so, dass fast alles abprallt. Dann wirft das Publikum Torten herein: aufheben, A, mitten ins Gesicht. Plan: docs/ARENA.md
+// Der Klunkerkönig, Welle 31: der große Endboss der Arena. Er führt alle Waffen der Meister, springt hoch und lässt Sterne regnen. Zu Beginn jedes
+// Drittels prallt alles an ihm ab (ziel.cpp): Mal wirft das Publikum Torten herein, mitten ins Gesicht damit, mal zerschlägt man die Edelsteine an seinem Mantel. Plan: docs/ARENA.md
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
-constexpr int GLANZ_RUHE = 15 * TAKT, GLANZ_MATT = 24 * TAKT, SPRUNG_FLUG = 42;
+constexpr int SPRUNG_FLUG = 42, SAHNE = 170;
 int Welt::klTraegt(int i) const {
     if (boss.art != BA::Klunkerkoenig) return -1;
     for (int k = 0; k < KL_TORTEN; k++)
@@ -27,13 +27,11 @@ void Welt::klTakt() {
         m.stand = b.phase;
         if (stufe != Stufe::Leicht || spielerzahl() > 1) starke.push_back(b.phase == 1 ? Art::Troll : Art::Magus);
     }
-    if (ernst && b.phase && !m.panzer && !m.ruhe && b.z == BZ::Laeuft) m.panzer = true, m.seit = 0, melde(EA::KlGlanz, g.pos);
-    auto matt = [&](int wer) {
-        m.panzer = false, m.ruhe = GLANZ_RUHE;
-        melde(EA::KlMatt, g.pos, float(wer));
-    };
+    if (const bool dran = aufgabe() == ZS::Torte; dran != m.panzer)
+        if (m.panzer = dran, m.seit = 0; dran) melde(EA::KlGlanz, g.pos);
+    klSteine();
     if (m.panzer && ernst) {
-        if (++m.seit > GLANZ_MATT) matt(-1);  // niemand soll hier hängen bleiben
+        m.seit++;
         int da = 0;
         for (auto& t : m.torte) da += t.z > 0;
         if (da < std::min(KL_TORTEN, 1 + spielerzahl() / 2) && m.seit % 100 == 20)
@@ -73,17 +71,51 @@ void Welt::klTakt() {
             if (!trifft) continue;
             gutschrift(wer, 6);
             if (!m.panzer || !ernst) continue;
-            matt(wer);
+            m.panzer = m.los = false, m.ruhe = SAHNE;
             for (auto& x : m.flug) x.lebt = false;
             for (auto& x : gf)
                 if (x.von >= 0) x.lebt = false;
-            m.los = false, b.wanken = 0, b.folge = -1;
-            melde(EA::BossWankt, g.pos);
-            bossZustand(BZ::Wanken, w.br.wanken * 5 / 4);
-            b.lohn = true;
+            melde(EA::KlMatt, g.pos, float(wer));
+            if (panzerAb(ZS::Torte, g.pos, wer) && panzerDa()) bossZustand(BZ::Luecke, 50);  // wischt sich die Sahne aus den Augen
             return;
         }
     }
+}
+// Zwei Edelsteine an seinem Mantel, links und rechts. Sie gehen mit ihm mit
+void Welt::klSteine() {
+    auto& m = meister;
+    const auto& g = ge[size_t(boss.teil[0])];
+    const V2 seite{g.blick.z, -g.blick.x};
+    int soll = 0, da = 0;
+    if (aufgabe() == ZS::Klunker) soll = zielStuecke() - zielFertig();
+    for (int& t : m.stein) da += t >= 0;
+    if (soll && !m.steine)
+        for (int k = 0; k < soll; k++, da++) m.stein[size_t(k)] = teil(g.pos, .3f), m.herz[size_t(k)] = astHerzen();
+    m.steine = soll;
+    for (size_t k = 0; k < m.stein.size(); k++) {
+        int& t = m.stein[k];
+        if (t < 0) continue;
+        auto& q = ge[size_t(t)];
+        q.z = GZ::Pause, q.pos = g.pos + seite * ((k ? -1.f : 1.f) * (g.dick + 1.15f)) - g.blick * .2f;
+        if (da > soll) q.lebt = false, t = -1, da--, melde(EA::KlSplittert, q.pos, -1);  // ein Freund oder ein Riese hat ihn zerbrochen
+    }
+}
+bool Welt::klStein(int i) const { return aufgabe() == ZS::Klunker && std::find(meister.stein.begin(), meister.stein.end(), i) != meister.stein.end(); }
+bool Welt::klHieb(int i, int held, V2 richtung) {  // jeder Schlag zählt gleich
+    if (!klStein(i)) return false;
+    auto& m = meister;
+    auto& g = ge[size_t(i)];
+    const size_t k = size_t(std::find(m.stein.begin(), m.stein.end(), i) - m.stein.begin());
+    if (g.blitz > 0) return true;
+    g.blitz = 9, boss.panzer.seit = 0, boss.panzer.prall.fill(0);
+    if (held >= 0) sterneDazu(held, 3);
+    melde(EA::KlHieb, g.pos, float(held), El::Kein, richtung);
+    if ((m.herz[k] -= ksVoll ? 2 : 1) > 0) return true;
+    const V2 o = g.pos;
+    m.stein[k] = -1, g.lebt = false, m.steine--;
+    melde(EA::KlSplittert, o, float(held));
+    panzerAb(ZS::Klunker, o, held);
+    return true;
 }
 void Welt::klWirft(int i) {
     auto& t = meister.torte[klTraegt(i)];
@@ -119,8 +151,7 @@ bool Welt::klunker(int a) {
             b.t = 0;
             return false;
         }
-        b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[size_t(st)] * 6 / 5);
+        meisterMatt(w.br.luecke[size_t(st)] * 6 / 5);
         return true;
     }
     const int lang = 130 + 40 * b.phase, jede = std::max(6, (stufe == Stufe::Leicht ? 22 : 17 - 2 * st) - 2 * spielerzahl());
@@ -133,8 +164,7 @@ bool Welt::klunker(int a) {
         if (auto* f = gefahr(GF::Kreis, q, q + V2{5, -3}, 1.3f, 0, b.ansage, 1, schaden, -1)) f->apfel = f->stern = true;
     }
     if (b.t < lang + b.ansage) return false;
-    b.lohn = false;
-    bossZustand(BZ::Wanken, w.br.luecke[size_t(st)] * 5 / 4);
+    meisterMatt(w.br.luecke[size_t(st)] * 5 / 4);
     return true;
 }
 bool Welt::klComputer(int i, float koennen, Eingabe& e) const {
@@ -147,7 +177,7 @@ bool Welt::klComputer(int i, float koennen, Eingabe& e) const {
         if (laenge(d) < 7.5f && punkt(p.blick, norm(d)) > .7f) e.angriff = takt % 16 < 3;
         return true;
     }
-    if (!meister.panzer || float((uint32_t(meister.seit / 200 + i * 7) * 2654435761u >> 16) % 100) > 35 + 65 * koennen) return false;
+    if (!meister.panzer || zielLaesst(i) || float((uint32_t(meister.seit / 200 + i * 7) * 2654435761u >> 16) % 100) > 35 + 65 * koennen) return false;
     for (auto& t : meister.torte) {
         if (t.z != 2) continue;
         bool naeher = false;

@@ -216,7 +216,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         V2 ziel = w.feldMitte();
         if (q.sorte == BS::Gold) {
             if (!w.bossKampf() || w.boss.luft || w.boss.z == BZ::Wandel || w.boss.z == BZ::Zieht ||
-                w.boss.z == BZ::Auftritt)
+                w.boss.z == BZ::Auftritt || (w.zielFest() && (w.aufgabe() != ZS::Apfel || w.zielLaesst(i))))
                 continue;
             ziel = w.ge[w.boss.vorn()].pos;
         } else {
@@ -236,7 +236,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         if (best < 1e8f && best > 4) e.weg = norm(hin - p.pos) * .8f;
         return true;
     }
-    if (best > 9 && w.spiel.art == SA::Keins) return false;
+    if (best > 9 && w.spiel.art == SA::Keins && !w.zielFest()) return false;
     const auto& q = w.ge[z];
     const float r = BALL_R[int(q.sorte)] + 1.f;
     V2 zu = norm(hin - q.pos), dort = q.pos - zu * r;
@@ -508,7 +508,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
         return e;
     if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e) || w.rkComputer(i, k, e) || w.kzComputer(i, k, e) || w.gmComputer(i, k, e) || w.grComputer(i, k, e) || w.btComputer(i, k, e)) return e;
-    if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e)) return e;
+    if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e) || w.zielComputer(i, k, e)) return e;
     if (katapultspiel(w, i, k, e)) return e;
     if (ballspiel(w, i, k, e)) return e;
     if (p.oeffnet >= 0) {  // angefangene Laterne zu Ende bringen
@@ -597,7 +597,12 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             q.flach || q.gekickt || dahin(q))
             continue;
         if (w.level && w.kampf < 0 && !w.gerade(p.pos, q.pos)) continue;  // steht hinter der Hecke
+        const bool panzer = w.panzerDa(), dran = panzer && w.zielTeil(g);
+        if (panzer && ((q.art == Art::Teil && !dran) || (q.art == Art::Wurzel && w.aufgabe() == ZS::Wurzel))) continue;  // da prallt alles ab
+        if (dran && w.boss.panzer.ast[size_t(g == w.boss.teil[2])] * 2 <= w.astHerzen() && w.zielLaesst(i)) continue;   // den Rest darf ein Mensch
+        if (dran && w.stkRest(g) && w.zielLaesst(i)) continue;
         float d = abstand(q, p.pos), s = d + (q.art == Art::Baum ? 5 : 0);
+        if (dran || (w.hatZiel() && w.boss.z == BZ::Wanken && q.art == Art::Teil)) s -= 7;  // jetzt alle drauf
         if (k > .4f &&
             ((ritter && (q.eis > 0 || q.brand > 0)) || (p.held == Held::Schuetze && (q.eis > 0 || q.netz > 0))))
             s -= 2.f * k;

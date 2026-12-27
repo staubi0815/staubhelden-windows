@@ -47,7 +47,8 @@ static void gmBild(const Welt& w) {
     const auto& g = w.ge[size_t(b.teil[0])];
     const float T = w.takt;
     GmHaltung h;
-    h.dreh = atan2f(g.blick.x, g.blick.z), h.atem = sinf(T * .05f), h.auf = gmAuf, h.tief = z.tief, h.t = toenung(g);
+    h.dreh = atan2f(g.blick.x, g.blick.z), h.atem = sinf(T * .05f), h.auf = gmAuf, h.tief = z.tief, h.t = zielHaut(w, toenung(g));
+    if (const SigTon s = z.maul == GM_AUF && g.blitz <= 0 ? zielTon(w, w.gmMund() + g.blick * .5f) : SigTon{}; s.s > 0) h.t = {s.c, .5f * s.s};  // hier hinein
     if (b.z == BZ::Befreit) h.dreh = -PI / 2, h.auge = 2, h.t = {WHITE, 0};
     else if (z.maul == GM_KLEMMT) h.auge = 3, h.pocht = .5f + .5f * sinf(T * .3f), h.roll = .025f * sinf(T * .8f) * (z.holz < 70 ? 2.4f : 1.f);
     else if (b.z == BZ::Angriff) h.auge = 1;
@@ -74,7 +75,7 @@ static void gmBild(const Welt& w) {
             const auto& s = w.sp[size_t(q.wer)];
             stelle(T_GM_BALKEN, s.pos, 2.05f + s.y + .04f * sinf(T * .3f), atan2f(s.blick.x, s.blick.z), 1);
         } else
-            stelle(T_GM_BALKEN, q.pos + V2{0, 2.6f * (1 - u)}, .17f - .7f * (1 - u), .4f + .5f * float(k), 1);
+            sigAn(stelle(T_GM_BALKEN, q.pos + V2{0, 2.6f * (1 - u)}, .17f - .7f * (1 - u), .4f + .5f * float(k) + .06f * (zielTon(w, q.pos).s > 0 ? sigWackel(T) : 0), 1), zielTon(w, q.pos));
     }
     for (auto& f : w.gf) {
         if (!f.lebt) continue;
@@ -208,12 +209,6 @@ static void gmBoden(const Welt& w) {
                 for (int n = 0; n < 2; n++) kreis(ort[q], .04f, 1.2f + 2.f * fmodf(T * .03f + .5f * n, 1.f), GMWASSER, .12f, 0);
         }
     }
-    if (bossDa(w) && w.boss.art == BA::Grossmaul && w.bossKampf()) {
-        const auto& z = w.gross;
-        for (auto& q : z.balken)
-            if (q.wer < 0 && q.neu < 20) kreis(q.pos, .06f, 1.3f + .1f * sinf(T * .14f), GOLDGELB, .13f, .14f);
-        if (z.maul == GM_AUF || z.maul == GM_KLEMMT) kreis(w.gmMund() + w.ge[size_t(w.boss.teil[0])].blick * .5f, .06f, 1.05f + .08f * sinf(T * .25f), z.maul == GM_AUF ? GOLDGELB : z.klemmt >= 0 ? SPF[z.klemmt] : MOGRUEN, .15f, .16f);
-    }
     if (!w.zpLaeuft() || !gmInnen(w) || w.zaehne.fertig || w.wellenPause > 0) return;
     const auto& s = w.zaehne;
     if (w.zpTubaRunde()) {
@@ -318,7 +313,7 @@ static void gmZeichen(const Welt& w) {
             if (z.maul == GM_KLEMMT && z.klemmt == i) tastenRing(o, float(z.holz) / float(std::max(1, z.holzLang)), quer, z.holz < 70 ? "Gleich bricht er!" : "festhalten!", w.takt, false, 0);
             else if (w.gmTraegt(i) >= 0) {
                 if (z.maul == GM_AUF && laenge(p.pos - mund) < GM_GREIFT + .4f) tastenRing(o, 0, quer, "Balken hinein!", w.takt, false, 0);
-                else viewText(z.maul == GM_AUF ? "Schnell zum Maul!" : "Warte, bis er das Maul aufreißt!", o.x, o.y - 6, 26, z.maul == GM_AUF ? GOLDGELB : WHITE, 1);
+                else if (w.eigenRatlos() > 25 * TAKT) viewText(z.maul == GM_AUF ? "Schnell zum Maul!" : "Warte, bis er das Maul aufreißt!", o.x, o.y - 6, 26, z.maul == GM_AUF ? GOLDGELB : WHITE, 1);
             } else if (z.maul != GM_KLEMMT && w.gmBalkenBei(i) >= 0)
                 tastenRing(o, 0, quer, "Balken nehmen", w.takt, false, 0);
         }

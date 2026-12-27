@@ -1,14 +1,14 @@
 // 7-5 „Die Rasselkönigin". Bauplan in docs/LEVEL-7-5.md
 // Schlangenkorb: Flötet einer (Y halten), tanzt die Schlange, und der andere kommt vorbei. Drüben liegt die zweite Flöte, so tauschen die Rollen von selbst.
 // Königin Rasselina: Ihr Schwanz ist eine Babyrassel voller Staub. Sticht sie nach dem einen, bleibt die Rassel im Boden stecken, und ein anderer schüttelt sie aus.
-// Ab der Hälfte rasselt sie im Takt (springen), und ihre Kinder kugeln über den Platz
+// Ist sie ausgeschüttelt, liegt sie K.O. (ziel.cpp). Ab Runde 2 kugeln dabei ihre Kinder über den Platz, in Runde 3 stampft sie im Takt (springen)
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float KORB_NAH = 9, KORB_QUER = 5, HAUT[STUFEN] = {.6f, .45f, .4f, .34f}, HAPPS = .07f, KIND_R = .8f;
-constexpr int KORB_MERKT = 11, KORB_GEDULD = 60 * TAKT, KORB_DRUEBEN = 30 * TAKT, KORB_MUEDE = 14 * TAKT, STECKT[STUFEN] = {260, 200, 165, 140}, RUETTELT[STUFEN] = {55, 70, 82, 94}, RK_GEDULD = 50 * TAKT, KIND_LANG = 8 * TAKT;
+constexpr float KORB_NAH = 9, KORB_QUER = 5, KIND_R = .8f;
+constexpr int KORB_MERKT = 11, KORB_GEDULD = 60 * TAKT, KORB_DRUEBEN = 30 * TAKT, KORB_MUEDE = 14 * TAKT, STECKT[STUFEN] = {260, 200, 165, 140}, RUETTELT[STUFEN] = {55, 70, 82, 94}, RK_GEDULD = 35 * TAKT, KIND_LANG = 8 * TAKT;
 bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
 
@@ -129,14 +129,33 @@ void Welt::rkStarten() {
     rassel = {};
     std::erase_if(warteschlange, [](Art) { return true; });
 }
-void Welt::rkTreffer(int i, float& f) {
-    if (boss.art == BA::Rasselina && boss.teil[0] == i && boss.z != BZ::Wanken) f *= HAUT[int(stufe)];  // harter Panzer
+// Stich, ein kurzer anderer Angriff, Stich … In Runde 2 und 3 rollt sie auch, und dabei bleibt die Rassel ebenso stecken
+int Welt::rkZieht() {
+    if (!boss.zahl || boss.zuletzt) return 0;
+    return boss.phase ? 1 + int(zufall.n() % 2) : 2;
+}
+void Welt::rkFest() {
+    rassel.steckt = rassel.lang = STECKT[int(stufe)], rassel.ruettel = 0, rassel.fest = 0, rassel.schon = zielFertig();
+    melde(EA::RkSteckt, rassel.ort, float(rassel.opfer));
+}
+// Reihum: Wen sie zuletzt angeschaut hat, der darf beim nächsten Mal schütteln
+int Welt::rkOpfer() {
+    auto& r = rassel;
+    for (int k = 1; k <= MAX_SPIELER; k++)
+        if (const int i = (r.war + k + MAX_SPIELER) % MAX_SPIELER; da(sp[size_t(i)]) && sp[size_t(i)].rettet < 0) return r.war = i;
+    return bossZiel();
+}
+bool Welt::rkDarf(int i) const {
+    if (i != rassel.opfer) return true;
+    for (int s = 0; s < MAX_SPIELER; s++)
+        if (s != i && da(sp[size_t(s)])) return false;
+    return true;
 }
 bool Welt::rkHeld(int i, const Eingabe& e, bool neuY) {  // Y halten: an der Rassel rütteln
     auto& r = rassel;
     auto& p = sp[size_t(i)];
     if (!rkSteckt() || p.z != SZ::Frei || !(e.sprung || e.hilf || neuY) || p.last >= 0 || p.y > .3f || blaseBei(i) >= 0 || laenge(p.pos - r.ort) > RK_GREIFT) return false;
-    if (i == r.opfer) {  // sie schaut genau hin
+    if (!rkDarf(i)) {  // sie schaut genau hin
         if (neuY) r.merkt[size_t(i)] = true, melde(EA::RkMerkt, r.ort, float(i));
         return false;
     }
@@ -163,35 +182,40 @@ void Welt::rkGeschuettelt() {
     for (auto& k : r.kind)
         if (k.z == RK_HUEPFT || k.z == RK_KUGEL) k.z = RK_HEIM, k.t = 0;
     r.opfer = -1;
-    const auto davor = b.z;
-    bossTreffer(std::max(1, int(float(b.maxLeben) * HAPPS)));
-    if (b.z != davor && b.z != BZ::Wanken) return;
     for (auto& f : gf)
         if (f.von >= 0) f.lebt = false;
-    melde(EA::BossWankt, ge[size_t(b.teil[0])].pos);
-    b.wanken = 0, b.folge = -1, b.lohn = true;
-    bossZustand(BZ::Wanken, w.br.wanken);
+    panzerAb(ZS::Rassel, r.ort, wer);
+    if (b.z == BZ::Angriff) b.t = 1 << 20;  // noch nicht genug: Sie zieht die Rassel heraus
 }
 void Welt::rkTakt() {  // läuft immer mit
     auto& b = boss;
     auto& r = rassel;
+    if (b.z == BZ::Laeuft) b.dauer = std::min(b.dauer, 12);  // nie lange ohne Gelegenheit
     if (b.z == BZ::Laeuft || b.z == BZ::Angriff) r.geduld++;
     rkKinder();
     if (b.z != BZ::Angriff || b.angriff) r.steckt = 0, r.ruettel = 0;
     if (r.steckt > 0) {
         const int st = int(stufe), n = int(std::count(r.packt.begin(), r.packt.end(), true));
-        if (r.geduld > RK_GEDULD && !r.hilft && r.lang - r.steckt > 40) r.hilft = true, melde(EA::RkHilft, r.ort);
+        if (r.schon != zielFertig()) return void(r.steckt = 0), void(b.t = 1 << 20);  // jemand aus der Welt hat geholfen
+        r.fest++;
+        if (n) b.panzer.seit = 0;
+        if (b.phase && r.fest == 20) rkKinderLos();  // „Mama, wir auch!"
+        if (const int je = std::max(ansagezeit(w.br.gross), 60) + 74 - 6 * st; b.phase > 1 && r.fest % je == 80) {  // in der letzten Runde stampft sie dabei im Takt: springen
+            gefahr(GF::Ring, ge[size_t(b.teil[0])].pos, ge[size_t(b.teil[0])].pos, 10.5f, ge[size_t(b.teil[0])].dick + .8f, ansagezeit(w.br.gross), 62 - 3 * st, bossWerte().schaden, b.teil[0]);
+            melde(EA::RkTakt, ge[size_t(b.teil[0])].pos, float(r.fest / je));
+        }
+        if (r.geduld > RK_GEDULD && stufe <= Stufe::Mittel && !r.hilft && r.lang - r.steckt > 40) r.hilft = true, melde(EA::RkHilft, r.ort);
         if (r.opfer >= 0 && !da(sp[size_t(r.opfer)])) r.opfer = -1;  // steckt in der Blase: Jetzt sieht sie keinen
         if (n || r.hilft) {
             const float vor = r.ruettel;
             r.ruettel += ((n > 1 ? 1.6f : n ? 1.f : 0.f) + (r.hilft ? .8f : 0.f)) / float(RUETTELT[st]);
             if (int(vor * 4) != int(r.ruettel * 4)) melde(EA::RkRuettelt, r.ort, float(n), El::Kein, {std::min(1.f, r.ruettel), 0});
-            if (st && r.opfer >= 0 && b.t % (64 - 8 * st) == 0) {  // dabei stäubt es auf den, der vorn steht
+            if (st && r.opfer >= 0 && r.fest % (64 - 8 * st) == 0) {  // dabei stäubt es auf den, der vorn steht
                 const V2 o = sp[size_t(r.opfer)].pos;
                 if (laenge(o - r.ort) > 2.4f) gefahr(GF::Kreis, o, o, 1.15f, 0, std::max(ansagezeit(w.br.klein), 34), 1, bossWerte().schaden, b.teil[0]);
             }
         } else
-            r.ruettel = std::max(0.f, r.ruettel - .006f), r.steckt--;
+            r.ruettel = std::max(0.f, r.ruettel - .002f), r.steckt--;
         if (r.ruettel >= 1) rkGeschuettelt();
     }
     r.hielt = r.packt, r.packt = {}, r.merkt = {};
@@ -245,7 +269,19 @@ void Welt::rkKinder() {
         }
     }
 }
-// 0 Stich, 1 Rolle, 2 Scheren, 3 Rasselkonzert, 4 Kinder
+void Welt::rkKinderLos() {  // die Kinder kugeln los, während sie feststeckt
+    auto& r = rassel;
+    const auto& g = ge[size_t(boss.teil[0])];
+    const int st = int(stufe), zahl = std::min(RK_KINDER, 1 + st + spielerzahl() / 2);
+    for (int k = 0; k < zahl; k++)
+        if (auto& q = r.kind[size_t(k)]; q.z == RK_HUCKE) {
+            const float a = 6.283f * float(k) / float(zahl) + zufall.f(-.3f, .3f);
+            q.v = V2{sinus(a), kosinus(a)} * (3.9f + .5f * float(st));
+            q.pos = g.pos, q.nach = g.pos + norm(q.v) * (g.dick + 2.2f), imFeld(q.nach, .7f), q.z = RK_HUEPFT, q.t = 0;
+            melde(EA::RkKind, g.pos, float(k), El::Kein, q.nach);
+        }
+}
+// 0 Stich, 1 Rolle, 2 Scheren
 bool Welt::rkAngriff() {
     auto& b = boss;
     auto& r = rassel;
@@ -257,15 +293,15 @@ bool Welt::rkAngriff() {
     };
     auto weit = [&](V2 p) { return laenge(p - g.pos); };
     if (b.angriff == 0) {  // ein paar Stiche nach demselben Helden, der letzte bleibt stecken
-        const int male = 1 + (st > 0) + (st > 0 && b.phase > 0) + (st > 2), je = klein + 24, n = (b.t - 1) / je, t = (b.t - 1) % je + 1;
-        if (b.t == 1) r.opfer = b.ziel, r.steckt = 0, r.ruettel = 0, r.hilft = false;
+        const int male = 1 + (st > 0) + (st > 2), je = klein + 24, n = (b.t - 1) / je, t = (b.t - 1) % je + 1;
+        if (b.t == 1) r.opfer = b.ziel = rkOpfer(), r.steckt = 0, r.ruettel = 0, r.hilft = false;
         if (r.steckt > 0) {  // schaut den an, nach dem sie gestochen hat
             if (r.opfer >= 0) g.blick = norm(g.blick + zu(r.opfer) * .05f);
             return false;
         }
         if (n >= male) return r.opfer = -1, melde(EA::RkLos, r.ort), b.schritt = -1, true;  // wieder frei
         if (t == 1) {
-            if (r.opfer < 0 || !da(sp[size_t(r.opfer)])) r.opfer = bossZiel();
+            if (r.opfer < 0 || !da(sp[size_t(r.opfer)])) r.opfer = b.ziel = rkOpfer();
             r.ort = r.opfer >= 0 ? sp[size_t(r.opfer)].pos : feldMitte();
             imFeld(r.ort, .7f);
             gefahr(GF::Kreis, r.ort, r.ort, 1.35f, 0, klein, 1, schaden, nr);
@@ -276,7 +312,7 @@ bool Welt::rkAngriff() {
         if (t < klein - 6 && std::fabs(l - soll) > .4f && l > .2f) g.pos = g.pos + norm(hin) * ((l > soll ? 6.5f : -4.f) * DT), imFeld(g.pos, .5f + g.dick);
         if (t == klein) {
             melde(EA::RkSticht, r.ort, float(n));
-            if (n == male - 1) r.steckt = r.lang = STECKT[st], melde(EA::RkSteckt, r.ort, float(r.opfer));
+            if (n == male - 1) rkFest();
         }
         return false;
     }
@@ -284,7 +320,7 @@ bool Welt::rkAngriff() {
         if (b.t == 1) {
             const float tempo = 8.5f + .8f * float(st);
             V2 o = g.pos, d = zu(b.ziel);
-            r.ecken = 2 + st / 2 + (b.phase > 0) + (st > 0), r.ecke = 0, r.rollT = 0, r.bahn[0] = o;
+            r.ecken = 1 + (st > 2), r.ecke = 0, r.rollT = 0, r.bahn[0] = o;
             for (int k = 0; k < r.ecken; k++) {
                 V2 bis = rand(o, d, .7f + g.dick);
                 if (laenge(bis - o) < 4) d = norm(feldMitte() - o + V2{.3f, .1f}), bis = rand(o, d, .7f + g.dick);
@@ -300,8 +336,12 @@ bool Welt::rkAngriff() {
         if (b.t < b.ansage) return false;
         if (b.t == b.ansage) b.luft = true, g.z = GZ::Entsteht, melde(EA::RkRollt, g.pos);
         if (r.ecke >= r.ecken) {
-            if (++r.rollT < 24) return false;
-            return b.schritt = -1, true;
+            if (++r.rollT < 14) return false;
+            r.ort = g.pos + norm(feldMitte() - g.pos) * (g.dick + 3.1f), r.opfer = b.ziel = rkOpfer();  // rollt sich auf, und der Schwanz saust in den Boden
+            imFeld(r.ort, .7f);
+            b.angriff = 0, b.t = 1 << 20, r.hilft = false;
+            melde(EA::RkSticht, r.ort, 0), rkFest();
+            return false;
         }
         const int lang = r.bahnLang[size_t(r.ecke)], rast = 9;
         if (r.rollT == 0 && r.ecke + 1 < r.ecken) gefahr(GF::Bahn, r.bahn[size_t(r.ecke + 1)], r.bahn[size_t(r.ecke + 2)], 1, g.dick + .15f, lang + rast, r.bahnLang[size_t(r.ecke + 1)], schaden, nr);
@@ -316,7 +356,7 @@ bool Welt::rkAngriff() {
         return false;
     }
     if (b.angriff == 2) {  // links, rechts, beide
-        const int male = 2 + (st > 0) + (st > 1 && b.phase > 0), je = klein + 14, n = (b.t - 1) / je, t = (b.t - 1) % je + 1;
+        const int male = 1 + (st > 0), je = klein + 14, n = (b.t - 1) / je, t = (b.t - 1) % je + 1;
         if (n >= male) return b.schritt = -1, true;
         const bool beide = n == male - 1 && st > 0;
         if (t == 1) {
@@ -334,30 +374,6 @@ bool Welt::rkAngriff() {
         if (t == klein) melde(EA::RkSchere, g.pos + g.blick * (g.dick + 1.6f), float(r.schnitt));
         return false;
     }
-    if (b.angriff == 3) {  // Tschk, tschk, tschk: Jeder Schlag ist ein Ring, der letzte Takt ist schneller
-        static constexpr int SCHLAEGE[STUFEN] = {3, 4, 5, 6}, LANG[STUFEN] = {84, 72, 64, 58}, KURZ[STUFEN] = {84, 54, 52, 50};
-        int wann = 1, letzt = 0;
-        for (int k = 0; k < SCHLAEGE[st]; k++) {
-            if (b.t == wann) gefahr(GF::Ring, g.pos, g.pos, 10.5f, g.dick + .8f, b.ansage, 62 - 3 * st, schaden, nr);
-            letzt = wann + b.ansage;
-            if (b.t == letzt) r.schlag = takt, melde(EA::RkTakt, g.pos, float(k), El::Kein, {float(SCHLAEGE[st]), 0});
-            wann += k % 3 == 1 ? KURZ[st] : LANG[st];
-        }
-        g.blick = norm(g.blick + V2{0, 1} * .1f);
-        if (b.t < letzt + 64) return false;
-        return b.schritt = -1, true;
-    }
-    if (b.angriff == 4) {  // „Mama, wir auch!" Die Kinder sind unterwegs, während sie weitermacht
-        const int zahl = std::min(RK_KINDER, 2 + st + spielerzahl() / 2);
-        for (int k = 0; k < zahl; k++)
-            if (auto& q = r.kind[size_t(k)]; b.t == b.ansage / 2 + 7 * k && q.z == RK_HUCKE) {
-                const float a = 6.283f * float(k) / float(zahl) + zufall.f(-.3f, .3f);
-                q.v = V2{sinus(a), kosinus(a)} * (3.9f + .5f * float(st));
-                q.pos = g.pos, q.nach = g.pos + norm(q.v) * (g.dick + 2.2f), imFeld(q.nach, .7f), q.z = RK_HUEPFT, q.t = 0;
-                melde(EA::RkKind, g.pos, float(k), El::Kein, q.nach);
-            }
-        return b.t > b.ansage / 2 + 7 * zahl + 30;
-    }
     return true;
 }
 bool Welt::rkComputer(int i, float k, Eingabe& e) const {
@@ -367,7 +383,7 @@ bool Welt::rkComputer(int i, float k, Eingabe& e) const {
     const int wurf = int((uint32_t(takt / 70) * 73856093u ^ uint32_t(i + 1) * 83492791u) >> 9) % 100;
     for (auto& q : r.kind)  // kitzeln
         if (q.z == RK_KUGEL && laenge(q.pos - p.pos) < 2.3f && wurf < int(30 + 60 * k)) return e = Eingabe{}, e.weg = norm(q.pos - p.pos) * .4f, e.angriff = takt % 10 < 4, true;
-    if (!rkSteckt() || i == r.opfer || p.last >= 0 || einerInBlase()) return false;
+    if (!rkSteckt() || !rkDarf(i) || (r.ruettel <= 0 && zielLaesst(i)) || p.last >= 0 || einerInBlase()) return false;
     if (wurf >= int(45 + 55 * k)) return false;
     int davor = 0;  // zwei genügen
     for (int s = 0; s < MAX_SPIELER; s++)

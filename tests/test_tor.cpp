@@ -238,7 +238,7 @@ int main() {
         PRUEFE(an);
         for (auto& f : x.gf) PRUEFE(!f.lebt || f.form != GF::Zeiger);
     }
-    puts("Astklatsche: der Arm liegt danach da und zählt wie er selbst, dann verschwindet er");
+    puts("Astklatsche: der Ast steckt fest und lässt sich abhauen. Dem Riesen selbst tut das nicht weh");
     {
         auto x = imKampf(riese, int(riese.kampf.size()) - 1, {0, 1, 2, -1});
         bool lag = false, weg = false;
@@ -250,17 +250,17 @@ int main() {
             if (x.boss.teil[1] >= 0) {
                 if (!lag) vorher = x.boss.leben;
                 lag = true;
-                PRUEFE(x.boss.teil[2] >= 0 && x.ge[x.boss.teil[1]].lebt);
+                PRUEFE(x.ge[x.boss.teil[1]].lebt && x.ge[x.boss.teil[1]].leben > 0);
                 x.sp[0].pos = x.ge[x.boss.teil[1]].pos + V2{0, 1.3f};
                 e[0].angriff = i % 10 < 4;
             } else if (lag)
                 weg = true;
             x.tick(e);
         }
-        PRUEFE(lag && weg && x.boss.leben < vorher);
+        PRUEFE(lag && weg && x.boss.leben == vorher && x.zielFertig() > 0);
         int koerper = 0;
         for (auto& g : x.ge) koerper += g.lebt && g.art == Art::Teil;
-        PRUEFE(koerper == 1);
+        PRUEFE(koerper == 1 + (x.boss.teil[2] >= 0) + (x.boss.teil[3] >= 0));
     }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler > 0;

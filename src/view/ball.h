@@ -39,8 +39,9 @@ static void ballBild(const Welt& w, int i) {
     switch (g.sorte) {
         case BS::Gold: {
             const float weg = g.t > 480 - 90 && g.t / 6 % 2 ? .75f : 1;  // blinkt, bevor er verschwindet
-            auto& l = stelle(T_APFEL, g.pos, .1f + .1f * fabsf(sinf(T * .08f)) * (laenge(g.schub) < 1), ballDreh[i],
-                             2.f * weg, ballDreh[i] * 2.2f, blitz > 0 ? WHITE : GOLDGELB, blitz > 0 ? blitz : .72f);
+            const bool ruht = laenge(g.schub) < 1;  // liegt er da, hüpft er und atmet gelb
+            auto& l = stelle(T_APFEL, g.pos, .1f + .3f * fabsf(sinf(T * .08f)) * ruht, ballDreh[i] + .3f * sigWackel(T) * ruht,
+                             2.1f * weg, ballDreh[i] * 2.2f, blitz > 0 ? WHITE : SIG_GELB, blitz > 0 ? blitz : .55f + .35f * sigAtem(T));
             l.form[1] = ballHoch[i];
             return;
         }
@@ -129,9 +130,7 @@ static void ballBoden(const Welt& w) {
     for (auto& g : w.ge) {
         if (!g.lebt || g.art != Art::Ball) continue;
         if (g.sorte == BS::Gold) {
-            flach(zei(6), g.pos, .05f, 2.1f + .25f * sinf(w.takt * .12f), 0, GOLDGELB);
-            const float f = fmodf(w.takt * .022f, 1.f);
-            if (laenge(g.schub) < 1) kreis(g.pos, .055f, 1.9f - 1.2f * f, mitA(GOLDGELB, f), .08f);
+            if (!w.hatZiel() || w.aufgabe() != ZS::Apfel) flach(zei(6), g.pos, .05f, 2.1f, 0, GOLDGELB);  // sonst: zielBoden
         }
     }
     // Steht ein Held an einer Kugel, zeigen Punkte, wohin sie rollt
@@ -358,7 +357,7 @@ static bool ballEreignis(const Welt& w, const Ereignis& e) {
             plus(FA::Funke, o, 1.4f, 5.f, 14, WHITE);
             plus(FA::Ring, o, .07f, 3.4f, 24, GOLDGELB);
             ringsum(FA::Stern, o, 1.4f, 14, .5f, 40, WHITE, .12f, .1f);
-            sagt("Volltreffer!", o, GOLDGELB);
+            if (!w.hatZiel()) sagt("Volltreffer!", o, GOLDGELB);
             return true;
         case EA::BaumKracht:
             wackel = std::max(wackel, 1.f);

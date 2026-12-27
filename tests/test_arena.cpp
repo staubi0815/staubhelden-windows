@@ -109,6 +109,95 @@ static void messen(int viel, int nurStufe, float koennen) {
         }
     }
 }
+// Hammerhans und der Klunkerkönig: erst die Aufgabe, dann K.O., danach ein ganz normaler Kampf bis zur nächsten Runde
+static void aufgaben() {
+    for (BA wen : {BA::Hammerhans, BA::Klunkerkoenig}) {
+        const char* name = w.boss[size_t(int(wen)) - 1].name.c_str();
+        for (int n : {1, 4}) {  // draufhauen allein hilft nicht, und auf Schwer hilft auch niemand
+            auto x = gegen(wen, gruppe(n, 0), Stufe::Schwer, 5);
+            const int voll = x.boss.leben;
+            int kling = 0, ko = 0;
+            for (int t = 0; t < 40 * TAKT; t++) {
+                E4 e;
+                const auto& g = x.ge[size_t(x.boss.vorn())];
+                for (int i = 0; i < n; i++) {
+                    auto& q = x.sp[size_t(i)];
+                    q.leben = q.maxLeben, q.schutz = 9, q.fest = 0, q.computer = false;
+                    q.pos = g.pos + V2{std::sin(float(i) * 1.57f), std::cos(float(i) * 1.57f)} * (g.dick + 1.1f);
+                    e[size_t(i)].angriff = t % 10 < 4, e[size_t(i)].ziel = norm(g.pos - q.pos);
+                }
+                x.tick(e), kling += gab(x, EA::PanzerKling), ko += gab(x, EA::BossKo);
+            }
+            PRUEFE(kling > 20 && !ko && x.boss.leben == voll);
+        }
+        for (int held = 0; held <= HELDEN; held++) {  // jede Aufgabe allein mit jedem Helden und zu viert, ohne Hilfe aus der Welt
+            int ohne = 0, zeit = 0, ko = 0, stueck = 0, hilfe = 0;
+            for (uint32_t r = 0; r < 3; r++) {
+                auto x = gegen(wen, held < HELDEN ? std::array{held, -1, -1, -1} : std::array{int(r), 3, 4, int(r + 1) % 3}, Stufe::Schwer, 40 + r * 7);
+                for (auto& q : x.sp) q.computer = q.aktiv;
+                int t = 0;
+                for (; t < 8 * 60 * TAKT && x.boss.z != BZ::Befreit; t++) {
+                    E4 e;
+                    for (int i = 0; i < 4; i++)
+                        if (x.sp[size_t(i)].aktiv) x.sp[size_t(i)].leben = x.sp[size_t(i)].maxLeben, e[size_t(i)] = computerspieler(x, i, .6f);
+                    x.tick(e);
+                    if (x.panzerDa()) ohne = std::max(ohne, x.boss.panzer.ohne);
+                    ko += gab(x, EA::BossKo), stueck += gab(x, EA::PanzerAb), hilfe += gab(x, EA::ZielHilfe);
+                }
+                PRUEFE(x.boss.z == BZ::Befreit);
+                zeit += t;
+            }
+            PRUEFE(ohne <= 6 * TAKT && ko == 3 * (wen == BA::Hammerhans ? 2 : 3) && !hilfe);
+            printf("  %-16s Held %d: %3d s, Stücke %d, K.O. %d, längste Zeit ohne Gelegenheit %.1f s\n", name, held, zeit / 3 / TAKT, stueck, ko, double(ohne) / TAKT);
+        }
+        for (int n : {1, 2, 4})  // niemand tut etwas: Auf Leicht und Mittel hilft nach 45 Sekunden ein Freund
+            for (int st = 0; st < STUFEN; st++) {
+                int hilfe = 0, ohne = 0;
+                for (int ph = 0; ph < (wen == BA::Hammerhans ? 2 : 3); ph++) {
+                    auto x = gegen(wen, gruppe(n, 1), Stufe(st), uint32_t(11 + ph));
+                    x.boss.phase = ph, x.zielNeu();
+                    for (int t = 0; t < 60 * TAKT; t++) {
+                        for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9;
+                        x.tick({}), hilfe += gab(x, EA::ZielHilfe), ohne = std::max(ohne, x.boss.panzer.ohne);
+                    }
+                }
+                PRUEFE(ohne <= 6 * TAKT && (st < 2 ? hilfe > 0 : !hilfe));
+                if (ohne > 6 * TAKT) printf("  %s Stufe %d zu %d: %.1f s ohne Gelegenheit\n", name, st, n, double(ohne) / TAKT);
+            }
+    }
+}
+// boss N: Schwere der beiden allein. Geschafft heißt ohne Neustart
+static void bossMessen(int runden) {
+    for (BA wen : {BA::Hammerhans, BA::Klunkerkoenig}) {
+        int platz = 0, welle = 0;
+        for (size_t k = 0; k < p.kampf.size(); k++)
+            for (size_t a = 0; a < p.kampf[k].arena.size(); a++)
+                if (p.kampf[k].arena[a].boss == wen) platz = int(k), welle = int(a);
+        LevelPlan q = p;
+        auto& k = q.kampf[size_t(platz)];
+        k.wellen = {k.wellen[size_t(welle)]}, k.arena = {k.arena[size_t(welle)]};
+        for (int st = 0; st < STUFEN; st++) {
+            printf("  %s Stufe %d |", w.boss[size_t(int(wen)) - 1].name.c_str(), st);
+            for (int n : {1, 2, 4}) {
+                int gut = 0, takte = 0;
+                for (int r = 0; r < runden; r++) {
+                    Welt x;
+                    x.starteLevel(w, q, Stufe(st), gruppe(n, r), uint32_t(r * 17 + 3)), x.arenaAb(platz);
+                    for (int i = 0; i < 4; i++) x.sp[size_t(i)].computer = x.sp[size_t(i)].aktiv;
+                    int neu = 0, t = 0;
+                    for (int alle = 0; alle < 10 * 60 * TAKT && !neu && !x.verloren && x.kampfZahl <= platz && !x.gewonnen; alle++) {
+                        E4 e{};
+                        for (int i = 0; i < n; i++) e[size_t(i)] = computerspieler(x, i, .6f);
+                        x.tick(e), neu += gab(x, EA::Neustart), t += x.kampf == platz;
+                    }
+                    if (!neu && !x.verloren && (x.kampfZahl > platz || x.gewonnen)) gut++, takte += t;
+                }
+                printf("  %3d %% %4d s", 100 * gut / runden, gut ? takte / gut / TAKT : 0);
+            }
+            puts("");
+        }
+    }
+}
 int main(int argc, char** argv) {
     w = Werte::lade(lies("data/werte.json"));
     p = LevelPlan::lade(lies("data/level-A.json"), "A");
@@ -116,6 +205,8 @@ int main(int argc, char** argv) {
         messen(argc > 2 ? atoi(argv[2]) : 4, argc > 3 ? atoi(argv[3]) : -1, argc > 4 ? float(atof(argv[4])) : .55f);
         return 0;
     }
+    if (argc > 1 && !strcmp(argv[1], "boss")) return bossMessen(argc > 2 ? atoi(argv[2]) : 20), 0;
+    if (argc > 1 && !strcmp(argv[1], "ziel")) return aufgaben(), printf("%d Prüfungen, %d Fehler\n", geprueft, fehler), fehler > 0;
     const int viel = argc > 1 ? std::max(1, atoi(argv[1])) : 1;
     {  // sechsmal fünf Wellen und der große Endboss, dazwischen drei Spaß-Level
         int nr = 0;
@@ -133,6 +224,55 @@ int main(int argc, char** argv) {
         for (int k = 0; k < 10; k++) PRUEFE(p.kampf[size_t(k)].jux == (k == 2 ? 1 : k == 5 ? 2 : k == 8 ? 3 : 0) && (p.kampf[size_t(k)].spiel == SA::Jux) == (k == 2 || k == 5 || k == 8));
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
         PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
+    }
+    {  // Ohne Eintrag für die Arena hat dort kein Boss einen Panzer: Daneben stehen und draufhauen gewinnt
+        for (BA wen : {BA::Kettenkarl, BA::Brummelyeti, BA::BumerangBert, BA::Knochenritter, BA::Goldritter, BA::Schuettelbaum, BA::Baumriese})
+            for (int n : {1, 4}) {
+                auto x = gegen(wen, {0, n > 1 ? 1 : -1, n > 1 ? 2 : -1, n > 1 ? 3 : -1}, Stufe::Mittel, 5);
+                PRUEFE(x.zielArt() == ZM::Aus && !x.panzerDa());
+                int kling = 0, t = 0;
+                for (; t < 360 * TAKT && x.boss.z != BZ::Befreit; t++) {
+                    std::array<Eingabe, 4> e;
+                    const auto& g = x.ge[size_t(x.boss.vorn())];
+                    for (int i = 0; i < n; i++) {
+                        auto& q = x.sp[size_t(i)];
+                        q.leben = q.maxLeben, q.schutz = 9, q.fest = 0;
+                        q.pos = g.pos + V2{std::sin(float(i) * 1.57f), std::cos(float(i) * 1.57f)} * (g.dick + 1.1f);
+                        e[size_t(i)].angriff = t % 10 < 4, e[size_t(i)].ziel = norm(g.pos - q.pos);
+                    }
+                    x.tick(e);
+                    for (auto& q : x.ereignisse) kling += q.art == EA::PanzerKling;
+                }
+                PRUEFE(x.boss.z == BZ::Befreit && !kling);
+                printf("  Arena, nur draufhauen zu %d: %-16s %3d s\n", n, x.bossWerte().name.c_str(), t / TAKT);
+            }
+    }
+    {  // Mit Eintrag: ein Stück Panzer am Anfang und eines bei der Hälfte, danach langes K.O., dazwischen normal verwundbar
+        zielTestPlan({BA::Schuettelbaum, {{ZS::Apfel}, {ZS::Apfel}}, {{1}, {1}}, Art::Knochling});
+        auto x = gegen(BA::Schuettelbaum, {0, 1, -1, -1}, Stufe::Mittel, 5);
+        auto lauf = [&](auto bis) {
+            for (int t = 0; t < 1200 && !bis(); t++) {
+                for (auto& q : x.sp) q.leben = q.maxLeben, q.schutz = 9, q.pos = x.feldMitte() + V2{0, x.feldHalb().z - 1};
+                x.tick({});
+            }
+        };
+        const int boss = x.boss.vorn(), lang = x.koZeit();
+        PRUEFE(x.zielArt() == ZM::Leicht && x.bossRunden() == 2 && zielPlan(BA::Schuettelbaum)->was[0][1] == ZS::Apfel);
+        for (int r = 0; r < 2; r++) {
+            PRUEFE(x.panzerDa() && x.zielStuecke() == 1 && x.boss.phase == r);
+            const int vor = x.boss.leben;
+            x.schlagTest(boss, 40);
+            PRUEFE(x.boss.leben == vor);
+            x.zielTest();
+            PRUEFE(x.boss.z == BZ::Wanken && x.boss.dauer == lang && lang == 390 * 3 / 2);
+            lauf([&] { return x.boss.z == BZ::Laeuft; });
+            PRUEFE(!x.panzerDa() && x.hatZiel() && x.aufgabe() == ZS::Keine);
+            x.schlagTest(boss, 7);
+            PRUEFE(x.boss.leben < vor && x.boss.phase == r);
+            x.schlagTest(boss, 100000);  // auch hier höchstens bis zur Hälfte, dann verwandelt er sich
+            PRUEFE(r ? x.boss.z == BZ::Befreit : x.boss.z == BZ::Wandel && x.boss.phase == 1 && x.boss.leben == x.boss.maxLeben / 2);
+            if (!r) lauf([&] { return x.boss.z == BZ::Laeuft; });
+        }
     }
     for (int st = 0; st < STUFEN; st++) {  // Nachschub: in Welle 1 zweimal, in Welle 3 dreimal, mit dem Boss einmal
         Welt x;
@@ -225,7 +365,7 @@ int main(int argc, char** argv) {
                 Welt x = gegen(was ? BA::Hammerhans : BA::Kettenkarl, {2, -1, -1, -1}, Stufe::Mittel, 7);
                 const V2 b0 = x.ge[size_t(x.boss.teil[0])].pos;
                 x.sp[0].pos = b0 + V2{0, 5};
-                x.bossTest(was ? 0 : 2);
+                x.boss.panzer.offen = true, x.bossTest(was ? 0 : 2);
                 const int vor = x.sp[0].leben;
                 V2 da = b0 + V2{0, 5};
                 for (int t = 0; t < 700 && (x.boss.z == BZ::Angriff || t < 200); t++) {
@@ -281,9 +421,9 @@ int main(int argc, char** argv) {
         for (BA b : {BA::Kettenkarl, BA::Hammerhans, BA::BumerangBert, BA::Goldritter, BA::Klunkerkoenig})
             for (int st = 0; st < STUFEN; st++)
                 for (int a = 0; a < (b == BA::Klunkerkoenig ? 8 : b == BA::Goldritter ? 6 : b == BA::BumerangBert ? 2 : 3); a++)
-                    for (int ph = 0; ph < 2; ph++) {
+                    for (int ph = 0; ph < 4; ph++) {  // ab 2: ohne Panzer
                         Welt x = gegen(b, {0, 1, 2, 3}, Stufe(st), uint32_t(a + 5));
-                        x.boss.phase = ph;
+                        x.boss.phase = ph % 2, x.boss.panzer.offen = ph > 1 || !x.hatZiel();
                         x.bossTest(a);
                         int t = 0;
                         for (; t < 1500 && x.boss.z == BZ::Angriff; t++) {
@@ -311,6 +451,7 @@ int main(int argc, char** argv) {
             PRUEFE(x.aufEis(x.sp[0].pos) == (r == Rg::Eis));
         }
     }
+    aufgaben();
     // Der ganze Weg am Stück und jede Runde für sich
     for (int v = 0; v < viel; v++) {
         Welt x;
