@@ -301,9 +301,9 @@ static void psZeichen(const Welt& w) {
         const char* wort = still ? "STEHEN!" : gleich ? "Gleich …" : "LAUFT!";
         const Color c = still ? PSROT : gleich ? GOLDGELB : PSGRUEN;
         const float hops = still ? 0 : gleich ? 3 * sinf(T * .5f) : 5 * sinf(T * .2f), gross = still ? 64.f : 54.f;
-        DrawRectangleRounded({866, 62, 300, 84}, .4f, 10, {40, 30, 62, 214});
-        DrawRectangleRoundedLinesEx({866, 62, 300, 84}, .4f, 10, 5, c);
-        viewText(wort, 1016, 72 + hops - (still ? 4 : 0), gross, c, 1);
+        DrawRectangleRounded({770, 62, 300, 84}, .4f, 10, {40, 30, 62, 214});
+        DrawRectangleRoundedLinesEx({770, 62, 300, 84}, .4f, 10, 5, c);
+        viewText(wort, 920, 72 + hops - (still ? 4 : 0), gross, c, 1);
         return;
     }
     const int k = psDecke(w);

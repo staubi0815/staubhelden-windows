@@ -1,0 +1,4 @@
+test_haenger 1
+test_moor
+test_spiele
+messe_spiele 6 0 1 Froschmaul

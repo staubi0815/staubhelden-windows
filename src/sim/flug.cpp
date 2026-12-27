@@ -45,12 +45,13 @@ void Welt::dfStarten() {
     spiel.runde = std::min(haltepunkt, DF_RUNDEN - 1) + 1;
     flug.warte = RUHE[int(stufe)];
 }
-void Welt::dfFaellt(int i) {  // auf eine kleine Wolke, die bringt ihn zurück
+void Welt::dfFaellt(int i, bool kostet) {  // auf eine kleine Wolke, die bringt ihn zurück
     auto& s = flug;
     if (hopser.fliegt[size_t(i)] || s.wolke[size_t(i)]) return;
     const V2 o = dfO(i);
     s.haelt[size_t(i)] = false, s.rutscht[size_t(i)] = 0, s.gefallen++;
     s.wolke[size_t(i)] = 1;
+    if (kostet && stufe >= Stufe::Mittel && !s.wand) s.weg = std::max(0.f, s.weg - std::array{.06f, .045f, .035f, .03f}[size_t(spielerzahl() - 1)]);  // der Drache wartet auf ihn
     melde(EA::DfFaellt, sp[size_t(i)].pos, float(i));
     hopsen(i, feldMitte() + V2{std::clamp(o.x - 2, -9.f, 6.f), o.z < 0 || (o.z == 0 && i % 2) ? -6.4f : 6.4f}, 44);
 }
@@ -120,9 +121,9 @@ void Welt::dfNiest(bool gewollt) {  // Hatschi!
     s.kitzel = 0, s.flusen.clear(), s.art = 0, s.t = 0, s.warte = RUHE[int(stufe)];
     melde(EA::DfHatschi, feldMitte() + V2{DF_VORN + 3, 0}, gewollt ? 1.f : 0.f);
     if (gewollt) return;
-    s.zurueck = 50, s.versuch++, s.weg = std::max(0.f, s.weg - .12f);
+    s.zurueck = 50, s.versuch += mitgemacht(), s.weg = std::max(0.f, s.weg - .12f);
     for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[size_t(i)].aktiv && !s.haelt[size_t(i)]) dfFaellt(i);
+        if (sp[size_t(i)].aktiv && !s.haelt[size_t(i)]) dfFaellt(i, false);
 }
 bool Welt::dfSpiel() {
     auto& s = flug;
@@ -291,7 +292,11 @@ bool Welt::dfComputer(int i, float koennen, Eingabe& e) const {
         else hin({best, o.z < 0 ? -1.2f : 1.2f});
         return true;
     }
-    if (s.art == DF_KURVE && s.t > KURVE_AN && merkt && o.z * float(s.seite) > .2f) return e.weg = {0, -float(s.seite)}, true;
+    if (s.art == DF_KURVE && s.t > KURVE_AN && merkt) {  // dagegenlaufen und dort bleiben, nicht zwischendurch zur Fluse
+        const float tief = o.z * float(s.seite) + 1.6f;  // weich, damit er dort ruhig gegen den Wind steht
+        e.weg = {0, -float(s.seite) * std::clamp(tief, 0.f, 1.f)};
+        return true;
+    }
     if (float(h % 100) > 50 + 55 * koennen) return true;  // träumt kurz
     if (s.wand) {
         hin({DF_KITZEL + 1.4f, (float(i) - 1.5f) * .8f});
@@ -309,7 +314,7 @@ bool Welt::dfComputer(int i, float koennen, Eingabe& e) const {
         if (c < best) best = c, wo = f.o;
     }
     if (best > 1e8f) return hin({(float(i) - 1.5f) * 2.8f, i % 2 ? 1.2f : -1.2f}), true;
-    hin(wo);
+    if (laenge(wo - o) > 1.1f) hin(wo);
     if (laenge(wo - o) < 1.6f) e.angriff = tipp && s.uhr % (koennen > .5f ? 12 : 20) == 0, e.ziel = norm(wo - o);
     return true;
 }

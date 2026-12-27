@@ -143,8 +143,24 @@ int main(int c, char** v) {
         for (int t = 0; t < 8 * TAKT && (x.hof.torte == 0 || x.wellenPause > 0); t++) x.tick(NIX);
         PRUEFE(x.hof.torte > voll && x.hof.turm[0].stufe && x.hof.turm[1].stufe && x.spiel.runde == 2 && !x.hof.los, "Torte %d nach %d, Runde %d, Türme %d %d", x.hof.torte, voll, x.spiel.runde, x.hof.turm[0].stufe, x.hof.turm[1].stufe);
     }
-    for (uint32_t saat = 1; saat < 5; saat++) {  // Tut keiner etwas, darf sich an der leeren Torte nichts stauen
+    {  // Ohne einen einzigen Turm gewinnt auch auf Leicht niemand
+        Welt x = neu(1, Stufe::Leicht);
+        int neu_ = 0;
+        for (int t = 0; t < 400 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX), neu_ += zahl(x, EA::Neustart);
+        PRUEFE(x.spiel.art == SA::Hof && neu_ >= 1, "Nichtstun gewinnt, %d Neustarts", neu_);
+    }
+    {  // A mit einer Kiste abseits der Bauplätze: Klonk, die Kiste bleibt in der Hand
+        Welt x = neu(1, Stufe::Leicht);
+        x.sp[0].pos = x.hof.kiste[0].pos + V2{0, -1};
+        tippe(x, 0, true);
+        std::array<Eingabe, 4> e{};
+        e[0].angriff = true;
+        x.tick(e);
+        PRUEFE(zahl(x, EA::HofKlonk) == 1 && x.hofTraegt(0) == 0, "keine Antwort auf A");
+    }
+    for (uint32_t saat = 1; saat < 5; saat++) {  // Danach tut keiner etwas: An der leeren Torte darf sich nichts stauen
         Welt x = neu(1, Stufe::Leicht, saat);
+        x.hof.turm[5].stufe = 1, x.hof.turm[5].art = HT::Leim;
         int t = 0;
         for (; t < 600 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX);
         PRUEFE(x.spiel.art != SA::Hof, "Saat %u: hängt in Runde %d, Torte %d", saat, x.spiel.runde, x.hof.torte);

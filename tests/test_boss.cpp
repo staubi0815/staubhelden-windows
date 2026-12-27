@@ -132,7 +132,7 @@ static void schilde() {
                 x.tick(in);
                 bool riese = false;  // der darf
                 for (auto& q : x.sp) riese |= q.kraft == Kr::Riese;
-                durch += vor && x.bossSchild() && x.boss.leben < leben && !riese;
+                durch += vor && x.bossSchild() && x.boss.leben < leben && !riese && !gab(x, EA::GoldTrifft);  // der Goldapfel ist die Aufgabe, der trifft immer
                 zu = x.bossSchild() && x.boss.z == BZ::Angriff ? zu + 1 : 0, laengste = std::max(laengste, zu), summe += zu > 0;
                 auf += gab(x, EA::SchildAuf), kling += gab(x, EA::SchildKling), puste += x.boss.puste && x.boss.t == 1;
             }

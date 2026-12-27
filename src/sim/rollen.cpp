@@ -17,7 +17,7 @@ float Welt::rollTempo() const {
     const float t[4] = {3.6f, 3.9f, 4.15f, 4.35f};
     int n = 0;
     for (int i = 0; i < MAX_SPIELER; i++) n += roll.schiebt >> i & 1;
-    return n ? t[n - 1] - (roll.r - RO_KLEIN) * .25f : 0;
+    return n ? (t[n - 1] - (roll.r - RO_KLEIN) * .25f) * (spiel.eilt & roll.schiebt ? 1.25f : 1.f) : 0;
 }
 void Welt::rollBauen() {
     roll = Rollkugel{};
@@ -70,8 +70,14 @@ void Welt::rollGruppe() {
     }
 }
 // Steckt er in der Kugel, dreht er sich mit. A strampelt ihn frei
-bool Welt::rollHeld(int i, bool neuA) {
+bool Welt::rollHeld(int i, const Eingabe& e, bool neuA, bool& neuR, bool& neuY) {
     auto& p = sp[i];
+    if (spiel.art == SA::Rollen) {  // R beim Schieben: Alle legen sich ins Zeug, statt wegzurollen
+        const bool dran = roll.schiebt >> i & 1, eilt = dran && (e.renn || e.sprung) && blaseBei(i) < 0;
+        if (eilt && !(spiel.eilt >> i & 1)) melde(EA::Eile, p.pos, float(i));
+        spiel.eilt = uint8_t(eilt ? spiel.eilt | 1 << i : spiel.eilt & ~(1 << i));
+        if (eilt) neuR = neuY = false;
+    }
     auto& k = roll.klebt[i];
     if (k <= 0) return false;
     if (p.z == SZ::Blase) return k = 0, false;
@@ -235,7 +241,7 @@ bool Welt::rollSpiel() {
     if (s.runde == 0) {
         if (s.t < 30) return true;
         s.runde = k.nr + 1;
-        const int frist[STUFEN] = {0, 80, 62, 50};
+        const int frist[STUFEN] = {0, 50, 42, 38};
         k.frist = st ? (frist[st] + (n < 2 && !hart() ? 12 : 0) + (hart() ? 0 : std::min(pech, 4) * 8)) * TAKT : 0;
         k.zeit = 0;
         melde(EA::SpielRunde, feldMitte(), float(s.runde));
@@ -248,7 +254,7 @@ bool Welt::rollSpiel() {
     }
     if (k.weg > 0) {
         if (++k.weg < WEG_ENDE) return true;
-        const int puffer[STUFEN] = {99, 2, 1, 0};
+        const int puffer[STUFEN] = {99, 1, 0, 0};
         if (++k.patzer > puffer[st] + (hart() ? 0 : pech)) return neuerVersuch(), true;
         rollNeu({rollMauer(k.nr) - RO_RUNDE + RO_AB, feldMitte().z}, k.nr ? rollSoll(k.nr - 1) - .05f : RO_KLEIN);
         k.zeit = 0;
@@ -390,7 +396,7 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
     const V2 d = k.pos - p.pos;
     const float l = laenge(d);
     e = Eingabe{};
-    if (l < k.r + 1.1f && punkt(norm(d), D) > .72f) {
+    if (l < k.r + 1.1f && punkt(norm(d), D) > (k.schiebt >> i & 1 ? .6f : .72f)) {  // wer schon schiebt, läuft nicht gleich wieder los
         e.weg = norm(D + quer * std::clamp(punkt(platz - p.pos, quer) * .5f, -.4f, .4f));
         return true;
     }

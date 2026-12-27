@@ -143,6 +143,19 @@ int main() {
         }
         PRUEFE(glaubt == (rufer > 0) && !erwischt && (rufer ? schaut < 60 : schaut >= 130));
     }
+    {  // Schon beim Umdrehen miaut: Das zählt
+        auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 7, 1);
+        leer(x);
+        x.busch.dauer = 1;
+        bool glaubt = false;
+        for (int t = 0, seit = 0; t < 420; t++) {
+            E4 e{};
+            seit = x.busch.eule == EU::Ansage ? seit + 1 : 0;
+            e[0].angriff = seit > 0 && x.busch.t > x.busch.dauer - 20;
+            x.tick(e), glaubt |= gab(x, EA::EuleGlaubt);
+        }
+        PRUEFE(glaubt);
+    }
     puts("Fallen alle Blätter, geht es beim letzten Abschnitt weiter. Auf Leicht bleibt immer eins");
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {
         auto x = wald({0, 1, -1, -1}, st, 8, 1);

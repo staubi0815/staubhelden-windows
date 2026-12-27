@@ -305,6 +305,7 @@ static bool krakeEreignis(const Welt& w, const Ereignis& e) {
             sagt("Pffft!", kopf + V2{-8.4f, 3.2f}, {190, 160, 236, 255});
             return true;
         case EA::KrakeLuft:
+            std::erase_if(worte, [](auto& q) { return !strcmp(q.t, "Uiuiui, scharf!") || !strcmp(q.t, "Schluck!"); });
             sagt("Haaa ... haaa ...", ruf, WHITE);
             return true;
         case EA::KrakeNiest:

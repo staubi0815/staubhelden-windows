@@ -133,10 +133,29 @@ int main() {
             }
             puts("");
         }
-    puts("Leicht: Auch wer gar nichts tut, kommt unten an");
-    for (uint32_t s = 1; s <= 5; s++) {
-        const Lauf l = fahre(oben({0, -1, -1, -1}, Stufe::Leicht, s), -1);
-        PRUEFE(l.unten && l.neu == 0);
+    puts("Wer gar nichts tut, kommt nicht heil unten an, auch auf Leicht nicht");
+    for (int st = 0; st < 2; st++)
+        for (uint32_t s = 1; s <= 5; s++) {
+            const Lauf l = fahre(oben({0, -1, -1, -1}, Stufe(st), s), -1);
+            PRUEFE(l.neu > 0);
+        }
+    puts("Kurz nach einem Rums: Der nächste Felsen splittert und schubst, über den Stamm holpert der Karren, beides tut nicht noch einmal weh");
+    for (FD art : {FD::Fels, FD::Stamm}) {
+        auto x = oben({0, -1, -1, -1}, Stufe::Mittel, 3);
+        while (x.spiel.runde == 0 || x.fahrt.tempo < 3) x.tick({});
+        x.fahrt.strecke.clear();
+        x.fahrt.strecke.push_back({art, x.karren.pos + V2{4, art == FD::Fels ? .5f : 0.f}});
+        const int kuchen = x.karren.kuchen;
+        bool splittert = false, rumst = false;
+        float hoch = 0, quer = 0;
+        for (int t = 0; t < 70; t++) {
+            x.fahrt.wackelt = std::max(x.fahrt.wackelt, 5);
+            x.tick({});
+            splittert |= gab(x, EA::Splittern), rumst |= gab(x, EA::KarrenRumst);
+            hoch = std::max(hoch, x.fahrtHoehe()), quer = std::min(quer, x.fahrt.quer);
+        }
+        PRUEFE(!rumst && x.karren.kuchen == kuchen && x.fahrt.patzer == 0);
+        PRUEFE(art == FD::Fels ? splittert && quer < -1 : hoch > .5f);
     }
     puts("Lenken: Lehnen sich zwei in verschiedene Richtungen, fährt der Karren geradeaus");
     {

@@ -242,6 +242,17 @@ static void zaehne() {
         }
         PRUEFE(klebt >= 0 && laenge(zuletzt - x.zpZahn(std::max(0, klebt))) < 1.2f, "klebt am Zahn %d, Abstand %.1f", klebt, double(laenge(zuletzt - x.zpZahn(std::max(0, klebt)))));
     }
+    {  // Tuba auf Leicht: Wer beim Mmmh noch eine halbe Sekunde hält, dem passiert nichts
+        Welt x = imMaul(2, Stufe::Leicht, 4);
+        for (int t = 0; t < 130; t++) x.tick(E4{});
+        x.zaehne.schmutz.fill(0), x.zaehne.soll = 0, x.spiel.runde = 3, x.zaehne.welle = 0, x.zaehne.offen = false, x.zaehne.takt = 0, x.zaehne.lang = 200;
+        for (int i = 0; i < 2; i++) x.sp[size_t(i)].pos = x.zpTuba() + V2{-1.8f, float(i)};
+        E4 e;
+        e[0].hilf = true;
+        int kneift = 0, wann = 0;
+        for (int t = 1; t < 80 && !wann; t++) x.tick(e), kneift += zaehl(x, EA::ZpKneift), wann = kneift ? t : 0;
+        PRUEFE(wann > 40 && wann < 60, "er kneift nach %d Takten", wann);
+    }
     {  // Tuba: Wer beim Mmmh zieht, fliegt weg, beim Aaaa kommt sie heraus
         for (int schlau = 0; schlau < 2; schlau++) {
             Welt x = imMaul(2, Stufe::Leicht, 4);

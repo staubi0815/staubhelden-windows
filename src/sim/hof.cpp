@@ -152,6 +152,7 @@ bool Welt::hofHeld(int i, bool neuA, bool neuY) {
     const int platz = hofPlatzBei(p.pos + p.blick * .5f);
     if (platz < 0) {
         if (neuY) q.wer = -1, melde(EA::HofLegt, q.pos, float(i));
+        else melde(EA::HofKlonk, p.pos, -1, El::Kein, {float(i), 0});  // A gilt nur am Bauplatz
         return true;
     }
     auto& t = h.turm[size_t(platz)];
@@ -320,8 +321,8 @@ bool Welt::hofSpiel() {
         t.laed = hofWirkt(k, -1) ? (t.art == HT::Armbrust ? 72 : 170) * (t.stufe > 1 ? 7 : 10) / 10 : 8;
     }
     if (h.torte + traegt <= 0) {
-        if (stufe == Stufe::Leicht)
-            h.torte = 1;  // auf Leicht findet sich immer noch ein Stück
+        if (stufe == Stufe::Leicht && std::any_of(h.turm.begin(), h.turm.end(), [](auto& t) { return t.stufe > 0; }))
+            h.torte = 1;  // auf Leicht findet sich immer noch ein Stück, sobald ein Turm steht
         else {
             melde(EA::HofLeer, hofTorteOrt(f));
             neuerVersuch();

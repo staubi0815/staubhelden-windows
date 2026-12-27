@@ -6,7 +6,7 @@
 namespace sim {
 namespace {
 constexpr float RAUS = 27, REIN = 24, TEMPO[STUFEN] = {.8f, 1.f, 1.2f, 1.42f}, TRIFFT[STUFEN] = {.8f, .66f, .58f, .5f}, HILFT[STUFEN] = {.3f, .21f, .15f, .1f}, BRUMMER_R = 1.05f, MEHR[STUFEN] = {1.2f, 1.6f, 2.f, 2.4f};
-constexpr int MUEDE = 4, RUHT[STUFEN] = {10, 16, 22, 28}, KLEBT[STUFEN] = {230, 180, 145, 115}, FERTIG = 200;
+constexpr int MUEDE = 4, RUHT[STUFEN] = {10, 16, 22, 28}, KLEBT[STUFEN] = {230, 180, 145, 115}, FERTIG = 200, BLIND = 5 * TAKT;
 }  // namespace
 bool Welt::fmLaeuft() const { return spiel.art == SA::Froschmaul && kampf >= 0; }
 V2 Welt::fmSitz(int i) const {  // nebeneinander am unteren Rand
@@ -25,6 +25,7 @@ void Welt::fmStarten() {
     hopser.fliegt.fill(0), nass.fill(0), nassKante.fill(0);  // wer gerade im Wasser lag, sitzt jetzt auf seinem Frosch
     spiel.runde = std::min(haltepunkt, 2) + 1;
     for (auto& z : frosch.z) z.d = {0, -1};
+    for (auto& p : sp) p.blick = {0, -1};  // alle schauen zu den Fliegen
     fmRunde();
 }
 void Welt::fmRunde() {
@@ -55,13 +56,21 @@ bool Welt::fmHeld(int i, const Eingabe& e, bool neuA) {
     auto& s = frosch;
     auto& z = s.z[size_t(i)];
     p.pos = fmSitz(i), p.z = SZ::Frei, p.y = p.vy = 0, p.t = 0, p.laeuft = p.rennt = p.halten = false, p.ladung = 0, p.schub = p.gleit = {}, p.last = -1, p.schutz = 3;
+    s.blind[size_t(i)]++;
     if (laenge(e.weg) > .25f && z.z != 1) {
-        V2 d = norm(e.weg);
-        d.z = std::min(d.z, .12f);
-        p.blick = norm(p.blick + norm(d) * .3f);
+        s.blind[size_t(i)] = 0;
+        // Der Winkel wird gedreht, immer obenherum: von rechts nach links geht es sofort los. Genau nach unten bleibt er, wie er ist
+        const float a = std::atan2(p.blick.x, -p.blick.z), b = std::clamp(std::atan2(e.weg.x, -e.weg.z), -1.69f, 1.69f);
+        if (std::fabs(e.weg.x) > .2f || e.weg.z < 0) {
+            const float c = std::clamp(a, -1.69f, 1.69f) + std::clamp((b - a) * .3f, -.24f, .24f);
+            p.blick = {std::sin(c), -std::cos(c)};
+        }
     }
-    if (p.blick.z > .15f) p.blick = norm(V2{p.blick.x, .1f});
-    if (!neuA || z.z || z.ruht || s.pause || s.fertig || wellenPause > 0) return true;
+    auto& merkt = s.merkt[size_t(i)];  // A während die Zunge noch unterwegs ist: Sie schnappt, sobald sie frei ist
+    if (neuA) merkt = MERKT;
+    if (merkt <= 0) return true;
+    merkt--;
+    if (z.z || z.ruht || s.pause || s.fertig || wellenPause > 0) return true;
     V2 d = p.blick;
     float best = HILFT[int(stufe)];
     for (auto& f : s.f) {  // zielt ein kleines Stück mit
@@ -71,6 +80,7 @@ bool Welt::fmHeld(int i, const Eingabe& e, bool neuA) {
         const V2 q = norm(f.pos + f.v * (l / RAUS) - p.pos);
         if (const float w = std::acos(std::clamp(punkt(q, p.blick), -1.f, 1.f)); w < best) best = w, d = q;
     }
+    merkt = 0;
     z = FmZunge{1, 0, 0, -1, 0, d};
     p.blick = d;
     melde(EA::FmSchnappt, p.pos, float(i), El::Kein, d);
@@ -104,6 +114,12 @@ bool Welt::fmSpiel() {
         }
         if (const V2 her = fmSitz(wer) * .5f + V2{o.x, o.z + 5.1f} * .5f + V2{0, -5.5f}; kleben && laenge(her - f.pos) > .5f) f.heim = her, f.dreht = 30;  // wer an ihm klebt, zieht ihn heran, damit die anderen ihn erreichen
         f.v = f.v + (norm(f.heim - f.pos) * v - f.v) * (r == 1 || f.art == 2 ? .05f : .11f);
+        if (st > 0 && !kleben)  // wer gar nicht zielt, dem weichen sie ab Mittel aus
+            for (int i = 0; i < MAX_SPIELER; i++) {
+                if (!sp[size_t(i)].aktiv || s.blind[size_t(i)] < BLIND || s.z[size_t(i)].z != 1) continue;  // nur vor einer Zunge, die gerade kommt: sonst halten drei Untätige alle Fliegen fern
+                const V2 d = f.pos - fmSitz(i), b = sp[size_t(i)].blick, quer{-b.z, b.x};
+                if (const float q = punkt(d, quer), weg = (f.art == 2 ? 2.4f : 1.6f) - std::fabs(q); punkt(d, b) > 0 && weg > 0) f.pos = f.pos + quer * ((q < 0 ? -1.f : 1.f) * std::min(weg, 7 * DT));
+            }
         f.pos = f.pos + f.v * DT;
     }
     // Zungen

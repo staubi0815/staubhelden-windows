@@ -8,7 +8,7 @@
 namespace sim {
 namespace {
 constexpr float TEMPO[STUFEN] = {6, 8, 9.6f, 11}, LANG[LR_RUNDEN] = {150, 185, 215}, HUEPFT = 7.2f, FAELLT = 22, REICHT = 5.2f;
-constexpr int SOLL[STUFEN] = {6, 12, 16, 19}, EIN = 40, PAUSE = 130, NEU = 8 * TAKT, IMMUN = 60;
+constexpr int SOLL[STUFEN] = {6, 12, 16, 19}, EIN = 40, PAUSE = 130, NEU = 8 * TAKT, IMMUN = 45;
 constexpr int FLEDER[STUFEN] = {9 * TAKT, 6 * TAKT, 4 * TAKT, 3 * TAKT}, KLAUT = 110;
 }  // namespace
 bool Welt::lrLaeuft() const { return spiel.art == SA::Loren && kampf >= 0 && !gewonnen; }
@@ -56,7 +56,13 @@ void Welt::lrMehr(float ab, float bis, bool nurSteine) {
             }
         }
         if (nurSteine || zufall.n() % 10 < 7) {
-            const int g = nurSteine ? int(zufall.n() % LR_GLEISE) : frei;
+            int g = nurSteine ? int(zufall.n() % LR_GLEISE) : frei;
+            const auto belegt = [&](int q) {  // wer nur dasitzt, soll nicht von selbst hindurchfahren
+                for (int i = 0; i < MAX_SPIELER; i++)
+                    if (sp[i].aktiv && !s.lore[size_t(i)].raus && s.lore[size_t(i)].gleis == q) return true;
+                return false;
+            };
+            for (int v = 0; nurSteine && v < LR_GLEISE && belegt(g); v++) g = (g + 1) % LR_GLEISE;
             for (int k = 0; k < 3; k++) lege(LR_STEIN, g, x - 1.4f + 1.4f * float(k));
         }
     }
@@ -64,7 +70,7 @@ void Welt::lrMehr(float ab, float bis, bool nurSteine) {
 void Welt::lrStrecke() {
     auto& s = loren;
     s.fahrt = 0, s.bis = LANG[size_t(spiel.runde - 1)], s.steine = s.extra = s.kaputt = 0, s.kommt = 5 * TAKT;
-    s.soll = int(std::lround(float(SOLL[int(stufe)] + spiel.runde - 1) * (.85f + .15f * float(spielerzahl())) * (1 - .1f * float(std::min(s.versuch, 4)))));
+    s.soll = int(std::lround(float(SOLL[int(stufe)] + spiel.runde - 1) * (stufe >= Stufe::Mittel ? .7f + .3f * float(spielerzahl()) : .85f + .15f * float(spielerzahl())) * (1 - .1f * float(std::min(s.versuch, 4)))));
     s.dinge.clear(), s.maus.fill({});
     lrMehr(24, s.bis - 6, false);
     const auto da = std::count_if(s.dinge.begin(), s.dinge.end(), [](auto& d) { return d.art == LR_STEIN; });
@@ -88,13 +94,14 @@ void Welt::lrStarten() {
     lrStrecke();
     loren.ein = 1;
 }
-void Welt::lrRumst(int i) {
+void Welt::lrRumst(int i, int art) {
     auto& s = loren;
     auto& l = s.lore[size_t(i)];
     if (l.wackelt > 0 || l.raus) return;
     l.wackelt = IMMUN, l.gut = 0, l.stoesse++;
-    if (s.steine > 0 && s.steine != s.soll) s.steine--;  // war das Tor schon offen, bleibt es offen
-    melde(EA::LrRumst, sp[i].pos, float(i), El::Kein, {float(l.stoesse), 0});
+    if (s.steine != s.soll || stufe >= Stufe::Mittel) s.steine = std::max(0, s.steine - (stufe >= Stufe::Mittel && spielerzahl() > 1 ? 2 : 1));  // auf Leicht bleibt das offene Tor offen
+    melde(EA::LrRumst, sp[i].pos, float(i), El::Kein, {float(l.stoesse), float(art)});
+    melde(EA::WinkNein, sp[i].pos, float(i), El::Kein, {float(art == LR_LUECKE ? WK_LUECKE : art == LR_BALKEN ? WK_BALKEN : l.hoch > .2f ? WK_FELSHOCH : WK_FELS), 0});
     if (l.stoesse < LR_HALT + (stufe == Stufe::Leicht) + (spielerzahl() == 1) + std::min(s.versuch, 2)) return;
     l.raus = 1, l.mit = -1, l.hoch = l.vy = 0, s.kaputt++;
     melde(EA::LrZerfaellt, sp[i].pos, float(i));
@@ -124,22 +131,23 @@ bool Welt::lrHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
             if (const int g = std::clamp(l.gleis + will, 0, LR_GLEISE - 1); g != l.gleis) l.gleis = g, melde(EA::LrWechselt, p.pos, float(i), El::Kein, {float(will), 0});
         }
         l.zog = will;
-        if (neuH && l.hoch <= .02f && l.wackelt < IMMUN - 15) l.vy = HUEPFT, l.hoch = .02f, melde(EA::LrHuepft, p.pos, float(i));
+        l.hops = neuH ? 18 : std::max(0, l.hops - 1);
+        if (l.hops && l.hoch <= .02f && l.wackelt < IMMUN - 15) l.hops = 0, l.vy = HUEPFT, l.hoch = .02f, melde(EA::LrHuepft, p.pos, float(i));
     }
-    if (!neuA || takt - l.schlag < 18) return true;
-    l.schlag = takt;
-    melde(EA::LrSchlag, p.pos, float(i));
+    l.hau = std::max(0, l.hau - 1), l.holt |= neuA;
+    if (l.holt && takt - l.schlag >= 18) l.holt = false, l.hau = 18, l.schlag = takt, melde(EA::LrSchlag, p.pos, float(i));
+    if (!l.hau) return true;  // der Schlag gilt noch kurz, der Fels kommt ja näher
     const float x = lrSpalte(l.raus && l.mit >= 0 ? l.mit : i), z = l.raus && l.mit >= 0 ? s.lore[size_t(l.mit)].z : l.z;
     for (auto& f : s.maus)
         if ((f.z == 1 || f.z == 2) && laenge(f.o - V2{x, z}) < 3.8f) {
-            f.z = 3, f.t = 0, gutschrift(i, 4), teamPunkte++;
+            f.z = 3, f.t = 0, l.hau = 0, gutschrift(i, 4), teamPunkte++;
             return melde(EA::LrMausWeg, lrOrt(f.o), float(i)), true;
         }
     LrDing* was = nullptr;
     for (auto& d : s.dinge)
         if (const float dx = d.x - s.fahrt - x; d.art == LR_FELS && !d.weg && dx > -.3f && dx < REICHT && std::fabs(lrGleis(d.gleis) - z) < 1.1f && (!was || d.x < was->x)) was = &d;
     if (!was) return true;
-    was->weg = true, was->t = 0, gutschrift(i, 2);
+    was->weg = true, was->t = 0, l.hau = 0, gutschrift(i, 2);
     melde(EA::LrBricht, lrOrt({was->x - s.fahrt, lrGleis(was->gleis)}), float(i));
     return true;
 }
@@ -216,11 +224,11 @@ bool Welt::lrSpiel() {
                 d.weg = true, d.t = 0, s.steine++, gutschrift(i, 1);
                 melde(EA::LrStein, lrOrt({x, l.z}), float(i), El::Kein, {float(s.steine), float(s.soll)});
             } else if (d.art == LR_LUECKE) {
-                if (l.hoch < .22f && std::fabs(dx) < .5f) lrRumst(i);
-            } else {  // Felsen sind zu hoch zum Hüpfen
-                if (l.wackelt) continue;
-                if (d.art == LR_FELS) d.weg = true, d.t = 0;
-                lrRumst(i);
+                if (l.hoch < .22f && std::fabs(dx) < .5f) lrRumst(i, LR_LUECKE);
+            } else {  // Felsen und Balken sind zu hoch zum Hüpfen. Sie zerspringen immer, auch wenn er noch vom letzten Mal wackelt
+                d.weg = true, d.t = 0;
+                if (l.wackelt) melde(EA::LrBricht, lrOrt({x, l.z}), -1, El::Kein, {float(d.art), 0});
+                else lrRumst(i, d.art);
             }
             if (l.raus) break;
         }
@@ -256,19 +264,24 @@ bool Welt::lrSpiel() {
         else
             f.o = f.o + V2{.16f, f.o.z > 0 ? .1f : -.1f};
     }
-    if (!ganz && stufe > Stufe::Leicht && (n > 1 || stufe > Stufe::Mittel)) {  // keine einzige Lore ist mehr ganz
+    if (!ganz && stufe > Stufe::Leicht) {  // keine einzige Lore ist mehr ganz
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && s.lore[size_t(i)].raus < 50) return true;
-        s.versuch++;
+        s.versuch += mitgemacht();
         lrStrecke();
         return melde(EA::LrNochmal, m, float(s.versuch)), true;
     }
     if (s.fahrt < s.bis) return true;
-    if (s.steine < s.soll) {  // das Tor bleibt zu: eine Runde durch die Steinkammer
+    if (s.steine < s.soll && s.extra > 0 && stufe >= Stufe::Mittel) {  // einmal durch die Steinkammer reicht
+        s.versuch += mitgemacht();
+        lrStrecke();
+        return melde(EA::LrNochmal, m, float(s.versuch), El::Kein, {1, 0}), true;
+    }
+    if (s.steine < s.soll || keinerDa()) {  // das Tor bleibt zu: eine Runde durch die Steinkammer
         s.extra++;
         lrMehr(s.bis + 18, s.bis + 48, true);
         s.bis += 58;
-        return melde(EA::LrSchleife, m, float(s.soll - s.steine)), true;
+        return melde(EA::LrSchleife, m, float(std::max(0, s.soll - s.steine))), true;
     }
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) gutschrift(i, 6);

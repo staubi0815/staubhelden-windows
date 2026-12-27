@@ -228,7 +228,7 @@ static void schlachtZeichen(const Welt& w) {
                 hinPfeil(p.pos, 3.f, SPF[i], T);
             continue;
         }
-        if (!viewArt[i] || sbGeworfen[i] >= 3 || l.ladung[i] || bannerZeit > 0)
+        if (!viewArt[i] || sbGeworfen[i] >= 3 || l.ladung[i] || bannerZeit > 0 || meldungZeit > 0)
             continue;                                   // bis man es einmal gemacht hat
         bool& schon = gezeigt[w.schlachtSeite(p.pos)];  // je Seite nur einmal
         if (schon) continue;

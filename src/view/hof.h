@@ -234,7 +234,8 @@ static bool hofEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::HofVoll:
-            sagtEinmal("Der ist schon groß!", o, {206, 190, 255, 255});
+            if (antwortMensch(w, i)) tasteNein(w, i, 'Y', "Der ist schon groß!");
+            else sagtEinmal("Der ist schon groß!", o, {206, 190, 255, 255});
             break;
         case EA::HofLos:
             melden("Sie kommen!", {255, 170, 130, 255}, 90);
@@ -273,8 +274,10 @@ static bool hofEreignis(const Welt& w, const Ereignis& e) {
                 if (w.sp[size_t(k)].aktiv) ringsum(FA::Stern, w.sp[size_t(k)].pos, 1.8f, 8, .4f, 30, GOLDGELB, .06f, .07f);
             melden(int(e.wert) == HOF_RUNDEN ? "Geschafft! Jetzt gibt es Torte!" : "Geschafft! Neue Kisten kommen", GOLDGELB, 130);
             break;
-        case EA::HofGlocke:
         case EA::HofKlonk:
+            if (e.wert < 0) tasteNein(w, int(e.nach.x), 'A', "Erst zu einem Bauplatz!");
+            break;
+        case EA::HofGlocke:
         case EA::HofLeer:
             break;
         default:

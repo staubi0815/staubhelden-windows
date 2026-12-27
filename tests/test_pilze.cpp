@@ -315,6 +315,17 @@ static void messen(int runden, int nur) {
         }
 }
 static void kinder() {
+    {  // B hüpft ein wenig, und wer kurz stehen bleibt, dreht sich nicht gleich nach vorn
+        Welt x = stube(1, Stufe::Leicht, 3);
+        x.sp[0].computer = false;
+        E4 e;
+        e[0].weg = {1, 0};
+        for (int t = 0; t < 20; t++) x.tick(e);
+        e = E4{}, e[0].hoch = true;
+        float hoch = 0;
+        for (int t = 0; t < 10; t++) x.tick(e), hoch = std::max(hoch, x.sp[0].y);
+        PRUEFE(hoch > .2f && x.sp[0].blick.x > .8f, "Hüpfer %.2f, Blick %.2f", double(hoch), double(x.sp[0].blick.x));
+    }
     {  // niemand fängt: Alle landen im Moos, es geht trotzdem weiter
         Welt x = stube(1, Stufe::Leicht, 3);
         x.sp[0].computer = false;

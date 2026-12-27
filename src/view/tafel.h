@@ -87,10 +87,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
           {"B", "Über Fässer springen, halten: höher"},
           {"A", "Oder das Fass zerschlagen"}}},
         {"Die Steinkugel!",
-         "Sie rollt von selbst. Bleibt oben!",
+         "Sie rollt mal links, mal rechts. Bleibt oben!",
          {{"S", "In den Kurven zieht es euch nach außen: dagegen laufen"},
-          {"B", "Kommt ein Balken: springen"},
-          {"", "Im goldenen Ring steht ihr sicher"}}},
+          {"B", "Kommt ein Loch: drüberspringen oder ausweichen"},
+          {"", "Im goldenen Ring ist es flach, dort rutscht ihr kaum"}}},
         {"Vier Lichter!",
          "Spielt nach, was die Kristalle vormachen!",
          {{"", "Erst zuschauen: Welcher leuchtet nach welchem?"},
@@ -140,7 +140,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          "Stoßt dem Knochenritter die Rüstung ab!",
          {{"S", "Durch die goldenen Ringe reiten: Schwung für alle"},
           {"B", "Über die Hürden springen"},
-          {"A", "Zustoßen, wenn sich der weiße Ring schließt"}, {"R", "Halten: schneller reiten"}}},
+          {"A", "Erst zustoßen, wenn sich der weiße Ring schließt"}, {"R", "Halten: schneller reiten"}}},
         {"Nachts im Heckengarten!",
          "Sammelt alle Noten, dann ist das Lied wieder ganz!",
          {{"S", "Über die Noten laufen. Geistern aus dem Weg gehen"},
@@ -154,7 +154,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
         {"Floßfahrt!",
          "Das Floß treibt dorthin, wo die meisten stehen!",
          {{"S", "Alle auf eine Seite laufen: So lenkt ihr"},
-          {"", "Felsen ausweichen, Glocken einsammeln"},
+          {"", "Weg von Felsen, sonst sinkt das Floß! Glocken einsammeln"},
           {"A", "Krabben hinunterhauen, sie machen das Floß schief"}}},
         {"Strandgut bergen!",
          "Bringt Fietes Sachen zum Karren!",
@@ -213,14 +213,14 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
           {"X", "Ist der Topf voll: Goldregen!"}}},
         {"Alles auf einmal!",
          "Helft den Freunden, bis alle zugleich bereit sind!",
-         {{"B", "Auf dem Schleimkönig im Takt hüpfen"},
+         {{"B", "Auf dem Schleimkönig im Takt hüpfen. Herunter: weglaufen"},
           {"Y", "Eis, Glut oder den Kopf holen und hinbringen"},
           {"A", "Werfen! Glut ist heiß, die trägt man nicht lange"}}},
         {"Der Drachenflug!",
          "Klopft ihm die Staubflusen vom Rücken, sonst muss er niesen!",
          {{"A", "Flusen herunterklopfen, X wirbelt rundum"},
           {"B", "Hickst er, kommt eine Welle: drüberspringen"},
-          {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}}}};
+          {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}, {"S", "In der Kurve dagegenlaufen"}}}};
     static const Anleitung ALLEIN[] = {{"Trag das Licht!",
                                         "Bring Funkel von Feuer zu Feuer!",
                                         {{"ZL", "Halten: Hände vor Funkel, wenn es weht"},
@@ -244,7 +244,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                        {"Floßfahrt!",
                                         "Das Floß treibt dorthin, wo du stehst!",
                                         {{"S", "Auf eine Seite laufen: So lenkst du"},
-                                         {"", "Felsen ausweichen, Glocken einsammeln"},
+                                         {"", "Weg von Felsen, sonst sinkt das Floß! Glocken einsammeln"},
                                          {"A", "Krabben hinunterhauen, sie machen das Floß schief"}}},
                                        {"Strandgut bergen!",
                                         "Bring Fietes Sachen zum Karren!",
@@ -303,14 +303,14 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"X", "Ist der Topf voll: Goldregen!"}}},
                                        {"Alles auf einmal!",
                                         "Hilf den Freunden, bis alle zugleich bereit sind!",
-                                        {{"B", "Auf dem Schleimkönig im Takt hüpfen"},
+                                        {{"B", "Auf dem Schleimkönig im Takt hüpfen. Herunter: weglaufen"},
                                          {"Y", "Eis, Glut oder den Kopf holen und hinbringen"},
                                          {"A", "Werfen! Glut ist heiß, die trägt man nicht lange"}}},
                                        {"Der Drachenflug!",
                                         "Klopf ihm die Staubflusen vom Rücken, sonst muss er niesen!",
                                         {{"A", "Flusen herunterklopfen, X wirbelt rundum"},
                                          {"B", "Hickst er, kommt eine Welle: drüberspringen"},
-                                         {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}}}};
+                                         {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}, {"S", "In der Kurve dagegenlaufen"}}}};
     static const Anleitung AUFGABE[] = {
         {"Zündet die Laternen an!",
          "Jede Laterne macht ein Loch zu, aus dem sie kommen!",
@@ -552,6 +552,12 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];
+    static const Anleitung TORE = {"Fußball!",
+                                   "Schießt so viele Tore, wie ihr könnt!",
+                                   {{"S", "In den Ball laufen: Er rollt mit euch"},
+                                    {"A", "Schießen, halten: Feuerschuss"},
+                                    {"A", "Knochlinge umhauen, bevor sie schießen"}}};
+    if (nr == int(SA::Fussball) && w.frist()) return &TORE;
     if (nr > 0 && nr <= int(std::size(SPIEL))) return &SPIEL[nr - 1];
     return nullptr;
 }

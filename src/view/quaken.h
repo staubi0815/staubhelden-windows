@@ -1,21 +1,23 @@
 // 8-4 „Das große Quaken": Quaksteine mit Froschchor und Schilftor, Zungenkröte, Blattsumo, Frau Unke. Regeln in src/sim/quaken.cpp. Nur für view.cpp
 static const Color QKFARBE[2] = {{255, 206, 84, 255}, {112, 196, 255, 255}}, QKROST{255, 200, 150, 255};
-static constexpr float QK_BLATT = .42f, QK_NEIGT = .138f;  // so hoch schwimmt das Riesenblatt, so steil steht es bei voller Neigung
+static constexpr float QK_BLATT = .42f, QK_NEIGT = .1f;  // so hoch schwimmt das Riesenblatt, so steil steht es bei voller Neigung
 static std::array<float, 8> qkAuf{};                        // je Quaktor: so weit ist das Schilf zur Seite gegangen
 static std::array<std::array<float, 2>, 8> qkQuakt{};       // je Quaktor und Stein: so weit ist das Froschmaul offen
 static std::array<int, 8> qkNein{};                         // so lange schütteln die Frösche noch den Kopf
 static float qkSchlag = 0;                                  // Frau Unkes Stöckchen
+// Neigt es sich, hebt sich die Mitte mit, sonst verschwände der Rand im Wasser
+static float qkHub(V2 kipp) { return std::max(0.f, QK_NEIGT * BS_R * laenge(kipp) - .35f); }
 static float qkHoch(const Welt& w, V2 p) {  // Oberfläche des Riesenblatts an dieser Stelle
     const int platz = spielPlatz(w, SA::Sumo);
     if (platz < 0) return 0;
     const V2 o = w.plan.kampf[size_t(platz)].f.mitte(), d = p - o;
     if (laenge(d) > BS_R + .4f) return 0;
-    return QK_BLATT + .03f - QK_NEIGT * (w.bsLaeuft() ? punkt(d, w.sumo.kipp) : 0);
+    return QK_BLATT + .03f + (w.bsLaeuft() ? qkHub(w.sumo.kipp) - QK_NEIGT * punkt(d, w.sumo.kipp) : 0);
 }
 static void qkSchieflage(const Welt& w) {  // Kreise und Funken liegen auf dem Blatt, auch wenn es kippt
     if (!w.bsLaeuft()) return;
     const V2 o = w.feldMitte(), k = w.sumo.kipp * QK_NEIGT;
-    const float m[16] = {1, -k.x, 0, 0, 0, 1, 0, 0, 0, -k.z, 1, 0, 0, QK_BLATT + .02f + punkt(k, o), 0, 1};
+    const float m[16] = {1, -k.x, 0, 0, 0, 1, 0, 0, 0, -k.z, 1, 0, 0, QK_BLATT + .02f + qkHub(w.sumo.kipp) + punkt(k, o), 0, 1};
     rlMultMatrixf(m);
 }
 static void unkeLage(V2 p, float dreh, float gr, float T, float schlag) {
@@ -154,7 +156,7 @@ static void qkRieseBild(const Welt& w) {
     if (!imBlick(o, 46)) return;
     const V2 k = w.bsLaeuft() ? w.sumo.kipp : V2{};
     const float T = w.takt;
-    auto& l = stelle(T_QK_RIESE, o, QK_BLATT - .02f + .02f * sinf(T * .04f), 0, 1, atanf(QK_NEIGT * k.z));
+    auto& l = stelle(T_QK_RIESE, o, QK_BLATT - .02f + .02f * sinf(T * .04f) + qkHub(k), 0, 1, atanf(QK_NEIGT * k.z));
     l.form[3] = -atanf(QK_NEIGT * k.x);
     for (int n = 0; n < 5; n++) {  // Zuschauer im Wasser ringsum
         const float a = -1.15f + .575f * float(n), froh = w.bsLaeuft() ? .12f * fabsf(sinf(T * .09f + n)) : 0;

@@ -143,6 +143,7 @@ static void suZeichen(const Welt& w) {
                 }
             }
     if (w.wahlZeit) return;
+    int ruehrt = 0;
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.computer || !viewArt[i] || p.z == SZ::Blase || w.rettbar(i) >= 0) continue;
@@ -154,7 +155,7 @@ static void suZeichen(const Welt& w) {
         if (s.traegt[size_t(i)] >= 0) {
             if (kuWarf[size_t(i)] < 4 && w.suTrifft(i) && w.suFehlt(s.traegt[size_t(i)]) > 0) ring(p.pos, 3.3f, "hinein!", 1);
         } else if ((s.alles || s.kocht > .5f) && weit < SU_KESSEL + 1.7f)
-            ring(p.pos, 2.6f, "rühren!", 1);
+            ring(p.pos, 2.6f, ruehrt++ ? "" : "rühren!", 1);  // das Wort nur einmal, sonst liegen sie übereinander
         else if (kuNahm[size_t(i)] < 4) {
             if (const int b = w.suBodenBei(i); b >= 0) ring(m + s.zutat[size_t(b)].o, 1.4f, "nehmen", 0);
             else if (const int r = w.suRegalBei(i); r >= 0 && w.suFehlt(r) > 0) ring(w.suRegal(r), 2.4f, "nehmen", 0);
@@ -306,9 +307,11 @@ static bool kuEreignis(const Welt& w, const Ereignis& e) {
             suPlatscht = 1;
             ringsum(FA::Funke, o, 1.9f, 12, .4f, 26, KU_BUNT[art], .09f, .11f), ringsum(FA::Staub, o, 1.8f, 7, .7f, 26, dampf, .05f, .06f);
             plus(FA::Ring, o, 1.8f, 2.6f, 18, KU_BUNT[art]);
+            tasteJa(w, int(e.wert), 'A', "Richtig!");
             break;
         case EA::SuFalsch:
             suPlatscht = 1;
+            tasteNein(w, int(e.wert), 'A', "Das steht nicht auf der Tafel!");
             sagtEinmal("Börps!", o + V2{0, -1}, {190, 230, 150, 255}), ringsum(FA::Staub, o, 1.9f, 9, .8f, 30, {176, 210, 130, 255}, .06f, .06f);
             break;
         case EA::SuRuehrt:
@@ -355,7 +358,7 @@ static bool kuEreignis(const Welt& w, const Ereignis& e) {
         case EA::TeFaengt:
             teWackelt[size_t(i)] = 1, plus(FA::Ring, o, 2.2f, 1.3f, 14, e.nach.x > .5f ? GOLDGELB : WHITE);
             if (e.nach.x > .5f) sagtEinmal(w.spielerzahl() > 1 ? "Zusammen gefangen!" : "Riesenfang!", o, GOLDGELB), ringsum(FA::Stern, o, 2, 10, .45f, 30, GOLDGELB, .08f, .06f);
-            else if (e.nach.z > 2.5f) sagtEinmal("Voll!", o, {150, 226, 255, 255});
+            else tasteJa(w, i, 'S', e.nach.z > 2.5f ? "Voll! Zum Stapel" : "");
             break;
         case EA::TeStapelt:
             teKlirr = 1, plus(FA::Ring, o, .4f + e.nach.x * .13f, 1.2f, 12, blau);
@@ -370,7 +373,8 @@ static bool kuEreignis(const Welt& w, const Ereignis& e) {
             if (e.wert > .5f) sagtEinmal("Autsch, heiß!", o, {255, 150, 110, 255});
             break;
         case EA::TeVoll:
-            sagtEinmal("Erst zum Stapel!", o, {150, 226, 255, 255});
+            if (antwortMensch(w, i)) tasteNein(w, i, 'S', "Hände voll! Erst zum Stapel");
+            else sagtEinmal("Erst zum Stapel!", o, {150, 226, 255, 255});
             break;
         case EA::TeLacht:
             teLachtT = 90, jubelnAlle(w), melden(w.spiel.runde < 3 ? "Geschafft! Jetzt kommen Riesenteller" : "Geschafft! Jetzt rutscht das Tischtuch", GOLDGELB, 130);

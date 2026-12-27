@@ -154,6 +154,21 @@ int main(int argc, char** argv) {
         }
     }
     {
+        puts("Schnell getippt: Kein Druck geht verloren, es wirft so schnell, wie es geht");
+        for (int alle : {10, 14, 20}) {
+            Welt x = platz({0, 1, -1, -1}, Stufe::Leicht, 5, false);
+            int wurf = 0;
+            for (int t = 0; t < 600; t++) {
+                E4 e{};
+                e[0].angriff = t % alle < 4, x.schlacht.mann[0] = 0;
+                x.tick(e);
+                for (auto& q : x.ereignisse) wurf += q.art == EA::SbWurf && int(q.wert) == 0;
+            }
+            printf("  alle %d Takte: %d Würfe in 10 s\n", alle, wurf);
+            PRUEFE(wurf >= 22);
+        }
+    }
+    {
         puts("Einer steht nur da, oder beide stehen auf derselben Seite: Der Oberwicht springt ein");
         for (int fall = 0; fall < 2; fall++) {
             Welt x = platz({0, 1, -1, -1}, Stufe::Mittel, 9);

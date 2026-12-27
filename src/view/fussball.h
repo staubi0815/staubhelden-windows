@@ -145,6 +145,7 @@ static void fussZeile(const Welt& w) {
              : f.jubel > 0   ? "TOOOR!"
              : f.jubel < 0   ? "Oh! Gleich noch einmal!"
              : f.gegen > f.tore ? "Haut sie um, bevor sie schießen!"
+             : w.frist()     ? "So viele Tore, wie ihr könnt! A halten: Feuerschuss"
              : noch == 1     ? "Noch ein Tor!"
                              : "Ab ins lila Tor! A: schießen, A halten: Feuerschuss",
              640, 8, 30, WHITE, 1);
@@ -191,6 +192,7 @@ static bool fussEreignis(const Welt& w, const Ereignis& e) {
             for (int k = 0; k < 3; k++) plus(FA::Ring, o, .3f, 3.f + 2.5f * k, 26 + 8.f * k, GOLDGELB);
             ringsum(FA::Stern, o, 1.2f, 14, .55f, 48, WHITE, .11f, .13f);
             ringsum(FA::Funke, o, 1, 10, .5f, 40, GOLDGELB, .14f, .1f);
+            std::erase_if(worte, [](auto& q) { return !strcmp(q.t, "Gehalten!"); });
             sagt("TOOOR!", o + V2{-2.5f, 0}, GOLDGELB);
             break;
         }

@@ -97,6 +97,22 @@ static void feuerwerk() {
         }
         PRUEFE(aus >= 6 && nochmal == 1 && s.versuch == 1 && (x.spiel.runde > 1 || s.kommt < zuerst) && s.licht[0] && x.sp[0].leben == x.sp[0].maxLeben, "%d Häuser, %d-mal neu, %d statt %d", aus, nochmal, s.kommt, zuerst);
     }
+    {  // Jeder steht am Golem in seiner Farbe, allein in der Mitte. Kein Goldregen ohne vollen Topf, und knapp zu früh wird gemerkt
+        Welt x = neu(FEUERWERK, 1, Stufe::Mittel), y = neu(FEUERWERK, 4, Stufe::Mittel);
+        PRUEFE(x.fwGolemVon(0) == 1 && y.fwGolemVon(0) == 0 && y.fwGolemVon(1) == 1 && y.fwGolemVon(2) == 2 && y.fwGolemVon(3) == 1, "falscher Golem");
+        for (int t = 0; t < 90; t++) x.tick(NIX);
+        x.tick(taste({}, false, false, false, true));
+        PRUEFE(war(x, EA::WinkNein) == 1, "X bleibt stumm");
+        x.tick(NIX), x.feuerwerk.vorrat[0] = .8f;
+        int schuss = 0;
+        for (int t = 0; t < 40; t++) x.tick(taste({}, t == 0)), schuss += war(x, EA::FwSchuss);
+        PRUEFE(schuss == 1, "knapp zu früh: %d Schüsse", schuss);
+    }
+    {  // Wer nie etwas drückt, gewinnt nicht
+        Welt x = neu(FEUERWERK, 1, Stufe::Leicht);
+        for (int t = 0; t < 300 * TAKT && x.kampf >= 0; t++) x.tick(NIX);
+        PRUEFE(x.kampf >= 0 && x.feuerwerk.versuch <= 1, "Nichtstun gewinnt, Versuch %d", x.feuerwerk.versuch);
+    }
 }
 static void zugleich() {
     {  // Eis holen und dem Yeti bringen, auf dem Schleimkönig hüpfen
@@ -179,6 +195,22 @@ static void zugleich() {
         s.uhr = 200 * TAKT - 2;  // nach langer Zeit wird weniger verlangt, und das gilt sofort
         for (int t = 0; t < 5; t++) x.tick(NIX);
         PRUEFE(s.freund[ZG_GOLEM].bereit && s.freund[ZG_YETI].bereit && s.freund[ZG_GOLEM].hat == x.zgSoll(ZG_GOLEM), "Golem hat %d von %d", s.freund[ZG_GOLEM].hat, x.zgSoll(ZG_GOLEM));
+    }
+    {  // Was nicht geht, sagt ein rotes X: nichts zum Nehmen, Springen mit Ding, das Falsche für diesen Freund
+        Welt x = neu(ZUGLEICH, 1, Stufe::Mittel);
+        auto& s = x.zg;
+        x.sp[0].pos = x.lavaOrt({18, 0}), x.tick(NIX), x.tick(taste({}, true));
+        PRUEFE(war(x, EA::WinkNein) == 1, "A ins Leere bleibt stumm");
+        ZgDing d;
+        d.art = ZG_YETI, d.z = 1, d.wer = 0, s.dinge = {d};
+        x.tick(NIX), x.tick(taste({}, false, true));
+        PRUEFE(war(x, EA::WinkNein) == 1 && x.sp[0].y < .1f, "B mit Eis bleibt stumm");
+        x.sp[0].pos = x.lavaOrt(ZG_ORT[ZG_SCHLEIM] + V2{0, -4}), x.tick(taste({0, .3f})), x.tick(taste({}, true));
+        PRUEFE(war(x, EA::ZgWirft) == 1 && war(x, EA::WinkNein) == 1, "Eis für den Schleimkönig: geworfen %d, X %d", war(x, EA::ZgWirft), war(x, EA::WinkNein));
+        x = neu(ZUGLEICH, 1, Stufe::Mittel);  // herunter vom Schleimkönig: ein Viertel Sekunde weglaufen
+        x.sp[0].pos = x.lavaOrt(ZG_ORT[ZG_SCHLEIM] + V2{-2.6f, 0}), x.tick(taste({}, false, true)), x.tick(NIX);
+        for (int t = 0; t < 16; t++) x.tick(taste({-1, 0}));
+        PRUEFE(!x.zg.auf[0], "kommt nicht herunter");
     }
 }
 int main(int c, char** v) {

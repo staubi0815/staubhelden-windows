@@ -87,12 +87,26 @@ void Welt::huZug() {  // tauschen, zwei Paare zugleich, drei im Kreis. Meistens 
 bool Welt::huHeld(int i, bool neu) {
     auto& s = huetchen;
     auto& p = sp[size_t(i)];
-    if (s.phase != HU_WAEHLT || !neu || p.z == SZ::Blase) return true;
+    const size_t n = size_t(i);
+    auto nein = [&](Wink w) { s.vor[n] = 0, melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(w), 0}); };
+    if (neu && !s.fertig && (s.phase == HU_ZEIGT || s.phase == HU_MISCHT)) return nein(WK_ZUSCHAUEN), true;
+    if (neu) s.vor[n] = 18;
+    if (s.phase != HU_WAEHLT || !s.vor[n] || p.z == SZ::Blase) return s.vor[n] = 0, true;
     int b = -1;
     float nah = GREIFT;
+    bool vergeben = false;
     for (int k = 0; k < int(s.k.size()); k++)
-        if (const float d = laenge(huOrt(k) - p.pos); d < nah && std::find(s.wahl.begin(), s.wahl.end(), k) == s.wahl.end()) nah = d, b = k;
-    if (b < 0) return true;
+        if (const float d = laenge(huOrt(k) - p.pos); d < nah) {
+            const auto wer = std::find(s.wahl.begin(), s.wahl.end(), k);
+            if (wer == s.wahl.end()) nah = d, b = k;
+            else if (wer - s.wahl.begin() == i) return s.vor[n] = 0, melde(EA::HuWaehlt, huOrt(k), float(i), El::Kein, {float(k), 0}), true;  // das ist schon seiner
+            else vergeben = true;
+        }
+    if (b < 0) {  // im Laufen gedrückt: Gleich ist er da
+        if (--s.vor[n] == 0) nein(vergeben ? WK_VERGEBEN : WK_KRUG);
+        return true;
+    }
+    s.vor[n] = 0;
     s.wahl[size_t(i)] = b, s.sicher = 0;
     melde(EA::HuWaehlt, huOrt(b), float(i), El::Kein, {float(b), 0});
     return true;
@@ -153,12 +167,12 @@ bool Welt::huSpiel() {
         nr++, wach += huDabei(i), richtig += gut && huDabei(i);
     }
     if (s.t < 24 + 20 * nr + 50) return true;
-    const bool geschafft = richtig == wach || s.versuch > 4;  // irgendwann ist auch Fips müde
+    const bool geschafft = (wach && richtig == wach) || s.versuch > (stufe == Stufe::Leicht ? 4 : 7);  // irgendwann ist auch Fips müde
     if (!geschafft) {
-        s.versuch++, huRunde();
-        return melde(EA::HuNochmal, m, float(s.versuch)), true;
+        s.versuch += mitgemacht(), huRunde();
+        return melde(EA::HuNochmal, m, float(s.versuch), El::Kein, {wach ? 0.f : 1.f, 0}), true;
     }
-    if (richtig == wach) melde(EA::HuVoll, m + V2{0, HU_REIHE}, float(richtig));
+    if (wach && richtig == wach) melde(EA::HuVoll, m + V2{0, HU_REIHE}, float(richtig));
     s.versuch = 0;
     if (letzteRunde(3)) {
         for (int i = 0; i < MAX_SPIELER; i++)
