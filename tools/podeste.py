@@ -19,7 +19,7 @@ def setze(pfad):
         for g in d['boden'][:i]:
             q = {k: [max(f[k][0], g[k][0]), min(f[k][1], g[k][1])] for k in 'xz'}
             if q['x'][1] - q['x'][0] >= 1.5 and q['z'][1] - q['z'][0] >= 1.5: tore.append(q)
-    punkte = [tuple(x['ort']) for x in d['dinge']] + [tuple(x['bis']) for x in d['dinge'] if isinstance(x.get('bis'), list)] + [tuple(d['start']), tuple(d['ziel'])] + [tuple(k[:2]) for k in d.get('klang', [])]
+    punkte = [tuple(x['ort']) for x in d['dinge']] + [tuple(x['bis']) for x in d['dinge'] if isinstance(x.get('bis'), list)] + [tuple(d['start']), tuple(d['ziel'])] + [tuple(k[:2]) for k in d.get('klang', [])] + [tuple(k[:2]) for q in ('blitz', 'ableiter') for k in d.get(q, [])] + [tuple(g) for z in d.get('zwei', []) if z['was'] == 'kette' for g in z['griffe'] + [z['tor']]]
     trocken = [f for f in d['boden'] if not f.get('nass')]; nass = [f for f in d['boden'] if f.get('nass')]  # nie im Teich
     truhen = [tuple(x['ort']) for x in d['dinge'] if 'truhe' in x['was'] or x['was'] == 'klangkiste']
     # An Wegpunkten biegen alle ab, zwischen Glocken und Schläfern wird geschlichen: Dort ist kein Platz für ein Podest

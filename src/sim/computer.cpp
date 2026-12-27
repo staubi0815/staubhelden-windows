@@ -592,6 +592,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         if (q.art == Art::Kipp) s += kippLiegt(q) ? -2.f * k : 4.f;  // im Stehen lohnt es sich nicht
         if (loeweSitzt(q)) s += 40;  // prallt alles ab
         if (w.starkSchild(q)) s += 3.f * k;
+        if (q.art == Art::Hagelritter) s += imPanzer(q) ? 6.f * k : -4.f * k;  // ohne Panzer gleich drauf
         if (q.art == Art::Kessel) s -= 3.f * k;  // erst die Quelle
         if (q.art == Art::Schuetz || q.art == Art::Schatz) s -= 2.f * k;
         if (q.art == Art::Trommelmaus) s += q.bange ? 3.f : -4.f * k;
@@ -668,6 +669,18 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (spinneOben(q) && (ritter || tamo || klapper) && weit < 2.4f && zf < .25f + k) {  // zu hoch: springen und in der Luft zuschlagen
         e.weg = norm(d) * std::min(1.f, laenge(d)), e.hoch = p.z == SZ::Frei && w.takt % 10 < 3;
         e.angriff = p.z == SZ::Luft && p.y > .6f && w.takt % 6 < 3;
+        return e;
+    }
+    if (q.art == Art::Kugelblitz && q.zahl != 3 && zf < .3f + .7f * k)  // von der richtigen Seite hauen, dann fliegt er zum Ableiter
+        if (const int ab = w.ableiterBei(q.pos, 16); ab >= 0) {
+            const V2 hin = norm(w.plan.ableiter[size_t(ab)] - q.pos), platz = q.pos - hin * (ritter || tamo || klapper ? 1.25f : 3.6f), l = platz - p.pos;
+            if (laenge(l) > .5f && punkt(norm(q.pos - p.pos), hin) < .86f) e.weg = norm(l) * std::min(1.f, .3f + laenge(l));
+            else e.weg = hin * .25f, e.angriff = w.takt % 12 < 3;
+            return e;
+        }
+    if (imPanzer(q) && zf < .3f + .7f * k) {  // Abstand halten, hinschauen und auf sein Korn warten. Den Schlag macht computerspieler()
+        e.weg = weit < 4.6f ? norm(norm(p.pos - q.pos) + norm(mitte - p.pos) * .7f) : weit > 7.5f ? norm(d) : V2{};
+        e.ziel = norm(d);
         return e;
     }
     // Pfähle: bereit und mit Gegnern drumherum? Dann hin und draufhauen, egal wem er gehört
@@ -750,7 +763,7 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
             if (const float l = laenge(q.pos - p); l < nah) nah = l, e.weg = norm(q.pos - p);
     }
     for (auto& s : w.gs)  // goldene Kugel: hinschauen und im richtigen Moment zuschlagen
-        if (s.lebt && s.gold && s.art == GA::Feind && laenge(s.pos - p) < 2.6f &&
+        if (s.lebt && (s.gold || s.korn) && s.art == GA::Feind && laenge(s.pos - p) < 2.6f &&
             punkt(norm(p - s.pos), norm(s.v)) > .3f &&
             float((s.besitzer * 37 + i * 61 + int(s.v.x * 50)) % 100 + 100) / 200 < .45f + .6f * k) {
             e.weg = norm(s.pos - p) * .4f;

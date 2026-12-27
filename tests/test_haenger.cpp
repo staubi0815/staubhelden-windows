@@ -50,6 +50,7 @@ static void stelle(Welt& x, int k, Stufe st, int n, uint32_t saat) {
     x.wegNr = plan.wegBis(k);
     const V2 o = x.wegNr > 0 ? plan.weg[size_t(x.wegNr - 1)] : plan.start;
     x.kampfZahl = k;
+    for (size_t q = 0; q < x.zwei.size(); q++) x.zwei[q].offen |= plan.wolke && plan.zwei[q].ort.x < o.x + 8;  // die Brücke aus Klaviertasten liegt schon
     if (x.karren.da) x.karren.pos = o, x.karren.nr = x.wegNr;
     for (int i = 0; i < n; i++) x.sp[i].pos = o + V2{0, i * .8f - 1.2f}, x.imFeld(x.sp[i].pos, .5f), x.sicher[size_t(i)] = x.stand[size_t(i)] = x.sp[i].pos;
 }
@@ -89,7 +90,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "W-2", "W-3", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -142,6 +143,10 @@ int main(int c, char** v) {
                         }
                         dauer[x.kampf < 0 ? -1 - x.kampfZahl : x.kampf]++;
                         for (auto& q : x.ereignisse) geholt += q.art == EA::Geholt, neu += q.art == EA::Neustart;
+                        if (plan.wolke && x.verloren) {  // alle Federn weg: noch einmal von vorn, wie im Spiel
+                            const int t = x.takt;
+                            neu += 100, x.starteLevel(w, plan, Stufe::Leicht, h, 77 + n + neu), x.takt = t;
+                        }
                         if (x.pech >= 2) x.helfer = true;
                         if (!heil(x)) {
                             printf("  KAPUTT %s Takt %d\n", nr.c_str(), x.takt);

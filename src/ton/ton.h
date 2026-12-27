@@ -165,6 +165,8 @@ enum class M {
     Wueste,
     Hoehle,
     Wolken,
+    Donner,
+    Hagel,
     Still,
     Orchester,
     Jux,

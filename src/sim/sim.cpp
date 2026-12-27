@@ -54,7 +54,8 @@ void Welt::warteschlangeFuellen(float mal) {
         int m = wl[size_t(welle)][a] ? std::max(1, int(std::lround(wl[size_t(welle)][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
-        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel || Art(a) == Art::Spinne) m = std::min(m, 4);
+        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel || Art(a) == Art::Spinne || Art(a) == Art::Kugelblitz) m = std::min(m, 4);
+        if (Art(a) == Art::Hagelritter) m = std::min(m, 3);  // sonst fliegt zu viel zugleich
         if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
         if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));
@@ -422,6 +423,7 @@ bool Welt::goldZurueck(Geschoss& s) {
         if (!p.aktiv || (p.z != SZ::Angriff && !stampft) || p.t > fenster + (stampft ? 14 : 0) ||
             laenge(p.pos - s.pos) > (stampft ? 3.2f : 2.1f) || (!stampft && punkt(norm(s.pos - p.pos), p.blick) < -.2f))
             continue;
+        if (s.korn) return kornZurueck(s, k), true;
         const int z = s.besitzer;
         const bool da = z >= 0 && z < MAX_GEGNER && ge[z].lebt && (ge[z].art == Art::Zauberer || ge[z].art == Art::Magus);
         s.art = GA::Zauber;
@@ -440,6 +442,10 @@ void Welt::geschosseUndZonen() {
     const bool lahm = zeitlupe() && takt % 4;
     for (auto& s : gs) {
         if (!s.lebt || (lahm && s.art == GA::Feind)) continue;
+        if (s.korn) {
+            kornTakt(s);
+            continue;
+        }
         auto platzt = [&] {  // aufgeladene Zauberkugel. Eis friert ein, alles andere knallt
             if (s.el != El::Eis)
                 knall(s.pos, (s.el == El::Feuer ? w.k.feuer_radius : s.el == El::Licht ? w.k.licht_kugel : w.k.kugel_radius), s.schaden, s.el, 5, s.besitzer);
@@ -1028,7 +1034,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), donnerTakt(), hagelTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (auto& p : sp)  // Netz für seltene Fälle: getroffen und im selben Takt versunken, verschluckt oder geworfen

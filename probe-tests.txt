@@ -1,0 +1,11 @@
+test_hagel spur
+zufall 8 W-3
+test_haenger 1 W-3
+test_haenger weg W-3
+test_boss
+test_sim
+test_ton
+test_bande
+test_bruch
+test_donner
+test_wolke

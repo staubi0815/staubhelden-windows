@@ -41,6 +41,8 @@ static Vorstellung vorstellung(int art) {
             return {"Tropfsteinschnecken!", "Läuft euch ein Schatten nach? Lauft weg! Steckt sie kopfüber fest: draufhauen!"};
         case Art::Spinne:
             return {"Ballonspinnen!", "Sie hängen hoch am Ballon. Schießt, oder springt und schlagt zu: Dann plumpsen sie herunter!"};
+        case Art::Hagelritter:
+            return {"Hagelritter!", "Alles prallt ab! Schlagt ihm sein eigenes Hagelkorn zurück, dann ist der Panzer weg: draufhauen!"};
         case Art::Igel:
             return {"Kristalligel!", "Von außen piekst er nur! Springt über die Stacheln. Danach ist er nackt: draufhauen!"};
         case Art::Maulwurf:

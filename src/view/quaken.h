@@ -342,8 +342,8 @@ static bool qkEreignis(const Welt& w, const Ereignis& e) {
     auto quak = [&](V2 q, int s, const char* t) { worte.push_back({t, q, 0, QKFARBE[s & 1]}), ringsum(FA::Funke, q, 1.2f, 7, .45f, 30, QKFARBE[s & 1], .06f, .07f); };
     switch (e.art) {
         case EA::ZweiOffen:
-            if (e.nach.x < 4.5f) return false;
-            melden("Das Schilftor geht auf!", GOLDGELB, 130), ringsum(FA::Stern, o, 1.6f, 16, .5f, 46, WHITE, .1f, .09f), wackel = std::max(wackel, .15f);
+            if (e.nach.x < 4.5f || e.nach.x > 10.5f) return false;
+            melden(w.plan.wolke ? "Das Tor geht auf!" : "Das Schilftor geht auf!", GOLDGELB, 130), ringsum(FA::Stern, o, 1.6f, 16, .5f, 46, WHITE, .1f, .09f), wackel = std::max(wackel, .15f);
             return true;
         case EA::EchoBeginnt: sagtEinmal("Achtung … und …", qkUnke(w.plan.zwei[torNr(o)]), WHITE); return true;
         case EA::EchoVor: quak(qkFrosch(w.plan.zwei[torNr(o)], i), i, i ? "Quaaak!" : "Quak!"); return true;

@@ -215,6 +215,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (art != Ha::Neben) traumTreffer(i, f);  // Brennen weckt keinen und verschenkt den doppelten Schlag nicht
     if (igelNacktIst(g)) f *= 1.6f;
     if (g.art == Art::Maulwurf && g.zahl == 3) f *= 1.7f;  // sitzt neben seiner Karre
+    if (g.art == Art::Hagelritter) f *= 1.5f;  // ohne Panzer
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
     if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4) || (g.art == Art::Spinne && g.zahl == 2)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
@@ -720,6 +721,7 @@ int Welt::blaseBei(int i) const {
 float Welt::rettzeit(int i) const {
     float f = sp[i].held == Held::Magier ? w.k.retten_magier : 1.f;
     if (ist(i, Held::Magier, LICHT)) f *= w.k.retten_licht;
+    if (gold(i, Gold::Handschuhe)) f *= GOLD_WECKT;
     return w.k.retten / f;
 }
 
@@ -787,7 +789,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
-    if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e))) return;
+    if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e) || ketteHeld(i, e) || kanoneHeld(i, e, neuY))) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;

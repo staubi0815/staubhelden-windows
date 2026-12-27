@@ -68,11 +68,11 @@ void Welt::gefahrenTakt() {
         f.t++;
         const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
         if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
-            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Spinne)) {  // getroffen: fällt aus
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Hagelritter)) {  // getroffen: fällt aus
             auto& g = ge[f.von];
             if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
             if (wer == Art::Spinne && (g.eis > 0 || (f.haelt && f.getroffen))) f.lebt = false;  // eingefroren fesselt sie niemanden, sonst genau einen
-            if (!f.lebt || !g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : wer == Art::Spinne ? g.zahl != 1 && g.zahl != 4 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
+            if (!f.lebt || !g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : wer == Art::Spinne ? g.zahl != 1 && g.zahl != 4 : wer == Art::Kugelblitz ? g.zahl != 1 : wer == Art::Hagelritter ? g.zahl != 2 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
                 f.lebt = false;
                 continue;
             }
