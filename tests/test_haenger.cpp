@@ -70,7 +70,7 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
     if (plan.moor && plan.uferBei(x.sp[i].pos) < 0)  // auf den Seerosen stünden sie sonst alle mit auf seinem Blatt, und es wäre voll
         for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
     for (size_t k = 0; k < x.zwei.size(); k++)  // eine Aufgabe für zwei: auf die Untätigen kann er nicht zählen, er fängt allein an und wartet auf das Glühwürmchen
-        if (!x.zwei[k].offen && std::fabs(plan.zwei[k].ort.x - x.sp[i].pos.x) < 16)
+        if (!x.zwei[k].offen && (std::fabs(plan.zwei[k].ort.x - x.sp[i].pos.x) < 16 || (plan.zwei[k].art == 7 && x.sp[i].pos.x > plan.zwei[k].griff[0].x - 8 && x.sp[i].pos.x < plan.zwei[k].ort.x)))
             for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
     for (auto& q : plan.seil)  // am Seil genauso
         if (x.sp[i].pos.x > q.f.a.x - 5 && x.sp[i].pos.x < q.f.b.x + 9)
@@ -88,7 +88,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -227,7 +227,7 @@ int main(int c, char** v) {
                     }
                     printf(" | %d/%d %s%3.0fs/%d", n - faul, n, fertig < runden ? "HÄNGT " : "", sek / runden, neu);
                     // Rüdiger, Rasselina, Knarz oder Großmaul allein, während die anderen nur herumstehen: Das dauert, geht aber voran. Im Spiel übernimmt dann der Computer
-                    schlimm += fertig < runden && !((plan.kampf[size_t(k)].boss == BA::Ruediger || plan.kampf[size_t(k)].boss == BA::Rasselina || plan.kampf[size_t(k)].boss == BA::Knarz || plan.kampf[size_t(k)].boss == BA::Grossmaul) && n - faul == 1) &&
+                    schlimm += fertig < runden && !((plan.kampf[size_t(k)].boss == BA::Ruediger || plan.kampf[size_t(k)].boss == BA::Rasselina || plan.kampf[size_t(k)].boss == BA::Berta || plan.kampf[size_t(k)].boss == BA::Knarz || plan.kampf[size_t(k)].boss == BA::Grossmaul) && n - faul == 1) &&
                                  !(plan.kampf[size_t(k)].boss == BA::Grossmaul && teil == "blase");  // einer hält den Balken, einer haut: Liegt der dritte alle drei Sekunden am Boden, kommt keiner mehr dazu
                 }
             puts("");

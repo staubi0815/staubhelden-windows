@@ -330,7 +330,7 @@ static bool qkDorf(const std::string& wer, const std::string& tut, V2 p, float d
     return false;
 }
 static bool qkEreignis(const Welt& w, const Ereignis& e) {
-    if (!w.plan.moor) return false;
+    if (!w.plan.moor || w.plan.hoehle) return false;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     auto torNr = [&](V2 q) {

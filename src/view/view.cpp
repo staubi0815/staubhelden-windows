@@ -588,6 +588,7 @@ enum {
     T_GM_BACKZAHN, T_GM_BALKEN, T_GM_BOESE, T_GM_BUERSTE, T_GM_DRECK, T_GM_LEIB, T_GM_MAUL, T_GM_MUEDE, T_GM_OBER, T_GM_PRANKE, T_GM_ROLLKOPF, T_GM_SCHWANZ, T_GM_STAMM, T_GM_STIEFEL, T_GM_STRAHL, T_GM_TUBA, T_GM_UNTER, T_GM_VOGEL, T_GM_WACH, T_GM_WANNE, T_GM_WECKER, T_GM_WEH, T_GM_WELLE, T_GM_ZAHN, T_GM_ZAPF, T_GM_ZU,
     T_BU_1, T_BU_2, T_BU_3, T_BU_4, T_BU_GEM, T_BU_HINTEN, T_BU_PLATTE, T_BU_RAND, T_BU_RISS, T_BU_STEIN, T_HL_DRUSE1, T_HL_DRUSE2, T_HL_DRUSE3, T_HL_FLUEGEL, T_HL_KRISTALL, T_HL_MAUS, T_HL_MAUSWEG, T_HL_OLLI, T_HL_SOCKEL, T_HL_STEIN, T_HL_STUMPF,
     T_PG_DICK, T_PG_GROSS1, T_PG_GROSS2, T_PG_HUT1, T_PG_HUT2, T_PG_HUT3, T_PG_HUT4, T_PG_HUTPLATT, T_PG_KIND, T_PG_KINDERHAUS, T_PG_KINDFLIEGT, T_PG_KINDSCHLAF, T_PG_MOOS, T_PG_MORCHEL, T_PG_RIESENHUT, T_PG_RIESENSTIEL, T_PG_BETT, T_PG_SCH_AUF, T_PG_SCH_ZU, T_PG_SCHIRM, T_PG_SN_HAUS, T_PG_SN_LEIB, T_PG_SN_WACH, T_PG_SN_WIRR, T_PG_STEG, T_PG_STIEL, T_PG_TRAGHUT,
+    T_GB_BOHRER, T_GB_BROCKEN, T_GB_BRUMMEL, T_GB_BRUMMELBRILLE, T_GB_BT_BOESE, T_GB_BT_KLAPPE, T_GB_BT_LEIB, T_GB_BT_WACH, T_GB_BT_WIRR, T_GB_BT_ZU, T_GB_FELS, T_GB_FUHRE, T_GB_GLOCKE, T_GB_GLOCKEPLATT, T_GB_HEBELFUSS, T_GB_HEBELGRIFF, T_GB_HEU, T_GB_HUEGEL, T_GB_KARRE, T_GB_KARRELEER, T_GB_MW_LEIB, T_GB_MW_WIRR, T_GB_MW_ZU, T_GB_PFEIL, T_GB_RAHMEN, T_GB_SCHILD, T_GB_TOR, T_GB_TRUEMMER,
     T_QK_ARM, T_QK_BACKE, T_QK_BOESE, T_QK_GROSS, T_QK_HALM, T_QK_LEIB, T_QK_MAUL, T_QK_OMA, T_QK_PULT, T_QK_RIESE, T_QK_RUND, T_QK_SCHILD, T_QK_STEIN, T_QK_TON, T_QK_UNKE, T_QK_WACH, T_QK_WIRR, T_QK_ZU,
     T_HB_AUSLEGER, T_HB_FUSS, T_HB_GAEHN, T_HB_KNIE, T_HB_LEIB, T_HB_QUASTE, T_HB_SCHNUR, T_HB_SESSEL, T_HB_SOCKE, T_HB_SPUR, T_HB_STUBE, T_HB_WACH, T_HB_ZU, T_RP_FROH, T_RP_HAMMER, T_RP_LEIB, T_RP_SPITZE, T_RP_WACH, T_RP_WIRR, T_RP_ZEIGER, T_KN_BOESE, T_KN_GLIED, T_KN_KNOTEN, T_KN_KOPF, T_KN_MAUL, T_KN_RING, T_KN_SCHWANZ, T_KN_WACH, T_KN_WIRR, T_KN_ZU, T_KN_ZUNGE, T_NB_BLAU, T_NB_G_AUGEN, T_NB_G_BUH, T_NB_G_SCHRECK, T_NB_G_WACH, T_NB_GEIST, T_NB_GLUT, T_NB_GRUEN, T_NB_LATERNE, T_NB_MUHME, T_NB_ROSA,
     T_MO_ALT, T_MO_AST, T_MO_BBLATT, T_MO_BLATT, T_MO_BLUETE, T_MO_BRUECKE, T_MO_BRUMMER, T_MO_FARN, T_MO_FLIEGE, T_MO_FLUEGEL, T_MO_FROSCH, T_MO_GOLD, T_MO_GRAS, T_MO_K_BEIN, T_MO_K_GROSS, T_MO_K_LEIB, T_MO_K_OBER, T_MO_K_SCHWANZ, T_MO_K_UNTER, T_MO_K_WACH, T_MO_K_WIRR, T_MO_K_ZU, T_MO_LIBELLE, T_MO_LINSE, T_MO_MAUL, T_MO_REIT, T_MO_SCHILF, T_MO_SEIL, T_MO_STEIN, T_MO_STUMPF, T_MO_W_BOCK, T_MO_W_BRETT, T_MO_WEIDE, T_MO_ZSPITZE, T_MO_ZUNGE,
@@ -1443,6 +1444,7 @@ static void ladeDinge() {
                              "gm_backzahn", "gm_balken", "gm_boese", "gm_buerste", "gm_dreck", "gm_leib", "gm_maul", "gm_muede", "gm_ober", "gm_pranke", "gm_rollkopf", "gm_schwanz", "gm_stamm", "gm_stiefel", "gm_strahl", "gm_tuba", "gm_unter", "gm_vogel", "gm_wach", "gm_wanne", "gm_wecker", "gm_weh", "gm_welle", "gm_zahn", "gm_zapf", "gm_zu",
                              "bu_1", "bu_2", "bu_3", "bu_4", "bu_gem", "bu_hinten", "bu_platte", "bu_rand", "bu_riss", "bu_stein", "hl_druse1", "hl_druse2", "hl_druse3", "hl_fluegel", "hl_kristall", "hl_maus", "hl_mausweg", "hl_olli", "hl_sockel", "hl_stein", "hl_stumpf",
                              "pg_dick", "pg_gross1", "pg_gross2", "pg_hut1", "pg_hut2", "pg_hut3", "pg_hut4", "pg_hutplatt", "pg_kind", "pg_kinderhaus", "pg_kindfliegt", "pg_kindschlaf", "pg_moos", "pg_morchel", "pg_riesenhut", "pg_riesenstiel", "pg_bett", "pg_sch_auf", "pg_sch_zu", "pg_schirm", "pg_sn_haus", "pg_sn_leib", "pg_sn_wach", "pg_sn_wirr", "pg_steg", "pg_stiel", "pg_traghut",
+                             "gb_bohrer", "gb_brocken", "gb_brummel", "gb_brummelbrille", "gb_bt_boese", "gb_bt_klappe", "gb_bt_leib", "gb_bt_wach", "gb_bt_wirr", "gb_bt_zu", "gb_fels", "gb_fuhre", "gb_glocke", "gb_glockeplatt", "gb_hebelfuss", "gb_hebelgriff", "gb_heu", "gb_huegel", "gb_karre", "gb_karreleer", "gb_mw_leib", "gb_mw_wirr", "gb_mw_zu", "gb_pfeil", "gb_rahmen", "gb_schild", "gb_tor", "gb_truemmer",
                              "qk_arm", "qk_backe", "qk_boese", "qk_gross", "qk_halm", "qk_leib", "qk_maul", "qk_oma", "qk_pult", "qk_riese", "qk_rund", "qk_schild", "qk_stein", "qk_ton", "qk_unke", "qk_wach", "qk_wirr", "qk_zu",
                              "hb_ausleger", "hb_fuss", "hb_gaehn", "hb_knie", "hb_leib", "hb_quaste", "hb_schnur", "hb_sessel", "hb_socke", "hb_spur", "hb_stube", "hb_wach", "hb_zu", "rp_froh", "rp_hammer", "rp_leib", "rp_spitze", "rp_wach", "rp_wirr", "rp_zeiger", "kn_boese", "kn_glied", "kn_knoten", "kn_kopf", "kn_maul", "kn_ring", "kn_schwanz", "kn_wach", "kn_wirr", "kn_zu", "kn_zunge", "nb_blau", "nb_g_augen", "nb_g_buh", "nb_g_schreck", "nb_g_wach", "nb_geist", "nb_glut", "nb_gruen", "nb_laterne", "nb_muhme", "nb_rosa",
                              "mo_alt", "mo_ast", "mo_bblatt", "mo_blatt", "mo_bluete", "mo_bruecke", "mo_brummer", "mo_farn", "mo_fliege", "mo_fluegel", "mo_frosch", "mo_gold", "mo_gras", "mo_k_bein", "mo_k_gross", "mo_k_leib", "mo_k_ober", "mo_k_schwanz", "mo_k_unter", "mo_k_wach", "mo_k_wirr", "mo_k_zu", "mo_libelle", "mo_linse", "mo_maul", "mo_reit", "mo_schilf", "mo_seil", "mo_stein", "mo_stumpf", "mo_w_bock", "mo_w_brett", "mo_weide", "mo_zspitze", "mo_zunge"};
@@ -1523,8 +1525,9 @@ static bool hlTierBild(const Welt& w, int i), hlEreignis(const Welt& w, const Er
 static bool buInnen(const Welt& w), buKamera(const Welt& w), buZeile(const Welt& w);  // buddeln.h
 static float buMass(const Welt& w);
 static bool gkInnen(const Welt& w), vonVorn(const Welt& w), gkKamera(const Welt& w), gkZeile(const Welt& w);  // pilze.h
-static const char* gkPose(const Welt& w, int i);
-static float pgDeck(const Welt& w, int i);
+static const char *gkPose(const Welt& w, int i), *gbPose(const Welt& w, int i);  // gb: grube.h
+static float pgDeck(const Welt& w, int i), gbDeck(const Welt& w, int i);
+static bool gbTierBild(const Welt& w, int i), gbDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool pgTierBild(const Welt& w, int i), pgEreignis(const Welt& w, const Ereignis& e), pgDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* buPose(const Welt& w, int i);
 static float hsSchief(const Welt& w);
@@ -1698,6 +1701,7 @@ static bool passt(const Welt& w, float mx, float mz, float weit) {
                        : w.boss.art == BA::Rasselina     ? 5.f
                        : w.boss.art == BA::Knarz         ? (w.knarz.innen ? 2.6f : 5.4f)
                        : w.boss.art == BA::Grossmaul     ? 3.4f
+                       : w.boss.art == BA::Berta         ? 4.4f
                        : w.boss.art == BA::Staubkoenig   ? (w.koenig.riesig ? 5.f : 3.6f)
                        : istMeister(w.boss.art)        ? 3.7f
                                                        : 2.4f;
@@ -3368,6 +3372,7 @@ static Color kraftFarbe(Kr k);
 #include "quaken.h"
 #include "buddeln.h"
 #include "pilze.h"
+#include "grube.h"
 #include "hoehle.h"
 #include "grossmaul.h"
 #include "bruch.h"
@@ -3634,7 +3639,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Schnecke)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Maulwurf)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -4368,6 +4373,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("2H_Melee_Attack_Chop"), 9 + (14 - w.buddel.wer[size_t(i)].graebt) * 1.2f, false, .4f);
     else if (const char* t = buPose(w, i))
         pose(f, b, A(t), w.takt * .6f + i * 9, true, .3f);
+    else if (const char* t = gbPose(w, i))
+        pose(f, b, A(t), w.takt * .5f + i * 9, true, .2f);
     else if (const char* t = gkPose(w, i))
         pose(f, b, A(t), w.takt * .6f + i * 9, true, .3f);
     else if (w.plan.pilze && p.stemmt > 0 && w.riesenPilz(p.pos) >= 0)
@@ -4385,7 +4392,7 @@ static void spielerBild(const Welt& w, int i) {
     if (p.held == Held::Klapper) klArme(w, i, f, b);
     if (p.taucht) klKopfueber(f, b);
     if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b)) return;
-    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i);
+    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i) + gbDeck(w, i);
     V2 wo = p.pos;
     if (!schlSitzt(w, i, wo, y)) return;
     rollSitzt(w, i, wo, y);
@@ -5130,7 +5137,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 wsTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art == Art::Kroko)
                 moTier(w, i);
-            else if (w.ge[i].lebt && (nbTierBild(w, i) || qkTierBild(w, i) || zpTierBild(w, i) || hlTierBild(w, i) || pgTierBild(w, i))) {}
+            else if (w.ge[i].lebt && (nbTierBild(w, i) || qkTierBild(w, i) || zpTierBild(w, i) || hlTierBild(w, i) || pgTierBild(w, i) || gbTierBild(w, i))) {}
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Troll && w.ge[i].art <= Art::Schatz)
                 grosseTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Lunte && w.ge[i].art <= Art::Golem)

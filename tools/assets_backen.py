@@ -4400,10 +4400,141 @@ def pilzgarten():
     bau('pg_laterne', [glatt((0, 0, 0), (.05, 1.7, 0), .07, .05, HO2, 7), glatt((.05, 1.7, 0), (.42, 1.86, 0), .045, .035, HO2, 6), glatt((.42, 1.86, 0), (.42, 1.62, 0), .015, .015, DU, 5), ei((.42, 1.42, 0), (.16, .18, .16), (255, 232, 140), 10), ei((.42, 1.6, 0), (.21, .08, .21), (236, 96, 110), 10)])
 
 
+def grube():
+    """9-3: Loren, Weichen, Glocken, Karrenmaulwurf, Bohrmeister Brummel, Bohrmaschine Berta und die Stollenkulisse"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def an(L, m, g=1., w=0.): c, s = math.cos(w), math.sin(w); return [([np.array((p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)) * g + np.array(m, float) for p in P], [np.array((n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c)) for n in N], C) for P, N, C in L]
+    def dreh(prof, n=20, wer=None):  # Drehkörper aus (Radius, Höhe, Farbe) von unten nach oben; wer(k, i) -> Radiusfaktor
+        P, N, C = [], [], []; q = lambda k, i: np.array((math.cos(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1), prof[i][1], math.sin(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1)))
+        nn = []
+        for i in range(len(prof)):
+            a, b = prof[max(0, i - 1)], prof[min(len(prof) - 1, i + 1)]; d = (b[1] - a[1], -(b[0] - a[0])); l = math.hypot(*d) or 1; nn.append((d[0] / l, d[1] / l))
+        for k in range(n):
+            for i in range(len(prof) - 1):
+                e = [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]
+                for t in ((0, 1, 2), (0, 2, 3)):
+                    for j in t: kk, ii = e[j]; w = kk * math.tau / n; P.append(q(kk, ii)); N.append(np.array((math.cos(w) * nn[ii][0], nn[ii][1], math.sin(w) * nn[ii][0]))); C.append(tuple(prof[ii][2]) + (255,))
+        return P, N, C
+    WE, DU, GO, GO2 = (255, 250, 238), (52, 40, 66), (252, 198, 84), (214, 150, 58)
+    H1, H2, H3 = (186, 128, 82), (150, 98, 64), (112, 74, 58)
+    E1, E2, E3 = (176, 182, 206), (126, 132, 162), (82, 84, 114)
+    F1, F2, F3, F4 = (132, 118, 172), (108, 96, 148), (164, 150, 202), (86, 76, 122)
+    K1, K2, K3 = (96, 226, 236), (255, 142, 200), (255, 214, 110)
+    hell = lambda f, k=.4: tuple(int(c + (255 - c) * k) for c in f)
+    tief = lambda f, k=.78: tuple(int(c * k) for c in f)
+    def kipp(L, w): c, s = math.cos(w), math.sin(w); r = lambda p: np.array((p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c)); return [([r(p) for p in P], [r(n) for n in N], C) for P, N, C in L]  # um x
+    vorn = lambda L: kipp(L, math.pi / 2)  # was nach oben zeigt, zeigt nach z
+    def kante(m, g, f, k, n=7):  # kantiger Brocken: Flächen statt Rundung
+        z = np.random.default_rng(k); P, _, _ = kugel((0, 0, 0), 1, f, 1, n); q = {}; P = [np.array(p) * q.setdefault(tuple(np.round(p, 3)), z.uniform(.82, 1.12)) * g + m for p in P]; N, C = [], []
+        for i in range(0, len(P), 3):
+            nn = np.cross(P[i + 1] - P[i], P[i + 2] - P[i]); l = np.linalg.norm(nn); nn = nn / l if l > 1e-9 else np.array((0, 1., 0)); mitte = (P[i] + P[i + 1] + P[i + 2]) / 3 - m; nn = nn if nn @ mitte > 0 else -nn
+            h = .84 + .22 * max(0, nn[1]) + .06 * (z.random() - .5); N += [nn] * 3; C += [tuple(int(min(255, c * h)) for c in f) + (255,)] * 3
+        return P, N, C
+    def rad(m, r, b, f, nabe, n=16):  # Rad quer zu z, die Achse liegt in x
+        return [scheibe(-b, 2 * b, r, r, f, tief(f), n, 0, m), scheibe(-b - .015, 2 * b + .03, r * .62, r * .62, nabe, hell(nabe, .25), n, 0, m), scheibe(-b - .04, 2 * b + .08, r * .2, r * .2, GO, GO, 8, 0, m)]
+    def kristall(m, d, h, g, f): m, d = np.array(m, float), np.array(d, float); return [ast(m, m + d * h, g, g * .7, f, 6), kugel(m + d * h, g * .72, hell(f, .5), 1.4, 6)]
+    # ---- Fuhre für die Lore: Steine und Funkelkristalle, liegt oben auf lr_lore
+    L = [kante(np.array((x, y, z)), np.array((g, g * .85, g)), f, 60 + k, 7) for k, (x, y, z, g, f) in enumerate(((-.36, 1.02, .1, .3, F1), (.3, 1.0, -.12, .32, F2), (0, 1.14, .05, .33, F3), (.42, 1.0, .22, .2, F1), (-.1, 1.02, -.26, .24, F2), (-.5, .98, -.2, .18, F3)))]
+    bau('gb_fuhre', L + kristall((.1, 1.2, .16), (.2, .95, .2), .42, .1, K1) + kristall((-.2, 1.14, -.05), (-.4, .9, .1), .36, .085, K2) + kristall((.34, 1.1, -.05), (.5, .85, -.1), .28, .075, K3))
+    # ---- Stolleneingang: Balkentor mit dunklem Loch, die Gleise kommen heraus. Öffnung nach z
+    L = [kasten((v * 1.35, 1.25, 0), (.19, 1.25, .2), H2, .04 * v) for v in (-1, 1)] + [kasten((0, 2.62, 0), (1.75, .2, .24), H1), kasten((0, 1.2, -.32), (1.2, 1.3, .04), (34, 26, 52))]
+    L += [ast((v * 1.28, 1.7, .05), (v * .72, 2.45, .05), .1, .09, H3, 6) for v in (-1, 1)] + [kante(np.array((x, y, z)), np.array((g, g * .9, g * .8)), f, 80 + k, 8) for k, (x, y, z, g, f) in enumerate(((-1.95, .55, -.25, .7, F2), (1.95, .5, -.2, .72, F1), (-1.85, 1.6, -.4, .6, F1), (1.9, 1.55, -.4, .62, F2), (-1.05, 2.95, -.45, .7, F3), (.1, 3.15, -.5, .75, F1), (1.1, 2.95, -.45, .7, F2)))]
+    L += [scheibe(2.1, .28, .13, .11, (255, 232, 150), GO, 10, 1, (0, 0, .28)), scheibe(2.38, .07, .17, .1, E3, E3, 10, 1, (0, 0, .28))]
+    bau('gb_tor', L)
+    # ---- Hebel: Sockel und Griff einzeln, der Griff kippt um seinen Nullpunkt
+    bau('gb_hebelfuss', [scheibe(0, .12, .5, .46, E3, E2, 16), kasten((0, .24, 0), (.32, .16, .2), E2), kasten((0, .36, 0), (.36, .05, .24), E3)] + [kugel((v * .36, .13, w * .26), .05, GO, .6, 6) for v in (-1, 1) for w in (-1, 1)])
+    bau('gb_hebelgriff', [ast((0, 0, 0), (0, 1.02, 0), .065, .05, E1, 8), kugel((0, 1.12, 0), .17, (242, 84, 84), 1, 12), ei((-.05, 1.19, .1), (.05, .04, .03), WE, 6)])
+    bau('gb_pfeil', [kasten((-.22, 0, 0), (.42, .04, .13), GO), kasten((.3, 0, 0), (.21, .04, .21), GO, math.pi / 4)])  # liegt auf der Weiche und zeigt entlang x
+    # ---- Heuhaufen am Ende der Nebengleise und der Felsen im Weg
+    z = np.random.default_rng(93)
+    HE = ((248, 214, 118), (232, 190, 92), (255, 230, 150))
+    L = [ei((0, .3, 0), (.95, .55, .95), HE[1], 14), ei((.1, .72, 0), (.6, .4, .62), HE[0], 12)]
+    for k in range(34): w, r = float(z.uniform(0, math.tau)), float(z.uniform(.35, .95)); y = .82 * math.sqrt(max(.02, 1 - r * r)) + .08; a = np.array((math.cos(w) * r, y, math.sin(w) * r)); L.append(ast(a, a + (float(z.uniform(-.3, .3)), float(z.uniform(.02, .22)), float(z.uniform(-.3, .3))), .025, .018, HE[k % 3], 4))
+    bau('gb_heu', L)
+    L = [kante(np.array((x, y, q)), np.array(g), f, 110 + k, 9) for k, (x, y, q, g, f) in enumerate(((0, 1.2, 0, (1.35, 1.5, 1.5), F1), (.1, .7, 1.7, (1.0, .95, .9), F2), (-.05, .7, -1.7, (1.0, 1.0, .9), F2), (.1, 2.3, .3, (.85, .7, .85), F3), (-.6, .45, .9, (.6, .55, .6), F4), (-.6, .4, -.9, (.6, .5, .55), F4)))]
+    L += kristall((-.9, 1.5, .5), (-.6, .7, .3), .5, .13, K1) + kristall((-1.0, .9, -.6), (-.8, .5, -.2), .4, .1, K2) + [ast(a, b, .05, .035, (58, 46, 88), 5) for a, b in (((-1.22, 1.9, .1), (-1.32, 1.4, -.12)), ((-1.32, 1.4, -.12), (-1.36, 1.05, .12)), ((-1.36, 1.05, .12), (-1.3, .6, 0)))]
+    bau('gb_fels', L)
+    bau('gb_truemmer', [kante(np.array((0, 0, 0)), np.array((.5, .42, .46)), F1, 131, 7), kante(np.array((.25, .2, .1)), np.array((.3, .26, .3)), F3, 132, 6)])
+    L = [kante(np.array((0, 0, 0)), np.array((.72, .66, .7)), F2, 141, 9), kante(np.array((.25, .3, .2)), np.array((.42, .36, .4)), F3, 142, 7), kante(np.array((-.3, -.2, .25)), np.array((.4, .36, .36)), F1, 143, 7)]
+    bau('gb_brocken', L + kristall((.1, .5, .3), (.2, .8, .5), .26, .08, K1))
+    # ---- Glocke im Balkenrahmen an der Felswand. Die Glocke hängt am Nullpunkt und schwingt
+    L = [kasten((v * .82, 1.1, 0), (.11, 1.1, .13), H2) for v in (-1, 1)] + [kasten((0, 2.26, 0), (1.08, .13, .17), H1), kasten((0, .08, 0), (1.05, .08, .36), H3)] + [ast((v * .8, 1.7, 0), (v * .42, 2.18, 0), .06, .05, H3, 6) for v in (-1, 1)] + [kugel((v * .82, 2.26, .17), .06, GO, 1, 7) for v in (-1, 1)]
+    bau('gb_rahmen', L)
+    def glocke(f): return [dreh([(.001, -.12, f), (.2, -.16, f), (.31, -.34, hell(f, .25)), (.36, -.68, f), (.44, -.94, hell(f, .25)), (.56, -1.08, f), (.5, -1.09, tief(f, .6)), (.3, -.7, tief(f, .5)), (.001, -.5, tief(f, .5))][::-1], 20), ast((0, 0, 0), (0, -.14, 0), .07, .07, E3, 6), kugel((0, -1.08, 0), .13, E3, 1, 8)]
+    bau('gb_glocke', glocke(GO) + [ei((-.24, -.5, .2), (.05, .13, .04), WE, 7)])
+    bau('gb_glockeplatt', [([np.array((p[0] * (1.12 if p[0] > 0 else .72), p[1] * .8, p[2] * .75 + .12 * math.sin(p[1] * 7))) for p in t[0]], t[1], t[2]) for t in glocke((168, 142, 120))] + [ast((-.2, -.3, .28), (-.05, -.5, .33), .025, .02, DU, 4), ast((-.05, -.5, .33), (-.2, -.7, .34), .02, .02, DU, 4)])
+    # ---- Maulwurf: rund, samtig, rosa Nase und Schaufelhände, Helm mit Lampe. Augen einzeln
+    M1, M2, RO, HA = (112, 92, 138), (138, 116, 164), (255, 158, 176), (255, 194, 196)
+    def wurf(helm, gross=1., bart=False):
+        L = [ei((0, .52, 0), (.46, .5, .42), M1, 14), ei((0, .42, .16), (.3, .32, .3), hell(M2, .25), 12), ei((0, .86, .06), (.38, .33, .36), M1, 13), ei((0, .8, .36), (.18, .13, .2), hell(M2, .3), 10), ei((0, .84, .55), (.085, .075, .07), RO, 9)]
+        L += [ei((v * .18, .05, .14), (.15, .08, .22), RO, 9) for v in (-1, 1)] + [kasten((0, .7, .5), (.05, .055, .02), WE)]
+        L += [dreh([(.39, .98, helm), (.4, 1.04, hell(helm)), (.34, 1.2, helm), (.2, 1.3, helm), (.001, 1.33, hell(helm))], 16), ei((0, 1.0, .3), (.26, .03, .2), hell(helm, .2), 12)]
+        L += [ei((0, 1.17, .33), (.115, .115, .08), E3, 10), ei((0, 1.17, .385), (.085, .085, .05), (255, 246, 190), 10)]
+        if bart: L += [ei((v * .13, .71, .43), (.17, .07, .08), WE, 9) for v in (-1, 1)] + [ei((v * .27, .68, .37), (.09, .06, .06), WE, 7) for v in (-1, 1)]
+        return L
+    def hand(m, v, d=(0, 0, 1)): m, d = np.array(m, float), np.array(d, float); return [ei(m, (.12, .08, .13), HA, 9)] + [ast(m + d * .08 + (q * .06, 0, 0), m + d * .19 + (q * .075, 0, 0), .03, .018, WE, 5) for q in (-1, 0, 1)]
+    arme = lambda f=M1: [q for v in (-1, 1) for q in [ast((v * .38, .66, .08), (v * .4, .56, .48), .11, .09, f, 7)] + hand((v * .4, .55, .56), v)]
+    bau('gb_mw_leib', wurf(GO) + arme())
+    bau('gb_mw_zu', [ast((v * .16 - .05, .96, .385), (v * .16 + .05, .96, .385), .022, .022, DU, 5) for v in (-1, 1)])  # sieht nichts: zwei Striche
+    bau('gb_mw_wirr', augen(.15, .97, .33, .1, 'schwindlig'))
+    # ---- Schubkarre voll Steine: steht vor ihm, Nullpunkt unter dem Maulwurf, damit sie um ihn kippt
+    KA = (92, 176, 206)
+    def karre(voll):
+        L = [kasten((0, .56, 1.12), (.46, .05, .42), tief(KA)), kasten((-.5, .74, 1.12), (.045, .22, .46), KA), kasten((.5, .74, 1.12), (.045, .22, .46), KA), kasten((0, .76, 1.58), (.52, .25, .045), KA), kasten((0, .7, .68), (.5, .16, .045), KA)]
+        L += [ast((v * .4, .56, .5), (v * .34, .4, 1.6), .045, .045, H2, 6) for v in (-1, 1)] + [ast((v * .4, .5, .8), (v * .42, .06, .74), .04, .04, H3, 5) for v in (-1, 1)] + rad((0, .24, 1.66), .25, .08, E3, E1, 14)
+        if voll: L += [kante(np.array((x, y, q)), np.array((g, g * .85, g)), f, 150 + k, 7) for k, (x, y, q, g, f) in enumerate(((-.2, .92, 1.0, .29, F1), (.22, .94, 1.12, .3, F3), (0, .98, 1.36, .3, F2), (.02, 1.2, 1.15, .25, F1), (-.3, .9, 1.36, .2, F3)))] + kristall((.1, 1.3, 1.2), (.3, .9, .2), .24, .07, K3)
+        return L
+    bau('gb_karre', karre(True)); bau('gb_karreleer', karre(False))
+    # ---- Bohrmeister Brummel: ein großer Maulwurf mit weißem Bart und Latzhose, die Brille sitzt auf der Stirn
+    LA = (92, 132, 206)
+    def brummel(brille):
+        L = wurf((242, 122, 74), 1, True) + arme() + [ei((0, .4, .06), (.475, .38, .44), LA, 14), kasten((0, .62, .43), (.2, .15, .03), LA)] + [ast((v * .17, .74, .42), (v * .24, .94, .05), .035, .035, LA, 5) for v in (-1, 1)] + [kugel((v * .15, .72, .47), .035, GO, 1, 6) for v in (-1, 1)]
+        y, q = (1.06, .42) if brille == 'stirn' else (.95, .4)
+        return L + [t for v in (-1, 1) for t in (ei((v * .15, y, q), (.13, .13, .04), GO2, 12), ei((v * .15, y, q + .025), (.1, .1, .03), (206, 244, 255), 10))] + [ast((-.04, y, q + .02), (.04, y, q + .02), .022, .022, GO2, 5)]
+    bau('gb_brummel', brummel('stirn') + [ast((v * .16 - .05, .9, .4), (v * .16 + .05, .9, .4), .022, .022, DU, 5) for v in (-1, 1)])
+    bau('gb_brummelbrille', brummel('nase') + [ei((v * .15, .95, .435), (.045, .055, .03), DU, 8) for v in (-1, 1)])
+    # ---- Bohrmaschine Berta. Blick nach z, Raupen links und rechts, Nullpunkt am Boden. Der Kessel sitzt hinten
+    B1, B2, BM = (236, 96, 84), (196, 70, 74), (255, 206, 104)
+    L = [kasten((0, .82, .1), (.92, .3, 1.35), B2), kasten((0, 1.12, .75), (.8, .2, .72), B1)] + vorn([dreh([(.001, -1.7, B2), (.98, -1.62, B2), (1.08, -1.4, B1), (1.08, .1, B1), (1.0, .32, B1), (.001, .36, B1)], 24)])
+    L = L[:2] + an(L[2:], (0, 1.42, 0))
+    L += [q for y in (-1.45, -.75, -.05) for q in an(vorn([dreh([(1.1, y - .06, BM), (1.13, y, hell(BM)), (1.1, y + .06, BM)], 24)]), (0, 1.42, 0))]
+    for v in (-1, 1):  # Raupen
+        L += [ei((v * 1.12, .46, q), (.27, .46, .46), E3, 12) for q in (-1.05, 1.05)] + [kasten((v * 1.12, .46, 0), (.27, .45, 1.05), E3)] + [kasten((v * 1.12, y, q), (.31, .05, .1), E2) for y in (.93, -.0) for q in (-1.0, -.6, -.2, .2, .6, 1.0)] + [t for q in (-1.0, -.33, .33, 1.0) for t in (scheibe(-.05, .1, .27, .27, BM, hell(BM), 12, 0, (v * 1.38, .46, q)), scheibe(-.07, .14, .1, .1, E2, E1, 8, 0, (v * 1.38, .46, q)))]
+    L += [scheibe(2.4, .75, .2, .17, E3, E3, 12, 1, (.62, 0, -1.25)), scheibe(3.08, .16, .3, .3, BM, DU, 14, 1, (.62, 0, -1.25))]  # Schornstein
+    L += [scheibe(2.38, .5, .56, .6, BM, tief(BM, .5), 18, 1, (-.1, 0, -.55)), scheibe(2.84, .08, .66, .66, hell(BM), tief(BM, .45), 18, 1, (-.1, 0, -.55))]  # Fahrerkorb
+    L += [ei((v * .82, 1.5, .5), (.1, .14, .3), BM, 9) for v in (-1, 1)]
+    bau('gb_bt_leib', L)
+    KE = [vorn([dreh([(.001, 0, tief(BM, .7)), (.78, 0, BM), (.82, .1, BM), (.7, .16, hell(BM, .3)), (.001, .2, hell(BM, .3))], 20)])[0]]
+    KE = [([np.array((p[0], p[1], -p[2])) for p in P], [np.array((n[0], n[1], -n[2])) for n in N], C) for P, N, C in KE]
+    KE = [([p for t in range(0, len(P), 3) for p in (P[t], P[t + 2], P[t + 1])], [n for t in range(0, len(N), 3) for n in (N[t], N[t + 2], N[t + 1])], C) for P, N, C in KE]
+    bau('gb_bt_klappe', an(KE + [ei((0, 0, -.2), (.46, .46, .05), (255, 138, 84), 14), ei((0, 0, -.23), (.24, .24, .05), (255, 226, 130), 12)] + [kugel((math.cos(w) * .68, math.sin(w) * .68, -.14), .06, E3, 1, 6) for w in (k * math.tau / 8 for k in range(8))], (0, 1.42, -1.62)))  # die weiche Stelle hinten
+    # Bohrer: Kegel mit Gewinde, dreht sich um z. Nullpunkt in der Mitte der Halterung
+    L = vorn([dreh([(.001, -.05, E3), (.92, 0, E3), (.95, .2, E2), (.86, .32, E1), (.62, .8, E1), (.34, 1.3, E1), (.1, 1.72, hell(E1)), (.001, 1.8, WE)], 20)])
+    for k in range(40):
+        a, b = k / 40, (k + 1) / 40; q = lambda u: np.array((math.cos(u * 6.5 * math.pi) * (.9 * (1 - u) + .06), math.sin(u * 6.5 * math.pi) * (.9 * (1 - u) + .06), .3 + u * 1.42))
+        L.append(tuple(x[:30] for x in ast(q(a), q(b), .085 * (1 - .5 * a), .085 * (1 - .5 * b), BM, 5)))
+    bau('gb_bohrer', L)
+    # Augen sind zwei Scheinwerfer auf der Nase
+    lampe = lambda lid: [t for v in (-1, 1) for t in ([ei((v * .5, 2.4, .5), (.4, .4, .3), BM, 13)] + ([ei((v * .5, 2.4, .66), (.33, .33, .19), WE, 12)] if lid != 'zu' else [ei((v * .5, 2.4, .66), (.33, .33, .18), B1, 12), ast((v * .5 - .24, 2.3, .81), (v * .5 + .24, 2.3, .81), .03, .03, DU, 5)]))]
+    pup = lambda dx, dy, g=.15: [t for v in (-1, 1) for t in (ei((v * (.5 + dx), 2.4 + dy, .8), (g, g * 1.1, .06), DU, 9), kugel((v * (.5 + dx) - .04, 2.46 + dy, .86), .035, WE, 1, 6))]
+    bau('gb_bt_wach', lampe('') + pup(-.05, -.02)); bau('gb_bt_zu', lampe('zu')); bau('gb_bt_wirr', lampe('') + pup(.1, .1, .07))
+    bau('gb_bt_boese', lampe('') + pup(-.07, -.04) + [ast((v * .86, 2.86, .7), (v * .24, 2.68, .86), .06, .06, DU, 6) for v in (-1, 1)])
+    # ---- Erdhügel: So wandert sie unter der Erde
+    L = [kante(np.array((math.cos(w) * r, .12 + .3 * (1 - r), math.sin(w) * r)), np.array((g, g * .8, g)), f, 170 + k, 7) for k, (w, r, g, f) in enumerate([(k * math.tau / 8, .95, .36, (F2, F1)[k % 2]) for k in range(8)] + [(k * math.tau / 5 + .3, .5, .44, (F1, F3)[k % 2]) for k in range(5)] + [(0, 0, .55, F3)])]
+    bau('gb_huegel', L)
+    # ---- Kulisse
+    bau('gb_stuetze', [kasten((v * 1.0, 1.5, 0), (.15, 1.5, .16), H2, .06 * v) for v in (-1, 1)] + [kasten((0, 3.1, 0), (1.4, .16, .2), H1), ast((-.95, 2.2, 0), (-.4, 2.95, 0), .08, .08, H3, 6), ast((.95, 2.2, 0), (.4, 2.95, 0), .08, .08, H3, 6), ast((0, 2.94, 0), (0, 2.6, 0), .02, .02, DU, 4), ei((0, 2.42, 0), (.15, .19, .15), (255, 236, 150), 10), scheibe(2.58, .06, .18, .12, E3, E3, 10)])
+    bau('gb_erz1', [kante(np.array((x, y, q)), np.array((g, g * .85, g)), f, 190 + k, 7) for k, (x, y, q, g, f) in enumerate(((0, .4, 0, .6, F1), (.7, .28, .2, .42, F2), (-.65, .3, .15, .45, F3), (.1, .9, 0, .4, F3), (-.3, .25, .6, .32, F2)))] + kristall((.2, 1.1, .1), (.2, .9, .2), .5, .13, K1) + kristall((-.5, .5, .4), (-.4, .7, .4), .4, .1, K2) + kristall((.7, .5, .3), (.5, .8, .2), .32, .09, K3))
+    bau('gb_kiste', [kasten((0, .36, 0), (.55, .36, .4), H1)] + [kasten((v * .5, .36, 0), (.07, .38, .42), H3) for v in (-1, 1)] + [kasten((0, y, .4), (.56, .05, .025), H2) for y in (.2, .5)] + kristall((-.2, .66, 0), (-.2, .9, .1), .34, .1, K1) + kristall((.12, .66, .08), (.2, .9, 0), .28, .09, K3) + kristall((.3, .66, -.12), (.4, .8, 0), .24, .08, K2))
+    bau('gb_werkzeug', [ast((-.5, 0, .1), (.2, 1.35, 0), .05, .045, H1, 6), ast((-.14, 1.36, 0), (.2, 1.42, 0), .06, .06, E2, 6), ast((.2, 1.42, 0), (.56, 1.26, 0), .06, .02, E1, 6), ast((-.14, 1.36, 0), (-.4, 1.1, 0), .06, .02, E1, 6), ast((.55, 0, -.05), (.0, 1.1, -.1), .045, .04, H2, 6), ei((.6, .06, -.05), (.2, .3, .06), E1, 9), kante(np.array((-.1, .15, .1)), np.array((.45, .3, .4)), F2, 210, 7)])
+    bau('gb_schild', [ast((0, 0, 0), (0, 1.2, 0), .06, .05, H2, 6), kasten((0, 1.35, 0), (.5, .34, .05), BM), kasten((0, 1.35, .045), (.42, .26, .02), DU), ei((-.02, 1.33, .07), (.17, .17, .03), BM, 12), ei((-.02, 1.33, .1), (.06, .06, .02), DU, 8)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); sturm()

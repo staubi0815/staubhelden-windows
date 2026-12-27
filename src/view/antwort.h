@@ -120,6 +120,23 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::SchneckeFaellt:
             if (const int i = antwortNah(w, e.pos, 4); i >= 0 && laenge(w.sp[size_t(i)].pos - e.pos) > SN_R + .4f) antworte(i, true, 'A', "Sie steckt fest: draufhauen!", w.sp[size_t(i)].pos);
             break;
+        case EA::FrachtRichtig:
+            if (wer >= 0) ja('Y', "Richtig gestellt!");
+            break;
+        case EA::FrachtFalsch: antworte(-1, false, 'Y', "Diese Weiche hat keiner gehalten!", e.pos, 3.2f); break;
+        case EA::FrachtRums: alle("Der Felsen ist weg!"); break;
+        case EA::KarreKippt:
+            if (const int i = antwortNah(w, e.pos, 4); i >= 0) antworte(i, true, 'A', "Umgekippt: draufhauen!", w.sp[size_t(i)].pos);
+            break;
+        case EA::KarreKlonk: hart(wer, "Prallt an der Karre ab!"); break;
+        case EA::BtKlingt:
+            if (e.nach.z > .5f) ja('A', "Sie hat es gehört! Lauf weg!");
+            break;
+        case EA::BtDumpf: nein('A', "Die ist verbogen. Nimm eine andere!"); break;
+        case EA::BtTrifft:
+            if (e.nach.x > .5f) nein('S', "Nach dem Läuten schneller weg!");
+            break;
+        case EA::BtSteckt: alle("Sie steckt fest! Hinten draufhauen!"); break;
         case EA::GkZuDick: nein('S', "Zu schwer! Noch ein Hut daneben"); break;
         case EA::SchwarmFaellt: alle("Sie liegen! Draufhauen!"); break;
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
@@ -201,7 +218,7 @@ static void antwortTakt(const Welt& w) {
         if (antwortWartet[k] > 0 && --antwortWartet[k] == 0) antworte(i, false, antwortTaste[k], antwortTaste[k] == 'Y' ? "Zu weit weg!" : "Daneben!", p.pos);
         if (r.art == RA::Trick && r.taste[0] != 'S' && !antwortWartet[k] && !(antwortDa[k] && antwort[k].t < 40)) {
             const char c = r.taste[0];
-            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz && w.boss.art != BA::Grossmaul) || c == 'Y');  // Würfe melden sich selbst
+            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Berta && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz && w.boss.art != BA::Grossmaul) || c == 'Y');  // Würfe melden sich selbst
             const bool gedrueckt = c == 'A' ? jetzt.angriff && !vor.angriff : c == 'Y' ? jetzt.sprung && !vor.sprung : false;
             const bool schaut = (w.boss.art == BA::Rasselina && i == w.rassel.opfer) || (w.boss.art == BA::Grossmaul && w.gmTraegt(i) < 0);  // er soll ablenken, nicht hinlaufen
             if (gedrueckt && traegt && !schaut) antwortTaste[k] = c, antwortWartet[k] = c == 'Y' ? 70 : 36;
@@ -264,6 +281,7 @@ static void antwortBild(const Welt& w) {
         }
         bool doppelt = false;  // steht daneben schon dasselbe?
         for (size_t n = 0; n < k; n++) doppelt |= antwortDa[n] && antwort[n].folge == a.folge && fabsf(antwortOrt[n].x - m.x) < 330 && fabsf(antwortOrt[n].y - m.y) < 40;
-        if (!a.folge.empty() && !doppelt) viewText(a.folge.c_str(), std::clamp(m.x, 200.f, 1080.f), m.y + g + 6, k < 4 ? 30 : 38, mitA(a.gut ? Color{190, 255, 180, 255} : Color{255, 150, 140, 255}, weg), 1);
+        const float halb = MeasureTextEx(schrift, a.folge.c_str(), k < 4 ? 30 : 38, 0).x / 2 + 14;  // nichts ragt aus dem Bild
+        if (!a.folge.empty() && !doppelt) viewText(a.folge.c_str(), std::clamp(m.x, std::min(halb, 640.f), std::max(1280 - halb, 640.f)), m.y + g + 6, k < 4 ? 30 : 38, mitA(a.gut ? Color{190, 255, 180, 255} : Color{255, 150, 140, 255}, weg), 1);
     }
 }

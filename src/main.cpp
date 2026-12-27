@@ -416,7 +416,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1800> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1900> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1058,6 +1058,20 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             if (w.gkLaeuft()) mach(1752, "pg12-stube", w.spiel.runde == 1 && w.stube.t == 60), mach(1753, "pg13-fangen", w.spiel.runde == 1 && w.stube.t == 520), mach(1754, "pg14-mehr", w.spiel.runde == 2 && w.stube.imBett > 4);
             mach(1755, "pg15-hops", nach(8, 4)), mach(1756, "pg16-moos", nach(9, 6)), mach(1757, "pg17-bett", nach(10, 14)), mach(1758, "pg18-zudick", nach(11, 8)), mach(1759, "pg19-wach", nach(12, 70)), mach(1760, "pg20-dick", w.gkLaeuft() && w.spiel.runde == 3 && std::any_of(w.stube.kind.begin(), w.stube.kind.end(), [](auto& q) { return q.dick && q.z == GK_FLIEGT && q.t == 60; }));
             for (int k = 0; k < 14; k++) mach(1761 + k, TextFormat("pg%d-weg", k + 21), w.kampf < 0 && w.sp[0].pos.x > 4 + 24.f * float(k));
+        }
+        if (!w.plan.gleis.empty()) {
+            static std::array<int, 32> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::LoreKlingelt), merk(1, q.art == EA::LoreRollt), merk(2, q.art == EA::LorePlatt), merk(3, q.art == EA::WeicheKlackt), merk(4, q.art == EA::FrachtLos), merk(5, q.art == EA::FrachtRichtig), merk(6, q.art == EA::FrachtFalsch), merk(7, q.art == EA::FrachtHeu), merk(8, q.art == EA::FrachtRums);
+                merk(9, q.art == EA::KarreScharrt), merk(10, q.art == EA::KarreLos), merk(11, q.art == EA::KarreKippt), merk(12, q.art == EA::BtKlingt && q.nach.z > .5f), merk(13, q.art == EA::BtLos), merk(14, q.art == EA::BtSteckt), merk(15, q.art == EA::BtRattert), merk(16, q.art == EA::BtDreht && q.wert > .5f), merk(17, q.art == EA::BtTaucht), merk(18, q.art == EA::BtHoch);
+                merk(19, q.art == EA::BtSchicht), merk(20, q.art == EA::BtRums), merk(21, q.art == EA::LoreRollt && w.kampf >= 0);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1775, "gb0-klingelt", nach(0, 40)), mach(1776, "gb1-rollt", nach(1, 50)), mach(1777, "gb2-platt", nach(2, 6)), mach(1778, "gb3-weiche", nach(3, 20)), mach(1779, "gb4-fracht", nach(4, 40)), mach(1780, "gb5-richtig", nach(5, 5)), mach(1781, "gb6-falsch", nach(6, 14)), mach(1782, "gb7-heu", nach(7, 14)), mach(1783, "gb8-rums", nach(8, 12)), mach(1784, "gb9-scharrt", nach(9, 24)), mach(1785, "gb10-rennt", nach(10, 16)), mach(1786, "gb11-kippt", nach(11, 40));
+            mach(1787, "gb12-laeutet", nach(12, 12)), mach(1788, "gb13-faehrt", nach(13, 8)), mach(1789, "gb14-steckt", nach(14, 60)), mach(1790, "gb15-brocken", nach(15, 30)), mach(1791, "gb16-dreht", nach(16, 3)), mach(1792, "gb17-taucht", nach(17, 40)), mach(1793, "gb18-hoch", nach(18, 5)), mach(1794, "gb19-schicht", nach(19, 80)), mach(1795, "gb20-nurfels", nach(20, 8)), mach(1796, "gb21-kampflore", nach(21, 40)), mach(1797, "gb22-rums2", nach(8, 60));
+            mach(1798, "gb23-berta", w.bossKampf() && w.boss.t == 40);
+            for (int k = 0; k < 20; k++) mach(1800 + k, TextFormat("gb%d-weg", k + 24), w.kampf < 0 && w.sp[0].pos.x > 4 + 16.f * float(k));
         }
         if (w.plan.hoehle && w.plan.nummer == "9-1") {
             static std::array<int, 20> am{};

@@ -34,7 +34,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g) || schneckeOben(g)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g) || schneckeOben(g) || karreHin(g)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -141,7 +141,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     weck(i);
     int held = wer(von);
     if (el == El::Eis && gluehend(g)) kaeferKalt(i, 90);  // zisch!
-    if (g.art == Art::Haufen && (juTreffer(i, held) || klangTreffer(i, held))) return;
+    if (g.art == Art::Haufen && (juTreffer(i, held) || klangTreffer(i, held) || btGlockeTreffer(i, held))) return;
     if (g.art == Art::Haufen)
         for (size_t d = 0; d < dinge.size(); d++)
             if (dinge[d].art == DA::Bruch && dinge[d].wer == i && !dinge[d].fertig) return bruchTreffer(int(d), von);
@@ -207,6 +207,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     bool taumel = art != Ha::Neben;
     float f = kombi(i, von, art, el);
     if (g.art == Art::Golem) f *= schnauft(g) ? 1.5f : .7f;
+    if (g.art == Art::Maulwurf && g.zahl == 3) f *= 1.7f;  // sitzt neben seiner Karre
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
     if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
@@ -218,7 +219,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f);
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f);
     if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
         f *= .12f;
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
@@ -264,7 +265,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         melde(EA::Staub, g.pos, g.art == Art::Golem || g.art == Art::Troll ? 1.8f : g.art == Art::Krieger ? 1.4f : 1.f);
     } else if (geholt) {
         betaeube(i, 80);
-    } else if (taumel && !schwer(g.art) && g.z != GZ::Betaeubt && !stachelSteckt(g) && !(g.art == Art::Topfling && ungedeckt(g))) {
+    } else if (taumel && !schwer(g.art) && g.z != GZ::Betaeubt && !stachelSteckt(g) && !karreHin(g) && !(g.art == Art::Topfling && ungedeckt(g))) {
         g.z = GZ::Pause;
         g.t = 0;
         g.dauer = 22;
@@ -424,6 +425,8 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
     if (p.z != SZ::Frei && p.z != SZ::Schild && p.z != SZ::Angriff && p.z != SZ::Rolle && p.z != SZ::Luft) return;
     if (zielt)
         p.blick = norm(e.ziel);
+    else if (const int k = btGlockeNah(i); k >= 0 && p.z == SZ::Angriff)
+        p.blick = norm(btGlocke(k) - p.pos);  // Bertas Glocke geht vor
     else if (p.anvisiert >= 0)  // auch beim Rennen, Rollen und Springen
         p.blick = norm(ge[p.anvisiert].pos - p.pos);
 }
@@ -445,19 +448,25 @@ void Welt::angriffStarten(int i, V2 weg) {
         for (auto& g : ge)
             if (g.lebt && g.art == Art::Ball && g.z == GZ::Ansage && laenge(g.pos - p.pos) < 5)
                 p.blick = norm(g.pos - p.pos), stick = false;
-    int z = p.anvisiert;
-    if (z < 0)
+    const int glocke = btGlockeNah(i);
+    int z = glocke >= 0 ? -1 : p.anvisiert;
+    if (z < 0 && glocke < 0)
         z = zielFuer(p.pos, p.blick, (p.held == Held::Ritter ? a.reichweite + .8f : h.reichweite + (nah ? .6f : 0)) * (1 + ksWert(i, KS::Weit)),
                      p.halten ? .9f
                      : nah    ? (stick ? .1f : -1.1f)
                               : .9f);  // ohne Anvisieren nur ein kleines Stück, sonst fliegt der Schuss, wohin man schaut
     if (z >= 0) p.blick = norm(ge[z].pos - p.pos);
+    if (glocke >= 0) {  // mit einem Schritt zur Glocke
+        const V2 d = btGlocke(glocke) - p.pos;
+        p.blick = norm(d);
+        if (nah) p.schub = p.schub + p.blick * (std::clamp(laenge(d) - 1.f, 0.f, 1.3f) / .119f);
+    }
     if (p.held != Held::Ritter) return;
     p.kombo = p.voll ? 0 : p.komboZeit > 0 ? p.kombo % 3 + 1 : 1;
     p.komboZeit = a.takt + 24;
     float abstand = p.wahl == WAECHTER ? 1.7f : .15f + (z >= 0 ? koerper(ge[z]) : 0);  // Speer bleibt auf Abstand
     float schritt = z >= 0     ? std::clamp(laenge(ge[z].pos - p.pos) - abstand, 0.f, p.anvisiert >= 0 ? 1.5f : .9f)
-                    : p.halten ? 0.f
+                    : p.halten || glocke >= 0 ? 0.f
                                : .3f;
     p.schub = p.schub + p.blick * (schritt / .119f);  // Ausfallschritt, Schub klingt nach dieser Strecke ab
 }
@@ -747,6 +756,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
+    if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
     if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || (zpLaeuft() && zpHeld(i, e))) return;

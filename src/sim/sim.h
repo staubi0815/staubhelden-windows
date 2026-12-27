@@ -71,6 +71,7 @@ enum class Art : uint8_t {
     Kroete,      // Zungenkröte. Verschluckt sie einen Freund, ist sie kugelrund
     Schwarm,     // Fledermausschwarm. Kein Hieb trifft ihn, erst der Klang eines Kristalls holt ihn herunter
     Schnecke,    // Tropfsteinschnecke: klebt an der Decke, fällt Haus voran und steckt dann kopfüber fest
+    Maulwurf,    // Karrenmaulwurf: schiebt eine Schubkarre voll Steine, rennt geradeaus und kippt um
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -79,7 +80,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 35;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 36;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -1285,8 +1286,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 20;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul, Berta };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 21;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1542,10 +1543,43 @@ struct Nebellampe {
     int wer = -1, t = 0, hatT = 0, blitz = 0, leuchtet = 0, soll = 0, da = 0, neu = 0, muhme = -1, stand = 0, fertig = 0, gesehen = 0;
     bool begonnen = false;
 };
+// 9-3, grube.cpp und berta.cpp
+constexpr float HEBEL_R = 1.5f;
+struct GleisPlan {
+    V2 a, b, c, w, hebel;  // Loren rollen von a nach b. Mit Weiche bei w: umgelegt nach c. hebel: dort steht der Hebel
+    bool weiche = false;
+    float lang(bool ab) const;
+    V2 ort(float s, bool ab) const, mitte() const;
+};
+struct Gleis {
+    int z = 0, t = 0, klack = 0, traf = 0, hat = -1, lauf = 0;  // z 1: es klingelt oder rollt. hat: wer den Hebel zuletzt umgelegt hat
+    float s = -1;                                               // so weit ist die Lore, -1: keine da
+    bool ab = false, fest = false;                              // Weiche umgelegt. fest: so fährt diese Lore
+};
+constexpr int FR_WEICHEN = 3;
+constexpr std::array<float, FR_WEICHEN> FR_WEICHE{7.8f, 14.3f, 20.8f};  // so weit hinter dem Start liegen die Weichen
+enum { FR_STEHT, FR_ROLLT, FR_FALSCH, FR_LIEGT, FR_HEIM, FR_DA };
+struct Fracht {
+    int z = FR_STEHT, t = 0, wer = -1, weiche = 0, daneben = 0;  // weiche: die nächste, die kommt
+    float s = 0, ast = 0, von = 0;
+};
+constexpr int BT_GLOCKEN = 4;
+struct BtGlocke {
+    int wer = -1, ton = 0, verbogen = 0;  // wer: ihr Körper in der Gegnerliste
+};
+struct Berta {
+    std::array<BtGlocke, BT_GLOCKEN> glocke;
+    int klang = -1, klangT = 0, ruft = -1, zielK = -1;  // welche Glocke sie hört, wer geläutet hat, wohin sie gerade fährt
+    int steckt = -1, male = 0, geduld = 0, seit = 0;    // steckt: an dieser Glocke im Fels
+    int fahrten = 0, schritt = 0, brummt = 0, traf = 0;
+    bool faehrt = false;
+    float tief = 0;                                     // 1: ganz unter der Erde
+};
 // Ab Level 31, sturm.cpp: Aufgaben, die nur zwei schaffen
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 7 Fracht: griff[0] hier steht die Lore, griff[1] vor dem Felsen, ort der Fels
     // 6 Riesenpilz: griff[0] seine Mitte vor der Schlucht, griff[1] wo sie landen, ort Mitte der Schlucht
     // 5 Quak-Echo: griffe die beiden Steine, ort das Schilftor
     // 4 Blattwippe: griff[0] tiefes Ende vor dem Schilf, griff[1] Seil dahinter, ort Mitte der Brücke. Das hohe Ende liegt hinter dem tiefen
@@ -1882,8 +1916,9 @@ struct LevelPlan {
     float hoehleAb = 1e9f;             // nur Levelkarte: hier beginnt die Funkelhöhle
     std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
     bool nebel = false;                // Schwaden über dem Boden
+    std::vector<GleisPlan> gleis;      // 9-3: hier rollen Loren
     std::vector<Flaeche> stapf;        // 8-3: hier läuft das Haus über alle hinweg
-    bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty() || hoehle; }  // ab Level 31 ist nie einer allein
+    bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty() || !gleis.empty() || hoehle; }  // ab Level 31 ist nie einer allein
     std::vector<Blatt> blatt;
     int ufer = 0;                            // so viele Stücke Land, die nur das Wasser trennt
     std::vector<std::vector<uint8_t>> netz;  // so viele Sprünge von hier nach dort. Erst alle Blätter, dann alle Ufer
@@ -2084,6 +2119,7 @@ struct Gegner {
     int sand = 0, sandRuhe = 0;               // steckt bis zum Hals im Treibsand, danach hält der ihn eine Weile nicht
     float rad = 0;                            // Mumie: so weit ist sie aufgezogen, 0 bis 1. Rollskorpion: so weit ist er im Bogen, zahl: 1 sticht, 2 Stachel steckt, 3 Rad, 4 auf dem Rücken
     int radTraf = 0;
+    int rammt = 0;                            // von dieser Lore wurde er schon überrollt
     bool frosch = false;                      // Schleim, der ein Staubfrosch ist: schwimmt, will zu den Steinträgern
 };
 constexpr float KAEFER_WELLE = 2.1f, MURMEL_R[4] = {0, .75f, 1.f, 1.35f};
@@ -2122,6 +2158,8 @@ float mumieHaelt(const Gegner& g, V2 richtung);
 V2 krokoMaul(const Gegner& g);
 bool kroeteRund(const Gegner& g);  // hat sich verschluckt, der nächste Schlag kegelt sie davon
 V2 kroeteMaul(const Gegner& g);
+bool karreVorn(const Gegner& g);  // die Schubkarre ist noch im Weg
+inline bool karreHin(const Gegner& g) { return g.art == Art::Maulwurf && g.zahl == 3 && g.z == GZ::Pause; }  // umgekippt, er bleibt sitzen
 bool schneckeOben(const Gegner& g);  // hängt an der Decke oder ist auf dem Weg
 bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
@@ -2202,6 +2240,8 @@ struct Gefahr {
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
     bool sessel = false;          // 8-3: ein Sessel rutscht vorbei, drüberspringen geht
     bool stamm = false;           // 8-5: König Großmaul rollt wie ein Baumstamm, ebenso
+    int lore = 0;                 // 9-3: zeigt den Weg der Lore auf diesem Gleis, von 1 an gezählt
+    bool brocken = false;         // 9-3: ein Brocken fällt von der Decke
     bool hicks = false;           // 8-5: etwas Verschlucktes fliegt aus seinem Maul
     bool strahl = false;          // 8-5: Zeiger, aber aus Wasser
     float lang = 0;               // Bahn mit Läufer: halbe Länge in Laufrichtung, 0 = so lang wie breit
@@ -2859,6 +2899,10 @@ enum class EA : uint16_t {
     PilzHuepf,  // wert = Held, nach = {1 mit B, welcher Pilz}
     RiesenDruck, RiesenLandet, RiesenAllein, RiesenFliegt,  // Druck: wert = Held, nach.x 1 zur rechten Zeit. Landet: wert = wie viele. Allein: wert = wer. Fliegt: nach = wohin
     SchneckeLos, SchneckeFaellt, SchneckePlatt, SchneckeHoch,  // wert = Gegner
+    LoreKlingelt, LoreRollt, LoreWeg, LorePlatt, WeicheKlackt,  // wert = Gleis. Platt: wert = Held oder -1. Klackt: wert = Held, nach = {umgelegt, Gleis}
+    FrachtRein, FrachtRaus, FrachtFasst, FrachtLos, FrachtRichtig, FrachtFalsch, FrachtHeu, FrachtRums, FrachtSteht,  // wert = Held, nach.x = Weiche
+    KarreScharrt, KarreLos, KarreKippt, KarreHoch, KarreKlonk,  // wert = Gegner, Klonk: Held
+    BtKlingt, BtDumpf, BtGanz, BtRuckelt, BtFrei, BtHilft, BtSteckt, BtRums, BtTrifft, BtHorcht, BtHoert, BtZielt, BtLos, BtRattert, BtDreht, BtSchicht, BtTaucht, BtBebt, BtHoch,  // Klingt: wert = Held, nach = {Glocke, 1 sie hört es}
     GkRunde, GkRaus, GkHops, GkMoos, GkBett, GkZuDick, GkHilft, GkFertig,  // Glühkinder. wert = Held oder Kind, nach = {Höhe, Kind}
     BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
@@ -3012,6 +3056,17 @@ struct Welt {
     Ruediger ruediger;
     Rasselina rassel;  // rassel.cpp
     Knarz knarz;       // haus.cpp
+    std::vector<Gleis> gleis;  // grube.cpp
+    Fracht fracht;
+    int loreLauf = 0;
+    bool gleisDran(int k) const, frachtComputer(int i, int k, Eingabe& e) const, maulwurfComputer(int i, float koennen, Eingabe& e) const;
+    int hebelBei(V2 p, float r) const, frHaelt(int k, int j) const, frachtHier() const;
+    float frWeicheBei(int j) const;
+    V2 frHebel(int k, int j) const, frOrt(int k) const;
+    Berta berta;  // berta.cpp
+    V2 btGlocke(int k) const, btWand(int k) const;
+    int btGlockeNah(int i) const;  // diese Glocke meint er mit A
+    bool btSteckt() const, btComputer(int i, float koennen, Eingabe& e) const;
     Stapf stapf;
     int stapfZone() const, kzSchlafen() const, kzSoll() const;
     V2 kzHeim(int k) const, kzKordel(int s) const;
@@ -4083,6 +4138,10 @@ private:
     void kroete(int i, int ziel, float weit), kroeteSagtAn(int i), kroeteRollt(int i), bsStarten(), bsRunde(), bsKroete(int i, int ziel, float weit), bsSprung(int i);
     int bsNeu(int groesse);
     void fmStarten(), fmRunde(), fmFliege(int art);  // froschmaul.cpp
+    void gleisTakt(), gleisZeigt(int k), frachtTakt(int k), frRaus(V2 wohin), maulwurf(int i, int ziel, float weit), maulwurfSagtAn(int i), karreKippt(int i);  // grube.cpp
+    bool hebelHeld(int i, bool neuY), frachtHeld(int i, const Eingabe& e, bool neuY, bool neuB), maulwurfTreffer(int i, int held, V2 richtung, Ha art);
+    void btStarten(), btTakt(), btKlingt(int k, int held), btTreffer(float& f), btBohrtFest(int k), btFaehrt(int schaden);  // berta.cpp
+    bool btAngriff(), btGlockeTreffer(int i, int held);
     void stapfTakt(), kzStarten(), kzTakt(), kzHinein(), kzZiehen(), kzFussFrei(), kzTreffer(int i, int schaden, float& f);  // haus.cpp
     bool kzAngriff(), kzHeld(int i, const Eingabe& e);
     void irrWuerfeln(size_t k), irrTakt(), knoten(int i, int ziel, float weit), knotenSagtAn(int i), knotenTakt();  // nebel.cpp

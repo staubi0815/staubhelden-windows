@@ -68,7 +68,7 @@ void Welt::gefahrenTakt() {
         f.t++;
         const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
         if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
-            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Schnecke)) {  // getroffen: fällt aus
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Maulwurf)) {  // getroffen: fällt aus
             auto& g = ge[f.von];
             if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
             if (!g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
@@ -238,6 +238,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Rasselina) rkStarten();
     if (a == BA::Knarz) kzStarten();
     if (a == BA::Grossmaul) gmStarten();
+    if (a == BA::Berta) btStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -260,6 +261,7 @@ void Welt::bossZustand(BZ z, int dauer) {
 }
 void Welt::bossWanken(float um) {
     if (boss.art == BA::Grossmaul) return;  // ihn hält nur der Balken auf
+    if (boss.art == BA::Berta) return;      // sie hält nur der Fels auf
     if (boss.art == BA::Knarz && !knarz.innen) return;  // ein Haus setzt sich nur, wenn zwei ziehen
     if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
         boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
@@ -374,6 +376,12 @@ void Welt::bossTakt() {
         gmTakt();
         if (b.z != vorher) return;
     }
+    if (b.art == BA::Berta) {
+        const auto vorher = b.z;
+        btTakt();
+        if (b.z != vorher) return;
+        if (b.z == BZ::Laeuft && berta.klang >= 0 && b.t > 8) return bossZiel(), bossWeg();  // es hat geklingelt!
+    }
     if (b.art == BA::Drache) {
         const auto vorher = b.z;
         dracheTakt();
@@ -457,6 +465,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Grossmaul:
                     fertig = gmAngriff();
+                    break;
+                case BA::Berta:
+                    fertig = btAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -558,7 +569,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2},
                                         {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2},  // Rasselina: siehe bossWeg
                                         {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3},      // Knarz: siehe bossWeg
-                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, -1, 3, 0}};  // Großmaul: siehe bossWeg
+                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, -1, 3, 0},  // Großmaul: siehe bossWeg
+                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, 2, 1, 0}};  // Berta: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -609,6 +621,10 @@ void Welt::bossWeg() {
         const bool bereit = std::any_of(gross.balken.begin(), gross.balken.end(), [](auto& q) { return q.wer >= 0; });
         if (gross.seit >= (bereit ? 1 : 2)) a = 0;
         gross.seit = a ? gross.seit + 1 : 0;
+    }
+    if (b.art == BA::Berta) {  // klingelt es, fährt sie hin. Sonst spätestens jeder dritte Angriff
+        if (berta.klang >= 0 || berta.seit >= 2) a = 0;
+        berta.seit = a ? berta.seit + 1 : 0;
     }
     b.folge = -1;
     b.kette = zweiter;

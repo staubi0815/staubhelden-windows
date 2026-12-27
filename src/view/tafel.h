@@ -384,7 +384,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"A", "Ein Fuß steckt fest: draufhauen, bis er einschläft"}, {"Y", "Knarz wackelt: Zwei halten an beiden Kordeln gleichzeitig Y"}, {"B", "In der Stube: über Zeiger und Sessel springen"}}},
         {"König Großmaul!",
          "Er hat Zahnweh und lässt keinen ran!",
-         {{"Y", "Einen Balken nehmen und vor dem Maul warten"}, {"Y", "Haaaa! Balken hinein und Y festhalten"}, {"A", "Die anderen hauen auf den wehen Zahn"}}}};
+         {{"Y", "Einen Balken nehmen und vor dem Maul warten"}, {"Y", "Haaaa! Balken hinein und Y festhalten"}, {"A", "Die anderen hauen auf den wehen Zahn"}}},
+        {"Bohrmaschine Berta!",
+         "Brummel sieht nichts. Er fährt dahin, wo es klingelt!",
+         {{"A", "Einer haut an eine Glocke am Rand"}, {"S", "Dann schnell weg da: Berta kommt!"}, {"A", "Steckt der Bohrer im Fels: alle hinten draufhauen!"}}}};
     static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
         {"Tauziehen!",
          "Zieht den Baumriesen um!",

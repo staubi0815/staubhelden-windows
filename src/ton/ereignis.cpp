@@ -1657,6 +1657,116 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::SchwarmHoch:
                 s(K::Rascheln, .6f, 1.7f * z), s(K::Bereit, .3f, 1.5f);
                 break;
+            // ----- 9-3: Loren, Fracht, Karrenmaulwürfe, Berta
+            case EA::LoreKlingelt:
+                s(K::Bimm, .7f, 1.3f), s(K::Schelle, .5f, 1.1f);
+                break;
+            case EA::LoreRollt:
+                s(K::Rutsch, .7f, .6f * z), s(K::Knarren, .5f, .7f);
+                break;
+            case EA::LorePlatt:
+                s(K::Rums, .6f, 1.2f * z), s(K::Schwindel, .5f);
+                break;
+            case EA::WeicheKlackt:
+                s(K::Klonk, .7f, e.nach.x > .5f ? 1.3f : 1.f), s(K::Tick, .5f);
+                break;
+            case EA::FrachtRein:
+                s(K::Tapp, .7f, .8f), s(K::Knarren, .4f, 1.3f);
+                break;
+            case EA::FrachtRaus:
+                s(K::Hopp, .6f);
+                break;
+            case EA::FrachtFasst:
+                s(K::Klonk, .5f, 1.4f), s(K::Knarren, .3f, 1.5f);
+                break;
+            case EA::FrachtLos:
+                s(K::Pfeife, .7f, 1.1f), s(K::Rutsch, .5f, .7f);
+                break;
+            case EA::FrachtRichtig:
+                s(K::Richtig, .8f, 1.f + .12f * e.nach.x);
+                break;
+            case EA::FrachtFalsch:
+                s(K::Daneben, .7f), s(K::Knarren, .5f, .8f);
+                break;
+            case EA::FrachtHeu:
+                s(K::Pluff, .9f, .7f), s(K::Rascheln, .7f), s(K::Kichern, .4f, 1.2f);
+                break;
+            case EA::FrachtRums:
+                s(K::Explosion, .7f, .8f), s(K::Rums, 1, .7f), s(K::Kombi, .7f);
+                break;
+            case EA::KarreScharrt:
+                s(K::Knarren, .5f, 1.6f * z), s(K::Rascheln, .4f, .8f);
+                break;
+            case EA::KarreLos:
+                s(K::Rutsch, .6f, 1.2f * z);
+                break;
+            case EA::KarreKippt:
+                s(K::Haufen, .6f, .9f * z), s(K::Klonk, .5f, .7f), s(K::Schwindel, .4f, 1.3f);
+                break;
+            case EA::KarreHoch:
+                s(K::Bereit, .3f, .9f * z);
+                break;
+            case EA::KarreKlonk:
+                s(K::Klonk, .6f, 1.1f * z);
+                break;
+            case EA::BtKlingt:
+                s(K::Glocke, 1, .8f + .12f * e.nach.x), s(K::Bimm, .5f, .7f + .1f * e.nach.x);
+                break;
+            case EA::BtDumpf:
+                s(K::Klonk, .7f, .5f);
+                break;
+            case EA::BtGanz:
+                s(K::Bimm, .5f, 1.2f);
+                break;
+            case EA::BtHilft:
+                s(K::Sternchen, .7f, 1.1f);
+                break;
+            case EA::BtHorcht:
+                s(K::Frage, .4f, .7f);
+                break;
+            case EA::BtHoert:
+                s(K::Brummen, .6f, 1.2f);
+                break;
+            case EA::BtZielt:
+                s(K::Brummen, .7f, .8f), s(K::Knarren, .4f, .8f);
+                break;
+            case EA::BtLos:
+                s(K::Pfeife, .9f, .7f), s(K::Donner, .5f, 1.2f);
+                break;
+            case EA::BtTrifft:
+                s(K::Wucht, .7f, .8f);
+                break;
+            case EA::BtRums:
+                s(K::Rums, 1, .7f * z), s(K::Schwindel, .5f, .7f);
+                break;
+            case EA::BtSteckt:
+                s(K::Rums, 1, .6f), s(K::Knirsch, .8f, .7f), s(K::Glocke, .5f, .5f);
+                break;
+            case EA::BtRuckelt:
+                s(K::Knirsch, .6f, 1.1f), s(K::Brummen, .5f, 1.4f);
+                break;
+            case EA::BtFrei:
+                s(K::Plopp, .9f, .5f), s(K::Pfeife, .5f, 1.2f);
+                break;
+            case EA::BtRattert:
+                s(K::Trommeln, .6f, 1.4f), s(K::Knirsch, .6f, 1.2f * z);
+                break;
+            case EA::BtDreht:
+                if (e.wert > .5f) s(K::SchwungGross, .9f, .6f), s(K::Rutsch, .5f, .7f);
+                else s(K::Brummen, .6f, 1.1f);
+                break;
+            case EA::BtSchicht:
+                s(K::Pfeife, .8f, .9f), s(K::Glocke, .6f, 1.2f);
+                break;
+            case EA::BtTaucht:
+                s(K::Knirsch, .8f, .6f), s(K::Rascheln, .6f, .6f);
+                break;
+            case EA::BtBebt:
+                s(K::Donner, .5f, .9f);
+                break;
+            case EA::BtHoch:
+                s(K::Rums, .9f, .8f), s(K::Haufen, .6f, .7f), s(K::Pfeife, .5f);
+                break;
             // ----- 9-2: Leuchtpilze, Riesenpilz, Tropfsteinschnecke, Glühkinder
             case EA::PilzHuepf:
                 s(K::Hopp, e.nach.x > .5f ? .8f : .5f, (e.nach.x > .5f ? .72f : .95f) * z), s(K::Pluff, .4f, e.nach.x > .5f ? 1.5f : 1.2f);
