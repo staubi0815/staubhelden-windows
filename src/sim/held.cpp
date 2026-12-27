@@ -834,7 +834,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (lzLaeuft()) return lzHeld(i, e, neuA, neuH);
     if (plLaeuft() && plHeld(i)) return;
     if (taLaeuft()) return taHeld(i, e, neuA || neuY, neuH || neuR);
-    if (spiel.art == SA::Kugel && !gewonnen) return skHeld(i, e, neuA || neuY || neuH);
+    if (spiel.art == SA::Kugel && !gewonnen) return e.renn |= e.sprung && !nurHilfe, skHeld(i, e, neuA || neuH);  // am kleinen Controller rennt man mit Y
     if (spiel.art == SA::Talfahrt && !gewonnen) return fahrtHeld(i, e, neuA || neuY || neuH);
     if (klTraegt(i) >= 0) {  // eine Torte in der Hand: A wirft sie
         if (neuA) klWirft(i);

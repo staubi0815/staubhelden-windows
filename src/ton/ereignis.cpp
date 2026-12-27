@@ -3404,12 +3404,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::AbTeil:
                 ton::spiel(K::Fest, .8f);
                 break;
-            case EA::SkHuepft:
-                s(K::Hopp, .6f, z);
-                break;
-            case EA::SkLandet:
-                s(K::Tapp, .6f, .9f);
-                break;
             case EA::SkFaellt:
                 s(K::Blase, .8f), s(K::Rutsch, .5f, 1.2f);
                 break;

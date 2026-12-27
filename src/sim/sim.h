@@ -1152,9 +1152,7 @@ struct SkDing {
 };
 struct SkReiter {
     V2 o, u;
-    float hoch = 0, vy = 0;
-    int faellt = 0, schutz = 0;  // faellt: so lange noch in der Blase
-    bool bereit = false;         // hat schon gedrückt, das Loch ist nur noch zu weit weg
+    int faellt = 0, schutz = 0, kippt = 0;  // faellt: so lange noch in der Blase. kippt: so lange rudert er schon ganz unten an der Kante
 };
 struct Steinkugel {
     bool da = false, platzt = false;
@@ -2872,10 +2870,7 @@ enum class EA : uint16_t {
     GaPuff,
     GaErwischt,    // wert = Held
     GaStrophe, GaGeschafft, GaRunde, GaFertig,
-    SkHuepft,      // Steinkugel. wert = Held
-    SkBereit,      // früh gedrückt, er springt gleich von selbst. wert = Held
-    SkLandet,
-    SkFaellt,
+    SkFaellt,      // Steinkugel. wert = Held
     SkZurueck,
     SkAlle,        // zu viele heruntergefallen
     SkBalken,      // gleich kommt eine Reihe Löcher
@@ -3831,15 +3826,15 @@ struct Welt {
     int wuZeit() const;               // in Takten, 0: keine Eile
     int wuSchweif(int wer) const;     // so viele folgen ihm
     bool wuComputer(int i, float koennen, Eingabe& e) const;
-    float skLoch(int i) const;    // Sekunden bis zum nächsten Loch, das ihn träfe, unter 0: keines
+    float skLoch(int i, float ab = .05f, int* welches = nullptr) const;  // Sekunden bis zum nächsten Loch, das ihn träfe, -1: keines. Näher als ab zählt nicht
     float skDreht(const SkDing& d) const;  // Winkel eines Lochs, 0: ganz oben
     V2 skLochOrt(const SkDing& d) const;   // von oben gesehen, von der Mitte der Kugel aus
     V2 skSteht(int i) const;
     int skNoetig() const;
     float skRuhe() const;         // so weit ist es oben flach
     static float skGross(int n);  // Radius für so viele Spieler
-    bool skRuft(int i) const;     // ein Druck auf Springen zählt jetzt für das Loch
-    float skKante() const;            // Steinkugel: hier rutscht man hinunter
+    float skTief(int i) const;    // so weit unten steht er: 0 oben, 1 an der Kante
+    float skKante() const;            // Steinkugel: ganz unten, hier fällt man bald
     float skHoehe(V2 o) const;
     bool skComputer(int i, float koennen, Eingabe& e) const;
     V2 krOrt(int k) const;            // Vier Lichter

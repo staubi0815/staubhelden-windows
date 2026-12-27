@@ -1,0 +1,8 @@
+test_gleich
+test_wertung
+test_ruettel
+test_ton
+test_tasten
+test_spiele 1
+test_luft
+test_steinkugel 4

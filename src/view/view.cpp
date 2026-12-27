@@ -1926,6 +1926,7 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e);
 static void fahrtSpur(const Welt& w);
 static float fahrtDeck(const Welt& w);
 static float skDeck(const Welt& w, int i);
+static float skRudert(const Welt& w, int i);
 static bool krEreignis(const Welt& w, const Ereignis& e);
 static bool ogEreignis(const Welt& w, const Ereignis& e);
 static void ogTakt(const Welt& w);
@@ -2055,15 +2056,15 @@ void viewEreignisse(const Welt& w) {
                 const int k = std::clamp(int(e.wert), 0, 3);
                 if (e.nach.x > 0) {
                     doppelTakt[k] = w.takt;
-                    plus(FA::Ring, e.pos, w.sp[k].y, 1.5f, 16, WHITE);
-                    ringsum(FA::Stern, e.pos, w.sp[k].y + .1f, 5, .3f, 22, WHITE, .05f, .01f);
+                    plus(FA::Ring, e.pos, w.sp[k].y + skDeck(w, k), 1.5f, 16, WHITE);
+                    ringsum(FA::Stern, e.pos, w.sp[k].y + .1f + skDeck(w, k), 5, .3f, 22, WHITE, .05f, .01f);
                 } else
-                    ringsum(FA::Staub, e.pos, .12f + w.unter(e.pos, w.sp[k].y), 5, .4f, 16, {255, 250, 232, 255}, .045f, .012f);
+                    ringsum(FA::Staub, e.pos, .12f + w.unter(e.pos, w.sp[k].y) + skDeck(w, k), 5, .4f, 16, {255, 250, 232, 255}, .045f, .012f);
                 break;
             }
             case EA::Landet:
                 landTakt[std::clamp(int(e.wert), 0, 3)] = w.takt;
-                ringsum(FA::Staub, e.pos, .12f + w.sp[std::clamp(int(e.wert), 0, 3)].y, 6, .45f, 18, {255, 250, 232, 255}, .055f, .012f);
+                ringsum(FA::Staub, e.pos, .12f + w.sp[std::clamp(int(e.wert), 0, 3)].y + skDeck(w, std::clamp(int(e.wert), 0, 3)), 6, .45f, 18, {255, 250, 232, 255}, .055f, .012f);
                 break;
             case EA::Sprungschlag:
                 wackel = std::max(wackel, .35f);
@@ -2653,7 +2654,7 @@ void viewEreignisse(const Welt& w) {
                              : baut ? (w.spielerzahl() > 1 ? "Stellt Türme auf und beschützt die Torte!" : "Stell Türme auf und beschütze die Torte!")
                              : lichter ? (w.spielerzahl() > 1 ? "Merkt euch, wie sie leuchten. Dann haut sie an!" : "Merk dir, wie sie leuchten. Dann hau sie an!")
                              : orgelt ? "Jede Taste pustet eine Bahn frei. Der Schritt ist der Ton!"
-                             : stein_ ? "Bleibt oben im Ring! Kommt ein Loch: B"
+                             : stein_ ? "Bleibt oben und springt über die Löcher!"
                              : dreht ? (w.spielerzahl() > 1 ? "Stellt euch alle zugleich in die Lichter!" : "Bleib im Licht, auch wenn der Boden sich dreht!")
                              : wurm  ? "Fangt sie ein und füllt damit die Laternen!"
                              : kickt ? "Drei Tore, dann lassen euch die Knochlinge durch!"
@@ -2839,7 +2840,7 @@ void viewTakt(const Welt& w) {
         auto& p = w.sp[i];
         if (!p.aktiv || w.wahlZeit) continue;
         if (p.rennt && (w.takt + i) % 7 == 0)
-            plus(FA::Staub, p.pos - p.blick * .3f, .12f, .4f, 16, {255, 250, 232, 255}, {0, .008f, 0}, zf() * 360);
+            plus(FA::Staub, p.pos - p.blick * .3f, .12f + skDeck(w, i), .4f, 16, {255, 250, 232, 255}, {0, .008f, 0}, zf() * 360);
         if (p.ladung > 8 && w.takt % 3 == 0) {  // Funken strömen zum Helden
             float a = zf() * 6.28f, r = 1.3f;
             Color c = p.held == Held::Magier ? farbe(elementVon(p)) : Color{255, 226, 130, 255};
@@ -3441,6 +3442,7 @@ static void leuchte(V2 p, float weit, float stark) {
 #include "wald.h"
 static Color kraftFarbe(Kr k);
 #include "tau.h"
+#include "signal.h"
 #include "riesen.h"
 #include "boss.h"
 #include "bande.h"
@@ -3646,7 +3648,7 @@ static void effekte(const Welt* w) {
                 kreis(p.pos, .05f + deck, (deck > fuss ? .55f : .82f) * p.gross, mitA(SPF[i], .95f), deck > fuss ? .1f : .13f);
             if (p.y > fuss + .1f) {  // hier landet er: dunkle Scheibe, wird mit der Höhe kleiner
                 const float h = std::min(1.f, (p.y - fuss) / 2.4f);
-                kreis(p.pos, .055f + fuss, .62f - .2f * h, {40, 30, 62, (unsigned char)(150 - 50 * h)}, .3f, .8f);
+                kreis(p.pos, .055f + fuss + skDeck(*w, i), .62f - .2f * h, {40, 30, 62, (unsigned char)(150 - 50 * h)}, .3f, .8f);
             }
             if (p.halten && !p.computer && p.z != SZ::Blase)  // Blick gehalten: Zielpunkte nach vorn, dorthin fliegt der Schuss
                 for (int k = 0; k < (p.held == Held::Ritter ? 3 : 6); k++) {
@@ -4476,7 +4478,9 @@ static void spielerBild(const Welt& w, int i) {
             pose(f, b, A("2H_Melee_Attack_Spin"), 9 * l, false, .25f);
     } else if (w.taLaeuft() && w.tauchen.fertig < TA_HOCH && w.tauchen.traegt[size_t(i)] < 0) {  // schwimmt: rudert, beim Stoß lang gestreckt
         pose(f, b, A(w.tauchen.stoss[size_t(i)] > 24 || w.tauchen.fertig ? "Cheer" : "Jump_Idle"), w.takt * (p.laeuft ? .9f : .4f) + i * 9, true, .3f);
-    } else if (p.laeuft) {
+    } else if (skRudert(w, i) > 0)
+        pose(f, b, A("Jump_Idle"), w.takt * 1.6f + i * 9, true, .35f);  // Steinkugel, weit unten: die Arme rudern
+    else if (p.laeuft) {
         V2 l = norm(p.vorher.weg);
         float vor = l.x * p.blick.x + l.z * p.blick.z, seit = l.z * p.blick.x - l.x * p.blick.z;
         pose(f, b,
@@ -4578,6 +4582,7 @@ static void spielerBild(const Welt& w, int i) {
         if (strich[i] != w.takt) strich[i] = w.takt, plus(FA::Staub, p.pos - p.rolle * .5f, y + .35f + .5f * zf(), .42f, 16, {255, 252, 240, 220}, {p.rolle.x * -.02f, .004f, p.rolle.z * -.02f}, zf() * 360), plus(FA::Funke, p.pos - p.rolle * .3f, y + .6f, .5f, 12, SPF[i]);
     } else if (p.z == SZ::Luft && p.luft >= 2 && !p.schlag)  // beim Doppelsprung dreht er sich einmal
         a.ort[3] += 6.283f * std::min(1.f, (w.takt - doppelTakt[i]) / 20.f);
+    if (const float ru = skRudert(w, i); ru > 0) a.form[3] = (.1f + .16f * ru) * sinf(w.takt * (.25f + .2f * ru));  // er wankt, bevor er fällt
     if (w.juLaeuft() && w.jux.art == JU_HUEPFEN) {  // Drehtritt, und beim Aufkommen gehen die Knie in den Stoff
         if (w.jux.tritt[size_t(i)] > 4) a.ort[3] += 12.566f * float(24 - w.jux.tritt[size_t(i)]) / 20;
         if (w.jux.steht[size_t(i)] > 0) a.form[1] = .8f, a.form[0] = a.form[2] = 1.14f;

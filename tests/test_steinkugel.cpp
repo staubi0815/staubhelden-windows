@@ -93,27 +93,111 @@ int main(int c, char** v) {
         for (int n = 1; n <= 4; n++) {
             Welt x = neu(n, st, uint32_t(n * 7 + int(st)));
             int rums = 0;
+            std::array<Eingabe, 4> da{};
+            da[0].weg = {.3f, 0};  // legen alle die Steuerung weg, bleibt sie nach einer Weile liegen
             for (int t = 0; t < 120 * TAKT && !x.steinkugel.fertig; t++) {
                 for (auto& r : x.steinkugel.reiter) r.o = {}, r.schutz = 9;
-                x.tick(NIX);
+                x.tick(da);
                 for (auto& e : x.ereignisse) rums += e.art == EA::SkRums && e.wert > .5f;
             }
             PRUEFE(!rums && x.steinkugel.fertig, "Stufe %d mit %d: %d-mal gegen eine Säule, fertig %d", int(st), n, rums, x.steinkugel.fertig);
         }
-    puts("Zu früh gedrückt zählt: Der Sprung kommt im richtigen Augenblick");
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
+    puts("Von weit unten kommt man mit Rennen immer wieder hoch, auch in der schärfsten Kurve, mit R und am kleinen Controller mit Y");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (int n = 1; n <= 4; n++)
+            for (int wie = 0; wie < 4; wie++) {
+                const float seite = wie % 2 ? 1.f : -1.f;
+                int dauer[2] = {-1, -1};
+                for (int geht = 0; geht < 2; geht++) {
+                    Welt x = leer(n, st);
+                    x.steinkugel.reiter[0].o = {0, seite * .85f * x.steinkugel.r};
+                    bool fiel = false;
+                    for (int t = 0; t < 300 && dauer[geht] < 0 && !fiel; t++) {
+                        for (int i = 1; i < n; i++) x.steinkugel.reiter[size_t(i)].o = {float(i) - 2, 0};
+                        x.steinkugel.neigt = seite;
+                        std::array<Eingabe, 4> e{};
+                        e[0].weg = {-seite, 0}, (wie < 2 ? e[0].renn : e[0].sprung) = !geht;
+                        x.tick(e);
+                        fiel = x.steinkugel.reiter[0].faellt > 0;
+                        if (x.skTief(0) <= 0) dauer[geht] = t;
+                    }
+                }
+                PRUEFE(dauer[0] > 10 && dauer[0] < 100, "Stufe %d zu %d, Art %d: rennend %d Takte", int(st), n, wie, dauer[0]);
+                PRUEFE(dauer[1] < 0 || dauer[1] > dauer[0] * 1.4f, "Stufe %d zu %d: gehend %d, rennend %d", int(st), n, dauer[1], dauer[0]);
+            }
+    puts("Ohne Kurve kommt man auf Leicht und Mittel auch zu Fuß hoch. Rennend schießt niemand gleich über die Kante, und vor jedem Sturz rudert er");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (int wie = 0; wie < 3; wie++) {
+            Welt x = leer(1, st);
+            PRUEFE(x.skKante() > .87f * x.steinkugel.r, "Kante %.2f", x.skKante() / x.steinkugel.r);
+            if (wie != 1) x.steinkugel.reiter[0].o = {0, .85f * x.steinkugel.r};
+            int fiel = -1, rudert = 0, t = 0;
+            for (; t < 400 && fiel < 0 && !(wie == 0 && x.skTief(0) <= 0); t++) {
+                x.steinkugel.neigt = 0;
+                std::array<Eingabe, 4> e{};
+                if (wie < 2) e[0].weg = {wie ? 1.f : -1.f, 0}, e[0].renn = wie;
+                x.tick(e);
+                if (x.steinkugel.reiter[0].faellt) fiel = t;
+                else rudert += x.skTief(0) > .55f;
+            }
+            if (wie == 0 && int(st) < 2) PRUEFE(fiel < 0 && t < 250, "Stufe %d: zu Fuß %d Takte, fiel %d", int(st), t, fiel);
+            if (wie == 1) PRUEFE(fiel > 60 && rudert > 30, "Stufe %d: rennt in %d Takten hinunter, rudert %d", int(st), fiel, rudert);
+            if (wie == 2) PRUEFE(fiel > 20 && rudert > 20, "Stufe %d: rutscht in %d Takten, rudert %d", int(st), fiel, rudert);
+        }
+    puts("Springen wie überall: sofort, gleich hoch, zweimal, und in der Luft lenkt man");
+    {
+        Welt x = leer(1, Stufe::Mittel);
+        for (int t = 0; t < 30; t++) x.tick(NIX);
+        float hoch[2]{}, seit = 0;
+        for (int doppelt = 0; doppelt < 2; doppelt++) {
+            for (int t = 0; t < 90; t++) {
+                std::array<Eingabe, 4> e{};
+                e[0].hoch = t < 18 || (doppelt && t > 20 && t < 40);
+                if (doppelt && t > 2 && t < 30) e[0].weg = {1, 0};
+                x.steinkugel.neigt = 0;
+                const float z = x.steinkugel.reiter[0].o.z;
+                x.tick(e);
+                if (!t) PRUEFE(x.sp[0].z == SZ::Luft, "springt nicht sofort");
+                if (x.sp[0].z == SZ::Luft) hoch[doppelt] = std::max(hoch[doppelt], x.sp[0].y), seit += x.steinkugel.reiter[0].o.z - z;
+            }
+            PRUEFE(x.sp[0].z == SZ::Frei && x.sp[0].y == 0, "steht nicht wieder");
+        }
+        const float soll = werte.k.luft_ab * werte.k.luft_ab / (2 * werte.k.luft_schwer);
+        PRUEFE(std::fabs(hoch[0] - soll) < .12f && hoch[1] > soll + .7f, "einfach %.2f statt %.2f, doppelt %.2f", hoch[0], soll, hoch[1]);
+        PRUEFE(seit > .8f, "lenkt in der Luft nur %.2f", seit);
+    }
+    puts("Ein breites Loch: Ein Sprung reicht nicht, der Doppelsprung trägt hinüber");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (int doppelt = 0; doppelt < 2; doppelt++) {
+            Welt x = leer(1, st);
+            for (float da : {14.f, 15.2f, 16.f}) x.steinkugel.dinge.push_back({SkArt::Loch, {x.steinkugel.pos.x + da, 0}});
+            int bumm = 0, seit = -1;
+            for (int t = 0; t < 420; t++) {
+                std::array<Eingabe, 4> e{};
+                if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {0, x.skLochOrt(x.steinkugel.dinge[0]).z};
+                const float bis = x.skLoch(0);
+                if (seit < 0 && bis > 0 && bis < .27f) seit = 0;
+                if (seit >= 0) seit++, e[0].hoch = seit < 20 || (doppelt && seit > 24 && seit < 44);
+                x.tick(e);
+                bumm += war(x, EA::SkBumm);
+            }
+            PRUEFE(doppelt ? !bumm : bumm > 0, "Stufe %d, doppelt %d: %d Treffer", int(st), doppelt, bumm);
+        }
+    puts("Knapp am Rand gelandet zählt auf Leicht und Mittel als oben. Am Bild hängt keine Taste mehr");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {
         Welt x = leer(1, st);
-        x.steinkugel.dinge.push_back({SkArt::Loch, {x.steinkugel.pos.x + 14, 0}});
+        x.steinkugel.dinge.push_back({SkArt::Loch, {x.steinkugel.pos.x + 9, 0}});
         int bumm = 0;
-        bool gedrueckt = false;
-        for (int t = 0; t < 500; t++) {
-            std::array<Eingabe, 4> e{};
-            if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {0, x.skLochOrt(x.steinkugel.dinge[0]).z};
-            if (!gedrueckt && x.skRuft(0)) e[0].hoch = gedrueckt = true;  // im allerersten Augenblick
-            x.tick(e);
+        for (int t = 0; t < 420; t++) {
+            x.steinkugel.reiter[0].o = {0, x.skLochOrt(x.steinkugel.dinge[0]).z + .8f * SK_LOCH};
+            x.tick(NIX);
             bumm += war(x, EA::SkBumm);
         }
-        PRUEFE(gedrueckt && !bumm, "Stufe %d: gedrückt %d, %d Treffer", int(st), gedrueckt, bumm);
+        PRUEFE(!bumm, "Stufe %d: am Rand hineingefallen", int(st));
+    }
+    {
+        const std::string bild = lies("src/view/steinkugel.h");
+        PRUEFE(bild.size() > 1000 && bild.find("tastenRing") == std::string::npos && bild.find("springen!") == std::string::npos && bild.find("antworte(") == std::string::npos, "Tastenzeichen im Bild");
     }
     puts("Der Stick gilt vom Bild aus: rechts hält nach +z dagegen, hoch geht ein wenig nach vorn");
     for (V2 stick : {V2{0, -1}, V2{1, 0}}) {
@@ -129,7 +213,7 @@ int main(int c, char** v) {
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
         Welt x = leer(2, st);
         const int l = x.sp[1].leben;
-        x.steinkugel.reiter[1].o = {0, 2.9f};
+        x.steinkugel.reiter[1].o = {0, .8f * x.skKante()};
         int gefallen = -1, zurueck = -1;
         for (int t = 0; t < 900 && zurueck < 0; t++) {
             x.steinkugel.reiter[0].o = {};
@@ -148,12 +232,12 @@ int main(int c, char** v) {
             const bool springt = wie == 1;
             Welt x = leer(1, st);
             x.steinkugel.dinge.push_back({SkArt::Loch, {x.steinkugel.pos.x + 9, 0}});
-            int bumm = 0;
+            int bumm = 0, haelt = 0;
             for (int t = 0; t < 420; t++) {
                 std::array<Eingabe, 4> e{};
                 if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {0, wie == 2 ? x.skLochOrt(x.steinkugel.dinge[0]).z + 1.1f : x.skLochOrt(x.steinkugel.dinge[0]).z};
-                if (wie == 2) PRUEFE(!x.skRuft(0), "ruft neben dem Loch");
-                e[0].hoch = springt && std::fabs(x.steinkugel.pos.x + x.steinkugel.v.x * .3f - x.steinkugel.dinge[0].pos.x) < .1f;
+                if (springt && std::fabs(x.steinkugel.pos.x + x.steinkugel.v.x * .3f - x.steinkugel.dinge[0].pos.x) < .1f) haelt = 14;
+                e[0].hoch = haelt-- > 0;
                 x.tick(e);
                 bumm += war(x, EA::SkBumm);
             }
@@ -167,10 +251,13 @@ int main(int c, char** v) {
             x.tick(NIX);
         }
         const float vorn = x.steinkugel.pos.x;
-        for (auto& r : x.steinkugel.reiter) r.o = {0, 9};
         bool oben = false;
         float ganz = vorn;
-        for (int t = 0; t < 700 && !oben; t++) x.tick(NIX), ganz = std::min(ganz, x.steinkugel.pos.x), oben = war(x, EA::SkZurueck);
+        for (int t = 0; t < 700 && !oben; t++) {
+            for (auto& r : x.steinkugel.reiter)
+                if (!r.faellt && !x.steinkugel.alle) r.o = {0, 9};
+            x.tick(NIX), ganz = std::min(ganz, x.steinkugel.pos.x), oben = war(x, EA::SkZurueck);
+        }
         PRUEFE(oben && (st == Stufe::Leicht ? ganz > vorn - 14 && ganz < vorn - 3 : ganz < x.feldMitte().x - SK_LANG / 2 + SK_AB + 2), "von %.1f bis %.1f", vorn, ganz);
     }
     for (int n : {1, 2, 3, 4})
@@ -181,13 +268,14 @@ int main(int c, char** v) {
             PRUEFE(!x.gewonnen, "Stufe %d zu %d: ohne Taste in %d s gewonnen", int(st), n, t / TAKT);
         }
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
-        printf("Stufe %d, Sekunden / gefallen / alle gefallen / Neustarts bei 1-4 Spielern:", int(st));
+        printf("Stufe %d, Sekunden / gefallen / alle gefallen / Neustarts / ohne Zurückrollen bei 1-4 Spielern:", int(st));
         for (int n = 1; n <= 4; n++) {
-            int s = 0, fiel = 0, alle = 0, neu_ = 0;
+            int s = 0, fiel = 0, alle = 0, neu_ = 0, glatt = 0;
             for (int r = 0; r < runden; r++) {
                 Welt x = neu(n, st, uint32_t(r * 13 + n));
                 for (auto& q : x.sp) q.computer = q.aktiv;
                 int t = 0;
+                const int vorher = alle + neu_;
                 for (; t < 900 * TAKT && !x.gewonnen; t++) {
                     std::array<Eingabe, 4> e;
                     for (int i = 0; i < 4; i++) e[size_t(i)] = computerspieler(x, i, .7f);
@@ -200,9 +288,9 @@ int main(int c, char** v) {
                     for (auto& q : x.ereignisse) fiel += q.art == EA::SkFaellt, alle += q.art == EA::SkAlle, neu_ += q.art == EA::Neustart;
                 }
                 PRUEFE(x.gewonnen, "Stufe %d mit %d nicht geschafft: Runde %d, x %.0f", int(st), n, x.spiel.runde, x.steinkugel.pos.x);
-                s += t;
+                s += t, glatt += alle + neu_ == vorher;
             }
-            printf("  %3d/%.1f/%.1f/%.1f", s / runden / TAKT, double(fiel) / runden, double(alle) / runden, double(neu_) / runden);
+            printf("  %3d/%.1f/%.1f/%.1f/%d%%", s / runden / TAKT, double(fiel) / runden, double(alle) / runden, double(neu_) / runden, 100 * glatt / runden);
         }
         puts("");
     }
