@@ -374,7 +374,7 @@ static void bossLeiste(const Welt& w) {
         if (f > .02f) DrawRectangleRounded({X, Y, std::max(H, B * f), H}, 1, 10, c);
     };
     balken(bLeiste, {255, 240, 214, 255});
-    balken(v, b.phase ? Color{255, 120, 60, 255} : Color{228, 74, 92, 255});
+    balken(v, w.bossSchild() ? Color{246, 190, 62, 255} : b.phase ? Color{255, 120, 60, 255} : Color{228, 74, 92, 255});  // Gold: gerade prallt alles ab
     DrawRectangleRounded({X + 10, Y + 4, std::max(0.f, B * v - 20), 5}, 1, 6, {255, 255, 255, 70});
     if (b.art == BA::Einsiedler) {  // zieht zweimal um
         for (int k = b.phase + 1; k < 3; k++) DrawRectangleRounded({X + B * float(3 - k) / 3 - 3, Y - 5, 6, H + 10}, 1, 4, {40, 30, 62, 255});

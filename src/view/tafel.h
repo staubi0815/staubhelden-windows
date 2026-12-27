@@ -3,7 +3,7 @@ struct Anleitung {
     const char *name, *ziel;
     struct {
         const char *taste, *text;  // „S“ ist der Stick, leer ein Punkt
-    } zeile[3];
+    } zeile[4];
 };
 // ab 1: Minispiele (SA), ab 60: Aufgaben auf dem Kampfplatz, ab 80: Bosse (BA), ab 120: Aufgaben mitten im Bosskampf. 0: nichts zu erklären
 int tafelNr(const Welt& w) {
@@ -31,10 +31,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
           {"S", "Y halten und frei zielen, dann loslassen. Zu zweit: Riesenstein!"}}},
         {"Hilfe! Ohne Bremse!",
          "Lenkt den Karren zusammen ins Tal!",
-         {{"S", "Hoch und runter: Alle lehnen sich, so lenkt ihr"}, {"B", "Vor Baumstämmen hüpfen, am besten alle"}}},
+         {{"S", "Hoch und runter: Alle lehnen sich, so lenkt ihr"}, {"B", "Vor Baumstämmen hüpfen, am besten alle"}, {"R", "Halten: schneller. Je mehr mitmachen, desto mehr"}}},
         {"Schleimritt!",
          "Holt euch die Fahnen von den Kobolden zurück!",
-         {{"S", "Hüpfen"}, {"A", "Halten und loslassen: großer Satz"}, {"", "Hüpft auf Kobolde, wenn sie müde sind"}}},
+         {{"S", "Hüpfen"}, {"A", "Halten und loslassen: großer Satz"}, {"R", "Halten: schneller hüpfen"}, {"", "Hüpft auf Kobolde, wenn sie müde sind"}}},
         {"Ein Moorkrake!",
          "Gebt ihm Pfeffer, bis er niest!",
          {{"Y", "Am Arm halten: ziehen, dann geht das Maul auf"},
@@ -140,7 +140,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          "Stoßt dem Knochenritter die Rüstung ab!",
          {{"S", "Durch die goldenen Ringe reiten: Schwung für alle"},
           {"B", "Über die Hürden springen"},
-          {"A", "Zustoßen, wenn sich der weiße Ring schließt"}}},
+          {"A", "Zustoßen, wenn sich der weiße Ring schließt"}, {"R", "Halten: schneller reiten"}}},
         {"Nachts im Heckengarten!",
          "Sammelt alle Noten, dann ist das Lied wieder ganz!",
          {{"S", "Über die Noten laufen. Geistern aus dem Weg gehen"},
@@ -195,7 +195,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          "Sammelt Edelsteine, sonst bleibt das Tor zu!",
          {{"S", "Hoch und runter: Gleis wechseln"},
           {"B", "Über Lücken hüpfen"},
-          {"A", "Felsen und Fledermäuse weghauen. Balken ausweichen!"}}},
+          {"A", "Felsen und Fledermäuse weghauen. Balken ausweichen!"}, {"R", "Halten: schneller"}}},
         {"Eimerkette!",
          "Wasser macht aus Lava Stein: Baut eine Brücke!",
          {{"Y", "Eimer nehmen und an der Quelle füllen"},
@@ -285,7 +285,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                         "Sammle Edelsteine, sonst bleibt das Tor zu!",
                                         {{"S", "Hoch und runter: Gleis wechseln"},
                                          {"B", "Über Lücken hüpfen"},
-                                         {"A", "Felsen und Fledermäuse weghauen. Balken ausweichen!"}}},
+                                         {"A", "Felsen und Fledermäuse weghauen. Balken ausweichen!"}, {"R", "Halten: schneller"}}},
                                        {"Eimerkette!",
                                         "Wasser macht aus Lava Stein: Bau eine Brücke!",
                                         {{"Y", "Eimer nehmen und an der Quelle füllen"},
@@ -421,12 +421,12 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          "Fliegt bis zur Oase, bevor er zerfranst!",
                                          {{"B", "Schwung nach oben, dort wo ihr sitzt: Vorn hebt sich die Nase"},
                                           {"", "Ringe schenken einen neuen Faden, Felsen reißen einen heraus"},
-                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}}},
+                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}, {"R", "Halten: schneller fliegen"}}},
                                         {"Fliegender Teppich!",
                                          "Flieg bis zur Oase, bevor er zerfranst!",
                                          {{"B", "Kurz drücken: Schwung nach oben. Loslassen: sinken"},
                                           {"", "Ringe schenken einen neuen Faden, Felsen reißen einen heraus"},
-                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}}}};
+                                          {"A", "Geier verscheuchen, sie klauen Kristalle"}, {"R", "Halten: schneller fliegen"}}}};
     if (nr == int(SA::Teppich)) return &TEPPICH[allein];
     static const Anleitung HUETCHEN[] = {{"Das Hütchenspiel!",
                                           "Findet eure Datteln wieder!",
@@ -580,7 +580,7 @@ static bool tafelBild(const Welt& w, int nr, float y, float g, float zeit) {
     for (int i = 0; i < n; i++) {
         const auto& q = t->zeile[i];
         const float zy = y + (146 + i * 56) * g;
-        static const Color F[3] = {{206, 62, 66, 255}, {214, 150, 40, 255}, {52, 160, 84, 255}};
+        static const Color F[4] = {{206, 62, 66, 255}, {214, 150, 40, 255}, {52, 160, 84, 255}, {52, 160, 84, 255}};
         if (nr > 80) DrawRectangleRounded({links - 16 * g, zy - 5 * g, 104 * g, 46 * g}, .5f, 8, F[nr == 120 && i < 2 ? 1 - i : nr == 121 ? i < 2 : i]);
         if (q.taste[0] == 'S')
             stickBild(links + 36 * g, zy + 17 * g, 21 * g, zeit);
@@ -605,7 +605,8 @@ void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, 
     const bool rat = !fehlt && tafelNr(w);  // was hier zu tun ist
     if (rat) {
         DrawRectangleRounded({60, 8, 1160, 138}, .2f, 8, {40, 30, 62, 238});
-        tafelBild(w, tafelNr(w), 156, .72f, zeit);
+        const Anleitung* t = tafelVon(w, tafelNr(w));
+        tafelBild(w, tafelNr(w), 156, t && t->zeile[3].taste ? .61f : .72f, zeit);  // vier Zeilen: etwas kleiner, sonst verdeckt sie die Tasten
     }
     viewText("Pause", 640, rat ? 14 : 180, rat ? 68 : 96, WHITE, 1);
     if (fehlt) viewText("Ein Controller fehlt. Bitte verbinden!", 640, 146, 34, {255, 220, 120, 255}, 1);

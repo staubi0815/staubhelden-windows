@@ -191,6 +191,13 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         return;
     }
     bool ganz = g.art == Art::Teil;
+    // Nur ein Riese haut durch den Schild. Beim Verwandeln hilft auch das nicht
+    if (((ganz && bossSchild()) || starkSchild(g)) && (boss.z == BZ::Wandel || held < 0 || sp[held].kraft != Kr::Riese)) {
+        if (art == Ha::Neben) return;
+        if (g.blitz <= 0) melde(EA::SchildKling, g.pos, float(held), El::Kein, richtung);
+        g.blitz = 5;
+        return;
+    }
     if (ganz && (boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht || boss.z == BZ::Befreit)) {
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
         g.blitz = 5;
@@ -226,6 +233,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     }
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
+    if (ganz ? boss.puste && !boss.lohn : g.puste && g.z == GZ::Pause && !riesig(g.art)) f *= ganz && boss.z == BZ::Wanken ? 1.25f : 1.5f;  // außer Atem nach der großen Attacke
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);

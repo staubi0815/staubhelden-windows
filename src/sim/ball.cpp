@@ -314,6 +314,21 @@ void Welt::spielEnde() {
         g.lebt = false;
     }
 }
+// Wer R hält, treibt an (quer die linke Taste). Sitzen alle im selben Gefährt, zählt jeder Mensch gleich viel
+void Welt::eilen() {
+    auto& s = spiel;
+    const bool gibt = s.art == SA::Talfahrt || s.art == SA::Loren || s.art == SA::Teppich || s.art == SA::Lanze;
+    int da = 0, drueckt = 0;
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        const auto& p = sp[size_t(i)];
+        if (!gibt || !p.aktiv || p.computer) continue;
+        const bool ja = p.vorher.renn || p.vorher.sprung;
+        if (ja && !(s.eilt >> i & 1)) melde(EA::Eile, p.pos, float(i));
+        s.eilt = uint8_t(ja ? s.eilt | 1 << i : s.eilt & ~(1 << i));
+        da++, drueckt += ja;
+    }
+    s.eile += ((da ? float(drueckt) / float(da) : 0) - s.eile) * .06f;
+}
 bool Welt::spielAblauf() {
     auto& s = spiel;
     if (s.art == SA::Keins) return false;
@@ -328,6 +343,7 @@ bool Welt::spielAblauf() {
             g >= 0)
             ge[g].matt = true;
     }
+    eilen();
     if (s.art == SA::Tennis      ? tennis()
         : s.art == SA::Billard   ? billard()
         : s.art == SA::Katapult  ? katapultSpiel()

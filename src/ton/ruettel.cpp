@@ -108,6 +108,7 @@ void takt(const Welt& w) {
             case EA::AbVoll: dort(e.pos, 0, .28f, 4); break;
             case EA::AbSchuss: nur(e.wert, .18f + .16f * std::min(2.f, laenge(e.nach)), .2f, 9); break;
             case EA::SchlRumst: nur(e.wert, .75f, .4f, 18); break;
+            case EA::Eile:
             case EA::SchlRast: nur(e.wert, .15f, .3f, 10); break;
             case EA::KrakeHaelt: nur(e.wert, .4f, .3f, 18); break;
             case EA::MbSchlag: nur(e.wert, .3f * std::max(.5f, e.nach.x), .15f, 6); break;
@@ -503,6 +504,9 @@ void takt(const Welt& w) {
             // Für alle
             case EA::BossWirkt:
             case EA::BossPrallt: rings(e.pos, 12, .42f, .1f, 13); break;
+            case EA::SchildKling:
+                if (e.wert >= 0) rings(e.pos, 2.6f, .16f, .3f, 4);
+                break;
             case EA::BossWandel: alle(.4f, .3f, 34); break;
             case EA::BossFrei: alle(.5f, .4f, 50); break;
             case EA::Erdbeben: alle(.5f, .1f, 26); break;

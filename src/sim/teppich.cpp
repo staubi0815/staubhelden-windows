@@ -23,7 +23,7 @@ float Welt::tpSitz(int i) const {
 }
 float Welt::tpTempo() const {
     const auto& s = teppich;
-    return TEMPO[int(stufe)] * (1 + .08f * float(spiel.runde - 1)) * (1 - .05f * float(std::min(s.versuch, 4))) * (helfer ? .9f : 1.f) * (s.wackelt > 45 ? .72f : 1.f);
+    return TEMPO[int(stufe)] * (1 + .08f * float(spiel.runde - 1)) * (1 - .05f * float(std::min(s.versuch, 4))) * (helfer ? .9f : 1.f) * (s.wackelt > 45 ? .72f : 1.f) * eilig();
 }
 // Erst der Weg, der immer frei ist, dann die Hindernisse darum herum und Kristalle auf der Linie
 void Welt::tpMehr(float ab, float bis) {

@@ -1919,6 +1919,8 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 mach(n + 1, (na + "-wirkt").c_str(), b.t == b.ansage + 5);
             }
         mach(40, "m20-wankt", b.z == Z::Wanken && b.t == 40);
+        mach(1898, "m26-puste", b.puste && b.t == 40);
+        for (auto& q : w.ereignisse) mach(1899, "m27-kling", q.art == EA::SchildKling && b.z == Z::Angriff);
         mach(41, "m21-wandel1", b.z == Z::Wandel && b.t == 60);
         mach(42, "m22-wandel2", b.z == Z::Wandel && b.t == 90);
         mach(43, "m23-befreit1", b.z == Z::Befreit && b.t == 10);
@@ -2855,6 +2857,11 @@ static int arenaBilder(int teil) {
             bild(TextFormat("a2-%s-1", N[i]), [&] { viewZeichne(x, {}, true); });
             rechne(x, 170, .4f);
             bild(TextFormat("a2-%s-2", N[i]), [&] { viewZeichne(x, {}, true); });
+            auto schild = [&](bool danach) { return std::any_of(x.ge.begin(), x.ge.end(), [&](auto& g) { return g.lebt && (danach ? g.puste && g.z == GZ::Pause && g.t > 14 : x.starkSchild(g) && g.t > 14); }); };
+            for (int danach = 0; danach < 2; danach++) {  // ein Starker holt hinter seinem Schild aus, danach ist er außer Atem
+                for (int t = 0; t < 3000 && !schild(danach); t++) rechne(x, 1, .2f);
+                bild(TextFormat("a2-%s-%s", N[i], danach ? "puste" : "schild"), [&] { viewZeichne(x, {}, true); });
+            }
         }
         for (int i : {0, 1, 6}) {  // Portal: noch weit weg, davor, einer wartet, drüben
             Welt x;

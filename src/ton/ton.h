@@ -130,6 +130,9 @@ enum class K {
     Schnarch,  // Opa Granit: Chrrr … püüüh
     Richtig,  // Taste im richtigen Moment: helles Bling
     Daneben,
+    SchildAuf,  // ein goldener Schild geht auf
+    Kling,      // und lässt alles abprallen
+    Puuuh,
     Zahl
 };
 enum class M {

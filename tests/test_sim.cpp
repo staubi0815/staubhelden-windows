@@ -1546,6 +1546,33 @@ int main() {
             PRUEFE(kracht && s.strecke[0].weg);
         }
     }
+    puts("R macht auch Karren, Loren, Teppich und Ponys schneller, und Schleime hüpfen flinker");
+    {
+        const struct { const char* datei; SA art; } FAHRT[] = {{"data/level-1-4.json", SA::Talfahrt}, {"data/level-6-1.json", SA::Loren}, {"data/level-7-1.json", SA::Teppich}, {"data/level-4-5.json", SA::Lanze}, {"data/level-2-2.json", SA::Ritt}};
+        for (auto& f : FAHRT)
+            for (int menschen : {1, 2}) {  // zu zweit hält nur einer R: dann hilft es halb so viel
+                float tempo[2]{};
+                for (int r : {0, 1}) {
+                    Welt x = platz(f.datei, f.art, menschen, 4);
+                    float weg = 0;
+                    std::array<Eingabe, 4> e{};
+                    for (int z = 0; z < 900; z++) {
+                        e[0].renn = r;
+                        const float vor = f.art == SA::Talfahrt ? x.karren.pos.x : f.art == SA::Loren ? x.loren.fahrt : f.art == SA::Teppich ? x.teppich.fahrt : x.lanze.x;
+                        const V2 o = x.sp[0].pos;
+                        if (f.art == SA::Ritt) e[0].weg = {z / 60 % 2 ? 1.f : -1.f, 0};
+                        x.tick(e);
+                        const float nach = f.art == SA::Talfahrt ? x.karren.pos.x : f.art == SA::Loren ? x.loren.fahrt : f.art == SA::Teppich ? x.teppich.fahrt : x.lanze.x;
+                        if (f.art == SA::Ritt) weg += laenge(x.sp[0].pos - o);
+                        else if (f.art == SA::Lanze) tempo[r] = std::max(tempo[r], x.lanze.z == 1 ? x.lanze.tempo : 0.f);
+                        else if (std::fabs(nach - vor) < 1) tempo[r] = std::max(tempo[r], std::fabs(nach - vor) * 60);
+                    }
+                    if (f.art == SA::Ritt) tempo[r] = weg / 15;
+                }
+                printf("  %s, %d Menschen: %.1f ohne, %.1f mit R\n", f.datei, menschen, tempo[0], tempo[1]);
+                PRUEFE(tempo[1] > tempo[0] * (f.art == SA::Ritt ? 1.12f : menschen > 1 ? 1.1f : 1.25f));
+            }
+    }
     puts("An einer Ecke zweier Flächen bleibt niemand hängen, der geradeaus drückt");
     for (float schraeg : {0.f, .02f, -.02f}) {
         std::ifstream l("data/level-2-1.json");

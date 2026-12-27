@@ -252,7 +252,24 @@ void Welt::bossStarten(BA a) {
     if (istMeister(a)) meisterStarten();
     melde(EA::BossDa, ge[boss.teil[0]].pos, float(int(a)));
 }
+// Während seiner größten Attacke und beim Verwandeln schützt ihn ein Schild, danach ist er außer Atem. Ausgenommen sind Angriffe,
+// bei denen man ihn gerade treffen soll, und Bosse, an die man ohnehin nur über eine Aufgabe herankommt.
+static int schildAb(BA a, int angriff, bool ganz) {  // je Angriff ein Bit. ganz: bis zum Ende, sonst nur, solange er ausholt
+    static const struct { BA art; int vorher, alles; } S[] = {
+        {BA::Schuettelbaum, 0, 1 << 1}, {BA::Schleimkoenig, 1 << 2, 1 << 3}, {BA::Anklopfer, 0, 1 << 2}, {BA::Baumriese, 1 << 3, 0},
+        {BA::Wichtelturm, 0, 1 << 3}, {BA::Brummelyeti, 0, 1 << 3}, {BA::Knochenritter, 1 << 2, 0}, {BA::Kanonengolems, 1 << 1, 0},
+        {BA::Einsiedler, 0, 1 << 3 | 1 << 5}, {BA::Drache, 0, 1 << 0}, {BA::Staubkoenig, 0, 1 << 0 | 1 << 5}, {BA::Kettenkarl, 0, 1 << 2},
+        {BA::Hammerhans, 0, 1 << 2}, {BA::BumerangBert, 1 << 1, 0}, {BA::Goldritter, 0, 1 << 3 | 1 << 5}, {BA::Ruediger, 1 << 2, 1 << 4},
+        {BA::Rasselina, 0, 1 << 3}, {BA::Knarz, 0, 1 << 4}};
+    if (angriff >= 0)
+        for (auto& s : S)
+            if (s.art == a) return (ganz ? s.alles : s.vorher) >> angriff & 1;
+    return 0;
+}
+static bool schildDabei(const Boss& b) { return schildAb(b.art, b.angriff, true) || schildAb(b.art, b.angriff, false); }
 void Welt::bossZustand(BZ z, int dauer) {
+    // Auch wer danach feststeckt oder taumelt, ist außer Atem
+    boss.puste = (z == BZ::Luecke || z == BZ::Wanken) && boss.z == BZ::Angriff && boss.folge < 0 && (boss.t >= boss.ansage || boss.schritt) && schildDabei(boss);
     boss.z = z;
     boss.t = 0;
     boss.dauer = dauer;
@@ -341,8 +358,26 @@ void Welt::bossAnsage(int angriff, int grund) {
     bossZustand(BZ::Angriff);
     melde(EA::BossAnsage, ge[boss.vorn()].pos, float(angriff));
 }
+bool Welt::bossSchild() const {
+    const auto& b = boss;
+    if (b.art == BA::Keiner || b.luft) return false;
+    if (b.z == BZ::Wandel) return true;
+    return b.z == BZ::Angriff && (schildAb(b.art, b.angriff, true) ? b.schritt != -1 : schildAb(b.art, b.angriff, false) && b.t < b.ansage && b.schritt <= 0);
+}
+// Auch von den Gegnern haben das einige, aber nur die großen: die Starken der Arena, der Troll beim Rundschlag und der Golem beim Stampfen
+bool Welt::starkSchild(const Gegner& g) const {
+    if (!g.lebt || g.z != GZ::Ansage || g.trug || g.eis > 0 || g.netz > 0) return false;
+    if (g.art == Art::Troll) return g.zahl == 1;
+    if (g.art == Art::Golem) return g.zahl == 0;
+    return plan.arena && g.gross && !riesig(g.art);
+}
 void Welt::bossTakt() {
     auto& b = boss;
+    if (const bool s = bossSchild(); s != b.schild) {
+        b.schild = s;
+        melde(s ? EA::SchildAuf : EA::SchildWeg, ge[b.vorn()].pos, 2.f + ge[b.vorn()].dick);
+    }
+    if (b.puste && b.t == 0) melde(EA::BossPuste, ge[b.vorn()].pos);
     b.t++;
     if (b.wankRuhe > 0) b.wankRuhe--;
     kroneTakt();
@@ -496,8 +531,9 @@ void Welt::bossTakt() {
                 default:
                     break;
             }
-            if (fertig && b.z == BZ::Angriff)
-                bossZustand(BZ::Luecke, b.folge >= 0 ? 24 : b.schritt != -1 ? 24 : b.kette ? luecke * 13 / 10 : luecke);
+            if (fertig && b.z == BZ::Angriff) {
+                bossZustand(BZ::Luecke, b.folge >= 0 ? 24 : schildDabei(b) ? std::max(100, luecke * 3 / 2) : b.schritt != -1 ? 24 : b.kette ? luecke * 13 / 10 : luecke);
+            }
             break;
         }
         case BZ::Luecke:

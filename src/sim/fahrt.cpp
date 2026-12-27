@@ -152,7 +152,7 @@ bool Welt::talfahrt() {
     if (r.ruhe > 0) r.ruhe--;
     r.schwung = std::max(0.f, r.schwung - .012f);
     // Tempo und Lenkung
-    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * (r.wackelt > 30 ? .6f : 1.f), lenk = 0;
+    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? .6f : 1.f), lenk = 0;
     if (r.bereit >= 0) {
         float dx = 1e9f;
         for (auto& h : r.strecke)

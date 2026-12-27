@@ -246,6 +246,8 @@ void Welt::gegner(int i) {
         if (g.z == GZ::Ansage) g.z = GZ::Pause, g.t = 0, g.dauer = 40;
     }
     if (kippLiegt(g) && (kippLiegtDa(i) || !g.lebt)) return;
+    if (g.z == GZ::Laeuft) g.puste = false;
+    else if (!g.puste && starkSchild(g)) g.puste = true, melde(EA::SchildAuf, g.pos, 1.f, El::Kein, {float(i), 0});
     if (riesig(g.art) && starkTakt(i)) return;
     const bool eis = !plan.eis.empty() && aufEis(g.pos);
     if (eis && laenge(g.schub) > 3 && g.z == GZ::Laeuft) starr = true;  // rutscht gerade weg

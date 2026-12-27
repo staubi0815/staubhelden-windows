@@ -65,8 +65,11 @@ void Welt::rittHeld(int i, const Eingabe& e) {
     if (laenge(e.weg) < .3f || r.ruhe > 0) return;
     p.blick = norm(e.weg);
     r.gross = false;
-    los(r.h, p.pos, rittRand(p.pos + e.weg * WEIT_KLEIN, 1), HOPS_KLEIN);
+    const bool eilt = e.renn || e.sprung;  // R: flachere, schnellere Hüpfer
+    los(r.h, p.pos, rittRand(p.pos + e.weg * WEIT_KLEIN, 1), eilt ? HOPS_KLEIN * 7 / 10 : HOPS_KLEIN);
     melde(EA::RittHops, p.pos, float(i));
+    if (eilt && !(spiel.eilt >> i & 1)) melde(EA::Eile, p.pos, float(i));
+    spiel.eilt = uint8_t(eilt ? spiel.eilt | 1 << i : spiel.eilt & ~(1 << i));
 }
 void Welt::rittLandet(int i) {
     auto& p = sp[i];

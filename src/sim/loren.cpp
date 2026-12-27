@@ -18,7 +18,7 @@ float Welt::lrSpalte(int i) const {
     for (int k = 0; k < i; k++) nr += sp[k].aktiv;
     return -7.5f + (float(nr) - float(spielerzahl() - 1) / 2) * 3;
 }
-float Welt::lrTempo() const { return TEMPO[int(stufe)] * (1 + .09f * float(spiel.runde - 1)) * (1 - .06f * float(std::min(loren.versuch, 4))) * (helfer ? .9f : 1.f); }
+float Welt::lrTempo() const { return TEMPO[int(stufe)] * (1 + .09f * float(spiel.runde - 1)) * (1 - .06f * float(std::min(loren.versuch, 4))) * (helfer ? .9f : 1.f) * eilig(); }
 void Welt::lrRand(V2& p, float r) const {
     for (auto& k : plan.kampf) {
         if (k.spiel != SA::Loren || (lrLaeuft() && loren.fertig < LR_LAND) || !k.f.drin(p, -1)) continue;

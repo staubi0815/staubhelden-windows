@@ -106,6 +106,47 @@ static Ergebnis kampf(const LevelPlan& p, int n, Stufe s, float k, int runden, i
     t.join();
     return e;
 }
+// Der goldene Schild: lässt nichts durch, dauert nicht ewig, und danach steht der Boss offen. Für alle Bosse
+static void schilde() {
+    std::vector<LevelPlan> alle;
+    for (int welt = 1; welt <= 9; welt++)
+        for (int l = 1; l <= 5; l++)
+            if (auto p = plan(std::to_string(welt) + "-" + std::to_string(l)); bossPlatz(p) >= 0) alle.push_back(p);
+    for (BA a : {BA::Kettenkarl, BA::Hammerhans, BA::BumerangBert, BA::Goldritter, BA::Klunkerkoenig}) {
+        auto p = plan("1-3");
+        p.kampf[size_t(bossPlatz(p))].boss = a, alle.push_back(p);
+    }
+    std::atomic<size_t> nr{0};
+    std::mutex m;
+    auto arbeit = [&] {
+        for (size_t r; (r = nr++) < alle.size();) {
+            const auto& p = alle[r];
+            const BA art = p.kampf[size_t(bossPlatz(p))].boss;
+            auto x = platz(p, bossPlatz(p), {0, 1, 2, -1}, Stufe::Mittel, 11);
+            int zu = 0, laengste = 0, summe = 0, auf = 0, kling = 0, puste = 0, durch = 0;
+            for (int t = 0; t < TAKT * 240 && x.boss.z != BZ::Befreit; t++) {
+                E4 in;
+                for (int i = 0; i < 3; i++) in[size_t(i)] = computerspieler(x, i, .3f), x.sp[size_t(i)].leben = x.sp[size_t(i)].maxLeben;
+                const bool vor = x.bossSchild() && x.boss.z == BZ::Angriff;
+                const int leben = x.boss.leben;
+                x.tick(in);
+                bool riese = false;  // der darf
+                for (auto& q : x.sp) riese |= q.kraft == Kr::Riese;
+                durch += vor && x.bossSchild() && x.boss.leben < leben && !riese;
+                zu = x.bossSchild() && x.boss.z == BZ::Angriff ? zu + 1 : 0, laengste = std::max(laengste, zu), summe += zu > 0;
+                auf += gab(x, EA::SchildAuf), kling += gab(x, EA::SchildKling), puste += x.boss.puste && x.boss.t == 1;
+            }
+            std::lock_guard<std::mutex> l(m);
+            printf("  %-24s Schild %2d-mal, längster %4.1f s, %2.0f %% der Zeit, Kling %3d, außer Puste %2d, frei %d\n", x.bossWerte().name.c_str(), auf, laengste / 60., 100. * summe / std::max(1, x.takt), kling, puste, x.boss.z == BZ::Befreit);
+            if (art != BA::Einsiedler) PRUEFE(!durch);  // wer beim Krebs auf dem Dach landet, kommt auch so durch
+            PRUEFE(laengste < 60 * 9);
+            if (art != BA::Klunkerkoenig && art != BA::Grossmaul && art != BA::Berta && art != BA::Granit) PRUEFE(auf > 0 && puste > 0);
+        }
+    };
+    std::thread t(arbeit);
+    arbeit();
+    t.join();
+}
 static void tabelle(const LevelPlan& p, int runden) {
     printf("%s: Sekunden / Neustarts / verlorene Herzen / Wanken bei 1, 2, 3, 4 Spielern\n",
            w.boss[int(p.kampf[bossPlatz(p)].boss) - 1].name.c_str());
@@ -370,6 +411,9 @@ int main(int c, char** v) {
             PRUEFE(weh);
         }
     }
+    puts("Goldener Schild");
+    schilde();
+    if (c > 1 && std::string(v[1]) == "schild") return printf("%d Prüfungen, %d Fehler\n", int(anzahl), int(fehler)), fehler ? 1 : 0;
     puts("Bahn trifft genau dort, wo sie gezeichnet ist");
     {
         Gefahr f;

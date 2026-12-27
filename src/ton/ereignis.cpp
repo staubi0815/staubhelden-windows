@@ -2646,6 +2646,11 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::SchatzVerliert: s(K::Sternchen, .8f, z); break;
             case EA::SchatzWeg: s(K::Pluff, .8f, .8f), s(K::Kichern, .8f, 1.2f); break;
             case EA::SchatzGefangen: s(K::Bluete, 1), s(K::Kombi, .9f, 1.3f); break;
+            case EA::SchildAuf: e.wert >= 2 ? s(K::SchildAuf, .9f, z) : s(K::SchildAuf, .4f, 1.3f); break;
+            case EA::SchildKling: s(K::Kling, .6f, z); break;
+            case EA::SchildWeg: s(K::Sternchen, .4f, 1.4f); break;
+            case EA::Eile: s(K::Rolle, .7f, 1.5f), s(K::Pluff, .4f, 1.6f); break;
+            case EA::BossPuste: s(K::Puuuh, .8f, z); break;
             case EA::Nachschub: ton::spiel(K::Welle, .8f, 0, 1.15f); break;
             case EA::Starker:
                 s(K::Rums, .9f, .6f * z), ton::spiel(K::Welle, .7f, 0, .7f);

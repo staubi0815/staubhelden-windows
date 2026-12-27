@@ -213,6 +213,8 @@ struct Spiel {
     int dauer = 0;                   // wer lange braucht, bekommt mehr Zielhilfe
     int kette = 0, letzter = -999;   // Kugeln kurz hintereinander im Brunnen
     int wen = -1, wurf = 0, schlaege = 0;  // wer zuletzt an der Reihe war, wie lange der Riesenapfel schon fliegt
+    float eile = 0;                        // gemeinsame Fahrt: So viele der Menschen halten R, 1 = alle
+    uint8_t eilt = 0;                      // je Held ein Bit
 };
 constexpr float FAHRT_RUNDE = 96;  // so lang ist einer der drei Abschnitte
 constexpr float FAHRT_RAMPE = 7.44f, FAHRT_KANTE = 2.1f;  // Länge und Höhe der Sprungrampe am Ende
@@ -2184,6 +2186,7 @@ inline bool kegelt(const Spieler& p, float l) { return p.z == SZ::Kegeln && l < 
 enum class GZ : uint8_t { Entsteht, Laeuft, Ansage, Pause, Betaeubt, Schlaeft };
 struct Gegner {
     bool lebt = false;
+    bool puste = false; // stand eben hinter seinem Schild und ist jetzt außer Atem
     bool matt = false;  // Nachzügler aus einem offenen Loch: gibt keine Punkte
     Art art = Art::Knochling;
     V2 pos, blick{0, 1}, schub;
@@ -2393,6 +2396,7 @@ struct Boss {
     std::array<int, 3> teil{-1, -1, -1};                   // Körper in der Gegnerliste
     V2 von, nach;                                          // Bewegung im Angriff
     bool luft = false;                                     // gerade nicht zu treffen
+    bool schild = false, puste = false;                    // Schild: siehe bossSchild. puste: Danach ist er außer Atem, Treffer tun mehr weh
     int krone = 0;                                         // Schleimkönig: welcher Körper sie trägt
     bool lohn = false;                                     // wankt, weil eine Aufgabe gelang: Treffer tun mehr weh
     int baum = -1;                                         // Schüttelbaum: in diesen Baum kracht er gleich
@@ -3054,7 +3058,9 @@ enum class EA : uint16_t {
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
-    JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe
+    JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe,
+    SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
+    // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
 constexpr int WIRK_FERN = 6, WIRK_KRAFT = 9, STOSS_ENDE = 13, WURF_ENDE = 16, KUPPEL_ENDE = 16, NETZE_JE = 3,
@@ -3700,6 +3706,9 @@ struct Welt {
     void golemPruef(V2 o) { golem.kugel = {}, golemKugel(0, ge[size_t(boss.teil[0])].pos + o); }  // nur für Tests: Golem 0 legt eine Kugel dorthin
     void wuestePruef(int was, int i = 0) { was == 0 ? skorpionKippt(i) : was == 1 ? tpRumst(0, 3) : tpStrecke(); }  // nur für Tests
     void glutPruef(int was, int i = 0) { was == 0 ? murmelTeilt(i, {1, 0}) : was == 1 ? lrRumst(i) : lrStrecke(); }  // nur für Tests
+    void eilen();                           // R macht Karren, Loren, Teppich und Ponys schneller
+    float eilig() const { return 1 + .35f * spiel.eile; }
+    bool bossSchild() const, starkSchild(const Gegner& g) const;  // gerade prallt alles ab
     void bossTest(int angriff) { bossZiel(), bossAnsage(angriff, w.br.gross); }  // nur für Tests und Prüfbilder
     V2 tauPlatz(int k) const;
     int tauFrei(int i) const;

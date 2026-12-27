@@ -188,7 +188,7 @@ bool Welt::lzSpiel() {
         return true;
     }
     const float ende = (d * RAND - s.x) * d;  // so weit noch bis zur Wende
-    const float soll = std::min(s.z == 4 ? 15.f : TEMPO[int(stufe)] * (1 + .04f * float(spiel.runde)), 1.5f + std::max(0.f, ende) * 1.3f);
+    const float soll = std::min(s.z == 4 ? 15.f : TEMPO[int(stufe)] * (1 + .04f * float(spiel.runde)) * eilig(), 1.5f + std::max(0.f, ende) * 1.3f);
     s.tempo += std::clamp(soll - s.tempo, -.25f, .13f);
     const float vorher = s.x;
     s.x += d * s.tempo * DT;

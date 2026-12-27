@@ -591,6 +591,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         s -= q.dieb == 4 ? -6.f : q.dieb * 3.f;  // den Kuchendieb zuerst, wer flieht, darf laufen
         if (q.art == Art::Kipp) s += kippLiegt(q) ? -2.f * k : 4.f;  // im Stehen lohnt es sich nicht
         if (loeweSitzt(q)) s += 40;  // prallt alles ab
+        if (w.starkSchild(q)) s += 3.f * k;
         if (q.art == Art::Kessel) s -= 3.f * k;  // erst die Quelle
         if (q.art == Art::Schuetz || q.art == Art::Schatz) s -= 2.f * k;
         if (q.art == Art::Trommelmaus) s += q.bange ? 3.f : -4.f * k;
@@ -711,6 +712,11 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             e.angriff = zf < .35f + k * .65f && w.takt % 6 < 3;
     }
     e.spezial = nahe >= 3 && zf < k && w.takt % 8 < 4;
+    if (((q.art == Art::Teil && w.bossSchild()) || w.starkSchild(q)) && zf < .3f + k * .7f) {  // Schild: Abstand halten und aufladen
+        if (weit < 3) e.weg = norm(norm(p.pos - q.pos) + norm(mitte - p.pos) * .6f);
+        e.spezial = false, e.angriff = k > .4f;
+        return e;
+    }
     if (tamo && p.abwehrPause == 0 && weit < 4.5f && p.ladung <= 8 && zf < .3f + k * .7f) {  // steht hier noch keiner?
         bool schon = false;
         for (auto& t : w.pf) schon |= t.lebt && t.besitzer == i && laenge(t.pos - w.ge[z].pos) < 3.2f;

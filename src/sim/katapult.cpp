@@ -164,7 +164,7 @@ void Welt::katapultTakt() {
                 if (riesig && q.lebt && q.art == Art::Wagen) wagenBricht(g, s.wer);  // gleich zwei Stockwerke
             }
             else if (q.art == Art::Teil) {
-                if (boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht ||
+                if (boss.luft || bossSchild() || boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht ||
                     boss.z == BZ::Befreit)
                     continue;
                 q.blitz = 12, voll++;

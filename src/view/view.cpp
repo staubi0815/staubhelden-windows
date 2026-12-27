@@ -1620,9 +1620,10 @@ int viewArt[4] = {1, 1, 1, 1};
 int viewKostuem[4] = {};
 static void kfLeeren();  // kraftlauf.h
 static void wgLeeren();  // wege.h
+static void sdLeeren();  // schild.h
 static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     noten.clear(), eff.clear(), worte.clear(), scherben.clear();
-    kfLeeren(), wgLeeren();
+    kfLeeren(), wgLeeren(), sdLeeren();
     meldungZeit = kreisZeit = 0;
     bannerZeit = 0;
     torBrach = pfahlTipp = wechselTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
@@ -1939,6 +1940,8 @@ static void kfTakt(const Welt& w);
 static bool wgEreignis(const Welt& w, const Ereignis& e);  // wege.h
 static void wgTakt(const Welt& w);
 static void wgLeuchten(const Welt& w);
+static bool sdEreignis(const Welt& w, const Ereignis& e);  // schild.h
+static void sdTakt(const Welt& w), sdLeuchten(const Welt& w), sdBoden(const Welt& w);
 static void kfHinweis(const Welt& w, const Ereignis& e);
 static void lzTakt(const Welt& w);
 static void ritterTaktBild(const Welt& w);
@@ -2724,7 +2727,7 @@ void viewEreignisse(const Welt& w) {
                                                         : "Alle steckten in Blasen, der Kampf beginnt neu");
                 break;
             default:
-                if (!wgEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
+                if (!wgEreignis(w, e) && !sdEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
                     !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
@@ -2787,7 +2790,7 @@ void viewTakt(const Welt& w) {
     if (meldungZeit > 0 && bannerZeit <= 0) meldungZeit--;  // wartet, bis das Banner weg ist
     for (auto& t : worte) t.zeit++;
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
-    kfTakt(w), wgTakt(w);
+    kfTakt(w), wgTakt(w), sdTakt(w);
     for (int i = 0; i < 4; i++) {
         if (lichtZeit[i] > 0) lichtZeit[i]--;
         if (bereitZeit[i] > 0) bereitZeit[i]--;
@@ -3693,6 +3696,7 @@ static void effekte(const Welt* w) {
         kroneBoden(*w);
         waldBoden(*w);
         bandeBoden(*w);
+        sdBoden(*w);
         if (bossDa(*w) && w->boss.luft &&
             w->boss.art == BA::Schleimkoenig) {  // der fliegende König: dunkle Scheibe genau unter ihm
             auto& g = w->ge[w->boss.vorn()];
@@ -3884,7 +3888,7 @@ static void effekte(const Welt* w) {
                 steht({z.pos.x, .75f, z.pos.z}, z.r * 2.3f, 0, zuv(5), mitA(c, a));
                 steht({z.pos.x - z.r * .4f, 1.6f, z.pos.z}, .8f, 0, zuv(6), mitA(WHITE, a));
             }
-    if (w) wgLeuchten(*w);
+    if (w) sdLeuchten(*w), wgLeuchten(*w);
     if (w)
         for (int i = 0; i < 4; i++)
             if (w->sp[i].aktiv && (w->sp[i].z == SZ::Blase || skBlase(*w, i) || plNass(*w, i) || taSchlapp(*w, i))) {
@@ -4268,6 +4272,7 @@ static int heldTakt[4];
 #include "klapper.h"
 #include "kraftlauf.h"
 #include "wege.h"
+#include "schild.h"
 #include "jux.h"
 static std::string uhrzeit(int takte) { return TextFormat("%d:%02d", takte / TAKT / 60, takte / TAKT % 60); }
 #include "wertung.h"

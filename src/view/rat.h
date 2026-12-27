@@ -72,6 +72,7 @@ static Rat bossRat(const Welt& w) {
         if (b.teil[1] >= 0 && w.ge[size_t(b.teil[1])].lebt) return rBei(rDrauf("Auf die Hand hauen!"), w.ge[size_t(b.teil[1])].pos, 2.2f);
         if (b.angriff == 0) return rBei(rDrauf("Er hustet: draufhauen!"), o, 4.2f);
     }
+    if (b.puste && b.z == BZ::Luecke && !(b.art == BA::Knochenritter && !b.phase)) return rBei(rDrauf("Außer Puste: draufhauen!"), o, kopf);
     switch (b.art) {
         case BA::Schuettelbaum:
             if (a == 0 && warnt) return rWeg("Raus aus den Kreisen!");
