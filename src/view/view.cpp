@@ -57,7 +57,7 @@ void main(){ if(durch>0.){ vec2 q=floor(gl_FragCoord.xy); if(fract((q.x+2.*q.y)*
  float l=max(dot(N,L),0.)*s; vec3 V=normalize(auge-p); vec3 H=normalize(L+V); float g=dot(N,H); g*=g; g*=g; g*=g; g*=g; g*=g; float r=1.-max(dot(N,V),0.); r*=r*r;
  vec3 a=mix(vec3(.34,.30,.38),vec3(.56,.62,.78),N.y*.5+.5); vec3 e=f*nachts(a+l*vec3(1.7,1.5,1.2)+r*.4)+g*(vec3(.22)+vec3(1.1,.8,.3)*c.a)*s*(1.-dunkel*.8); o=vec4(mix(fertig(e),ton.rgb,ton.a),1.); })";
 // Boden: zwei Kacheln, dazwischen eine grobe Wegkarte mit ausgefranstem Rand
-// Umriss der Helden in Spielerfarbe. durch: als Punktmuster auch dort, wo etwas davorsteht
+// Umriss der Helden in Spielerfarbe. k = 0: als volle Fläche auch dort, wo etwas davorsteht
 static const char* F_RAND = R"(#version 330
 out vec4 o; uniform vec4 ton; uniform float durch; void main(){ if(durch>0.){ vec2 q=floor(gl_FragCoord.xy*.5); if(mod(q.x+q.y,2.)<1.) discard; } o=vec4(ton.rgb,1.); })";
 static const char* F_BODEN = F_KOPF R"(
@@ -1573,6 +1573,7 @@ static const char *gkPose(const Welt& w, int i), *gbPose(const Welt& w, int i), 
 static float pgDeck(const Welt& w, int i), gbDeck(const Welt& w, int i), psDeck(const Welt& w, int i);
 static bool gbTierBild(const Welt& w, int i), gbDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const Welt* ringWelt = nullptr;
+static void freiText(const Welt& w, const char* t, Vector2 m, float g, Color f);  // ringe.h
 static void grBild(const Welt& w);  // granit.h
 static float grDeck(const Welt& w, int i);
 static const char* grPose(const Welt& w, int i);
@@ -1618,6 +1619,7 @@ struct Wort {                    // kurzer Text über dem Geschehen
     V2 p;
     int zeit;
     Color f;
+    Vector2 ab{};  // rückt zur Seite, wenn dort schon etwas steht
 };
 static std::vector<Wort> worte;
 struct Note {
@@ -1632,7 +1634,10 @@ struct Scherbe {  // Bruchstück eines Krugs, hüpft davon und verschwindet
 };
 static std::vector<Scherbe> scherben;
 static char meldung[96];  // wer in der Blase steckt und wer wen befreit hat
-static int meldungZeit = 0;
+static int meldungZeit = 0, meldungAlt = 0;  // Alt: so lange steht sie schon
+static struct { std::string t; Color f; int zeit; } meldungDanach;
+static bool meldungNeu = false;
+#include "lesen.h"
 static Color meldungFarbe = WHITE;
 static bool staubWeg[SCHLEIER];
 static int kreisZeit = 0;  // Kreis des Herzsafts
@@ -1656,7 +1661,8 @@ static void sdLeeren();  // schild.h
 static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     noten.clear(), eff.clear(), worte.clear(), scherben.clear();
     kfLeeren(), wgLeeren(), sdLeeren();
-    meldungZeit = kreisZeit = 0;
+    meldungZeit = kreisZeit = 0, meldungDanach = {};
+    zeileLeer();
     bannerZeit = 0;
     torBrach = pfahlTipp = wechselTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
     for (bool& b : staubWeg) b = false;
@@ -1696,9 +1702,16 @@ static int symbolAbwehr(const Spieler& p) {
 }
 static const char* wer(const Welt& w, int i) { return TextFormat("P%d %s", i + 1, HN[int(w.sp[i].held)]); }
 static void melden(const std::string& t, Color f, int zeit) {
+    const std::string da = meldung;
+    if (meldungZeit > 0 && zeit > 0 && t != da && woerterIn(da) > 3 && meldungAlt < lesezeit(da) && !eiliger(t)) {  // die erste ist noch nicht gelesen
+        meldungDanach = {t, f, zeit};
+        return;
+    }
     snprintf(meldung, sizeof meldung, "%s", t.c_str());
     meldungFarbe = f;
-    meldungZeit = zeit;
+    if (meldungZeit <= 0 || t != da) meldungAlt = 0, meldungNeu = true;
+    meldungZeit = std::max(zeit, zeit > 0 ? lesezeit(t) + 16 : 0);
+    meldungDanach = {};
 }
 static void ringsum(FA a, V2 p, float y, int n, float gr, float dauer, Color f, float tempo, float hoch) {
     float s = zf() * 6.28f;
@@ -2820,7 +2833,13 @@ void viewTakt(const Welt& w) {
     noten.erase(std::remove_if(noten.begin(), noten.end(), [](auto& n) { return n.t > 130; }), noten.end());
     if (bannerZeit > 0) bannerZeit--;
     if (herzHuepft > 0) herzHuepft--;
-    if (meldungZeit > 0 && bannerZeit <= 0) meldungZeit--;  // wartet, bis das Banner weg ist
+    if (meldungZeit > 0 && bannerZeit <= 0) {  // wartet, bis das Banner weg ist
+        meldungZeit--, meldungAlt++;
+        if (!meldungDanach.t.empty() && (meldungZeit <= 0 || meldungAlt >= lesezeit(meldung))) {
+            const auto q = std::exchange(meldungDanach, {});
+            meldungZeit = 0, melden(q.t, q.f, q.zeit);
+        }
+    }
     for (auto& t : worte) t.zeit++;
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
     kfTakt(w), wgTakt(w), sdTakt(w);
@@ -2904,8 +2923,13 @@ struct Auftrag {
     int wer = 0;                   // Spielernummer ab 1: bekommt einen Umriss
     bool luft = false;             // Trugbild: wirft keinen Schatten
     int gold = 0;                  // goldene Teile, je eines ein Bit
+    int held = 0;                  // Spielernummer ab 1, auch ohne Umriss
 };
 static std::vector<Auftrag> auf;
+std::vector<TextSpur>* viewTextSpur = nullptr;
+int viewOhne = 0;
+bool viewMessung = false, viewNurAnzeige = false;
+static int spurStumm = 0;  // der ganze Satz steht schon in der Spur
 static void pose(Figur& f, Bild& b, int anim, float bild, bool schleife, float blendTempo = .2f) {
     auto& a = f.a[anim];
     if (b.anim != anim) {
@@ -2916,7 +2940,7 @@ static void pose(Figur& f, Bild& b, int anim, float bild, bool schleife, float b
             b.blende = 1;
         b.anim = anim;
     }
-    b.blende = std::min(1.f, b.blende + blendTempo * std::max(1, takteSeit));
+    if (!viewMessung) b.blende = std::min(1.f, b.blende + blendTempo * std::max(1, takteSeit));
     bild = schleife ? fmodf(bild, float(a.n - 1)) : std::clamp(bild, 0.f, float(a.n - 1));
     int i = int(bild), j = std::min(i + 1, a.n - 1);
     float r = bild - i;
@@ -3048,7 +3072,7 @@ static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  //
     }
     rlDisableVertexArray();
 }
-// Damit niemand seine Figur aus den Augen verliert: Rand in Spielerfarbe, hinter Gegnern und Mauern ein Punktmuster.
+// Damit niemand seine Figur aus den Augen verliert: Rand in Spielerfarbe, hinter Gegnern und Mauern eine Fläche in dieser Farbe.
 // Muss nach allem anderen und vor den Helden selbst gezeichnet werden
 static unsigned pRand;
 static int uRand, uRandDurch;
@@ -3067,11 +3091,11 @@ static void umrisse(const Matrix& vp) {
         rlSetUniform(oRand.form, a.form, RL_SHADER_UNIFORM_VEC4, 1);
         rlSetUniform(oRand.kn, a.b->jetzt, RL_SHADER_UNIFORM_VEC4, a.f->knochen * 3);
         rlEnableVertexArray(a.f->vao);
-        for (int k = 0; k < 5; k++) {  // erst das Punktmuster, dann viermal leicht versetzt der Rand
-            const float dick = !k ? 0 : bLevel && bPlan.burg ? 3.8f : 2.4f, durch = k || rProben.id ? 0.f : 1.f;
+        for (int k = 0; k < 5; k++) {  // erst die Fläche, dann viermal leicht versetzt der Rand
+            const float dick = !k ? 0 : bLevel && bPlan.burg ? 3.8f : 2.4f, durch = 0;
             const float rand[2] = {(k & 1 ? dick : -dick) / 640, (k & 2 ? dick : -dick) / 360};
             rlSetUniform(uRand, rand, RL_SHADER_UNIFORM_VEC2, 1), rlSetUniform(uRandDurch, &durch, RL_SHADER_UNIFORM_FLOAT, 1);
-            if (rProben.id) kernDeckung(k ? 1.f : .5f);
+            if (rProben.id) kernDeckung(k ? 1.f : .9f);
             if (k)
                 rlEnableDepthTest();
             else
@@ -3544,9 +3568,13 @@ static void pfahlBoden(const Welt& w) {
 static void pfahlZeichen(const Welt& w) {
     for (auto& q : w.pf) {
         if (!q.lebt || q.t < 6) continue;
-        const Vector2 m = bildOrt({q.pos.x, q.riese ? 4.35f : 2.45f, q.pos.z}, kam);
+        Vector2 m = bildOrt({q.pos.x, q.riese ? 4.35f : 2.45f, q.pos.z}, kam);
         const bool leer = q.sorte == HERZ && !q.riese && w.sp[size_t(q.besitzer)].herzVorrat <= 0;
-        const float r = (q.riese ? 25.f : 17.f) * (1 + .25f * q.schlag / 14.f), y = m.y + 2.5f * sinf(w.takt * .07f + q.pos.x);
+        const float r = (q.riese ? 25.f : 17.f) * (1 + .25f * q.schlag / 14.f);
+        float y = m.y + 2.5f * sinf(w.takt * .07f + q.pos.x);
+        const Vector2 ab = freierFleck({m.x - r - 3, m.y - r - 3, 2 * r + 6, 2 * r + 6}, {}, rufOben());
+        belegen({m.x + ab.x - r - 3, m.y + ab.y - r - 3, 2 * r + 6, 2 * r + 6});
+        m.x += ab.x, y += ab.y;
         DrawCircleV({m.x, y}, r + 3, {40, 30, 62, 235}), DrawCircleV({m.x, y}, r, leer ? Color{96, 90, 116, 255} : mitA(SPF[q.besitzer], .8f));
         static const int S[3] = {25, 21, 27};
         DrawTexturePro(tSymbol, sym(S[q.sorte]), {m.x - r * .85f, y - r * .85f, r * 1.7f, r * 1.7f}, {}, 0, leer ? Color{150, 150, 160, 200} : WHITE);
@@ -3554,8 +3582,12 @@ static void pfahlZeichen(const Welt& w) {
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.mut <= 0 || p.z == SZ::Blase || !viewArt[i]) continue;
-        const Vector2 m = bildOrt({p.pos.x + .72f * p.gross, p.y + 1.5f, p.pos.z}, kam);
-        const float g = (p.mutMal > 1.4f ? 40.f : p.mutMal < 1.2f ? 24.f : 31.f), hopp = 4 * fabsf(sinf(w.takt * .1f));
+        Vector2 m = bildOrt({p.pos.x + .72f * p.gross, p.y + 1.5f, p.pos.z}, kam);
+        static Vector2 war[4];
+        const float g = (p.mutMal > 1.4f ? 40.f : p.mutMal < 1.2f ? 24.f : 31.f) * std::max(.75f, rufMass());
+        war[i] = freierFleck({m.x - g / 2, m.y - g / 2, g, g}, war[i], rufOben());
+        m.x += war[i].x, m.y += war[i].y, belegen({m.x - g / 2, m.y - g / 2, g, g});
+        const float hopp = 4 * fabsf(sinf(w.takt * .1f));
         DrawTexturePro(tSymbol, sym(27), {m.x - g / 2, m.y - g / 2 - hopp, g, g}, {}, 0, mitA(WHITE, std::min(1.f, p.mut / 40.f)));
     }
 }
@@ -4165,6 +4197,7 @@ static void probe(const Matrix& vp, bool schatten) {
     }
 }
 static void szene(const Welt* w, const Einstellung& e) {
+    if (viewNurAnzeige) return;
     if (!w) kulissenWeg = bodenWeg = false;  // Karte, Buch und Titel haben immer Boden
     viewDreiecke = viewAufrufe = 0;
     static int bildNr = 0;
@@ -4309,9 +4342,33 @@ static void szene(const Welt* w, const Einstellung& e) {
     EndShaderMode();
     spur("Bild: Welt fertig");
 }
+// Prüfstand: ein Held allein als weiße Fläche. Der Vergleich mit dem Bild zeigt, wie viel von ihm zu sehen ist
+void viewMaske(int i) {
+    ClearBackground(BLACK);
+    BeginMode3D(kam);
+    rlEnableShader(pRand);
+    rlSetUniformMatrix(oRand.vp, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+    rlDisableDepthTest();
+    const float ton[4] = {1, 1, 1, 1}, rand[2] = {}, durch = 0;
+    rlSetUniform(oRand.ton, ton, RL_SHADER_UNIFORM_VEC4, 1);
+    rlSetUniform(uRand, rand, RL_SHADER_UNIFORM_VEC2, 1), rlSetUniform(uRandDurch, &durch, RL_SHADER_UNIFORM_FLOAT, 1);
+    for (auto& a : auf) {
+        if (a.held != i + 1) continue;
+        rlSetUniform(oRand.ort, a.ort, RL_SHADER_UNIFORM_VEC4, 1);
+        rlSetUniform(oRand.skal, &a.skal, RL_SHADER_UNIFORM_FLOAT, 1);
+        rlSetUniform(oRand.form, a.form, RL_SHADER_UNIFORM_VEC4, 1);
+        rlSetUniform(oRand.kn, a.b->jetzt, RL_SHADER_UNIFORM_VEC4, a.f->knochen * 3);
+        rlEnableVertexArray(a.f->vao);
+        rlDrawVertexArrayElements(0, a.f->indizes, 0);
+    }
+    rlDisableVertexArray(), rlDisableShader(), rlEnableDepthTest();
+    EndMode3D();
+}
 void viewText(const char* t, float x, float y, float g, Color f, int a) {
+    if (zeileOben && a == 1 && x == 640 && y == 8 && ringWelt) t = zeileHalten(t, ringWelt->takt);
     Vector2 m = MeasureTextEx(schrift, t, g, 0);
     if (a) x -= a == 1 ? m.x / 2 : m.x;
+    if (viewTextSpur && !spurStumm) viewTextSpur->push_back({t, {x, y, m.x, m.y}, g, f.a});
     Color s{40, 30, 60, (unsigned char)(f.a * .8f)};
     float o = std::max(1.5f, g * .05f);
     for (auto d : {Vector2{-o, 0}, {o, 0}, {0, -o}, {0, o * 1.6f}}) DrawTextEx(schrift, t, {x + d.x, y + d.y}, g, 0, s);
@@ -4629,6 +4686,8 @@ static void zielZeichen(const Welt& w) {
         pfeil(r + 7, {40, 30, 62, 255}), pfeil(r + 3, WHITE), pfeil(r - 1, SPF[i]);
     }
 }
+static Vector2 zeichenOrt[4];  // wo die Nummer gerade steht
+static float zeichenR[4];
 static void ichZeichen(const Welt& w) {
     static float gr[4];
     static int frisch[4];
@@ -4668,6 +4727,7 @@ static void ichZeichen(const Welt& w) {
             }
     for (int i = 0; i < 4; i++) {
         seit[i] += (weg[i] - seit[i]) * .2f;
+        zeichenR[i] = R[i], zeichenOrt[i] = {X[i] + seit[i], Y[i]};
         if (R[i] <= 0) continue;
         const float x = X[i] + seit[i], y = Y[i], r = R[i];
         DrawTriangle({x - r * .6f, y + r * .85f}, {x - seit[i] * .3f, y + r * 1.75f}, {x + r * .6f, y + r * .85f}, {40, 30, 62, 255});
@@ -4751,34 +4811,7 @@ static void punkte(float x, float y, int welche, Color c, float g = 1) {
         DrawCircleV({x + dx[q] * g, y + dy[q] * g}, (q == welche ? 6.5f : 3.5f) * g,
                     q == welche ? c : Color{150, 140, 170, 255});
 }
-static bool ringGedrueckt(Vector2 m, int welche) {  // der nächste Held zu diesem Zeichen
-    if (!ringWelt) return false;
-    float weit = 260;
-    bool ja = false;
-    for (int i = 0; i < 4; i++) {
-        const auto& p = ringWelt->sp[size_t(i)];
-        if (!p.aktiv || p.computer || !viewArt[i]) continue;
-        const Vector2 o = bildOrt({p.pos.x, 2.6f, p.pos.z}, kam);
-        if (const float l = Vector2Distance(o, m); l < weit) weit = l, ja = welche == 4 ? p.vorher.renn || p.vorher.sprung : welche == 2 ? p.vorher.hoch : welche ? p.vorher.angriff : p.vorher.sprung;
-    }
-    return ja;
-}
-// Taste mit rundem Balken: Blase befreien, Truhe öffnen
-// welche: 0 Y, 1 A, 2 B, 3 ZL, 4 R
-static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche = 0) {
-    const bool unten = ringGedrueckt(m, welche);  // leuchtet, solange der Held darunter sie drückt
-    float puls = unten ? .9f : laeuft ? 1.f : 1 + .08f * sinf(takt * .2f), r = 34 * puls;
-    DrawCircleV(m, r + 12, unten ? Color{84, 170, 96, 245} : Color{40, 30, 62, 235});
-    DrawRing(m, r, r + 9, 0, 360, 40, {100, 92, 128, 255});
-    DrawRing(m, r - 1, r + 10, -90, -90 + 360 * std::min(1.f, voll), 40, {130, 255, 150, 255});
-    if (welche == 3)  // Schultertaste
-        viewText(quer ? "SR" : "ZL", m.x, m.y - 21, 40, WHITE, 1);
-    else if (quer)
-        punkte(m.x, m.y, welche == 4 ? 1 : welche == 2 ? 2 : 1 - welche, WHITE, 1.4f);
-    else
-        viewText(welche == 4 ? "R" : welche == 2 ? "B" : welche ? "A" : "Y", m.x, m.y - 24, 48, WHITE, 1);
-    viewText(text, m.x, m.y - r - 48, 32, {190, 255, 200, 255}, 1);
-}
+#include "ringe.h"
 // Tamo erklärt sich beim Spielen: Womit er ein Totem baut, wann Trommeln es weckt, und dass Freunde draufhauen dürfen
 static void totemZeichen(const Welt& w) {
     if (w.wahlZeit || w.wellenPause > 0 || !w.gegnerzahl()) return;
@@ -4861,6 +4894,8 @@ void viewTasten(const char* t, float x, float y, float g, Color f, int a, int ar
     float b = -L;
     for (auto& q : teile) b += breit(q) + L;
     if (a) x -= a == 1 ? b / 2 : b;
+    if (viewTextSpur && !spurStumm) viewTextSpur->push_back({t, {x, y, b, g}, g, f.a});
+    const struct Stumm { Stumm() { spurStumm++; } ~Stumm() { spurStumm--; } } stumm;
     for (auto& q : teile) {
         int k = taste(q);
         if (k < 0)
@@ -5096,14 +5131,17 @@ static void dingeBild(const Welt& w) {  // alles, was im Level steht
     }
 }
 void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
-    ringWelt = &w;
+    ringWelt = &w, rufe.clear();
     kulissenWeg = sfSegelt(w) || tpFliegt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w) || hsInnen(w) || gmInnen(w) || dnInnen(w) || vonVorn(w), bodenWeg = dfFliegt(w) || dnInnen(w) || vonVorn(w);
     auf.clear();
     baender.clear();
     for (int i = 0; i < 4; i++)
-        if (w.sp[i].aktiv)
+        if (w.sp[i].aktiv) {
+            const size_t von = auf.size();
             spielerBild(w, i);
-        else
+            for (size_t q = von; q < auf.size(); q++) auf[q].held = i + 1;
+            if (viewOhne >> i & 1) auf.erase(auf.begin() + long(von), auf.end());
+        } else
             bSp[i].anim = -1;
     for (int i = 0; i < MAX_GEGNER; i++) {
         auto& g = w.ge[i];
@@ -5324,7 +5362,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             viewText(TextFormat("%s  %s", w.plan.nummer.c_str(), w.plan.name.c_str()), 640, 8, 30, WHITE, 1);
         else if (w.fahnenZahl())
             viewText("Bringt die Fahnen zum Mast!", 640, 8, 30, WHITE, 1);
-        else if (paradeZeile(w) || spielZeile(w))
+        else if (paradeZeile(w) || [&] { zeileOben = true; const bool da = spielZeile(w); zeileOben = false; return da; }())
             ;
         else if (w.arenaDa() && !bossDa(w))
             arenaKopf(w);
@@ -5372,26 +5410,34 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         totemZeichen(w);
         lastZeichen(w);
         ratZeichen(w);
-    blasenBild(w);
-        kraftMarken(w);
+    rufImmer = true, blasenBild(w), rufImmer = false;
         rucksackZeichen(w);
-        pfahlZeichen(w);
         wgZahlenBild(w);
-        const float meldungY = w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten || w.spiel.art == SA::Loecher || w.spiel.art == SA::Mauer || w.spiel.art == SA::Scheibe ? 122 : w.spiel.art == SA::Pst ? 160 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84;
-        std::vector<Rectangle> voll;  // hier steht schon Text, das nächste Wort rückt darunter
+        float meldungY = w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten || w.spiel.art == SA::Loecher || w.spiel.art == SA::Mauer || w.spiel.art == SA::Scheibe ? 122 : w.spiel.art == SA::Pst ? 160 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : w.spiel.art == SA::Fussball ? 128 : 84;
+        belege(w);
+        static bool meldungTief = false;  // steht oben gerade jemand, kommt sie nach unten
+        if (meldungZeit > 0 && bannerZeit <= 0 && std::exchange(meldungNeu, false)) {
+            const float b = MeasureTextEx(schrift, meldung, 38, 0).x;
+            meldungTief = heldImText(w, {640 - b / 2 - 20, meldungY - 14, b + 40, 74}) && !heldImText(w, {640 - b / 2, 540, b, 44});
+        }
+        if (const float b = MeasureTextEx(schrift, meldung, 38, 0).x; meldungZeit > 0 && bannerZeit <= 0 && !meldungTief && heldImText(w, {640 - b / 2, meldungY, b, 40}) && !heldImText(w, {640 - b / 2, 540, b, 44})) meldungTief = true;
+        if (meldungTief) meldungY = 540;
         if (meldungZeit > 0 && bannerZeit <= 0)
-            if (const float b = MeasureTextEx(schrift, meldung, 38, 0).x; b > 0) voll.push_back({640 - b / 2, meldungY, b, 38});
-        for (auto& t : worte) {
+            if (const float b = MeasureTextEx(schrift, meldung, 38, 0).x; b > 0) belegt.push_back({640 - b / 2, meldungY, b, 38});
+        antwortPlatz(w), ringeBild(w), kraftMarken(w), pfahlZeichen(w), freiBild(w);
+        const float wm = std::max(rufMass(), .8f);
+        for (size_t n = 0; n < worte.size(); n++) {
+            auto& t = worte[n];
             Vector2 m = vonVorn(w) ? bildOrt({t.p.x, t.p.z, kMitte.z}, kam) : bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
             if (antwortDeckt(m)) continue;
-            float auf = std::min(1.f, .6f + t.zeit * .08f);
-            const float br = MeasureTextEx(schrift, t.t, 38, 0).x, x = std::clamp(m.x, std::max(110.f, br / 2 + 10), std::min(1170.f, 1270 - br / 2));
-            Rectangle platz{x - br / 2, std::clamp(m.y - 20, 80.f, 580.f), br, 36};
-            for (int k = 0; k < 4; k++)
-                for (auto& q : voll)
-                    if (CheckCollisionRecs(platz, q)) platz.y = q.y + q.height + 1;
-            voll.push_back(platz);
-            viewText(t.t, x, platz.y, 38 * auf, mitA(t.f, (60 - t.zeit) / 14.f), 1);
+            bool doppelt = false;  // dasselbe Wort daneben liest niemand zweimal
+            for (size_t k = n + 1; k < worte.size(); k++) doppelt |= !strcmp(worte[k].t, t.t) && laenge(worte[k].p - t.p) < 5;
+            if (doppelt) continue;
+            const float auf = std::min(1.f, .6f + t.zeit * .08f), br = MeasureTextEx(schrift, t.t, 38 * wm, 0).x, x = std::clamp(m.x, br / 2 + 10, 1270 - br / 2);
+            const Rectangle platz{x - br / 2, std::clamp(m.y - 20, rufOben(), 580.f), br, 36 * wm};
+            t.ab = freierFleck(platz, t.ab, rufOben());
+            belegt.push_back({platz.x + t.ab.x, platz.y + t.ab.y, br, 36 * wm});
+            viewText(t.t, x + t.ab.x, platz.y + t.ab.y, 38 * wm * auf, mitA(t.f, (60 - t.zeit) / 14.f), 1);
         }
         ratBand(w);
         antwortBild(w);
@@ -5411,6 +5457,15 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         float y = bossImBild(w) ? 470 : juMitte(w, ju) ? 116 : 200;                                 // beim Boss unten, damit man ihn sieht
         const bool oben = bannerOben && w.kampf >= 0 && w.wellenPause <= 0;  // rückt hoch, sobald sie kommen
         if (oben) y = w.suLaeuft() ? 506 : 68;  // beim Kochen unten, oben hängt das Rezept
+        static bool tief = false;  // steht gerade jemand dort, kommt sie nach unten
+        static float war = 0;
+        if (bannerZeit > war || w.takt < 3) tief = false;
+        if (oben && !tief) {
+            const float b = std::max(MeasureTextEx(schrift, banner, 54, 0).x, MeasureTextEx(schrift, banner2, 32, 0).x);
+            tief = heldImText(w, {640 - b / 2 - 10, 60, b + 20, 130}) && !heldImText(w, {640 - b / 2, 470, b, 100});
+        }
+        war = bannerZeit;
+        if (oben && tief && !w.suLaeuft()) y = 476;
         viewText(banner, 640, y, oben ? 54 : 92, mitA({255, 244, 190, 255}, a), 1);
         if (banner2[0]) viewText(banner2, 640, y + (oben ? 58 : 96), oben ? 32 : 36, mitA(WHITE, a), 1);
     }

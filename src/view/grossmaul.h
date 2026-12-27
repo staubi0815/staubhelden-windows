@@ -340,17 +340,14 @@ static void gmZeichen(const Welt& w) {
             const bool quer = viewArt[i] == 2;
             for (auto& b : belegt)
                 if (std::fabs(b.x - o.x) < 210 && std::fabs(b.y - o.y) < 64) o.y = b.y - 64 < 130 ? b.y + 74 : b.y - 64;
-            if (s.welle && x < 1e8f && p.pos.x < x && p.pos.x > x - 6) {
-                tastenRing(o, 0, quer, "über die Welle!", w.takt, false, 2), belegt.push_back(o);
-                continue;
-            }
+            if (s.welle && x < 1e8f && p.pos.x < x && p.pos.x > x - 6) continue;  // die Welle sieht er selbst
             if (tuba) {
                 if (s.welle || laenge(p.pos - w.zpTuba()) > ZP_ZIEHT) continue;
                 if (!s.offen && !s.zieht[size_t(i)]) continue;  // „warten" steht schon oben
                 belegt.push_back(o);
-                if (w.zpGleichZu() && s.zieht[size_t(i)]) viewText("Gleich loslassen …", o.x, o.y, 30, GOLDGELB, 1);
+                if (w.zpGleichZu() && s.zieht[size_t(i)]) freiText(w, "Gleich loslassen …", o, 30, GOLDGELB);
                 else if (s.offen) tastenRing(o, s.zug, quer, "zieht!", w.takt, false, 0);
-                else viewText("Loslassen!", o.x, o.y, 34, {255, 120, 104, 255}, 1);
+                else freiText(w, "Loslassen!", o, 34, {255, 120, 104, 255});
                 continue;
             }
             int k = -1;

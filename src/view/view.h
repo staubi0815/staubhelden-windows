@@ -184,3 +184,15 @@ extern bool viewRuhig;               // eine Tafel liegt darüber: keine große 
 void viewHilfe(const sim::Welt& w);  // Tasten je Spieler, für Start und Pause
 int viewZeichen(sim::DA d);          // Zeichen fürs dritte Ziel
 extern int viewDreiecke, viewAufrufe;
+// Für den Prüfstand am PC (pruefstand.cpp), im Spiel immer aus
+struct TextSpur {
+    std::string t;
+    Rectangle r{};
+    float gr = 0;
+    int deckt = 255;  // 0: noch durchsichtig
+};
+extern std::vector<TextSpur>* viewTextSpur;  // schreibt jeden Text eines Bildes mit
+extern int viewOhne;                         // diese Helden fehlen im Bild, je Held ein Bit
+extern bool viewMessung;                     // Figuren halten still
+extern bool viewNurAnzeige;                  // die Welt gar nicht malen, nur Texte und Anzeige
+void viewMaske(int i);                       // nur dieser Held aus dem letzten Bild, ganz weiß und durch alles hindurch

@@ -9,7 +9,14 @@ struct Antwort {
     float hoch = 2.6f;
     int t = 0;
 };
-constexpr int ANTWORT_LANG = 80;
+static float rufMass(), rufOben();  // ringe.h
+static Vector2 freierFleck(Rectangle r, Vector2 war, float oben);
+static void formReihe(int wer, float x, float y, float r, float a);
+static void belegen(Rectangle r);
+static int antwortLang(const Antwort& a) {  // so lange bleibt sie stehen: lange genug zum Lesen, ohne Wort nur kurz
+    if (a.folge.empty()) return rufMass() < .8f ? 48 : 70;
+    return std::max(80, 14 + 16 * (1 + int(std::count(a.folge.begin(), a.folge.end(), ' '))));
+}
 static std::array<Antwort, 5> antwort;  // je Held eine, die letzte über dem Boss
 static std::array<bool, 5> antwortDa{};
 static std::array<int, 4> antwortWartet{}, sprungWartet{};  // gedrückt, aber noch ist nichts passiert
@@ -255,7 +262,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
 }
 static void antwortTakt(const Welt& w) {
     for (size_t k = 0; k < 5; k++)
-        if (antwortDa[k] && ++antwort[k].t > ANTWORT_LANG) antwortDa[k] = false;
+        if (antwortDa[k] && ++antwort[k].t > antwortLang(antwort[k])) antwortDa[k] = false;
     if (bandT > 0) bandT--;
     for (int& q : hartRuhe) q = std::max(0, q - 1);
     static BZ zuletzt = BZ::Auftritt;
@@ -306,41 +313,63 @@ static bool antwortDeckt(Vector2 m) {  // dort steht schon eine Antwort, ein zwe
         if (antwortDa[k] && fabsf(antwortOrt[k].x - m.x) < 190 && fabsf(antwortOrt[k].y - m.y) < 100) return true;
     return false;
 }
+static std::array<Vector2, 5> antwortAb{};
+static std::array<int, 5> antwortWer{};  // für wen: Dieselbe Antwort für zwei nebeneinander steht nur einmal
+static void antwortPlatz(const Welt& w) {  // nie auf einer Figur, nie auf einer anderen Antwort
+    if (viewRuhig) return;
+    const float s = rufMass();
+    antwortWer.fill(0);
+    for (size_t k : {4, 0, 1, 2, 3}) {
+        if (!antwortDa[k]) continue;
+        const auto& a = antwort[k];
+        const V2 o = k < 4 ? w.sp[k].pos : a.ort;
+        Vector2 m = bildOrt({o.x, a.hoch + (k < 4 ? w.sp[k].y : 0), o.z}, kam);
+        m = {std::clamp(m.x, 130.f, 1150.f), std::clamp(m.y - 30, 212.f, 600.f)};
+        bool schon = false;
+        for (size_t n = 0; n < k && k < 4 && !schon; n++)
+            if (antwortWer[n] && antwort[n].gut == a.gut && antwort[n].taste == a.taste && antwort[n].folge == a.folge && abs(antwort[n].t - a.t) < 30 && fabsf(antwortOrt[n].x - m.x) < 200 && fabsf(antwortOrt[n].y - m.y) < 160) antwortWer[n] |= 1 << k, schon = true;
+        if (schon) continue;
+        antwortWer[k] = k < 4 ? 1 << k : 16;
+        const float mass = k < 4 ? s : 1, gr = (k < 4 ? 30 : 38) * std::max(mass, .8f), g = 42 * mass, halb = std::max(g, a.folge.empty() ? 0.f : MeasureTextEx(schrift, a.folge.c_str(), gr, 0).x / 2 + 4);
+        m.x = std::clamp(m.x, std::min(halb + 10, 640.f), std::max(1270 - halb, 640.f));
+        const Rectangle r{m.x - halb, m.y - g - 6, 2 * halb, 2 * g + 6 + (a.folge.empty() ? 0 : gr + 4)};
+        if (a.t <= 1) antwortAb[k] = {};
+        const Vector2 ab = freierFleck(r, antwortAb[k], rufOben());
+        antwortAb[k] = ab, antwortOrt[k] = {m.x + ab.x, m.y + ab.y};
+        belegen({r.x + ab.x, r.y + ab.y, r.width, r.height});
+    }
+}
 static void antwortBild(const Welt& w) {
     if (viewRuhig) return;
     for (size_t k = 0; k < 5; k++) {
-        if (!antwortDa[k]) continue;
+        if (!antwortDa[k] || !antwortWer[k]) continue;
         const auto& a = antwort[k];
-        const float t = float(a.t), ein = std::min(1.f, t / 7), weg = std::clamp((ANTWORT_LANG - t) / 14.f, 0.f, 1.f);
-        const V2 o = k < 4 ? w.sp[k].pos : a.ort;
-        Vector2 m = bildOrt({o.x, a.hoch + (k < 4 ? w.sp[k].y : 0), o.z}, kam);
-        m = {std::clamp(m.x + (a.gut ? 0.f : 5 * sinf(t * 1.1f) * std::max(0.f, 1 - t / 18)), 130.f, 1150.f), std::clamp(m.y - 30 - (a.gut ? t * .25f : 0.f), 212.f, 600.f)};
-        antwortOrt[k] = m;
-        const float g = (1 + .7f * (1 - ein) + (a.gut ? .12f * sinf(std::min(t, 24.f) / 24 * PI) : 0.f)) * 36;
+        const float s = k < 4 ? rufMass() : 1, t = float(a.t), ein = std::min(1.f, t / 7), weg = std::clamp((float(antwortLang(a)) - t) / 14.f, 0.f, 1.f);
+        const Vector2 m{antwortOrt[k].x + (a.gut ? 0.f : 5 * sinf(t * 1.1f) * std::max(0.f, 1 - t / 18)), antwortOrt[k].y};
+        const float g = (1 + .5f * (1 - ein) + (a.gut ? .12f * sinf(std::min(t, 24.f) / 24 * PI) : 0.f)) * 36 * s;
         const Color dunkel{40, 30, 62, 240}, gruen{70, 196, 96, 255}, rot{232, 62, 62, 255};
         if (a.gut && t < 26) {  // Bling
             const float u = t / 26;
-            DrawRing(m, g + 70 * u, g + 70 * u + 9 * (1 - u), 0, 360, 48, mitA({190, 255, 170, 255}, 1 - u));
+            DrawRing(m, g + 70 * s * u, g + 70 * s * u + 9 * (1 - u), 0, 360, 48, mitA({190, 255, 170, 255}, 1 - u));
             for (int n = 0; n < 8; n++) {
-                const float q = float(n) * PI / 4 + .3f, l = g + 12 + 62 * u;
+                const float q = float(n) * PI / 4 + .3f, l = g + 12 + 62 * s * u;
                 DrawPoly({m.x + cosf(q) * l, m.y + sinf(q) * l}, 4, 11 * (1 - u), n * 45.f, mitA(n % 2 ? GOLDGELB : WHITE, 1 - u));
             }
         }
-        DrawCircleV(m, g + 6, mitA(dunkel, weg)), DrawCircleV(m, g, mitA(a.gut ? gruen : Color{112, 104, 128, 255}, weg));
-        if (a.taste == 'S') a.gut ? haken(m, g * 1.1f, mitA(WHITE, weg)) : kreuz(m, g * .45f, 11, mitA(rot, weg));
+        DrawCircleV(m, g + 6 * s, mitA(dunkel, weg)), DrawCircleV(m, g, mitA(a.gut ? gruen : Color{112, 104, 128, 255}, weg));
+        if (a.taste == 'S') a.gut ? haken(m, g * 1.1f, mitA(WHITE, weg)) : kreuz(m, g * .45f, 11 * s, mitA(rot, weg));
         else {
             const char text[2] = {a.taste, 0};
-            if (!a.gut) kreuz(m, g * .82f, 11, mitA(rot, weg));  // dahinter, damit die Taste lesbar bleibt
-            if (k < 4 && viewArt[k] == 2) punkte(m.x, m.y, a.taste == 'B' ? 2 : a.taste == 'A' ? 0 : 1, WHITE, 1.4f);
-            else viewText(text, m.x, m.y - 25, 50, mitA(WHITE, weg), 1);
+            if (!a.gut) kreuz(m, g * .82f, 11 * s, mitA(rot, weg));  // dahinter, damit die Taste lesbar bleibt
+            if (k < 4 && viewArt[k] == 2) punkte(m.x, m.y, a.taste == 'B' ? 2 : a.taste == 'A' ? 0 : 1, WHITE, 1.4f * s);
+            else viewText(text, m.x, m.y - 25 * s, 50 * s, mitA(WHITE, weg), 1);
             if (a.gut) {
                 const Vector2 e{m.x + g * .8f, m.y - g * .75f};
-                DrawCircleV(e, 17, mitA(dunkel, weg)), haken(e, 19, mitA({170, 255, 160, 255}, weg));
+                DrawCircleV(e, 17 * s, mitA(dunkel, weg)), haken(e, 19 * s, mitA({170, 255, 160, 255}, weg));
             }
         }
-        bool doppelt = false;  // steht daneben schon dasselbe?
-        for (size_t n = 0; n < k; n++) doppelt |= antwortDa[n] && antwort[n].folge == a.folge && fabsf(antwortOrt[n].x - m.x) < 330 && fabsf(antwortOrt[n].y - m.y) < 40;
-        const float halb = MeasureTextEx(schrift, a.folge.c_str(), k < 4 ? 30 : 38, 0).x / 2 + 14;  // nichts ragt aus dem Bild
-        if (!a.folge.empty() && !doppelt) viewText(a.folge.c_str(), std::clamp(m.x, std::min(halb, 640.f), std::max(1280 - halb, 640.f)), m.y + g + 6, k < 4 ? 30 : 38, mitA(a.gut ? Color{190, 255, 180, 255} : Color{255, 150, 140, 255}, weg), 1);
+        if (const int n = antwortWer[k]; n & (n - 1)) formReihe(n, m.x, m.y - g - 12, 8, weg);
+        const float gr = (k < 4 ? 30 : 38) * std::max(s, .8f);
+        if (!a.folge.empty()) viewText(a.folge.c_str(), m.x, m.y + 36 * s + 6, gr, mitA(a.gut ? Color{190, 255, 180, 255} : Color{255, 150, 140, 255}, weg), 1);
     }
 }

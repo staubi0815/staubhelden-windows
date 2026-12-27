@@ -107,19 +107,14 @@ static void fahrtBoden(const Welt& w) {
         }
     if (w.fahrt.hops >= 0 && w.fahrtHoehe() > .1f) kreis(w.karren.pos, .05f, 1.5f, {40, 30, 62, 120}, .4f, .45f);
 }
-static void fahrtZeichen(const Welt& w) {  // kommt ein Stamm, zeigt der Ring die Taste
+static void fahrtZeichen(const Welt& w) {  // am Anfang: wohin der Stick lenkt
     auto& r = w.fahrt;
     if (w.spiel.art != SA::Talfahrt || w.wellenPause > 0 || r.hops >= 0 || r.umgekippt || r.aus) return;
     int art = 0;
     for (int i = 3; i >= 0; i--)
         if (w.sp[i].aktiv && viewArt[i]) art = viewArt[i];
     if (!art) return;
-    if (w.fahrtStamm() && r.bereit < 0) {
-        Vector2 m = bildOrt({w.karren.pos.x + 3.6f, 4.6f, w.karren.pos.z}, kam);
-        tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 165.f, 560.f)}, 0, art == 2, "hüpfen!", w.takt * 2,
-                   false, 2);
-        return;
-    }
+    if (w.fahrtStamm() && r.bereit < 0) return;
     if (w.spiel.runde > 1 || w.spiel.t > 330) return;
     for (float s : {-1.f, 1.f}) {  // am Anfang zeigen zwei Pfeile, wohin der Stick lenkt
         const float h = 3 * sinf(w.takt * .15f);

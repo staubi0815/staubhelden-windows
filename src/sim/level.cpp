@@ -851,8 +851,12 @@ void Welt::nurSpielen(int platz, bool werten) {
         for (auto& d : dinge)  // der Weg dorthin ist längst frei
             if (d.art == DA::Haufen || d.art == DA::Busch) d.fertig = true, d.t = 99;
     }
-    for (int i = 0; i < MAX_SPIELER; i++) {
-        sp[i].pos = o + V2{(i / 2) * 1.2f, (i % 2) * 1.6f - .8f};
+    // Im Halbkreis nebeneinander, vorn ist die Kamera: So findet jeder gleich seine Figur
+    const int n = std::max(1, spielerzahl());
+    for (int i = 0, nr = 0; i < MAX_SPIELER; i++) {
+        const float q = float(nr) - float(n - 1) * .5f;
+        sp[i].pos = o + V2{float(nr) * 1.6f, (n > 1 ? .5f : -.8f) - .3f * q * q};
+        if (sp[i].aktiv) nr++;
         imFeld(sp[i].pos, .5f);
     }
 }

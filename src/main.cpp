@@ -1,5 +1,6 @@
 // Ablauf: Menü -> Karte -> Spiel -> Karte. Dazu Messung (Konsole) und Bilder (PC).
 #include "platform/platform.h"
+#include "pruefstand.h"
 #include "stand/aufnahme.h"
 #include "stand/stand.h"
 #include "ton/ereignis.h"
@@ -2534,6 +2535,21 @@ static int wolkenBilder() {
     stelle({233, 5}), w.sp[0].pos = w.sp[1].pos = w.sp[2].pos = {219, 2}, laufe(20, {}, false), zeige("w1-ende");
     return 0;
 }
+#ifdef PRUEFSTAND
+// docs/TESTUMGEBUNG.md: --kabine und --zeugnis, dazu ein Minispiel wie bei --film
+static int pruefstandStart(bool kabine, const std::string& name) {
+    std::string nr = name;
+    size_t zweites = 0;
+    if (nr.back() == 'b' || nr.back() == 'c') zweites = size_t(nr.back() - 'a'), nr.pop_back();
+    if (!alleLevel.count(nr)) return printf("Level %s gibt es nicht\n", nr.c_str()), 2;
+    waehle(nr);
+    size_t k = plan.kampf.size();
+    for (size_t q = 0, n = 0; q < plan.kampf.size(); q++)
+        if (plan.kampf[q].spiel != SA::Keins && n++ == zweites) k = q;
+    if (k == plan.kampf.size()) return printf("%s: hier gibt es kein Minispiel\n", name.c_str()), 2;
+    return kabine ? pruefKabine(werte, plan, int(k), name, PF_AUSGABE) : pruefZeugnis(werte, plan, int(k), name, PF_AUSGABE);
+}
+#endif
 // Ein Minispiel, wie es am Fernseher aussieht: Tafel, dann alle paar Sekunden ein Bild. Aufruf --film 1-4 (oder 6-1b für das zweite im Level)
 static int filmBilder(std::string nr) {
     Einstellung e;
@@ -3142,11 +3158,13 @@ int main(int c, char** v) {
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
-    std::string willLevel, nurAblauf, willFilm, willAbspiel;
+    std::string willLevel, nurAblauf, willFilm, willAbspiel, willKabine, willZeugnis;
     bool willSmiley = false;
     for (int i = 1; i < c; i++) {
         willBilder |= !strcmp(v[i], "--bilder");
         if (!strcmp(v[i], "--film") && i + 1 < c) willFilm = v[i + 1];
+        if (!strcmp(v[i], "--kabine") && i + 1 < c) willKabine = v[i + 1];
+        if (!strcmp(v[i], "--zeugnis") && i + 1 < c) willZeugnis = v[i + 1];
         if (!strcmp(v[i], "--level")) willLevel = i + 1 < c ? v[i + 1] : "1-1";
         if (!strcmp(v[i], "--abspiel") && i + 1 < c) willAbspiel = v[i + 1];
         willSmiley |= !strcmp(v[i], "--smiley");
@@ -3224,6 +3242,9 @@ int main(int c, char** v) {
     if (willLauf) return kraftlaufBilder();
     if (willWolken) return wolkenBilder();
     if (!willFilm.empty()) return filmBilder(willFilm);
+#ifdef PRUEFSTAND
+    if (!willKabine.empty() || !willZeugnis.empty()) return pruefstandStart(!willKabine.empty(), willKabine.empty() ? willZeugnis : willKabine);
+#endif
     if (!willAbspiel.empty()) return abspielen(willAbspiel);
     if (willSmiley) return smileyBilder();
     if (willWege) return wegeBilder();

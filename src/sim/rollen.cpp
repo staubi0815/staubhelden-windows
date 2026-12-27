@@ -390,13 +390,17 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
         }
     }
     int nr = 0;
-    for (int n = 0; n < i; n++) nr += sp[n].aktiv;
-    const float fach = (nr - (spielerzahl() - 1) * .5f) * std::min(.55f, .8f / k.r);  // nebeneinander
+    int mit = 0;  // wer untätig herumsteht, braucht keinen Platz
+    nr = 0;
+    for (int n = 0; n < MAX_SPIELER; n++)
+        if (sp[n].aktiv && (sp[n].computer || (k.schiebt >> n & 1) || n == i)) mit++, nr += n < i;
+    float fach = (nr - (mit - 1) * .5f) * std::min(.6f, .95f / k.r);  // nebeneinander
+    if (mit > 1 && D.z > .35f && spiel.art == SA::Rollen && std::fabs(fach) < .75f) fach = nr % 2 ? .75f : -.75f;  // rollt sie zur Kamera, verdeckt sie, wer dahinter steht: lieber daneben
     const V2 quer{D.z, -D.x}, platz = k.pos - (D * kosinus(fach) + quer * sinus(fach)) * (k.r + KONTAKT + .05f);
     const V2 d = k.pos - p.pos;
     const float l = laenge(d);
     e = Eingabe{};
-    if (l < k.r + 1.1f && punkt(norm(d), D) > (k.schiebt >> i & 1 ? .6f : .72f)) {  // wer schon schiebt, läuft nicht gleich wieder los
+    if (l < k.r + 1.1f && punkt(norm(d), D) > (k.schiebt >> i & 1 ? .5f : .6f)) {  // wer schon schiebt, läuft nicht gleich wieder los
         e.weg = norm(D + quer * std::clamp(punkt(platz - p.pos, quer) * .5f, -.4f, .4f));
         return true;
     }

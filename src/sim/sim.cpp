@@ -1016,13 +1016,14 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     for (int i = 0; i < MAX_SPIELER; i++) geladen[i] = sp[i].energie / 50;
     for (int i = 0; i < MAX_SPIELER; i++) stand[i] = sp[i].pos;
     for (int i = 0; i < MAX_SPIELER; i++) spieler(i, ein[i]);
+    const bool viele = spielerzahl() > 2;  // dann etwas mehr Abstand, sonst sieht man sich nicht mehr. Wer untätig dasteht, macht sich nicht breit
     for (int i = 0; i < MAX_SPIELER; i++)  // Helden stehen nie ineinander
         for (int k = i + 1; k < MAX_SPIELER; k++) {
             auto &p = sp[i], &q = sp[k];
             if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase || wurfTraegt(i) == k || wurfTraegt(k) == i || wurfFliegt(i) || wurfFliegt(k)) continue;
             V2 d = q.pos - p.pos;
             float l = laenge(d);
-            const float nah = .9f + .72f * (p.gross + q.gross - 2);
+            const float nah = (viele && spiel.art != SA::Licht && (p.computer || takt - p.regt < 90) && (q.computer || takt - q.regt < 90) ? 1.1f : .9f) + .72f * (p.gross + q.gross - 2);
             if (l >= nah) continue;
             V2 r = l > 1e-3f ? norm(d) : V2{1, 0};
             p.pos = p.pos - r * ((nah - l) * .2f);

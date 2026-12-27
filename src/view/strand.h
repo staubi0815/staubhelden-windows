@@ -406,12 +406,6 @@ static void strandZeichen(const Welt& w) {
         const auto& s = w.planken;
         viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Muscheln %d von %d", s.hat, s.alle), 150, 48, 24, WHITE, 1);
-        for (int i = 0; i < 4 && w.spiel.runde == 1; i++) {  // am ersten Ufer: welche Taste
-            const auto& p = w.sp[size_t(i)];
-            if (!p.aktiv || p.computer || !viewArt[i] || p.y > .1f || s.faellt[size_t(i)] || std::fabs(w.plO(i).x - PL_UFER + .9f) > .9f) continue;
-            const Vector2 m = bildOrt({p.pos.x, 2.6f, p.pos.z}, kam);
-            tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 10, 190.f, 560.f)}, 0, viewArt[i] == 2, "springen!", int(w.takt), false, 2);
-        }
     }
     if (w.flLaeuft() && !w.floss.fertig) {
         const auto& s = w.floss;

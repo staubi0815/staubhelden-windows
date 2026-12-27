@@ -286,9 +286,7 @@ static void ratZeichen(const Welt& w) {
             if (!p.aktiv || p.computer || !viewArt[i] || p.y > .1f || (p.z != SZ::Frei && p.z != SZ::Angriff)) continue;
             const float r = ratSprung(w, i);
             if (r > 50) continue;
-            ring = true;
-            const Vector2 m = bildOrt({p.pos.x, 3.1f, p.pos.z}, kam);  // der Ring füllt sich. Voll und grün: jetzt!
-            tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 20, 236.f, 600.f)}, r < 24 ? 1.f : (50 - r) / 26, viewArt[i] == 2, r < 24 ? "Spring!" : "", int(w.takt) * 2, r >= 24, 2);
+            ring = true;  // die Welle sieht man selbst, ein B über dem Kopf braucht es nicht
         }
     Rat r = bossRat(w);
     if (ring && r.art != RA::Nichts && r.taste[0] != 'B') r = rWeg("Über den Ring springen!", "B");

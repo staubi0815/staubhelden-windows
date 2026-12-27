@@ -307,6 +307,8 @@ else()
     target_link_libraries(staubhelden PRIVATE SDL2::SDL2-static opengl32 winmm -static)
     set_target_properties(staubhelden PROPERTIES WIN32_EXECUTABLE ON)
   else()
+    target_sources(staubhelden PRIVATE src/pruefstand.cpp)  # Testumgebung, docs/TESTUMGEBUNG.md
+    target_compile_definitions(staubhelden PRIVATE PRUEFSTAND)
     target_link_libraries(staubhelden PRIVATE SDL2::SDL2 GL m)
   endif()
 endif()

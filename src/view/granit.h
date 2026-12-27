@@ -342,7 +342,7 @@ static void grZeichen(const Welt& w) {
         if (s.z == DN_RUHE) return;
         const V2 o = w.feldMitte() - V2{s.dort.x * DN_RX * .8f, s.dort.z * DN_RZ * .75f};
         const Vector2 m = bildOrt({o.x, 1.4f + dnHoch(w, o - w.feldMitte()), o.z}, kam);
-        viewText("Hierhin!", m.x, m.y - 96 + 6 * sinf(w.takt * .22f), 44, GTMOOS, 1);
+        freiText(w, "Hierhin!", {m.x, m.y - 96}, 44, GTMOOS);
         return;
     }
     if (!grKaempft(w) || !w.bossKampf() || w.boss.z == BZ::Befreit) return;
@@ -364,8 +364,7 @@ static void grZeichen(const Welt& w) {
             for (float k : z.kiesel)
                 if (const float weit = (k - z.auf[n]) * lang; weit > 0) nah = std::min(nah, weit);
             if (z.stolpert[n]) continue;
-            if (nah < 4.2f && !z.hopst[n]) tastenRing(o, nah < 2.2f ? 1.f : 0.f, quer, "springen!", w.takt, false, 2);
-            else viewText("Hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
+            if (nah > 4.2f || z.hopst[n]) viewText("Hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
             continue;
         }
         if (z.z == GR_STECKT) {

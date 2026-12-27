@@ -257,12 +257,6 @@ static void lzZeichen(const Welt& w) {
             tastenRing(ort, 1 - std::max(0, bis) / 50.f, viewArt[i] == 2, dran > 1 ? "" : jetzt ? "jetzt!" : "gleich", int(w.takt), bis > w.lzFenster(false), 1);
             continue;
         }
-        if (lzSprang[i] > 3 || r.hops >= 0 || r.wackelt || r.merkt) continue;
-        for (auto& e : s.dinge)
-            if (const float dx = (e.pos.x - s.x) * float(s.richtung); e.art == 1 && !e.weg && dx > 0 && dx < s.tempo * .75f && fabsf(e.pos.z - r.z) < LZ_HUERDE + .3f) {
-                tastenRing(o, 0, viewArt[i] == 2, "springen!", int(w.takt) * 2, false, 2);
-                break;
-            }
     }
     if (stoss && dran > 1) viewText(jetzt ? "jetzt!" : "gleich", std::clamp(reihe.x, 60 + 56.f * dran, 1220 - 56.f * dran), std::clamp(reihe.y - 20, 190.f, 600.f) - 96, 40, {190, 255, 200, 255}, 1);
 }
