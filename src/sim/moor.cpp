@@ -155,6 +155,7 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
     if (luft) {  // zum nächsten Halt lenken
         float gut = 1e9f, fehlt = 0;
         const float g = w.k.luft_schwer, kommt = 4.6f * (p.vy + std::sqrt(std::max(0.f, p.vy * p.vy + 2 * g * p.y))) / g;  // so weit trägt dieser Sprung noch
+        const float gk = g / w.k.luft_kurz, knapp = 4.6f * (std::max(0.f, p.vy) / gk + std::sqrt(2 * (p.y + p.vy * p.vy / (2 * gk)) / g));  // und so weit, wenn er die Taste jetzt loslässt
         const bool noch = p.luft < 2;
         for (int k = 0; k < n + plan.ufer; k++) {
             if (weit(k, dort) == 255 || (k < n && blatt[size_t(k)].weg > 12)) continue;
@@ -166,7 +167,7 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
         const V2 d = z - p.pos;
         const float l = laenge(d);
         e.weg = l > .12f ? norm(d) * std::min(1.f, .25f + l * .8f) : V2{};
-        e.hoch = p.vy > 0 ? l > 1.5f : p.vy < -2 && noch && (l > 1.9f || fehlt > 0);  // reicht es nicht, springt er in der Luft noch einmal
+        e.hoch = p.vy > 0 ? l > 1.5f || fehlt + kommt > knapp : p.vy < -2 && noch && (l > 1.9f || fehlt > 0);  // reicht es nicht, springt er in der Luft noch einmal
         return true;
     }
     const int hier = ort(p.pos);

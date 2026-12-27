@@ -37,7 +37,7 @@ static Rat ratMeister(const Welt& w, int was) {
 static Rat bossRat(const Welt& w) {
     const auto& b = w.boss;
     if (!bossDa(w) || w.wahlZeit || w.gewonnen || w.verloren || w.wellenPause > 0 || b.teil[0] < 0) return {};
-    if (b.z == BZ::Auftritt || b.z == BZ::Wandel || b.z == BZ::Zieht || b.z == BZ::Befreit) return {};
+    if (b.z == BZ::Auftritt || b.z == BZ::Wandel || (b.z == BZ::Zieht && b.art != BA::Knarz) || b.z == BZ::Befreit) return {};
     const V2 o = w.ge[size_t(b.vorn())].pos;
     const float kopf = 2.4f + 2.2f * w.ge[size_t(b.vorn())].dick;
     const bool an = b.z == BZ::Angriff, warnt = an && b.t < b.ansage;
@@ -169,6 +169,22 @@ static Rat bossRat(const Welt& w) {
             if (a == 3) return rWeg(b.t < b.ansage + 80 ? "Weglaufen, er zieht euch an!" : "Gleich über den Ring springen!");
             if (a == 4) return rWeg("Weg vom Schwanz!");
             return w.ruediger.ruhe <= 0 ? rTrick("Einer hüpft!", "B") : Rat{};
+        }
+        case BA::Knarz: {
+            const auto& z = w.knarz;
+            if (z.innen) {
+                if (z.ruecken) return rDrauf("Umgekippt: draufhauen!");
+                if (a == 3) return rWeg("Boing! Raus aus dem Kreis!");
+                if (a == 4) return rWeg("Über den Zeiger springen!", "B");
+                if (a == 5) return rWeg("Zwischen die Bahnen stellen!");
+                return Rat{};
+            }
+            if (w.kzWackelt()) return rTrick(z.wurm ? "Funzel hilft: an der Kordel ziehen!" : w.spielerzahl() > 1 ? "Zwei halten gleichzeitig Y!" : "An der Kordel Y halten!", "Y");
+            if (const auto& u = z.fuss[size_t(z.dran)]; u.z == KZF_STECKT) return rBei(rTrick("Auf den Fuß hauen, bis er schläft!", "A"), u.ort, 1.6f);
+            if (a == 0) return rWeg("Raus aus dem Kreis!");
+            if (a == 1) return rWeg("Dachziegel! Weg von den Kreisen!");
+            if (a == 2) return rWeg("Tapp, tapp! Weg von den Kreisen!");
+            return Rat{};
         }
         case BA::Rasselina: {
             const auto& r = w.rassel;

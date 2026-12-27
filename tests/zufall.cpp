@@ -98,7 +98,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             for (auto& e : x.ereignisse)  // wer beim Ende noch über dem Wasser hüpft, landet am Ufer
                 ok |= e.art == EA::PlatzFrei && x.plan.kampf[size_t(std::max(0, int(e.wert)))].spiel == SA::Planken;
             for (auto& e : x.ereignisse)
-                ok |= e.art == EA::Portal || e.art == EA::FuNochmal || e.art == EA::Geholt || e.art == EA::Teleport || e.art == EA::Neustart || e.art == EA::Platz || e.art == EA::GaRunde || e.art == EA::GaErwischt || e.art == EA::FlNochmal ||
+                ok |= e.art == EA::KzRuht || e.art == EA::Portal || e.art == EA::FuNochmal || e.art == EA::Geholt || e.art == EA::Teleport || e.art == EA::Neustart || e.art == EA::Platz || e.art == EA::GaRunde || e.art == EA::GaErwischt || e.art == EA::FlNochmal ||
                       e.art == EA::SchlKugel || e.art == EA::SchlRaus;
             if (!ok) {
                 printf("  Held %d von %.1f/%.1f nach %.1f/%.1f, Zustand %d vorher %d, schiebt %.2f, Höhe %.1f\n", i, vor.sp[i].pos.x,
@@ -184,7 +184,7 @@ static void wild(int r) {
     uint32_t s = 7919u * (r + 1);
     auto z = [&](int n) { return s = s * 1664525u + 1013904223u, int((s >> 10) % n); };
     int n = 1 + r % 4;
-    if (n < 2 && (!plan.zwei.empty() || plan.sturm || !plan.gabel.empty())) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
+    if (n < 2 && plan.zuZweit()) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = z(HELDEN);
     x.starteLevel(w, plan, Stufe(r / 4 % STUFEN), h, s);
@@ -334,7 +334,7 @@ static std::vector<int> schritte(const Welt& x, V2 von) {
 static void sammler(int r) {
     Welt x;
     int n = 1 + r % 4;
-    if (n < 2 && (!plan.zwei.empty() || plan.sturm || !plan.gabel.empty())) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
+    if (n < 2 && plan.zuZweit()) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
     x.starteLevel(w, plan, Stufe(r / 12 % 3), h, 31u * r + 5);
@@ -466,7 +466,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

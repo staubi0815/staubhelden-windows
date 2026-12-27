@@ -407,7 +407,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1550> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1600> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1009,6 +1009,21 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(1456, "mo6-schnapp", nach(6, 6)), mach(1457, "mo7-haelt", nach(7, 20)), mach(1458, "mo8-zunge", nach(8, 7)), mach(1459, "mo9-klebt", nach(9, 20)), mach(1460, "mo10-plumps", nach(10, 10)), mach(1461, "mo11-steht", nach(11, 12)), mach(1462, "mo12-seil", nach(12, 20)), mach(1463, "mo13-bruecke", nach(13, 60));
             if (w.kampf >= 0 && w.spiel.art == SA::Froschmaul) mach(1464, "mo14-maul", w.wellenPause == 40), mach(1465, "mo15-schwarm", w.spiel.runde == 2 && w.frosch.t == 200), mach(1466, "mo16-brummer", w.spiel.runde == 3 && w.frosch.t == 160), mach(1467, "mo17-fertig", w.frosch.fertig == 80);
             for (int k = 0; k < 12; k++) mach(1468 + k, TextFormat("mo%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > 6 + 25.f * float(k));
+        }
+        if (!w.plan.stapf.empty()) {
+            static std::array<int, 20> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::StapfTritt && w.kampf < 0), merk(1, q.art == EA::StapfPlatt && q.wert >= 0), merk(2, q.art == EA::StapfPlatt && q.wert < 0), merk(3, q.art == EA::KzHebt), merk(4, q.art == EA::KzStampft), merk(5, q.art == EA::KzSteckt), merk(6, q.art == EA::KzSchlaeft);
+                merk(7, q.art == EA::KzWackelt), merk(8, q.art == EA::KzBeide), merk(9, q.art == EA::KzSitzt), merk(10, q.art == EA::KzSchuettelt), merk(11, q.art == EA::KzGeht), merk(12, q.art == EA::KzHinein), merk(13, q.art == EA::KzHuepft), merk(14, q.art == EA::KzRuecken);
+                merk(15, q.art == EA::KzZeiger), merk(16, q.art == EA::KzSessel), merk(17, q.art == EA::KzRuht), merk(18, q.art == EA::KzFasst), merk(19, q.art == EA::StapfTritt && w.kampf >= 0);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1510, "kz0-tritt", nach(0, 4)), mach(1511, "kz1-platt", nach(1, 16)), mach(1512, "kz2-gegner-platt", nach(2, 5)), mach(1513, "kz3-hebt", nach(3, 18)), mach(1514, "kz4-stampft", nach(4, 3)), mach(1515, "kz5-steckt", nach(5, 50));
+            mach(1516, "kz6-schlaeft", nach(6, 20)), mach(1517, "kz7-wackelt", nach(7, 45)), mach(1518, "kz8-ziehen", nach(8, 40)), mach(1519, "kz9-sitzt", nach(9, 40)), mach(1520, "kz10-ziegel", nach(10, 24)), mach(1521, "kz11-geht", nach(11, 70));
+            mach(1522, "kz12-stube", nach(12, 50)), mach(1523, "kz13-huepft", nach(13, 18)), mach(1524, "kz14-ruecken", nach(14, 30)), mach(1525, "kz15-zeiger", nach(15, 40)), mach(1526, "kz16-sessel", nach(16, 62)), mach(1527, "kz17-ruht", nach(17, 60)), mach(1528, "kz18-einer-zieht", nach(18, 12));
+            mach(1529, "kz19-tritt-im-kampf", nach(19, 3)), mach(1530, "kz20-schatten", nach(0, 38)), mach(1531, "kz21-hinein", w.boss.art == BA::Knarz && w.boss.z == BZ::Wandel && w.boss.t == 55), mach(1532, "kz22-auftritt", w.boss.art == BA::Knarz && w.boss.z == BZ::Auftritt && w.boss.t == 60);
+            for (int k = 0; k < 10; k++) mach(1533 + k, TextFormat("kz%d-weg", k + 23), w.kampf < 0 && w.sp[0].pos.x > 6 + 33.f * float(k));
         }
         if (!w.plan.strand)
             for (size_t k = 0; k < w.zwei.size() && k < 2; k++) mach(1407 + int(k), TextFormat("zw%d-vor-der-schlucht", int(k)), w.kampf < 0 && !w.zwei[k].offen && laenge(w.sp[0].pos - w.plan.zwei[k].griff[0]) < 4);

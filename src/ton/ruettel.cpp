@@ -320,6 +320,22 @@ void takt(const Welt& w) {
             case EA::RkTakt: alle(.22f, .12f, 9); break;
             case EA::RkSchere: rings(e.pos, 4, .3f, .2f, 9); break;
             case EA::RkKichert: nur(e.wert, .05f, .25f, 7); break;
+            case EA::StapfTritt:
+            case EA::KzStampft: rings(e.pos, 7, .5f, .12f, 12); break;
+            case EA::StapfPlatt:
+                if (e.wert >= 0) nur(e.wert, .5f, .2f, 16);
+                break;
+            case EA::KzFasst: nur(e.wert, .1f, .2f, 6); break;
+            case EA::KzZieht: alle(.15f, .25f, 9); break;
+            case EA::KzSchlaeft: rings(e.pos, 6, .1f, .35f, 12); break;
+            case EA::KzSitzt: alle(.55f, .2f, 26); break;
+            case EA::KzWecker:
+            case EA::KzHoch: rings(e.pos, 7, .05f, .4f, 16); break;
+            case EA::KzTapp: rings(e.pos, 6, .35f, .08f, 8); break;
+            case EA::KzPlumps: rings(e.pos, 5, .35f, .15f, 9); break;
+            case EA::KzTick: alle(.04f, .1f, 3); break;
+            case EA::KzKippt: alle(.3f, .05f, 24); break;
+            case EA::KzRuht: alle(.4f, .1f, 22); break;
             case EA::IrrFalsch: nur(e.nach.x, .25f, .1f, 16); break;
             case EA::IrrRichtig: alle(.2f, .3f, 14); break;
             case EA::KnBeisst: rings(e.pos, 2.4f, .3f, .1f, 7); break;

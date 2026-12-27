@@ -1393,6 +1393,94 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::HuFertig:
                 ton::spiel(K::Kombi, .8f), ton::spiel(K::Glocke, .7f, 0, 1.2f);
                 break;
+            // ----- 8-3: Riesenfüße, Knarz und Rappel
+            case EA::StapfTritt:
+            case EA::KzStampft:
+                s(K::Rums, .8f, (e.wert < .5f ? .7f : .8f) * z), s(K::Platsch, .5f, .7f * z);
+                break;
+            case EA::StapfPlatt:
+                s(K::Plopp, .7f, .6f * z), s(K::Stoss, .4f, .8f);
+                break;
+            case EA::StapfKommt:
+            case EA::StapfGaehnt:
+                ton::spiel(K::Knarren, .6f, 0, .6f), ton::spiel(K::Brummen, .5f, 0, .8f);
+                break;
+            case EA::KzHebt:
+                s(K::Knarren, .4f, 1.f * z);
+                break;
+            case EA::KzSteckt:
+                s(K::Platsch, .6f, .6f), s(K::Frage, .6f, .9f);
+                break;
+            case EA::KzMuede:
+                s(K::Glocke, .35f, .8f + .5f * e.wert);
+                break;
+            case EA::KzSchlaeft:
+                s(K::Klangstab, .7f, .7f), s(K::Richtig, .7f, .9f);
+                break;
+            case EA::KzLos:
+                s(K::Plopp, .8f, .6f * z);
+                break;
+            case EA::KzWackelt:
+                s(K::Knarren, .9f, .7f), ton::spiel(K::Frage, .6f);
+                break;
+            case EA::KzFasst:
+                s(K::Netz, .5f, 1.1f * z);
+                break;
+            case EA::KzBeide:
+                s(K::Bereit, .7f, 1.1f), s(K::Trommel, .5f);
+                break;
+            case EA::KzZieht:
+                s(K::Knarren, .7f, .7f + .4f * e.wert);
+                break;
+            case EA::KzHilft:
+                s(K::Gerettet, .6f, 1.1f);
+                break;
+            case EA::KzWach:
+                s(K::Hopp, .6f, .7f), s(K::Leer, .5f);
+                break;
+            case EA::KzSitzt:
+                s(K::Rums, 1, .5f), s(K::Pust, .9f, .5f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::KzWecker:
+            case EA::KzHoch:
+                s(K::Schelle, .9f, 1.7f), s(K::Glocke, .7f, 1.9f);
+                break;
+            case EA::KzHinein:
+                ton::spiel(K::Tor, .7f, 0, 1.2f), ton::spiel(K::Schelle, .7f, 0, 1.6f);
+                break;
+            case EA::KzSchuettelt:
+                s(K::Klappern, .8f, .7f * z), s(K::Knarren, .5f, 1.2f);
+                break;
+            case EA::KzGeht:
+                s(K::Brummen, .6f, .7f);
+                break;
+            case EA::KzTapp:
+                s(K::Rums, .6f, (e.wert < .5f ? .8f : .95f) * z);
+                break;
+            case EA::KzHuepft:
+                s(K::Hopp, .7f, .9f * z), s(K::Schelle, .4f, 1.4f);
+                break;
+            case EA::KzPlumps:
+                s(K::Rums, .7f, 1.2f * z), s(K::Glocke, .5f, 1.4f * z);
+                break;
+            case EA::KzRuecken:
+                s(K::Klappern, .7f, 1.2f), s(K::Schwindel, .6f);
+                break;
+            case EA::KzZeiger:
+                s(K::SchwungGross, .7f, .7f), s(K::Knirsch, .4f, 1.2f);
+                break;
+            case EA::KzTick:
+                s(K::Tick, .8f, e.wert < .5f ? 1.1f : .85f);
+                break;
+            case EA::KzKippt:
+                ton::spiel(K::Knarren, .8f, 0, .55f), ton::spiel(K::Brummen, .5f, 0, .7f);
+                break;
+            case EA::KzSessel:
+                s(K::Rutsch, .8f, .7f * z), s(K::Rolle, .5f, .7f);
+                break;
+            case EA::KzRuht:
+                s(K::Rums, .8f, .5f), ton::spiel(K::Klangstab, .7f, 0, .6f);
+                break;
             // ----- 7-5: Schlangenkörbe und Königin Rasselina
             case EA::KorbFloete: {
                 static constexpr float LEITER[8] = {1, 1.122f, 1.26f, 1.122f, 1.498f, 1.26f, 1.122f, .944f};

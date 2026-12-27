@@ -87,7 +87,7 @@ void Welt::gefahrenTakt() {
             auto& p = sp[i];
             if (!p.aktiv || p.z == SZ::Blase || (f.getroffen >> i & 1) || !f.trifft(p.pos)) continue;
             if (f.form == GF::Faecher && drSchutz(p.pos)) continue;  // hinter einem Felsen weht das Niesen vorbei
-            if (p.y > .45f && (f.form == GF::Ring || f.form == GF::Zeiger || f.nass || f.haelt)) continue;  // darüber gesprungen
+            if (p.y > .45f && (f.form == GF::Ring || f.form == GF::Zeiger || f.nass || f.haelt || f.sessel)) continue;  // darüber gesprungen
             f.getroffen |= 1 << i;
             if (f.haelt) {
                 if (p.schutz > 0 || p.z == SZ::Rolle) continue;
@@ -103,7 +103,9 @@ void Welt::gefahrenTakt() {
             // Was von oben kommt, hält ein erhobener Schild immer. Sonst zählt die Seite, von der es kommt.
             V2 von = f.apfel ? p.pos + p.blick : f.von >= 0 ? ge[f.von].pos : f.pos;
             if (laenge(von - p.pos) < .1f) von = p.pos + p.blick;
+            const int vorher = p.leben;
             schadeSpieler(i, f.schaden, von, f.von);
+            if (!plan.stapf.empty() && f.von < 0 && f.form == GF::Kreis && p.leben < vorher && p.z != SZ::Blase) melde(EA::StapfPlatt, p.pos, float(i));  // unter dem Riesenfuß: platt wie ein Pfannkuchen
         }
         if (f.apfel && f.t == f.ansage) {
             for (int g = 0; g < MAX_GEGNER; g++)  // Äpfel machen keinen Unterschied
@@ -234,6 +236,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Einsiedler) einsiedlerStarten();
     if (a == BA::Ruediger) ruedigerStarten();
     if (a == BA::Rasselina) rkStarten();
+    if (a == BA::Knarz) kzStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -255,6 +258,7 @@ void Welt::bossZustand(BZ z, int dauer) {
         if (g >= 0) ge[g].z = z == BZ::Wanken ? GZ::Betaeubt : GZ::Pause, ge[g].t = 0, ge[g].dauer = std::max(1, dauer);
 }
 void Welt::bossWanken(float um) {
+    if (boss.art == BA::Knarz && !knarz.innen) return;  // ein Haus setzt sich nur, wenn zwei ziehen
     if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
         boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
         return;
@@ -358,6 +362,11 @@ void Welt::bossTakt() {
         rkTakt();
         if (b.z != vorher) return;  // die Rassel ist geschüttelt
     }
+    if (b.art == BA::Knarz) {
+        const auto vorher = b.z;
+        kzTakt();
+        if (b.z != vorher) return;  // es sitzt, oder ein Fuß ist aufgewacht
+    }
     if (b.art == BA::Drache) {
         const auto vorher = b.z;
         dracheTakt();
@@ -431,6 +440,9 @@ void Welt::bossTakt() {
                 case BA::Rasselina:
                     fertig = rkAngriff();
                     break;
+                case BA::Knarz:
+                    fertig = kzAngriff();
+                    break;
                 case BA::Drache:
                     fertig = dracheAngriff();
                     break;
@@ -485,7 +497,7 @@ void Welt::bossTakt() {
                 bossZustand(BZ::Laeuft, 40);
             break;
         case BZ::Zieht:
-            if (b.art != BA::Drache && b.art != BA::Staubkoenig) tauSpiel();  // sonst: drTuchTakt
+            if (b.art != BA::Drache && b.art != BA::Staubkoenig && b.art != BA::Knarz) tauSpiel();  // sonst: drTuchTakt
             break;
         case BZ::Befreit:
             break;
@@ -529,7 +541,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{0, 1, 2}, {4, 3, 5, 0, 1, 2}}, 0, 0, 2},
                                         {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0},  // Klunkerkönig: siehe bossZieht
                                         {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2},
-                                        {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2}};  // Rasselina: siehe bossWeg
+                                        {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2},  // Rasselina: siehe bossWeg
+                                        {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3}};     // Knarz: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -572,6 +585,9 @@ void Welt::bossWeg() {
         const bool draussen = std::any_of(rassel.kind.begin(), rassel.kind.end(), [](auto& k) { return k.z != RK_HUCKE; });
         if (rassel.seit >= 2 || (draussen && a >= 3)) a = 0;
         rassel.seit = a ? rassel.seit + 1 : 0;
+    }
+    if (b.art == BA::Knarz && !knarz.innen) {  // spätestens jeder zweite Angriff ist ein Stampfer
+        if (b.zuletzt != 0 && b.zahl) a = 0;
     }
     b.folge = -1;
     b.kette = zweiter;

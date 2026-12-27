@@ -1282,8 +1282,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 18;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 19;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1587,6 +1587,35 @@ struct Rasselina {
     int ecken = 0, ecke = 0, rollT = 0, schlag = -999, schnitt = 0;
     std::array<Skorpionkind, RK_KINDER> kind;
 };
+// 8-3, haus.cpp
+struct Tritt {  // ein Riesenfuß: erst der Schatten, dann steht er kurz
+    V2 ort;
+    int t = -1, ansage = 1, richtung = -1;
+    bool links = false;
+};
+struct Stapf {
+    int zone = -1, richtung = -1, wartet = 0, n = 0;
+    float x = 0, mitte = 0;
+    std::array<Tritt, 5> tritt;
+};
+enum { KZF_DA, KZF_HEBT, KZF_STECKT, KZF_SCHLAEFT };
+constexpr float KZ_STUBE_X = 9, KZ_STUBE_Z = 5.6f, KZ_GREIFT = 1.7f, PI_KZ = 3.14159f;  // so nah muss man an der Kordel sein
+struct KzFuss {
+    V2 ort;
+    int z = KZF_DA, t = 0;
+    float muede = 0;
+    V2 von, nach;
+};
+struct Knarz {
+    std::array<KzFuss, 4> fuss;
+    int dran = 0, steckt = 0, lang = 1;           // welcher Fuß stampft, so lange steckt er noch
+    std::array<int, 2> zieht{-1, -1}, hielt{-1, -1};  // wer an welcher Kordel zieht
+    float zug = 0;
+    int geduld = 0, sass = 0, wege = 1, seit = 0;
+    bool wurm = false;
+    bool innen = false, ruecken = false;          // in der Stube, der Wecker liegt auf dem Rücken
+    float kipp = 0, seite = 1;                    // so schief ist die Stube, 1 = alles rutscht nach rechts
+};
 struct Sturm {
     SW z = SW::Ruhe;
     int t = 0;
@@ -1751,6 +1780,8 @@ struct LevelPlan {
     float moorAb = 1e9f;               // nur Levelkarte: hier beginnt das Moor
     std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
     bool nebel = false;                // Schwaden über dem Boden
+    std::vector<Flaeche> stapf;        // 8-3: hier läuft das Haus über alle hinweg
+    bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty(); }  // ab Level 31 ist nie einer allein
     std::vector<Blatt> blatt;
     int ufer = 0;                            // so viele Stücke Land, die nur das Wasser trennt
     std::vector<std::vector<uint8_t>> netz;  // so viele Sprünge von hier nach dort. Erst alle Blätter, dann alle Ufer
@@ -2059,6 +2090,7 @@ struct Gefahr {
     bool haelt = false;           // Wurzeln: tut nicht weh, hält aber fest
     bool zeigt = false;           // nur die Fläche am Boden, den Schaden macht etwas anderes
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
+    bool sessel = false;          // 8-3: ein Sessel rutscht vorbei, drüberspringen geht
     float luecke = 0;             // Ring: halber Winkel der Lücke, ihre Mitte zeigt nach nach
     float loch = 0;               // Zeiger: so weit außen ist die Lücke
     bool wechselt = false;        // Zeiger: geht zwischendurch ein Stück zurück
@@ -2700,6 +2732,9 @@ enum class EA : uint16_t {
     IrrNah, IrrFalsch, IrrRichtig,  // wert = Gabelung, sonst Gasse, nach.x = Held. Richtig: nach.y = so oft falsch
     KnJagt, KnZischt, KnBeisst, KnKnoten, KnLos,  // wert = Gegner, Jagt und Knoten: Held, nach.x = Gegner
     NbRunde, NbKommt, NbDa, NbHat, NbAb, NbBlitz, NbLeer, NbHolt, NbBuh, NbHusch, NbFertig,  // wert = Held oder Geist, Blitz: nach.x = so viele, Husch: nach = wohin
+    StapfKommt, StapfTritt, StapfPlatt, StapfGaehnt,  // wert: Tritt 0 links 1 rechts, Platt: -1 ein Gegner, sonst Held
+    KzHebt, KzStampft, KzSteckt, KzMuede, KzSchlaeft, KzLos, KzWackelt, KzFasst, KzBeide, KzZieht, KzHilft, KzWach, KzSitzt, KzWecker, KzSchuettelt, KzGeht, KzTapp,  // wert = Fuß, Fasst: Held, Schläft: nach = so viele von wie vielen
+    KzHinein, KzHuepft, KzPlumps, KzRuecken, KzHoch, KzZeiger, KzTick, KzKippt, KzSessel, KzRuht,  // wert = der wievielte, Kippt: Richtung
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
     TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
     TpRunde, TpNochmal, TpSprung, TpFertig,
@@ -2850,6 +2885,12 @@ struct Welt {
     Sturm sturm;
     Ruediger ruediger;
     Rasselina rassel;  // rassel.cpp
+    Knarz knarz;       // haus.cpp
+    Stapf stapf;
+    int stapfZone() const, kzSchlafen() const, kzSoll() const;
+    V2 kzHeim(int k) const, kzKordel(int s) const;
+    bool kzWackelt() const { return boss.art == BA::Knarz && boss.z == BZ::Zieht; }
+    bool kzComputer(int i, float koennen, Eingabe& e) const;
     bool rkSteckt() const { return boss.art == BA::Rasselina && rassel.steckt > 0; }
     bool rkComputer(int i, float koennen, Eingabe& e) const, korbComputer(int i, int k, Eingabe& e) const;
     int ruSoll() const, ruRolle(int i) const;
@@ -2969,8 +3010,13 @@ struct Welt {
     void starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const std::array<int, MAX_SPIELER>& helden,
                      uint32_t saat);
     const std::vector<Schar>& wellen() const { return kampf >= 0 ? plan.kampf[kampf].wellen : w.wellen; }
+    Flaeche platz() const {  // hier wird gekämpft. In Knarz' Stube ist es enger
+        if (kampf < 0) return {{-FELD_X, -FELD_Z}, {FELD_X, FELD_Z}};
+        const auto& f = plan.kampf[size_t(kampf)].f;
+        return knarz.innen ? Flaeche{f.mitte() - V2{KZ_STUBE_X, KZ_STUBE_Z}, f.mitte() + V2{KZ_STUBE_X, KZ_STUBE_Z}} : f;
+    }
     V2 feldMitte() const { return kampf >= 0 ? plan.kampf[kampf].f.mitte() : V2{}; }
-    V2 feldHalb() const { return kampf >= 0 ? plan.kampf[kampf].f.halb() : V2{FELD_X, FELD_Z}; }
+    V2 feldHalb() const { return platz().halb(); }
     bool begehbar(V2 p, float r = 0) const;
     Planken planken;
     Floss floss;
@@ -3860,6 +3906,8 @@ private:
     void teichTakt(), wippeTakt(int k), kroko(int i, int ziel, float weit), krokoSagtAn(int i), krokoTakt();  // moor.cpp
     bool teichHeld(int i), krokoHeld(int i, const Eingabe& e, bool neuY);
     void fmStarten(), fmRunde(), fmFliege(int art);  // froschmaul.cpp
+    void stapfTakt(), kzStarten(), kzTakt(), kzHinein(), kzZiehen(), kzFussFrei(), kzTreffer(int i, int schaden, float& f);  // haus.cpp
+    bool kzAngriff(), kzHeld(int i, const Eingabe& e);
     void irrWuerfeln(size_t k), irrTakt(), knoten(int i, int ziel, float weit), knotenSagtAn(int i), knotenTakt();  // nebel.cpp
     KnLeib* knLeib(int g);
     void nbStarten(), nbRunde(), nebelgeist(int i, int ziel, float weit), nebelSagtAn(int i);

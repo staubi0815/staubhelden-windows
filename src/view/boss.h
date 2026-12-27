@@ -137,7 +137,7 @@ constexpr float BOSS_DURCH = .24f;
 static void bossDurch(const Welt& w, size_t ab) {
     static float durch = 0;
     bool dahinter = false;
-    if (bossDa(w) && !w.boss.luft && w.boss.z != BZ::Befreit && w.boss.art != BA::Kanonengolems && w.boss.art != BA::Einsiedler && w.boss.art != BA::Rasselina && w.boss.art != BA::Drache && w.boss.art != BA::Staubkoenig)  // machen es selbst: schiff.h, einsiedler.h
+    if (bossDa(w) && !w.boss.luft && w.boss.z != BZ::Befreit && w.boss.art != BA::Kanonengolems && w.boss.art != BA::Einsiedler && w.boss.art != BA::Rasselina && !(w.boss.art == BA::Knarz && w.knarz.innen) && w.boss.art != BA::Drache && w.boss.art != BA::Staubkoenig)  // machen es selbst: schiff.h, einsiedler.h
         for (auto& p : w.sp)
             for (int t : w.boss.teil)
                 if (p.aktiv && t >= 0) {
@@ -158,6 +158,7 @@ static void yetiWartet(V2 p, float zeit);
 static void meisterBild(const Welt& w);  // arena.h
 static void ruBild(const Welt& w);  // sturm.h
 static void rkBild(const Welt& w);  // rassel.h
+static void kzBild(const Welt& w);  // haus.h
 static void bossBild(const Welt& w) {
     if (bossDa(w)) {
         if (w.boss.art == BA::Schleimkoenig) koenigLage(w);
@@ -171,6 +172,7 @@ static void bossBild(const Welt& w) {
         if (w.boss.art == BA::Drache) drKampfBild(w);
         if (w.boss.art == BA::Ruediger) ruBild(w);
         if (w.boss.art == BA::Rasselina) rkBild(w);
+        if (w.boss.art == BA::Knarz) kzBild(w);
         if (istMeister(w.boss.art)) meisterBild(w);
         return;
     }
@@ -242,7 +244,7 @@ static void aepfelBild(const Welt& w) {
 // Dorfleute sind Holzfiguren: sie wippen, hüpfen und winken im Ganzen
 static bool schneeDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);  // schnee.h
 static bool dorfBild(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
-    if (riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit))
+    if (riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit) || hsDorf(wer, tut, p, dreh, zeit))
         return true;
     if (wer == "leuchtturm") return stelle(T_LT_TURM, p, 0, -.18f, .62f), true;  // weit hinten am Ufer
     int was = wer == "oma" ? T_OMA : wer == "fiete" ? T_FIETE : wer == "moewe" ? T_MOEWE : wer == "flaschenpost" ? T_FLASCHENPOST : wer == "linse" ? T_LINSE : wer == "fietekarren" ? T_SG_KARREN : -1;
@@ -348,13 +350,17 @@ static void gefahrBild(const Gefahr& f, int takt) {
 
 // ---------- Lebensleiste und Texte ----------
 static void tauLeiste(const Welt& w);
+static float kzMuede(const Welt& w) {  // so viel von den nötigen Füßen schläft schon
+    const auto& u = w.knarz.fuss[size_t(w.knarz.dran)];
+    return (float(w.kzSchlafen()) + (u.z == KZF_STECKT ? std::min(1.f, u.muede) : 0.f)) / float(w.kzSoll());
+}
 static void bossLeiste(const Welt& w) {
     auto& b = w.boss;
     if (!bossDa(w) || b.z == BZ::Auftritt || b.z == BZ::Befreit) return;
-    if (b.z == BZ::Zieht) return b.art == BA::Drache ? drLeiste(w) : b.art == BA::Staubkoenig ? stkLeiste(w) : tauLeiste(w);
+    if (b.z == BZ::Zieht && b.art != BA::Knarz) return b.art == BA::Drache ? drLeiste(w) : b.art == BA::Staubkoenig ? stkLeiste(w) : tauLeiste(w);
     const float X = 380, Y = 44, B = 520, H = 24;
     float v = std::clamp(float(b.leben) / b.maxLeben, 0.f, 1.f);
-    viewText(w.bossWerte().name.c_str(), 640, 4, 34, {255, 238, 170, 255}, 1);
+    viewText(b.art == BA::Knarz && w.knarz.innen ? "Rappel, der Wecker" : w.bossWerte().name.c_str(), 640, 4, 34, {255, 238, 170, 255}, 1);
     DrawRectangleRounded({X - 5, Y - 5, B + 10, H + 10}, 1, 10, {40, 30, 62, 235});
     DrawRectangleRounded({X, Y, B, H}, 1, 10, {92, 76, 122, 255});
     auto balken = [&](float f, Color c) {
@@ -369,7 +375,7 @@ static void bossLeiste(const Welt& w) {
         DrawRectangleRounded({X + B / 2 - 3, Y - 5, 6, H + 10}, 1, 4, {40, 30, 62, 255});
     // Darunter füllt sich die Schwindelleiste. Voll: er sitzt da und kann nichts tun
     bool sitzt = b.z == BZ::Wanken;
-    float s = sitzt ? 1 - float(b.t) / std::max(1, b.dauer) : std::min(1.f, b.art == BA::Kanonengolems && w.golem.turm ? w.golem.wackel : b.wanken);
+    float s = sitzt ? 1 - float(b.t) / std::max(1, b.dauer) : std::min(1.f, b.art == BA::Kanonengolems && w.golem.turm ? w.golem.wackel : b.art == BA::Knarz && !w.knarz.innen ? kzMuede(w) : b.wanken);
     DrawRectangleRounded({X + 90, Y + H + 9, B - 180, 11}, 1, 8, {40, 30, 62, 215});
     if (s > .03f)
         DrawRectangleRounded({X + 92, Y + H + 11, std::max(8.f, (B - 184) * s), 7}, 1, 8,
@@ -427,7 +433,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"Rüdiger, der Riesenwurm!", "Einer hüpft, ein anderer wirft die Melone", "Jetzt ist er richtig wach!",
          "Er zieht alles an und klatscht mit dem Schwanz", "Er schläft, und keiner hört ihn!"},
         {"Königin Rasselina!", "Steckt die Rassel fest, rüttelt sie mit Y aus", "Jetzt wird gerasselt!",
-         "Springt mit B über jeden Ring", "Endlich schlafen alle!"}};
+         "Springt mit B über jeden Ring", "Endlich schlafen alle!"},
+        {"Knarz, das Haus auf Beinen!", "Haut auf den Fuß, der feststeckt", "Hinein in die Stube!",
+         "Springt mit B über den großen Zeiger", "Knarz schläft endlich!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);

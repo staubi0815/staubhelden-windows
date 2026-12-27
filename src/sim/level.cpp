@@ -252,6 +252,12 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         }
         p.teichNetz();
         p.nebel = j.value("nebel", false);
+        for (auto& x : j.value("stapf", json::array())) {
+            Flaeche f;
+            f.a = {x.at("x").at(0), x.at("z").at(0)}, f.b = {x.at("x").at(1), x.at("z").at(1)};
+            if (f.b.x - f.a.x < 20 || f.b.z - f.a.z < 9) throw std::runtime_error("stapf: Hier haben Riesenfüße keinen Platz " + x.dump());
+            p.stapf.push_back(f);
+        }
         for (auto& x : j.value("gabel", json::array())) {
             Gabel g;
             g.a = x.at("x").at(0), g.b = x.at("x").at(1);
@@ -546,7 +552,7 @@ bool Welt::bleibt() const {
 }
 bool Welt::begehbar(V2 p, float r) const {
     if (!level) return Flaeche{{-FELD_X, -FELD_Z}, {FELD_X, FELD_Z}}.drin(p, r);
-    if (kampf >= 0) return plan.kampf[kampf].f.drin(p, r);
+    if (kampf >= 0) return platz().drin(p, r);
     if (bleibt()) return plan.kampf[kampfZahl].f.drin(p, r);
     for (auto& f : plan.boden)
         if (flaecheOffen(f) && f.drin(p, r)) return true;
@@ -610,7 +616,7 @@ void Welt::imFeld(V2& p, float r) const {
         return V2{std::clamp(p.x, f.a.x + r, f.b.x - r), std::clamp(p.z, f.a.z + r, f.b.z - r)};
     };
     if (!level || kampf >= 0 || bleibt()) {
-        p = hinein(kampf >= 0 ? plan.kampf[kampf].f
+        p = hinein(kampf >= 0 ? platz()
                    : level    ? plan.kampf[kampfZahl].f
                               : Flaeche{{-FELD_X, -FELD_Z}, {FELD_X, FELD_Z}});
         return;
@@ -686,7 +692,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), sturm = {};
-    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {};
+    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {};
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
@@ -894,7 +900,7 @@ void Welt::oeffne(int k) {
 void Welt::holen(int i, V2 nach) {
     auto& p = sp[i];
     V2 alt = p.pos;
-    if (!plan.zwei.empty() || !plan.gabel.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
+    if (!plan.zwei.empty() || !plan.gabel.empty() || !plan.stapf.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
     p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
     imFeld(p.pos, .5f);
     if (!plan.blatt.empty()) {  // nicht ins Wasser: dorthin, wo der andere zuletzt sicher stand

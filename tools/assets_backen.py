@@ -3950,6 +3950,73 @@ def nebel():
     for v in (-1, 0, 1): L += [ast((v * .22, .12, .5), (v * .56, .1, 1.12 - .1 * abs(v)), .14, .12, (108, 196, 104), 7), ei((v * .58, .12, 1.18 - .1 * abs(v)), (.18, .13, .18), (190, 238, 142), 8)]
     bau('hb_fuss', L)
 
+def haus():
+    """8-3: Knarz' Beine, Kordeln, seine Stube, der Wecker Rappel, Sessel und Fußspuren"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    WE, DU, GO, GD, RO = (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58), (232, 88, 92)
+    B1, B2, B3, B4 = (146, 104, 72), (114, 78, 60), (182, 138, 96), (212, 176, 128)
+    # ---- Ringelsocke: ein Stück Bein, 1 lang nach oben, wird auf Länge gezogen
+    L = []
+    for k in range(6): L.append(scheibe(k / 6, 1 / 6, .235 if k % 2 else .215, .235 if k % 2 else .215, RO if k % 2 else WE, None, 11))
+    bau('hb_socke', L); bau('hb_knie', [ei((0, 0, 0), (.29, .27, .29), WE, 10), ei((0, .02, .02), (.3, .1, .3), RO, 10)])
+    # ---- Kordel: Seil 1 lang nach unten, Griff mit Quaste im Nullpunkt, dazu der Ausleger unter dem Dach
+    bau('hb_schnur', [scheibe(-1, 1, .055, .055, GD, None, 7)])
+    L = [glatt((math.cos(a) * .3, math.sin(a) * .3 - .3, 0), (math.cos(a + math.tau / 12) * .3, math.sin(a + math.tau / 12) * .3 - .3, 0), .085, .085, RO if k % 2 else WE, 7) for k, a in ((k, k * math.tau / 12) for k in range(12))]
+    L += [ei((0, .06, 0), (.13, .12, .13), GO, 9)]  # ein großer Ring zum Anfassen
+    bau('hb_quaste', L); bau('hb_ausleger', [glatt((0, 0, 0), (1, 0, 0), .1, .09, B1, 7), ei((1, 0, 0), (.06, .2, .2), B2, 9)])
+    # ---- Tür weit auf: Knarz gähnt. Liegt über der gemalten Tür, die Zunge ist der Teppich
+    bau('hb_gaehn', [ei((0, .86, 1.4), (.62, .84, .2), B2, 16), ei((0, .86, 1.46), (.53, .75, .2), (44, 26, 44), 16), ei((0, .3, 1.6), (.36, .14, .22), (236, 122, 128), 12), ei((0, .42, 1.66), (.26, .05, .1), (255, 160, 160), 9)])
+    # ---- Fußspur: flache Pfütze, Zehen nach z
+    H, D = (128, 172, 186), (88, 126, 128)
+    L = [ei((0, -.02, 0), (.62, .045, .72), D, 14), ei((0, 0, 0), (.5, .045, .6), H, 14)]
+    for v in (-1, 0, 1): L += [ei((v * .52, -.02, .92 - .1 * abs(v)), (.27, .045, .36), D, 10), ei((v * .52, 0, .92 - .1 * abs(v)), (.18, .045, .27), H, 10)]
+    bau('hb_spur', L)
+    # ---- Stube: Dielen, Tapete, Bett, Ofen, Regal. Betreten wird x -9 bis 9 und z -5,6 bis 5,6. Ringsum nur Dunkel
+    DK = (30, 24, 42)
+    L = [kasten((0, -.4, 10), (60, .42, 60), DK), kasten((0, 14, -8.6), (60, 15, .2), DK), kasten((-15, 14, 10), (.2, 15, 60), DK), kasten((15, 14, 10), (.2, 15, 60), DK)]
+    for k in range(10):  # Dielen mit versetzten Stößen
+        z = -6.6 + k * 1.33; f = (B1, (158, 114, 80), (136, 96, 68))[k % 3]; x = (-3.2, 2.4, 5.1, -5.6)[k % 4]
+        L += [kasten(((x - 9.7) / 2, -.09, z), ((x + 9.7) / 2 - .03, .12, .635), f), kasten(((x + 9.7) / 2, -.09, z), ((9.7 - x) / 2 - .03, .12, .635), tuple(int(q * .95) for q in f))]
+    for r, f in ((3.5, (196, 84, 96)), (3.15, (246, 214, 160)), (2.5, (196, 84, 96)), (1.9, (120, 96, 160)), (.8, (246, 214, 160))): L.append(scheibe(.03 + .003 * (3.6 - r), .003, r, r, f, None, 30))
+    for k in range(20): L.append(kasten((-9.26 + k * .975, 2.35, -7.35), (.4875, 2.4, .1), ((112, 132, 158), (128, 148, 172))[k % 2]))  # gestreifte Tapete
+    L += [kasten((0, .55, -7.2), (9.8, .55, .08), B2), kasten((0, 1.12, -7.16), (9.8, .07, .13), B3), kasten((0, 4.75, -7.2), (9.8, .16, .2), B2)]
+    for v in (-1, 1): L += [kasten((v * 9.8, 1.5, -.4), (.1, 1.55, 6.9), (112, 132, 158)), kasten((v * 9.72, .4, -.4), (.1, .42, 6.9), B2), kasten((v * 9.8, 3.05, -.4), (.16, .1, 7), B2), kasten((v * 9.8, 1.5, 6.5), (.2, 1.65, .2), B2)]
+    L += [kasten((0, .1, 6.6), (9.8, .16, .12), B2)]
+    for v in (-1, 1): L += [ei((v * 3.1, 3.1, -7.2), (.98, .98, .12), B3, 18), ei((v * 3.1, 3.1, -7.15), (.82, .82, .12), (52, 62, 110), 18), kasten((v * 3.1, 3.1, -7.02), (.05, .82, .04), B3), kasten((v * 3.1, 3.1, -7.02), (.82, .05, .04), B3)]  # Fenster: außen sind es die Augen
+    L += [ei((3.42, 3.42, -7.05), (.2, .2, .03), (255, 244, 190), 10), *[ei((x, y, -7.05), (.04, .04, .03), WE, 5) for x, y in ((-3.5, 3.5), (-2.75, 3.35), (-3.3, 2.75), (2.75, 3.5), (3.5, 2.7))]]
+    L += [kasten((-6.6, .32, -6.35), (1.75, .3, .7), B2), kasten((-6.6, .7, -6.3), (1.7, .2, .66), WE), kasten((-6.1, .84, -6.25), (1.25, .15, .74), (112, 156, 122)), ei((-7.8, 1.02, -6.35), (.5, .22, .5), WE, 12), kasten((-8.42, .9, -6.35), (.1, .9, .74), B1), kasten((-4.82, .6, -6.35), (.1, .6, .74), B1)]
+    L += [kasten((-6.7 + k * .55, 1.0, -6.25), (.1, .02, .745), (246, 214, 160)) for k in range(4)]
+    L += [scheibe(.12, 1.7, .62, .56, (92, 86, 104), None, 14, 1, (6.6, 0, -6.45)), scheibe(1.8, .16, .72, .72, (70, 64, 82), None, 14, 1, (6.6, 0, -6.45)), scheibe(1.9, 2.9, .2, .2, (78, 72, 90), None, 9, 1, (6.6, 0, -6.6)), ei((6.6, .85, -5.9), (.34, .3, .08), (60, 40, 50), 10), ei((6.6, .82, -5.86), (.26, .22, .08), (255, 168, 80), 10)]
+    L += [kasten((8.3, 1.25, -6.7), (.75, 1.25, .35), B2), *[kasten((8.3, .5 + .72 * k, -6.5), (.66, .05, .32), B3) for k in range(3)]]
+    for k in range(3):
+        for q in range(5): L.append(kasten((7.8 + q * .24, .74 + .72 * k, -6.45), (.09, .19 - .03 * ((q + k) % 3), .16), ((206, 96, 92), (96, 140, 176), (232, 186, 96), (120, 164, 110), (170, 120, 176))[(q * 2 + k) % 5]))
+    L += [kasten((.0, 3.0, -7.2), (.75, .6, .06), GD), kasten((0, 3.0, -7.13), (.62, .47, .05), (250, 236, 206)), ei((0, 2.92, -7.07), (.26, .24, .03), (150, 96, 150), 10), ei((0, 2.76, -7.05), (.2, .14, .03), (240, 222, 184), 9)]  # Bild: Knarz als kleine Hütte
+    bau('hb_stube', L)
+    # ---- Sessel, Blick nach z
+    S1, S2 = (106, 150, 146), (134, 180, 172)
+    L = [kasten((0, .42, .05), (.62, .26, .58), S1), ei((0, .72, .1), (.6, .16, .56), S2, 12), ei((0, 1.0, -.5), (.74, .85, .24), S1, 14), ei((0, 1.0, -.36), (.52, .6, .18), S2, 12)]
+    for v in (-1, 1): L += [glatt((v * .74, .72, -.4), (v * .74, .72, .55), .22, .22, S1, 9), ei((v * .74, .72, .6), (.21, .21, .08), S2, 10), kasten((v * .72, .38, .08), (.16, .3, .5), S1)]
+    L += [ei((x, .09, z), (.1, .1, .1), B2, 7) for x in (-.6, .6) for z in (-.4, .5)] + [ei((0, 1.86, -.5), (.12, .08, .08), GO, 7)]
+    bau('hb_sessel', L)
+    # ---- Rappel, der Wecker: steht auf zwei Füßen, Blick nach z. Hammer im Drehpunkt, Augen einzeln
+    T1, T2 = (92, 168, 180), (64, 126, 144)
+    L = [scheibe(-.42, .84, 1.0, 1.0, T1, T2, 26, 0)]
+    L = [([np.array((-p[2], p[1] + 1.22, p[0])) for p in P], [np.array((-n[2], n[1], n[0])) for n in N], C) for P, N, C in L]
+    L += [ei((0, 1.22, .36), (.98, .98, .12), GO, 24), ei((0, 1.22, .42), (.85, .85, .12), WE, 24)]
+    L += [ei((math.sin(k * math.tau / 12) * .7, 1.22 + math.cos(k * math.tau / 12) * .7, .53), (.075, .075, .03) if k % 3 == 0 else (.045, .045, .03), RO if k % 3 == 0 else DU, 6) for k in range(12)]
+    for v in (-1, 1): L += [ei((v * .62, 2.28, 0), (.44, .32, .44), GO, 14), scheibe(2.08, .07, .47, .47, GD, None, 14, 1, (v * .62, 0, 0)), ei((v * .66, 2.62, 0), (.09, .09, .09), GD, 7), glatt((v * .5, 1.95, 0), (v * .6, 2.12, 0), .07, .07, T2, 6), glatt((v * .5, .42, 0), (v * .68, .1, .08), .13, .13, T2, 7), ei((v * .7, .11, .2), (.2, .12, .3), RO, 9)]
+    bau('rp_leib', L)
+    bau('rp_hammer', [glatt((0, 0, 0), (0, .5, 0), .045, .045, T2, 6), ei((0, .54, 0), (.17, .13, .13), RO, 9)])
+    auge = lambda art: an(augen(.3, 0, 0, .2, art), (0, 1.34, .55))
+    mund = [glatt((-.26 + k * .13, .88 + (.07 if k % 2 else 0), .54), (-.13 + k * .13, .95 - (.07 if k % 2 else 0), .54), .032, .032, DU, 5) for k in range(4)]
+    bau('rp_wach', auge('böse') + mund); bau('rp_wirr', auge('schwindlig') + [ei((0, .9, .54), (.14, .1, .03), DU, 9)])
+    bau('rp_froh', auge('froh') + [ast((-.14, .92, .55), (0, .86, .56), .03, .03, DU, 5), ast((0, .86, .56), (.14, .92, .55), .03, .03, DU, 5)])
+    # ---- Sein großer Zeiger: Stab 1 lang nach z, die Spitze einzeln
+    bau('rp_zeiger', [([np.array(p) for p in P], N, C) for P, N, C in [kasten((0, .3, .5), (.13, .07, .5), DU)]] + [kasten((0, .38, .5), (.06, .02, .5), GO)])
+    bau('rp_spitze', [ei((0, .3, .25), (.34, .09, .4), DU, 12), ei((0, .32, .75), (.13, .07, .42), DU, 9), ei((0, .38, .25), (.18, .05, .22), GO, 9)])
+
 
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
@@ -3957,4 +4024,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); sturm()

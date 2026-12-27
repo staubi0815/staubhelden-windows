@@ -130,6 +130,9 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::RkMerkt: nein('Y', "Sie sieht dich! Ein anderer muss ran"); break;
         case EA::RkStaub: ja('Y', "Ausgeschüttelt!"); break;
         case EA::RkKichert: ja('A', "Gekitzelt!"); break;
+        case EA::KzFasst: ja('Y', "Festhalten!"); break;
+        case EA::KzSchlaeft: alle(e.nach.x < e.nach.z ? "Eingeschlafen!" : "Knarz wackelt: an die Kordeln!"); break;
+        case EA::KzRuecken: alle("Umgekippt: draufhauen!"); break;
         case EA::RollTurm: alle("Der Turm kippt!"); break;
         case EA::LoeweKlonk:
         case EA::RadKlonk: hart(wer, "Jetzt ist er zu hart!"); break;
@@ -172,7 +175,7 @@ static void antwortTakt(const Welt& w) {
         if (antwortWartet[k] > 0 && --antwortWartet[k] == 0) antworte(i, false, antwortTaste[k], antwortTaste[k] == 'Y' ? "Zu weit weg!" : "Daneben!", p.pos);
         if (r.art == RA::Trick && r.taste[0] != 'S' && !antwortWartet[k] && !(antwortDa[k] && antwort[k].t < 40)) {
             const char c = r.taste[0];
-            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Ruediger && (w.boss.art != BA::Rasselina || c == 'Y');  // Würfe melden sich selbst
+            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz) || c == 'Y');  // Würfe melden sich selbst
             const bool gedrueckt = c == 'A' ? jetzt.angriff && !vor.angriff : c == 'Y' ? jetzt.sprung && !vor.sprung : false;
             const bool schaut = w.boss.art == BA::Rasselina && i == w.rassel.opfer;  // er soll ablenken, nicht hinlaufen
             if (gedrueckt && traegt && !schaut) antwortTaste[k] = c, antwortWartet[k] = c == 'Y' ? 70 : 36;

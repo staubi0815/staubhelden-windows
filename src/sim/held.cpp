@@ -216,7 +216,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f);
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f);
     if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
         f *= .12f;
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
@@ -743,9 +743,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty()) && spiel.art == SA::Keins && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty()) && spiel.art == SA::Keins && hopsHeld(i)) return;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY)) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e)) return;
     if (fmHeld(i, e, neuA)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
         neuR = e.renn = false;

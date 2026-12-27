@@ -486,7 +486,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
         return e;
-    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e) || w.rkComputer(i, k, e)) return e;
+    if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e) || w.rkComputer(i, k, e) || w.kzComputer(i, k, e)) return e;
     if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e)) return e;
     if (katapultspiel(w, i, k, e)) return e;
     if (ballspiel(w, i, k, e)) return e;
@@ -748,6 +748,7 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
         if (d.art == DA::Bruch && d.wer >= 0 && !d.fertig && laenge(d.pos - p) < 1.35f &&
             punkt(norm(e.weg), norm(d.pos - p)) > .6f && laenge(e.weg) > .3f && !e.sprung)
             e.weg = norm(d.pos - p) * .4f, e.ziel = norm(d.pos - p), e.angriff = w.takt % 12 < 4;  // ziel: auch wer gerade jemand anderen anvisiert
+    if (w.kampf < 0 && w.sp[i].z == SZ::Luft && w.imTeich(p)) e.angriff = e.spezial = e.renn = false;  // über dem Wasser wird nicht gehauen, ein Sprungschlag plumpst hinein
     for (auto& d : w.dinge)  // um Brunnen und Federpilze herumlaufen
         if ((d.art == DA::Brunnen || d.art == DA::Bande || d.art == DA::Schneehaufen || d.art == DA::Eisfels ||
              (d.art == DA::Podest && w.sp[i].y < .5f)) &&
