@@ -146,7 +146,7 @@ void Welt::lzTreffen() {  // Klonk! Jetzt wird zusammengezählt
         }
         haltepunkt = spiel.runde;
     } else {
-        s.schwung *= .5f, s.versuch++;
+        s.schwung *= .5f, s.versuch += mitgemacht();
         melde(EA::LzFast, o, s.wert / lzSoll());
     }
 }

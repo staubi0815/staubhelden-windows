@@ -2346,6 +2346,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::KeWelle:
                 s(K::Knirsch, .5f, .8f * z);
                 break;
+            case EA::KeAuf:
+                s(K::Knirsch, .5f, 1.2f * z);
+                break;
             case EA::KeDrueckt:
                 s(K::Quak, .4f, 1.5f * z), s(K::Rascheln, .5f, .8f);
                 break;
@@ -2444,7 +2447,8 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Plopp, .6f, 1.4f * z);
                 break;
             case EA::TpStreift:
-                s(K::Staub, .4f, 1.3f * z);
+                s(K::Staub, .4f + .3f * e.wert, 1.3f * z);
+                if (e.wert > .5f) s(K::Splittern, .3f, .7f);
                 break;
             case EA::TpGeier:
                 s(K::Quak, .5f, .7f * z);
@@ -2685,7 +2689,12 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::SchildAuf: e.wert >= 2 ? s(K::SchildAuf, .9f, z) : s(K::SchildAuf, .4f, 1.3f); break;
             case EA::SchildKling: s(K::Kling, .6f, z); break;
             case EA::SchildWeg: s(K::Sternchen, .4f, 1.4f); break;
-            case EA::Eile: s(K::Rolle, .7f, 1.5f), s(K::Pluff, .4f, 1.6f); break;
+            case EA::Eile:
+                if (e.nach.x > 0) {
+                    s(K::Wind, .3f, 1.5f);
+                    break;
+                }
+                s(K::Rolle, .7f, 1.5f), s(K::Pluff, .4f, 1.6f); break;
             case EA::BossPuste: s(K::Puuuh, .8f, z); break;
             case EA::Nachschub: ton::spiel(K::Welle, .8f, 0, 1.15f); break;
             case EA::Starker:

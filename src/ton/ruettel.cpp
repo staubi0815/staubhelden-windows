@@ -109,6 +109,8 @@ void takt(const Welt& w) {
             case EA::AbSchuss: nur(e.wert, .18f + .16f * std::min(2.f, laenge(e.nach)), .2f, 9); break;
             case EA::SchlRumst: nur(e.wert, .75f, .4f, 18); break;
             case EA::Eile:
+                if (e.nach.x > 0) break;
+                [[fallthrough]];
             case EA::SchlRast: nur(e.wert, .15f, .3f, 10); break;
             case EA::KrakeHaelt: nur(e.wert, .4f, .3f, 18); break;
             case EA::MbSchlag: nur(e.wert, .3f * std::max(.5f, e.nach.x), .15f, 6); break;
@@ -485,7 +487,8 @@ void takt(const Welt& w) {
             case EA::TpKristall: alle(0, .08f, 2); break;
             case EA::TpRing: alle(.08f, .25f, 8); break;
             case EA::TpRumst: alle(.45f, .2f, 14); break;
-            case EA::TpStreift: alle(.2f, .05f, 6); break;
+            case EA::TpStreift: alle(.2f + .2f * e.wert, .05f, 6 + int(6 * e.wert)); break;
+            case EA::WinkNein: nur(e.wert, .12f, .12f, 5); break;
             case EA::TpKlaut: alle(.2f, .25f, 10); break;
             case EA::TpFertig: alle(.3f, .12f, 18); break;
             case EA::WlSchaufelt: nur(e.wert, .14f, .08f, 4); break;

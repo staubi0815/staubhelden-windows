@@ -234,10 +234,35 @@ static void huetchen() {
         Welt x = neu(BASAR, 1, Stufe::Mittel);
         const int schnell = x.huetchen.dauer;
         int noch = 0;
-        for (int t = 0; t < 60 * TAKT && !noch; t++) x.tick(NIX), noch += war(x, EA::HuNochmal);
+        for (int t = 0; t < 60 * TAKT && !noch; t++) {
+            E4 e{};
+            e[0].weg = {t % 60 < 5 ? .5f : 0.f, 0}, x.tick(e), noch += war(x, EA::HuNochmal);  // schaut zu, wählt aber nicht
+        }
         PRUEFE(noch == 1 && x.huetchen.dauer > schnell && x.spiel.runde == 1, "noch %d, Zug %d statt %d", noch, x.huetchen.dauer, schnell);
-        for (int t = 0; t < 900 * TAKT && x.huLaeuft(); t++) x.tick(NIX);
-        PRUEFE(!x.huLaeuft(), "wer nichts tut, hängt fest");
+        for (int t = 0; t < 300 * TAKT && x.huLaeuft(); t++) x.tick(NIX);
+        PRUEFE(x.huLaeuft() && x.spiel.runde == 1, "wer nichts tut, gewinnt");
+    }
+}
+static void huDruck() {  // Im Laufen gedrückt zählt gleich danach. Weit weg oder beim Mischen heißt es nein
+    Welt x = neu(BASAR, 1, Stufe::Mittel);
+    int nein = 0;
+    for (int t = 0; t < 40 * TAKT && x.huetchen.phase != HU_WAEHLT; t++) {
+        E4 e{};
+        e[0].sprung = t == 60, x.tick(e);
+        for (auto& q : x.ereignisse) nein += q.art == EA::WinkNein && int(q.nach.x) == WK_ZUSCHAUEN;
+    }
+    PRUEFE(nein == 1, "beim Zeigen gedrückt: %d-mal nein", nein);
+    for (float weit : {2.4f, 5.f}) {
+        x.huetchen.wahl.fill(-1), x.huetchen.rest = 999;
+        const V2 k = x.huOrt(0);
+        x.sp[0].pos = k + V2{0, weit};
+        int fern = 0;
+        for (int t = 0; t < 30; t++) {
+            E4 e{};
+            e[0].sprung = t == 0, e[0].weg = {0, x.sp[0].pos.z > k.z + 1.1f ? -1.f : 0.f}, x.tick(e);
+            for (auto& q : x.ereignisse) fern += q.art == EA::WinkNein && int(q.nach.x) == WK_KRUG;
+        }
+        PRUEFE(weit < 3 ? x.huetchen.wahl[0] == 0 && !fern : x.huetchen.wahl[0] < 0 && fern == 1, "%.1f m weg gedrückt: Wahl %d, nein %d", weit, x.huetchen.wahl[0], fern);
     }
 }
 static void computer(int runden) {
@@ -315,7 +340,7 @@ int main(int argc, char** argv) {
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-7-2.json"), "7-2");
     plan.haerte.fill(1);  // hier geht es um die Regeln, nicht um die Zahlen
-    trugbilder(), oasen(), loewe(), huetchen(), computer(runden);
+    trugbilder(), oasen(), loewe(), huetchen(), huDruck(), computer(runden);
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;
 }

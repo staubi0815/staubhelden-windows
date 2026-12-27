@@ -36,6 +36,18 @@ static int antwortNah(const Welt& w, V2 o, float weit) {  // wer dort steht
         if (antwortMensch(w, i) && laenge(w.sp[size_t(i)].pos - o) < weit) weit = laenge(w.sp[size_t(i)].pos - o), best = i;
     return best;
 }
+struct WinkWort {
+    char taste;
+    const char* text;
+};
+static const WinkWort WINKWORT[WINKE] = {  // in der Reihenfolge von Wink in sim.h
+    {'B', "Eine Lücke! Hüpfen!"}, {'A', "Hau den Fels weg!"}, {'A', "Zu hoch zum Hüpfen! Hau ihn weg"}, {'S', "Balken! Gleis wechseln"},
+    {'B', "Vor der Spalte springen!"}, {'S', "Schneller! Die Lava kommt"}, {'S', "Aus dem roten Kreis!"},
+    {'Y', "Erst zuschauen!"}, {'Y', "Der ist schon vergeben!"}, {'Y', "Näher an einen Krug!"}, {'A', "Erst Luft holen!"},
+    {'Y', "Hol dir einen Eimer!"}, {'X', "Der Topf ist noch nicht voll!"}, {'Y', "Hier liegt nichts!"}, {'A', "Das mag er nicht!"},
+    {'B', "Zu schwer zum Springen!"}, {'A', "Geh ans Steuer, an die Kanone oder zum Leck!"}, {'A', "Erst Sand holen!"}, {'A', "Hier ist es schon fest!"},
+    {'A', "Erst den Eimer ausleeren!"}, {'S', "Hoch und runter lenken!"}, {'A', "Bring die Kugel zur Kanone!"}, {'Y', "Geh zu einer Säule!"}, {'A', "Schütt ihn am Wall aus!"}, {'A', "Länger halten, dann loslassen!"},
+};
 static void antwortEreignis(const Welt& w, const Ereignis& e) {
     if (!w.level || viewRuhig) return;
     const int wer = int(e.wert);
@@ -146,6 +158,26 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::PsFertig: alle("Er schmatzt und lächelt!"); break;
         case EA::DeckeFasst: ja('Y', "Festhalten und zusammen ziehen!"); break;
         case EA::DeckeSpannt: nein('Y', "Straff! Erst muss der andere nach"); break;
+        case EA::WinkNein:
+            if (const int k = int(e.nach.x); k >= 0 && k < WINKE) nein(WINKWORT[k].taste, WINKWORT[k].text);
+            break;
+        case EA::TpStreift: {  // alle zusammen hängen zu tief
+            bool mensch = false;
+            for (int i = 0; i < 4; i++) mensch |= antwortMensch(w, i);
+            if (mensch) antworte(-1, false, 'B', e.wert > .5f ? "Zu tief! Der Sand zupft einen Faden heraus" : "Zu tief! Schwung holen", e.pos, w.teppich.y + 3);
+            break;
+        }
+        case EA::EiSchwer: nein('B', "Zu schwer zum Springen!"); break;
+        case EA::DfFaellt: {  // warum er herunterfiel
+            const int art = w.flug.art;
+            nein(art == DF_HICKS ? 'B' : art == DF_KURVE ? 'S' : 'Y', art == DF_HICKS ? "Über die Welle springen!" : art == DF_KURVE ? "Lauf gegen die Kurve!" : art == DF_STURZ ? "An einer Zacke festhalten!" : "Festhalten, wenn er niest!");
+            break;
+        }
+        case EA::FwLeer: nein('A', "Die Rakete lädt noch!"); break;
+        case EA::HuRichtig:
+        case EA::HuFalsch:  // das Wort steht schon am Krug
+            if (antwortMensch(w, wer)) viewAntwort |= e.art == EA::HuRichtig ? 1 : 2;
+            break;
         case EA::IgelPieks: hart(wer, "Pieks! Erst müssen die Stacheln weg"); break;
         case EA::IgelSchiesst:
             if (const int i = antwortNah(w, e.pos, 5.5f); i >= 0 && w.sp[size_t(i)].y > .3f) antworte(i, true, 'B', "Drübergesprungen!", w.sp[size_t(i)].pos);

@@ -510,8 +510,8 @@ static bool drEreignis(const Welt& w, const Ereignis& e) {
             plus(FA::Ring, o, .4f, 3.3f, 14, WHITE), ringsum(FA::Funke, o, .6f, 10, .4f, 16, WHITE, .16f, .01f);
             return true;
         case EA::DfFaellt:
-            sagtEinmal("Hui!", o, WHITE);
-            return true;
+            ringsum(FA::Staub, o, .6f, 10, .7f, 26, WHITE, .08f, .04f), wackel = std::max(wackel, .35f);
+            return true;  // das rote X sagt, warum
         case EA::DfZurueck:
             for (int k = 0; k < 6; k++) plus(FA::Staub, o, 0, .7f, 30, WHITE, {(zf() - .5f) * .1f, -.02f, (zf() - .5f) * .1f}, zf() * 360);
             return true;

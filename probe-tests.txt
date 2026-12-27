@@ -1,0 +1,10 @@
+test_rollen
+test_ruettel
+test_fahrt
+test_lanze
+test_kueche
+test_ritter
+test_wuerm
+zufall 3 6-1
+zufall 3 7-4
+zufall 3 5-4

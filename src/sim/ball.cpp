@@ -324,6 +324,7 @@ void Welt::eilen() {
         if (!gibt || !p.aktiv || p.computer) continue;
         const bool ja = p.vorher.renn || p.vorher.sprung;
         if (ja && !(s.eilt >> i & 1)) melde(EA::Eile, p.pos, float(i));
+        else if (ja && s.dauer % 40 == i * 10 && (s.art == SA::Loren || s.art == SA::Teppich)) melde(EA::Eile, p.pos, float(i), El::Kein, {1, 0});  // der Wind pfeift weiter
         s.eilt = uint8_t(ja ? s.eilt | 1 << i : s.eilt & ~(1 << i));
         da++, drueckt += ja;
     }

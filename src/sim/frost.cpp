@@ -6,7 +6,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int PAUSE = 170, WARM[STUFEN] = {15 * TAKT, 11 * TAKT, 9 * TAKT, 7 * TAKT}, PUSTET = 170, STARR = 110;
+constexpr int PAUSE = 170, WARM[STUFEN] = {15 * TAKT, 11 * TAKT, 9 * TAKT, 7 * TAKT}, PUSTET = FR_PUSTET, STARR = 110;
 constexpr float TEMPO[STUFEN] = {2, 2.8f, 3.5f, 4.3f}, PUST_WEIT = 3.8f, GEIST_R = .55f, SPUR_R = .55f;
 constexpr int SOLL[STUFEN][FR_RUNDEN] = {{45, 50, 50}, {55, 60, 60}, {60, 65, 65}, {70, 75, 75}}, GEISTER[STUFEN][FR_RUNDEN] = {{1, 1, 2}, {1, 2, 3}, {1, 2, 3}, {2, 3, 4}};
 constexpr uint16_t KALT = KR_FEST - 1;  // abgekühlt, im Gegensatz zum Rand
@@ -121,9 +121,16 @@ void Welt::frSchliessen(int i, bool aufStein) {
     if (neu) melde(EA::FrKuehlt, lavaOrt(mitte * (1 / float(neu))), float(i), El::Kein, {float(neu), float(std::count(zu.begin(), zu.end(), true))});
 }
 // A: rundum pusten. Geister fliegen weg und erstarren kurz
-void Welt::frPusten(int i) {
+void Welt::frPusten(int i, bool neu) {
     auto& s = frost;
-    if (s.fertig || s.pause || s.puste[size_t(i)] > 0 || sp[size_t(i)].z == SZ::Blase) return;
+    auto& vor = s.vor[size_t(i)];
+    vor = neu ? 18 : std::max(0, vor - 1);
+    if (!vor || s.fertig || s.pause || sp[size_t(i)].z == SZ::Blase) return;
+    if (const int rest = s.puste[size_t(i)]; rest > 0) {  // gleich hat er wieder Luft, dann pustet er von selbst
+        if (neu && rest > 18) vor = 0, melde(EA::WinkNein, sp[size_t(i)].pos, float(i), El::Kein, {WK_LUFT, 0});
+        return;
+    }
+    vor = 0;
     s.puste[size_t(i)] = PUSTET;
     melde(EA::FrPustet, sp[size_t(i)].pos, float(i));
     for (auto& g : s.geist)

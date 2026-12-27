@@ -798,7 +798,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
-    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (gkLaeuft() && gkHeld(i, e)) return;
     if (psLaeuft() && psHeld(i, e)) return;
@@ -812,7 +812,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
+    if (lrLaeuft() && lrHeld(i, e, neuA, neuH)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
@@ -897,14 +897,17 @@ void Welt::spieler(int i, const Eingabe& roh) {
         }
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (frLaeuft()) {  // nur laufen und pusten
-        if (neuA) frPusten(i);
+    if (frLaeuft()) {  // nur laufen und pusten, das geht mit jeder Taste
+        frPusten(i, neuA || neuY || neuH);
         neuA = losA = neuS = neuB = neuY = neuR = neuH = e.angriff = e.spezial = e.abwehr = e.sprung = e.hoch = false;
     }
     if (zgLaeuft()) {  // tragen, werfen, auf dem Schleimkönig hüpfen
         zgHeld(i, e, neuA, neuY, neuH);
         if (zg.auf[size_t(i)] || hopser.fliegt[size_t(i)]) return;
-        if (zgTraegt(i) >= 0) neuH = e.hoch = neuR = false;
+        if (zgTraegt(i) >= 0) {
+            if (neuH) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_SCHWER), 0});
+            neuH = e.hoch = neuR = false;
+        }
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
     if (dfLaeuft()) {  // auf dem Drachen: laufen, springen, klopfen, festhalten

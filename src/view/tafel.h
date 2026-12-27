@@ -213,14 +213,14 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
           {"X", "Ist der Topf voll: Goldregen!"}}},
         {"Alles auf einmal!",
          "Helft den Freunden, bis alle zugleich bereit sind!",
-         {{"B", "Auf dem Schleimkönig im Takt hüpfen"},
+         {{"B", "Auf dem Schleimkönig im Takt hüpfen. Herunter: weglaufen"},
           {"Y", "Eis, Glut oder den Kopf holen und hinbringen"},
           {"A", "Werfen! Glut ist heiß, die trägt man nicht lange"}}},
         {"Der Drachenflug!",
          "Klopft ihm die Staubflusen vom Rücken, sonst muss er niesen!",
          {{"A", "Flusen herunterklopfen, X wirbelt rundum"},
           {"B", "Hickst er, kommt eine Welle: drüberspringen"},
-          {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}}}};
+          {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}, {"S", "In der Kurve dagegenlaufen"}}}};
     static const Anleitung ALLEIN[] = {{"Trag das Licht!",
                                         "Bring Funkel von Feuer zu Feuer!",
                                         {{"ZL", "Halten: Hände vor Funkel, wenn es weht"},
@@ -303,14 +303,14 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"X", "Ist der Topf voll: Goldregen!"}}},
                                        {"Alles auf einmal!",
                                         "Hilf den Freunden, bis alle zugleich bereit sind!",
-                                        {{"B", "Auf dem Schleimkönig im Takt hüpfen"},
+                                        {{"B", "Auf dem Schleimkönig im Takt hüpfen. Herunter: weglaufen"},
                                          {"Y", "Eis, Glut oder den Kopf holen und hinbringen"},
                                          {"A", "Werfen! Glut ist heiß, die trägt man nicht lange"}}},
                                        {"Der Drachenflug!",
                                         "Klopf ihm die Staubflusen vom Rücken, sonst muss er niesen!",
                                         {{"A", "Flusen herunterklopfen, X wirbelt rundum"},
                                          {"B", "Hickst er, kommt eine Welle: drüberspringen"},
-                                         {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}}}};
+                                         {"Y", "Im Sturzflug an einer Rückenzacke festhalten"}, {"S", "In der Kurve dagegenlaufen"}}}};
     static const Anleitung AUFGABE[] = {
         {"Zündet die Laternen an!",
          "Jede Laterne macht ein Loch zu, aus dem sie kommen!",

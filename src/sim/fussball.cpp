@@ -252,7 +252,7 @@ bool Welt::fussSpiel() {
         return true;
     }
     if (f.gegen >= GRENZE[int(stufe)] && !frist()) {
-        f.versuch++, f.tore = f.gegen = 0;
+        f.versuch += mitgemacht(), f.tore = f.gegen = 0;
         melde(EA::FussNochmal, feldMitte(), float(f.versuch));
     }
     return true;

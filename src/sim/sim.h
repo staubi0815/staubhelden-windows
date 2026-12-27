@@ -920,6 +920,7 @@ struct Feuerwerk {
     std::array<bool, FW_HAEUSER> licht{};
     std::array<V2, 4> ziel{}, tempo{};
     std::array<float, 4> vorrat{};
+    std::array<uint8_t, 4> vor{};  // A kam knapp zu früh
     std::array<int, 3> schoss{-99, -99, -99};
     int topf = 0, uhr = 0, lang = 0, warte = 0, kommt = 0, riesen = 0, ganz = 1, steht = 0, dunkel = 0, fertig = 0, versuch = 0, nr = 0, gefangen = 0, kette = 0, freunde = 0;
 };
@@ -1048,6 +1049,8 @@ struct LrFledermaus {
     V2 o;
 };
 struct LrLore {
+    int hau = 0;        // so lange gilt ein Schlag noch
+    bool holt = false;  // zu früh gedrückt, er schlägt gleich
     int gleis = 0, hops = 0, stoesse = 0, wackelt = 0, schlag = -99, raus = 0, mit = -1, haelt = 0;  // raus: ohne Lore, mit: fährt bei diesem Freund mit
     int zog = 0, seit = 0, gut = 0;  // Stick gehalten, in welche Richtung und wie lange. gut: Takte ohne Rums
     float z = 0, hoch = 0, vy = 0;
@@ -1113,12 +1116,13 @@ struct FrGeist {
     V2 o, v;
     int z = 0, t = 0, satt = 0, biss = 0;  // z: 0 flitzt, 1 erstarrt, 2 gefangen und schläft
 };
+constexpr int FR_PUSTET = 170;  // so lange holt er danach Luft
 struct Frost {
     Kruste kr;
     std::vector<uint8_t> spur;  // 1 + Held
     std::vector<int> seit;      // wann die Spur gelegt wurde
     std::vector<FrGeist> geist;
-    std::array<int, 4> zellen{}, warm{}, puste{}, wegT{}, wegN{};
+    std::array<int, 4> zellen{}, warm{}, puste{}, wegT{}, wegN{}, vor{};  // vor: so lange gilt ein zu früher Druck noch
     std::array<bool, 4> drauf{};
     std::array<std::vector<V2>, 4> weg;  // dorthin wollen die Computerfreunde
     int uhr = 0, pause = 0, fertig = 0, ganz = 0, stein = 0, soll = 60, lang = 0;  // lang: so lange dauert die Runde schon
@@ -1424,7 +1428,7 @@ struct Huetchen {
     std::vector<HuKrug> k;
     int phase = 0, t = 0, zug = 0, zuege = 0, dauer = 1, rest = 0, voll = 1, sicher = 0, versuch = 0, datteln = 0, fertig = 0;
     uint32_t los = 0;  // entscheidet, welcher Computerfreund gut aufgepasst hat
-    std::array<int, 4> wahl{-1, -1, -1, -1}, gut{}, steht{};  // gut: 1 richtig, -1 falsch
+    std::array<int, 4> wahl{-1, -1, -1, -1}, gut{}, steht{}, vor{};  // vor: so lange gilt ein zu früher Druck noch. gut: 1 richtig, -1 falsch
 };
 struct Treibsand {  // Welt 7: zieht zur Mitte, unten geht es zum Partnerfeld. -1: kommt hier wieder heraus
     V2 pos;
@@ -1711,6 +1715,7 @@ struct Kegeln {
     std::vector<KeMumie> m;
     std::array<KeKugel, 10> k;
     std::array<int, 4> laed{}, ruht{}, warf{};  // warf: wann er zuletzt gekegelt hat
+    std::array<uint8_t, 4> vor{};  // A kam knapp zu früh
     int t = 0, welle = 0, pause = 0, fertig = 0, um = 0, wurf = 0, beste = 0;
 };
 // 7-4 Gedächtnis der Sphinx. Orte von der Platzmitte aus: Sphinx hinten, davor die Platte, die ihre Tafel aufhält, vorn die Drehsäulen
@@ -2518,6 +2523,10 @@ struct Stueck {  // springt aus der Truhe, je Held eines in seiner Farbe
     int t = 0, fuer = 0;
 };
 
+// Warum es nicht klappte, die Worte dazu stehen in src/view/antwort.h
+enum Wink { WK_LUECKE, WK_FELS, WK_FELSHOCH, WK_BALKEN, WK_SPALTE, WK_LAVA, WK_STEINSCHLAG, WK_ZUSCHAUEN, WK_VERGEBEN, WK_KRUG, WK_LUFT,
+            WK_EIMER, WK_TOPF, WK_NICHTS, WK_MAGNICHT, WK_SCHWER, WK_PLATZ, WK_SAND, WK_FEST, WK_ERSTLEEREN,
+            WK_LENKEN, WK_KUGEL, WK_SAEULE, WK_WALL, WK_HALTEN, WINKE };
 enum class EA : uint16_t {
     Treffer,
     Staub,
@@ -3092,6 +3101,8 @@ enum class EA : uint16_t {
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe,
+    KeAuf,     // Kegeln: Nach der Umarmung steht eine gefallene Mumie wieder auf
+    WinkNein,  // Minispiel: Diese Taste ging hier nicht oder etwas ging schief. wert: Held, nach.x: Wink, warum
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
 };
@@ -3658,6 +3669,8 @@ struct Welt {
     void tick(const std::array<Eingabe, MAX_SPIELER>& ein);
     int spielerzahl() const;
     int mitspieler() const;            // ohne die, die ihren Controller weggelegt haben: für sie kommen keine Gegner mit
+    bool keinerDa() const;    // nur Menschen, und keiner drückt etwas: dann spielt sich ein Minispiel nicht von selbst zu Ende
+    bool mitgemacht() const;  // jemand hat gerade eben noch mitgespielt. Nur dann wird es nach einem Fehlversuch leichter
     bool dabei(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 40 * TAKT); }
     int gegnerzahl() const;
     int erzeuge(Art a, V2 pos, bool einzeln = false);  // eine Socke bringt die andere gleich mit
@@ -4148,7 +4161,7 @@ private:
     bool dracheAngriff(), drTuchHeld(int i, const Eingabe& e);
     void koenigStarten(), koenigTakt(), koenigTreffer(int i, float& f), stkWaechst(), stkErinnert(), stkSturm(), stkSturmTakt();
     bool koenigAngriff(), koenigHeld(int i, const Eingabe& e), stkHuepft(int klein), stkSchiesst(int klein), stkDreht();
-    void dfStarten(), dfFaellt(int i), dfSchlag(int i, float weit), dfNiest(bool gewollt);
+    void dfStarten(), dfFaellt(int i, bool kostet = true), dfSchlag(int i, float weit), dfNiest(bool gewollt);
     bool dfSpiel(), dfHeld(int i, const Eingabe& e, bool neuA, bool neuX);
     void golemStarten(), golemTakt(), golemKugel(int k, V2 bis), golemFaellt(int k, int held), golemKippt(int held);
     bool golemTreffer(int i, int held, V2 richtung, Ha art, float& f), kanonengolems();
@@ -4342,7 +4355,7 @@ private:
     void eiStarten(), eiRunde(), eiZurueck(int k), eiWirft(int i), eiHeld(int i, bool neuA, bool neuY), eiRand(V2& p, float r) const;
     bool eiSpiel(), eiBruecke() const;
     void eiFlug();
-    void frStarten(), frRunde(), frSpurWeg(int i), frHeiss(int i, EA warum), frSchliessen(int i, bool aufStein), frPusten(int i), frGeister(), frPlan(int i), frRand(V2& p, float r) const;
+    void frStarten(), frRunde(), frSpurWeg(int i), frHeiss(int i, EA warum), frSchliessen(int i, bool aufStein), frPusten(int i, bool neu), frGeister(), frPlan(int i), frRand(V2& p, float r) const;
     bool frSpiel();
     void fwStarten(), fwWelle(), fwSalve(), fwKnallt(V2 o, float r, int wer, int kette, bool gold), fwHeld(int i, const Eingabe& e, bool neuA, bool neuX);
     void juStarten(), juPunkte(int wer, int n, V2 o, float hoch), juRieseTreffer(int wer, int n), juMuster(), juKrugWeg(JuKrug& q), juBricht(JuKrug& q, int wer), juKruege();
@@ -4419,7 +4432,7 @@ private:
     bool sandHeld(int i), skorpionGetroffen(int i, float stoss, int held, Ha art);
     void tpStarten(), tpStrecke(), tpMehr(float ab, float bis), tpRumst(float wo, float vy);
     bool tpSpiel(), tpHeld(int i, bool neuA, bool neuB);
-    void lrStarten(), lrStrecke(), lrMehr(float ab, float bis, bool nurSteine), lrRumst(int i), lrRand(V2& p, float r) const;
+    void lrStarten(), lrStrecke(), lrMehr(float ab, float bis, bool nurSteine), lrRumst(int i, int art = LR_FELS), lrRand(V2& p, float r) const;
     bool lrSpiel(), lrHeld(int i, const Eingabe& e, bool neuA, bool neuH);
     void krabbe(int i, int ziel, float weit), krabbeSchnappt(int i), krabbeLos(int i, int held), buddler(int i, int ziel, float weit), buddlerRaus(int i, int benommen);
     bool krabbeHaelt(int i);
