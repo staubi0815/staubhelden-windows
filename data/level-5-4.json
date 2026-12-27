@@ -26,7 +26,7 @@
     {"was": "haufen", "ort": [122.4, 8.6]},
     {"was": "saft", "ort": [116, -1.4]},
     {"was": "schild", "ort": [124, -1.4], "text": "Liegt eine Kugel da und zischt? Draufhauen, dann fliegt sie zurück!"},
-    {"was": "goldtruhe", "ort": [165, -1], "inhalt": "herz"}
+    {"was": "goldtruhe", "ort": [155, -2.2], "inhalt": "herz"}
   ],
   "kaputt": {"krug": [[15.1, -3.4], [83.4, -2.4], [97.0, -7.4], [117.4, 9.6]], "kiste": [[-7.6, -5.0], [24.8, -4.6], [26.0, -3.8], [82.2, 6.4], [112.6, 8.4], [156, 6.4]], "fass": [[23.2, -4.4], [82.8, -3.4], [90.4, 8.6], [111.6, -7.6], [157.2, 6.6]]},
   "podeste": [[23.6, 5.6, 1, "stern"], [165.4, 5.4, 2, "herz"]],
