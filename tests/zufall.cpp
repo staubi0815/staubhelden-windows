@@ -195,7 +195,7 @@ static void wild(int r) {
     int art[4] = {}, rest[4] = {};
     V2 weg[4];
     Welt vor = x;
-    const int WILD = TAKT * (60 + z(180)), ENDE = WILD + TAKT * 60 * (plan.arena ? 90 : 20);
+    const int WILD = TAKT * (60 + z(180)), ENDE = WILD + TAKT * 60 * (plan.arena ? 90 : plan.zuZweit() ? 35 : 20);  // die großen Level ab 31 brauchen zu zweit auf Schwer schon mal 17 Minuten
     while (!x.gewonnen && !x.verloren && x.takt < ENDE) {
         std::array<Eingabe, 4> e;
         for (int i = 0; i < n; i++) {
