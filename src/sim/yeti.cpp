@@ -1,5 +1,6 @@
 // 3-5 Der Brummelyeti: Er rollt sich zur Schneekugel und wird dabei immer dicker, der Schnee polstert ihn. Lockt man
-// ihn in eine brennende Feuerschale, schmilzt alles weg. In der zweiten Hälfte muss jemand die Feuer wieder anzünden
+// ihn in eine brennende Feuerschale, schmilzt alles weg. In der zweiten Hälfte muss jemand die Feuer wieder anzünden.
+// Abenteuer: Erst zwei Feuer, dann liegt er. In der letzten Runde führt man auch Schneewolken über ihn, bis der Zapfen fällt
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
@@ -28,6 +29,9 @@ void Welt::yetiTakt() {
     auto& g = ge[b.teil[0]];
     y.masse = std::clamp(y.masse + .02f * DT, 0.f, 1.f);
     if (b.z == BZ::Befreit) y.masse = std::max(0.f, y.masse - .02f);
+    if (hatZiel() && b.z == BZ::Wanken) y.masse = std::max(0.f, y.masse - .05f);  // im K.O. ist aller Schnee ab
+    if (hatZiel() && b.z == BZ::Rappelt && !b.panzer.neu) y.masse = .5f * std::min(1.f, float(b.t) / std::max(1.f, float(b.dauer)));
+    yetiWolken();
     if (b.z != BZ::Angriff) y.rollt = false;
     g.dick = .45f + .65f * y.masse;
     if (!y.rollt)  // beim Gehen macht er einen Bogen um das Feuer
@@ -46,6 +50,55 @@ void Welt::yetiTakt() {
             if (--d.nr == 0) schaleAn(int(k));
     }
 }
+// Letzte Runde: Über einem Helden hängt eine Schneewolke mit einem dicken Zapfen und zieht ihm nach. Er führt sie über den Yeti
+void Welt::yetiWolken() {
+    auto& y = yeti;
+    if (aufgabe() != ZS::Zapfen) {
+        y.wolke = {};
+        return;
+    }
+    const auto& g = ge[size_t(boss.teil[0])];
+    for (size_t k = 0; k < (spielerzahl() > 2 ? 2u : 1u); k++) {
+        auto& q = y.wolke[k];
+        auto geht = [&](int i) { return sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase && !zielLaesst(i) && !(y.wolke[k ^ 1].da() && y.wolke[k ^ 1].wer == i); };
+        if (q.t < 0) {
+            q.t++;
+            continue;
+        }
+        if (!q.t || (!q.bricht && !(sp[size_t(q.wer)].aktiv && sp[size_t(q.wer)].z != SZ::Blase))) {  // reihum
+            int neu = -1;
+            for (bool rege : {true, false})  // wer nur dasteht, kommt zuletzt dran
+                for (int j = 1; j <= MAX_SPIELER && neu < 0; j++)
+                    if (const int i = (std::max(q.wer, 0) + j) % MAX_SPIELER; geht(i) && (!rege || yetiRege(i))) neu = i;
+            if (neu < 0) {
+                q.t = 0;
+                continue;
+            }
+            q.wer = neu;
+            if (!q.t) q.pos = sp[size_t(neu)].pos + norm(sp[size_t(neu)].pos - g.pos) * 2.f;
+        }
+        q.t++;
+        if (q.bricht) {  // hängt genau über ihm
+            q.pos = g.pos;
+            if (--q.bricht) continue;
+            const int wer = q.wer;
+            q.t = -50, y.masse = .3f, y.rollt = false;
+            for (auto& f : gf)
+                if (f.von >= 0) f.lebt = false;
+            melde(EA::YetiZapfen, g.pos, float(wer));
+            if (panzerAb(ZS::Zapfen, g.pos, wer) && panzerDa()) boss.folge = -1, boss.schritt = -1, bossSitzt(45);
+            continue;
+        }
+        const V2 d = sp[size_t(q.wer)].pos - q.pos;
+        q.pos = q.pos + norm(d) * std::min(laenge(d), 3.2f * DT);
+        if (laenge(q.pos - g.pos) < g.dick + .55f)
+            q.bricht = 26;
+        else if (q.t >= 9 * TAKT) {  // zu lange gewartet: Er fällt, wo die Wolke gerade steht
+            if (auto* f = gefahr(GF::Kreis, q.pos, q.pos, 1.3f, 0, std::max(ansagezeit(w.br.gross), 36), 1, bossWerte().schaden, -1)) f->zapfen = true;
+            q.t = -50;
+        }
+    }
+}
 void Welt::yetiPustet() {  // zu Beginn der zweiten Hälfte
     for (auto& d : dinge)
         if (d.art == DA::Feuerschale) {
@@ -54,6 +107,13 @@ void Welt::yetiPustet() {  // zu Beginn der zweiten Hälfte
         }
     yeti.masse = 1;
 }
+// Mit Ziel jagt er am liebsten jemanden, der gerade mitspielt: Wer nur dasteht, kann ihn nirgends hinlocken
+bool Welt::yetiRege(int i) const { return sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 5 * TAKT); }
+void Welt::yetiJagt() {
+    if (!zielFest() || boss.ziel < 0 || yetiRege(boss.ziel)) return;
+    for (int j = 1; j < MAX_SPIELER; j++)
+        if (const int i = (boss.ziel + j) % MAX_SPIELER; yetiRege(i)) return void(boss.ziel = i);
+}
 // Eine Runde als Kugel. Wahr: fertig oder geschmolzen
 bool Welt::yetiRollt() {
     auto& b = boss;
@@ -61,6 +121,7 @@ bool Welt::yetiRollt() {
     auto& g = ge[b.teil[0]];
     const int st = int(stufe);
     if (b.t <= b.ansage) {  // rollt sich ein und zielt noch ein wenig nach
+        if (b.t == 1) yetiJagt();
         if (b.t == 1 || b.t < b.ansage * 2 / 3)
             if (b.ziel >= 0) y.v = norm(sp[b.ziel].pos - g.pos);
         if (laenge(y.v) < .5f) y.v = {0, 1};
@@ -72,10 +133,23 @@ bool Welt::yetiRollt() {
     const int nun = b.t - b.ansage;
     y.masse = std::min(1.f, y.masse + .22f * DT);
     if (y.gerade > 0) y.gerade--;
-    if (nun % 100 == 0) bossZiel();
+    if (nun % 100 == 0) bossZiel(), yetiJagt();
     if (b.ziel >= 0 && sp[b.ziel].aktiv && !y.gerade) {
         const V2 will = norm(sp[b.ziel].pos - g.pos), quer{y.v.z, -y.v.x};
         if (punkt(will, y.v) < .99f) y.v = norm(y.v + quer * (punkt(will, quer) >= 0 ? lenkt[st] : -lenkt[st]));
+    }
+    // Mit Ziel muss ihn jemand hinlocken: Steht niemand am Feuer, macht er einen Bogen darum
+    auto gelockt = [&](const Ding& d) {
+        if (!zielFest() || d.nr) return true;
+        for (auto& p : sp)
+            if (p.aktiv && p.z != SZ::Blase && laenge(p.pos - d.pos) < std::array{4.5f, 3.6f, 3.f, 2.6f}[size_t(st)]) return true;
+        return false;
+    };
+    for (auto& d : dinge) {
+        if (d.art != DA::Feuerschale || gelockt(d)) continue;
+        const V2 hin = d.pos - g.pos, quer{y.v.z, -y.v.x};
+        const float neben = punkt(hin, quer);
+        if (punkt(hin, y.v) > 0 && laenge(hin) < 5.5f && std::fabs(neben) < 1.4f + g.dick + SCHALE_R) y.v = norm(y.v + quer * (neben >= 0 ? -.07f : .07f)), y.gerade = std::max(y.gerade, 6);
     }
     const float v = tempo[st] * std::min(1.f, nun / 30.f) * (g.frost > 0 ? .6f : 1.f);
     const V2 vor = g.pos + y.v * (v * DT);
@@ -107,7 +181,7 @@ bool Welt::yetiRollt() {
     for (auto& d : dinge) {
         if (d.art != DA::Feuerschale || laenge(d.pos - g.pos) > r + SCHALE_R) continue;
         const V2 n = norm(g.pos - d.pos);
-        if (d.nr) {
+        if (d.nr || !gelockt(d)) {
             if (punkt(y.v, n) < 0) y.v = norm(y.v - n * (2 * punkt(y.v, n))), y.gerade = 14;
             g.pos = d.pos + n * (r + SCHALE_R);
             if (takt - y.prall > 12) y.prall = takt, melde(EA::BossPrallt, g.pos, .6f);
@@ -123,13 +197,18 @@ bool Welt::yetiRollt() {
             if (sp[i].aktiv && laenge(sp[i].pos - d.pos) < 5) gutschrift(i, 8);
         b.wanken = 0, b.folge = -1, b.lohn = true;
         melde(EA::YetiSchmilzt, d.pos);
+        if (zielFest()) {
+            if (panzerAb(ZS::Feuer, d.pos, b.ziel) && !panzerDa()) return true;
+            bossSitzt(45);
+            return true;
+        }
         melde(EA::BossWankt, g.pos);
         bossZustand(BZ::Wanken, 240);
         return true;
     }
     if (nun < 270 + st * 45) return false;
     y.rollt = false, b.lohn = false;
-    bossZustand(BZ::Wanken, w.br.luecke[st]);  // ganz schwindlig
+    bossSitzt(w.br.luecke[st]);  // ganz schwindlig
     return true;
 }
 // 0 Kugelrollen, 1 Brummen mit Eiszapfen, 2 Patschehände, 3 Lawine (erst in der zweiten Hälfte)
@@ -141,7 +220,7 @@ bool Welt::brummelyeti() {
     auto anvisiert = [&](int wer) { return wer >= 0 ? sp[wer].pos : feldMitte(); };
     if (b.angriff == 0) return yetiRollt();
     if (b.angriff == 1) {  // BRUMMMM! Danach fällt von oben herunter, was er losgerüttelt hat
-        const int wellen = 1 + (st > 0) + b.phase, je = std::max(ansagezeit(w.br.klein), 30);
+        const int wellen = zielFest() ? 1 : 1 + (st > 0) + b.phase, je = std::max(ansagezeit(w.br.klein), 30);
         if (b.t == 1) {
             g.blick = norm(anvisiert(b.ziel) - g.pos);
             gefahr(GF::Faecher, g.pos, g.blick, 6.5f + g.dick, .5f, b.ansage, 1, schaden, nr);
@@ -191,17 +270,17 @@ bool Welt::brummelyeti() {
         g.pos = g.von + (g.nach - g.von) * f;
         if (b.t == je) melde(EA::YetiPatscht, g.pos + g.blick * (1.5f + g.dick), float(b.schritt));
         if (b.t < je + (b.schritt == 2 ? 36 : 10)) return false;
-        if (++b.schritt < 3) {
+        if ((b.schritt += zielFest() ? 2 : 1) < 3) {  // mit Ziel gleich mit beiden
             b.t = 0;
             return false;
         }
         b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[st] * 11 / 10);  // die Hände stecken im Schnee
+        bossSitzt(w.br.luecke[st] * 11 / 10);  // die Hände stecken im Schnee
         return true;
     }
     // Lawine: rollt in breiten Bahnen vom Berg herab. Wo keine Schneewolke wartet, bleibt es frei
     const V2 m = feldMitte(), h = feldHalb();
-    const int bahnen = std::clamp(int(h.x * 2 / 3.6f), 3, 12), wellen = st ? 3 : 2, frei = st < 2 ? 3 - (st > 0) : 2,
+    const int bahnen = std::clamp(int(h.x * 2 / 3.6f), 3, 12), wellen = st && !zielFest() ? 3 : 2, frei = st < 2 ? 3 - (st > 0) : 2,
               ansage = ansagezeit(w.br.ganz), je = ansage + 34;
     if (b.t == 1) y.sicher = -1;
     const int nun = b.t - 1;
@@ -244,7 +323,7 @@ bool Welt::yetiComputer(int i, float koennen, Eingabe& e) const {
     if (kugel && wach) {
         const V2 d = p.pos - g.pos;
         const float vorn = punkt(d, yeti.v), quer = d.x * yeti.v.z - d.z * yeti.v.x, r = 1.6f + g.dick;
-        if (boss.ziel == i) {
+        if (boss.ziel == i && (!hatZiel() || (aufgabe() == ZS::Feuer && !zielLaesst(i)))) {
             const Ding* feuer = nullptr;
             for (auto& o : dinge)
                 if (o.art == DA::Feuerschale && !o.nr &&
@@ -252,18 +331,19 @@ bool Welt::yetiComputer(int i, float koennen, Eingabe& e) const {
                     feuer = &o;
             if (feuer) {
                 const V2 dort = feuer->pos + norm(feuer->pos - g.pos) * 1.7f;
-                if (laenge(dort - p.pos) > .4f) e.weg = norm(dort - p.pos);
+                if (laenge(dort - p.pos) > .4f) e.weg = norm(dort - p.pos), e.eilig = true;
                 if (vorn > 0 && vorn < 2.4f && std::fabs(quer) < r) e.sprung = !p.vorher.sprung;
                 return true;
             }
         }
         if (vorn > -.5f && vorn < 6 && std::fabs(quer) < r) {
             const float s = quer >= 0 ? 1.f : -1.f;
-            e.weg = norm(V2{yeti.v.z, -yeti.v.x} * s + norm(feldMitte() - p.pos) * .35f);
+            e.weg = norm(V2{yeti.v.z, -yeti.v.x} * s + norm(feldMitte() - p.pos) * .35f), e.eilig = true;
             if (vorn < 2.2f && koennen > .4f) e.sprung = !p.vorher.sprung;
             return true;
         }
     }
+    if (hatZiel() && (aufgabe() != ZS::Feuer || zielLaesst(i))) return false;
     int an = -1;
     for (size_t k = 0; k < dinge.size(); k++)
         if (schaleFrei(dinge[k]) && (an < 0 || laenge(dinge[k].pos - p.pos) < laenge(dinge[size_t(an)].pos - p.pos)))
@@ -271,7 +351,7 @@ bool Welt::yetiComputer(int i, float koennen, Eingabe& e) const {
     if (an < 0 || boss.z == BZ::Wanken) return false;
     int wer = -1;  // einer kümmert sich um das Feuer
     for (int k = 0; k < MAX_SPIELER; k++)
-        if (sp[k].aktiv && sp[k].z != SZ::Blase &&
+        if (sp[k].aktiv && sp[k].z != SZ::Blase && (!hatZiel() || sp[k].computer) &&
             (wer < 0 || laenge(sp[k].pos - dinge[size_t(an)].pos) < laenge(sp[wer].pos - dinge[size_t(an)].pos)))
             wer = k;
     int brennt = 0;

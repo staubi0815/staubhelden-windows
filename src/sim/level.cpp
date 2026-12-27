@@ -385,6 +385,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 if (d.nr == 5) throw std::runtime_error("unbekanntes Trugbild: " + als);
             }
             d.gefangen = x.value("gefangen", false);
+            if (d.art == DA::Seil && x.contains("bis")) d.nr = 1, d.loch = ort(x.at("bis"));  // ein Stolperseil
             d.pendelt = d.art == DA::Glocke && x.contains("bis");
             if (d.pendelt) d.loch = ort(x.at("bis"));
             if (d.art == DA::Busch || d.art == DA::Schlaefer || d.art == DA::Oase) d.schar = schar(x.at("schar"));
@@ -731,7 +732,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     lichtBauen();
     rollBauen();
     schlachtBauen();
-    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, koenig = {}, teppich = {}, huetchen = {};
+    planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, faesser = {}, koenig = {}, teppich = {}, huetchen = {};
     schlote.clear();
     for (V2 q : plan.schlote) schlote.push_back({q});
     if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();
@@ -851,8 +852,12 @@ void Welt::nurSpielen(int platz, bool werten) {
         for (auto& d : dinge)  // der Weg dorthin ist längst frei
             if (d.art == DA::Haufen || d.art == DA::Busch) d.fertig = true, d.t = 99;
     }
-    for (int i = 0; i < MAX_SPIELER; i++) {
-        sp[i].pos = o + V2{(i / 2) * 1.2f, (i % 2) * 1.6f - .8f};
+    // Im Halbkreis nebeneinander, vorn ist die Kamera: So findet jeder gleich seine Figur
+    const int n = std::max(1, spielerzahl());
+    for (int i = 0, nr = 0; i < MAX_SPIELER; i++) {
+        const float q = float(nr) - float(n - 1) * .5f;
+        sp[i].pos = o + V2{float(nr) * 1.6f, (n > 1 ? .5f : -.8f) - .3f * q * q};
+        if (sp[i].aktiv) nr++;
         imFeld(sp[i].pos, .5f);
     }
 }
@@ -892,7 +897,7 @@ int Welt::dingBei(int i) const {
             continue;
         }
         if (d.art == DA::Seil) {
-            if (seilFrei(d) && laenge(d.pos - sp[i].pos) < nah) return int(k);
+            if (seilFrei(d) && std::min(laenge(d.pos - sp[i].pos), d.nr ? laenge(d.loch - sp[i].pos) : 99.f) < nah) return int(k);
             continue;
         }
         if (d.art == DA::Laterne && spiel.art == SA::Wuermchen) continue;  // die füllen nur die Glühwürmchen
@@ -944,7 +949,9 @@ void Welt::oeffne(int k) {
         return;
     }
     if (d.art == DA::Seil) {
-        d.auf = 0, d.prall = 600, d.t = 0;
+        constexpr int SPANNT[STUFEN] = {14, 9, 7, 5};  // so viele Sekunden bleibt das Stolperseil stramm
+        d.auf = 0, d.prall = d.nr ? SPANNT[int(stufe)] * TAKT : 600, d.t = 0, d.hilft = d.wer;
+        if (d.nr) return gutschrift(d.wer, 8), melde(EA::SeilZug, d.pos, float(d.wer), El::Kein, {1, 0});
         boss.offen = true;
         gutschrift(d.wer, 8);
         melde(EA::SeilZug, d.pos, float(d.wer));

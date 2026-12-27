@@ -1,13 +1,13 @@
 // 6-4 Der Drache: Böse ist er nicht, nur die Nase ist voll Staub. Er liegt quer am Rand, nur Hals und Kopf reichen auf den Platz.
-// Niest er, hilft bloß ein Felsen als Deckung. Danach liegt der Kopf am Boden, dann zählt jeder Treffer viel mehr.
-// Ab der Hälfte fliegt er auf eine andere Seite. Zum Schluss ziehen alle gemeinsam ein riesiges Taschentuch zur Nase
+// Niest er, hilft bloß ein Felsen als Deckung. Seine Schuppen sind hart: Knallfässer an die Nase, dann liegt er K.O. (ziel.cpp, knallfass.cpp).
+// In der zweiten Runde schwebt er über dem Platz, da hilft nur ein Funkenfass, in der dritten braucht es beides. Zum Schluss ziehen alle ein riesiges Taschentuch zur Nase
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float HART[STUFEN] = {.6f, .5f, .48f, .55f}, WEICH = 1.6f, HALB[STUFEN] = {.6f, .68f, .74f, .78f}, BLAEST[STUFEN] = {1.4f, 1.9f, 2.3f, 2.6f};
-constexpr int HAELT[STUFEN] = {3, 2, 1, 1};
+constexpr float WEICH = 1.6f, HALB[STUFEN] = {.6f, .68f, .74f, .78f}, BLAEST[STUFEN] = {1.4f, 1.9f, 2.3f, 2.6f};
+constexpr int HAELT[STUFEN] = {3, 2, 1, 1}, SCHWEBT[STUFEN] = {500, 440, 400, 370}, RUSST = 46;
 constexpr V2 LIEGT[4] = {{-6.5f, 1.2f}, {6.5f, 1.8f}, {.4f, 3.2f}, {-.6f, -2.4f}};  // hier fallen die Felsen
 }  // namespace
 V2 Welt::drVor() const { return drache.seite == 0 ? V2{0, 1} : V2{drache.seite == 1 ? -1.f : 1.f, 0}; }  // dorthin schaut er
@@ -35,6 +35,7 @@ void Welt::dracheStarten() {
     drache = Drache{}, drache.lang = schon;
     ge[size_t(boss.teil[0])].pos = drWurzel() + drVor() * DR_RAGT;
     drFelsen(true);
+    fassWeg();
 }
 // Im Schatten eines Felsens weht das Niesen vorbei
 bool Welt::drSchatten(int k, V2 p) const {
@@ -65,11 +66,17 @@ void Welt::dracheTakt() {
     for (int k = 0; k < 4; k++)
         if (auto& f = s.fels[size_t(k)]; f.z == 1 && ++f.t >= DR_FAELLT) f.z = 2, f.t = 0, melde(EA::DrFelsLiegt, f.o, float(k));
     s.lang++;
-    s.liegt = (s.liegt && b.z == BZ::Luecke) || b.z == BZ::Wanken ? s.liegt + 1 : 0;
-    if (b.z != BZ::Angriff) s.wind = 0;
+    s.liegt = b.z == BZ::Wanken ? s.liegt + 1 : 0;
+    if (b.z != BZ::Angriff) s.wind = 0, s.hoch = 0;
+    if (panzerDa()) {
+        const auto davor = b.z;
+        drFaesser();
+        if (b.z != davor) return;
+    }
     if (b.z == BZ::Zieht) drTuchTakt();
     if (b.z == BZ::Befreit) return;
     if (b.z == BZ::Angriff && b.angriff == 3) return;  // er fliegt
+    const bool schwebt = b.z == BZ::Angriff && b.angriff == 5;
     if (b.z == BZ::Laeuft && b.t == 1) {
         int da = 0;
         for (auto& f : s.fels) da += f.z > 0;
@@ -79,20 +86,55 @@ void Welt::dracheTakt() {
     float hin = s.quer;
     if (b.z == BZ::Laeuft && b.ziel >= 0) hin = punkt(sp[size_t(b.ziel)].pos - feldMitte(), drQuer());
     if (b.z == BZ::Wandel) hin = 0;
+    if (schwebt) hin = weit * sinus(float(takt) * .019f);
     hin = std::clamp(hin, -weit, weit);
     s.quer += std::clamp(hin - s.quer, -2.4f * DT, 2.4f * DT) * (g.frost > 0 ? .5f : 1.f);
     const V2 soll = drWurzel() + drVor() * (DR_RAGT + (s.liegt ? .9f : 0.f)) + drQuer() * s.quer;
     g.pos = g.pos + (soll - g.pos) * .2f;
     if (b.z != BZ::Laeuft && b.z != BZ::Angriff) g.blick = norm(g.blick + (drVor() - g.blick) * .1f);
 }
-// Oben hat er harte Schuppen, am Boden ist die Nase weich
-void Welt::dracheTreffer(int i, int held, Ha art, float& f) {
+V2 Welt::drNase() const { return ge[size_t(boss.teil[0])].pos + drVor() * .9f; }
+// Hoch genug für ein Funkenfass: Er schwebt, hebt gerade ab oder setzt gerade auf
+bool Welt::drFliegt() const {
+    if (boss.art != BA::Drache || boss.z != BZ::Angriff) return false;
+    const int an = boss.t - boss.ansage;
+    return (boss.angriff == 5 && boss.t > 12 && an < SCHWEBT[int(stufe)] - 6) || (boss.angriff == 3 && ((boss.t > 12 && an < 0) || (an > DR_FLUG + 10 && an < DR_FLUG + drache.sinkt - 4)));
+}
+// Fässer rollen herein, und eines trifft vielleicht die Nase
+void Welt::drFaesser() {
+    auto& b = boss;
+    auto& s = drache;
+    const bool funke = aufgabe() == ZS::Funkenfass, fliegt = drFliegt();
+    const V2 nase = drNase();
+    for (auto& f : faesser)  // die falschen von vorhin
+        if (f.z == FZ_LIEGT && f.funke != funke) melde(EA::FassFort, dinge[size_t(f.ding)].pos), fassFort(f);
+    if (++s.fassUhr >= 0 && fassZahl(funke) < (spielerzahl() > 2 ? 3 : 2)) {
+        s.fassUhr = -70;
+        if (V2 o; fassPlatz(nase, o)) {
+            const V2 m = feldMitte(), h = feldHalb();
+            const bool lang = s.seite == 0;  // vom Rand neben oder gegenüber von ihm, nie unter ihm hervor
+            fassRein(lang ? V2{m.x + (o.x > m.x ? 1.f : -1.f) * (h.x - .5f), o.z} : V2{o.x, m.z + (o.z > m.z ? 1.f : -1.f) * (h.z - .5f)}, o, funke);
+        }
+    }
+    const bool luft = b.z == BZ::Angriff && b.angriff == 0 && b.t < b.ansage;  // holt er Luft, saugt er es noch von weiter weg an
+    const auto t = fassTakt(nase, luft ? 3.2f : 2.4f);
+    if (!t.da) return;
+    if (t.funke != fliegt || t.funke != funke) return zielPrallt(nase, -1, drVor(), true), melde(EA::ZielNein, t.wer >= 0 ? sp[size_t(t.wer)].pos : nase, float(t.wer), El::Kein, {float(int(aufgabe())), 0});
+    s.russ = takt;
+    melde(EA::FassTrifft, nase, float(t.wer), El::Kein, {float(t.funke), 0});
+    if (t.funke) melde(EA::DrPlumps, nase);
+    for (auto& f : gf)
+        if (f.von == b.teil[0]) f.lebt = false;
+    if (b.angriff == 3 && b.z == BZ::Angriff && b.t > b.ansage) ge[size_t(b.teil[0])].pos = drWurzel() + drVor() * DR_RAGT;
+    b.luft = false, s.hoch = 0, s.wind = 0;
+    if (!panzerAb(t.funke ? ZS::Funkenfass : ZS::Knallfass, nase, t.wer) || !panzerDa()) return;
+    bossZustand(BZ::Luecke, RUSST);  // hustet Ruß
+}
+// Am Boden ist die Nase weich
+void Welt::dracheTreffer(int i, float& f) {
     if (boss.art != BA::Drache || boss.teil[0] != i) return;
-    const auto& g = ge[size_t(i)];
     if (stufe != Stufe::Hardcore) f *= 1 + .08f * float(std::max(0, boss.zahl - 10)) + (helfer ? .3f : 0.f) + .2f * float(std::min(pech, 4)) + float(std::max(0, drache.lang - 150 * TAKT)) / (60 * TAKT);  // mit der Zeit wird er müde
-    if (drache.liegt) return void(f *= WEICH);
-    f *= HART[int(stufe)];
-    if (art != Ha::Neben && g.blitz <= 0) melde(EA::DrKling, g.pos + g.blick * 1.2f, float(held));
+    f *= WEICH;
 }
 // Der letzte Staub sitzt fest: Jetzt hilft nur noch Schnäuzen
 void Welt::drTuch() {
@@ -100,8 +142,7 @@ void Welt::drTuch() {
     s.tuch = 1, s.zieht = 0, s.troet = 0, s.haelt.fill(false);
     boss.leben = 1, boss.wanken = 0, boss.folge = -1;
     ruhe();
-    for (int i = 0; i < MAX_SPIELER; i++)  // beim Schnäuzen sind alle dabei
-        if (sp[size_t(i)].aktiv && sp[size_t(i)].z == SZ::Blase) befreie(i, -1);
+    fassWeg();  // sonst knallt noch eines zwischen den Helden
     const V2 tuch = drWurzel() + drVor() * (DR_RAGT + 3.5f) + drQuer() * s.quer;
     for (int k = 0; k < 4; k++)  // vor der Nase muss Platz für alle sein
         if (auto& f = s.fels[size_t(k)]; f.z == 1) f.z = 0;
@@ -123,6 +164,8 @@ bool Welt::drTuchHeld(int i, const Eingabe& e) {
 void Welt::drTuchTakt() {
     auto& s = drache;
     s.tuch++;
+    for (int i = 0; i < MAX_SPIELER; i++)  // beim Schnäuzen sind alle dabei, auch wer gerade noch umfiel: Hier greift niemand mehr an, sonst käme keiner wieder hoch
+        if (sp[size_t(i)].aktiv && sp[size_t(i)].z == SZ::Blase) befreie(i, -1);
     if (s.troet) {
         if (++s.troet < DR_TROET) return;
         for (int k = 0; k < 4; k++)
@@ -142,13 +185,14 @@ void Welt::drTuchTakt() {
         if (s.haelt[size_t(i)]) gutschrift(i, 6), s.haelt[size_t(i)] = false;
     melde(EA::DrTroet, drTuchOrt());
 }
-// 0 Hatschi, 1 Flügelwind, 2 Schwanzfeger, 3 Überflug, 4 Schluckauf
+// 0 Hatschi, 1 Flügelwind, 2 Schwanzfeger, 3 Überflug, 4 Schluckauf, 5 Schweben
 bool Welt::dracheAngriff() {
     auto& b = boss;
     auto& s = drache;
     const int nr = b.teil[0], schaden = bossWerte().schaden, st = int(stufe);
     auto& g = ge[size_t(nr)];
     const V2 vor = drVor(), quer = drQuer();
+    if (b.angriff == 5 && b.t == 1 && b.zahl % 3 == 0) b.angriff = 3;  // jedes dritte Mal fliegt er hinüber auf eine andere Seite
     if (b.angriff == 0) {
         if (b.t == 1) {
             b.ansage = std::max(100, b.ansage * 3 / 2);
@@ -177,8 +221,7 @@ bool Welt::dracheAngriff() {
                 else f.z = 0, melde(EA::DrFelsWeg, f.o, float(k));
             }
         if (b.t < b.ansage + 40) return false;
-        s.liegt = 1, b.schritt = -1;
-        melde(EA::DrPlumps, g.pos);
+        b.schritt = -1;
         return true;
     }
     if (b.angriff == 1) {
@@ -243,6 +286,25 @@ bool Welt::dracheAngriff() {
         b.schritt = -1;
         return true;
     }
+    if (b.angriff == 5) {  // schwebt am Rand hin und her und schüttelt Staub herunter
+        const int an = b.t - b.ansage, lang = SCHWEBT[st], je = 74 - 8 * st - 4 * spielerzahl(), klein = std::max(ansagezeit(w.br.klein), 32);
+        if (b.t == 1) melde(EA::DrSchwebt, g.pos);
+        b.luft = b.t > 12 && an < lang;
+        g.z = b.luft ? GZ::Entsteht : GZ::Pause;
+        s.hoch = std::clamp(float(b.t - 8) / float(std::max(1, b.ansage - 8)), 0.f, 1.f) * std::clamp(float(lang + 14 - an) / 28, 0.f, 1.f);
+        g.blick = norm(g.blick + (vor - g.blick) * .1f);
+        if (an > 0 && an < lang - 40 && an % je == 0) {
+            const int wer = bossZiel();
+            V2 o = wer >= 0 ? sp[size_t(wer)].pos : feldMitte();
+            if (an / je % 3 == 2) o = o + V2{zufall.f(-2, 2), 0};
+            imFeld(o, .8f);
+            gefahr(GF::Kreis, o, g.pos, 1.35f, 0, klein, 1, schaden, nr);
+        }
+        if (an == lang + 14) melde(EA::DrLandet, g.pos);
+        if (an < lang + 22) return false;
+        b.schritt = -1;
+        return true;
+    }
     const int hicks = 2 + (st > 0) + (st > 2), je = std::max(50, b.ansage * 4 / 5);
     const float reicht = s.seite ? 20.f : 15.f;
     for (int k = 0; k < hicks; k++) {
@@ -274,7 +336,15 @@ bool Welt::dracheComputer(int i, float koennen, Eingabe& e) const {
         else e.sprung = drache.tuch > 60;
         return true;
     }
-    if (b.z != BZ::Angriff || b.angriff != 0 || b.t > b.ansage + 1) return false;
+    const ZS was = aufgabe();
+    const bool funke = was == ZS::Funkenfass, niest = b.z == BZ::Angriff && b.angriff == 0 && b.t <= b.ansage + 1;
+    auto fass = [&] {
+        if ((was != ZS::Knallfass && !funke) || !fassComputer(i, koennen, drNase(), !funke || drFliegt(), funke, e)) return false;
+        if (laenge(e.weg) > .9f) hin(p.pos + e.weg * 4);
+        return true;
+    };
+    if (p.last >= 0 && fass()) return true;  // hat eines: Das geht vor, ein Treffer hält auch das Niesen auf
+    if (!niest) return fass();
     const uint32_t h = (uint32_t(b.zahl) * 2654435761u + uint32_t(i + 3) * 40503u) >> 16;
     if (float(h % 100) > 40 + 58 * koennen || float(b.t) < (1 - koennen) * .5f * float(b.ansage)) return false;
     const V2 kopf = ge[size_t(b.teil[0])].pos;

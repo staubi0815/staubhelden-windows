@@ -325,6 +325,13 @@ bool Welt::krakeComputer(int i, float koennen, Eingabe& e) const {
                 geh(sp[q].pos);
             return true;
         }
+    int menschen = 0;  // die letzten Würfe überlässt ein Computerfreund den Menschen und springt erst ein, wenn das Maul gleich zugeht
+    for (auto& q : sp) menschen += q.aktiv && !q.computer && q.z != SZ::Blase;
+    const bool laesst = p.computer && menschen > 0 && k.happen + menschen >= k.soll;
+    if (p.stein && laesst && k.maul > PFEFFER_FLUG + TAKT) {
+        if (laenge(p.pos - k.ort) > PFEFFER_WEIT - 1) geh(k.ort + V2{0, 6});
+        return true;
+    }
     if (p.stein && k.maul > PFEFFER_FLUG / 2 && k.happen < k.soll) {
         if (laenge(p.pos - k.ort) > PFEFFER_WEIT - 1)
             geh(k.ort + V2{0, 6});

@@ -192,14 +192,13 @@ int main() {
             const int seil = finde(x, DA::Seil);
             PRUEFE(seil >= 0 && x.boss.art == BA::Anklopfer);
             bool heu = false, raus = false, zu = false;
-            int leben = 0;
             for (int t = 0; t < 60 * 40 && !raus; t++) {
                 E4 e{};
                 x.sp[0].leben = x.sp[0].maxLeben;
                 if (x.seilFrei(x.dinge[seil])) {
                     x.sp[0].pos = x.dinge[seil].pos + V2{0, 1.4f}, x.sp[0].z = SZ::Frei;
                     e[0].sprung = x.sp[0].oeffnet >= 0 || t % 2;
-                    zu = true, leben = x.boss.leben;
+                    zu = true;
                 }
                 const int tor = x.torHalt;
                 x.tick(e);
@@ -207,7 +206,7 @@ int main() {
                 if (gab(x, EA::AusHeu)) PRUEFE(x.boss.luft);
                 if (heu && x.boss.z == BZ::Wanken) {
                     raus = true;
-                    PRUEFE(x.boss.lohn && !x.boss.offen && x.boss.leben < leben);
+                    PRUEFE(x.boss.lohn && !x.boss.offen && x.boss.panzer.ko == 1);
                 }
             }
             zahl += zu, gut += raus;

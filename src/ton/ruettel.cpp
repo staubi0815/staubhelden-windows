@@ -154,6 +154,9 @@ void takt(const Welt& w) {
             case EA::RiHieb:
                 if (e.wert > 1.5f) rings(e.pos, 9, .4f, .1f, 11);
                 break;
+            case EA::RiSeil: dort(e.pos, .15f, .2f, 6); break;
+            case EA::RiSeilAb: dort(e.pos, .25f, .35f, 9); break;
+            case EA::RiLeuchter: rings(e.pos, 14, .6f, .2f, 16); break;
             case EA::RiKopf: dort(e.pos, .3f, .15f, 6); break;
             case EA::RiStolpert: rings(e.pos, 12, .45f, .15f, 14); break;
             case EA::GwPlatzt:
@@ -252,6 +255,9 @@ void takt(const Welt& w) {
             case EA::StkTaucht: alle(.35f, .2f, 10); break;
             case EA::StkWaechst: alle(.6f, .3f, 40); break;
             case EA::StkPatscht: alle(.6f, .3f, 16); break;
+            case EA::KlSplittert:
+            case EA::StkSplittert: alle(.35f, .3f, 9); break;
+            case EA::StkFaust: alle(.6f, .3f, 16); break;
             case EA::StkPlumpst: alle(.4f, .2f, 11); break;
             case EA::StkSchuss: alle(.35f, .3f, 10); break;
             case EA::StkDecke: alle(.45f, .2f, 24); break;
@@ -423,7 +429,7 @@ void takt(const Welt& w) {
             case EA::GkHops: nur(e.wert, .06f, .25f, 6); break;
             case EA::GkZuDick: nur(e.wert, .45f, .15f, 16); break;
             case EA::GkFertig: alle(.3f, .15f, 18); break;
-            case EA::BuGraebt: nur(e.wert, .04f, .12f, 4); break;
+            case EA::BuGraebt: case EA::BuLuft: case EA::ZgDruckt: nur(e.wert, .04f, .12f, 4); break;
             case EA::BuFund: nur(e.wert, .08f, .35f, 7); break;
             case EA::BuKlonk: nur(e.wert, .3f, .1f, 6); break;
             case EA::BuPlatt: nur(e.wert, .5f, .2f, 18); break;
@@ -516,7 +522,11 @@ void takt(const Welt& w) {
             case EA::EsSalve: rings(e.pos, 9, .36f, .12f, 10); break;
             case EA::EsWurf: nur(e.wert, .3f, .2f, 12); break;
             case EA::EsDach: nur(e.wert, .5f, .25f, 12); break;
-            case EA::EsKippt: rings(e.pos, 14, .45f, .15f, 18); break;
+            case EA::EsSchloss: nur(e.wert, .3f, .2f, 7); break;
+            case EA::EsAnker: rings(e.pos, 7, .35f, .1f, 10); break;
+            case EA::EsPackt: nur(e.wert, .25f, .15f, 8); break;
+            case EA::EsZerrt: rings(e.pos, 8, .22f, .22f, 14); break;
+            case EA::EsPlanke: rings(e.pos, 14, .45f, .2f, 16); break;
             case EA::EsHausNeu: rings(e.pos, 9, .35f, .1f, 12); break;
             // In der Nähe
             case EA::Explosion: rings(e.pos, 2.5f + e.wert, .5f, .25f, 12); break;
@@ -531,6 +541,17 @@ void takt(const Welt& w) {
                 if (e.wert >= 0) rings(e.pos, 2.6f, .16f, .3f, 4);
                 break;
             case EA::BossWandel: alle(.4f, .3f, 34); break;
+            case EA::PanzerAb: alle(.4f, .25f, 14); break;
+            case EA::PanzerKling: nur(e.wert, .05f, .35f, 4); break;
+            case EA::ZielNein: nur(e.wert, .1f, .3f, 6); break;
+            case EA::BossKo: alle(.7f, .4f, 34); break;
+            case EA::BossRappelt: alle(.3f, .12f, 26); break;
+            case EA::FassKnall: rings(e.pos, 5, .45f, .2f, 12); break;
+            case EA::FassTickt:
+                if (e.wert >= 0) nur(e.wert, .05f, .2f, 3);
+                break;
+            case EA::AstHieb: rings(e.pos, 3, .25f, .2f, 5); break;
+            case EA::AstAb: rings(e.pos, 12, .5f, .3f, 14); break;
             case EA::BossFrei: alle(.5f, .4f, 50); break;
             case EA::Erdbeben: alle(.5f, .1f, 26); break;
             case EA::YetiLawine: alle(.42f, .1f, 45); break;

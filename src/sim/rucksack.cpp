@@ -69,13 +69,18 @@ void Welt::taschenTasten(int i, const Eingabe& e, const Eingabe& v) {
     if (p.itemPause > 0) p.itemPause--;
     if (p.trank > 0) p.trank--, p.schutz = std::max(p.schutz, 2);
     if (!hatTasche(i)) return;
-    if (e.kreuz != v.kreuz && (e.kreuz == 1 || e.kreuz == 3)) itemWaehlen(i, e.kreuz == 1 ? 1 : -1);
+    if (p.zielt <= 0 && p.z != SZ::Wurf && e.kreuz != v.kreuz && (e.kreuz == 1 || e.kreuz == 3)) itemWaehlen(i, e.kreuz == 1 ? 1 : -1);
     bool los = e.item && !v.item;
     if (e.stick) {
         if (++p.stickTakte == STICK_LANG) itemWaehlen(i, 1);
     } else {
         los |= p.stickTakte > 0 && p.stickTakte < STICK_LANG;
         p.stickTakte = 0;
+    }
+    if (los && e.item && p.item == int(It::Stinkbombe) && p.tasche[p.item] && p.traegtItem(p.item) && taschenGehen(i) && p.itemPause <= 0 && p.z == SZ::Frei && p.last < 0 &&
+        klTraegt(i) < 0 && (!ruhig() || bossKampf())) {  // ZR halten: Zielring wie bei allem, was man wirft. Loslassen wirft
+        p.itemZielt = true, p.zielt = 1, p.ladung = 0;
+        return;
     }
     if (los && !itemBenutzen(i)) melde(EA::ItemNein, p.pos, float(i));
 }
@@ -113,9 +118,7 @@ bool Welt::itemBenutzen(int i) {
             break;
         case It::Stinkbombe: {
             if (!kampfDa) return false;
-            const int z = p.anvisiert >= 0 ? p.anvisiert : zielFuer(p.pos, p.blick, 7, .2f, false);
-            V2 nach = z >= 0 && laenge(ge[z].pos - p.pos) < 8 ? ge[z].pos : p.pos + p.blick * 4.5f;
-            imFeld(nach, .3f);
+            const V2 nach = p.itemZielt ? p.ziel : wurfZieht(lastZiel(i));
             Wurf* frei = nullptr;
             for (auto& f : wu)
                 if (!f.lebt) frei = &f;
@@ -144,6 +147,15 @@ bool Welt::itemBenutzen(int i) {
     melde(EA::Item, p.pos, float(i), El::Kein, {float(int(it)), 0});
     if (!p.tasche[p.item]) itemWaehlen(i, 1);
     return true;
+}
+void Welt::itemZielen(int i, Eingabe& e, bool weicht) {
+    auto& p = sp[i];
+    if (p.z != SZ::Frei || !taschenGehen(i)) return void(p.itemZielt = false);  // getroffen: Sie bleibt im Rucksack
+    if (zielen(i, e, false, e.item, weicht)) {
+        if (!itemBenutzen(i)) melde(EA::ItemNein, p.pos, float(i));
+        p.itemZielt = false;
+    } else if (p.zielt < 0)
+        p.itemZielt = false, p.zielt = 0;
 }
 void Welt::stinkwolke(V2 wo, int von) {
     for (auto& z : zo)

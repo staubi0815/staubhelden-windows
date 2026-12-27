@@ -472,7 +472,7 @@ void Welt::geschosseUndZonen() {
                 if (p.z == SZ::Schild && punkt(norm(s.v * -1.f), p.blick) > -.35f) {  // Schild wirft zurück
                     bool perfekt = p.t < w.k.schild_fenster;
                     s.art = GA::Zauber;
-                    s.v = (p.anvisiert >= 0 ? norm(ge[p.anvisiert].pos - s.pos) : norm(s.v * -1.f)) * 10.f;
+                    s.v = (p.anvisiert >= 0 ? norm(zielOrt(k) - s.pos) : norm(s.v * -1.f)) * 10.f;
                     s.besitzer = k;
                     s.schaden *= perfekt ? 5 : 3;
                     s.ttl = 90;
@@ -852,7 +852,7 @@ void Welt::auswahlStarten() {
         while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
         p.laeuft = p.halten = p.rennt = p.voll = false;
         p.ladung = p.graebt = p.kraftlauf = 0;
-        p.anvisiert = -1;
+        p.anvisiert = -1, p.wund = false, p.zielt = 0;
         p.schub = p.gleit = {};
         if (p.z == SZ::Blase) befreie(int(&p - sp.data()), -1);
         p.rettet = p.oeffnet = -1;
@@ -993,13 +993,14 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     for (int i = 0; i < MAX_SPIELER; i++) geladen[i] = sp[i].energie / 50;
     for (int i = 0; i < MAX_SPIELER; i++) stand[i] = sp[i].pos;
     for (int i = 0; i < MAX_SPIELER; i++) spieler(i, ein[i]);
+    const bool viele = spielerzahl() > 2;  // dann etwas mehr Abstand, sonst sieht man sich nicht mehr. Wer untätig dasteht, macht sich nicht breit
     for (int i = 0; i < MAX_SPIELER; i++)  // Helden stehen nie ineinander
         for (int k = i + 1; k < MAX_SPIELER; k++) {
             auto &p = sp[i], &q = sp[k];
             if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase || wurfTraegt(i) == k || wurfTraegt(k) == i || wurfFliegt(i) || wurfFliegt(k)) continue;
             V2 d = q.pos - p.pos;
             float l = laenge(d);
-            const float nah = .9f + .72f * (p.gross + q.gross - 2);
+            const float nah = (viele && spiel.art != SA::Licht && (p.computer || takt - p.regt < 90) && (q.computer || takt - q.regt < 90) ? 1.1f : .9f) + .72f * (p.gross + q.gross - 2);
             if (l >= nah) continue;
             V2 r = l > 1e-3f ? norm(d) : V2{1, 0};
             p.pos = p.pos - r * ((nah - l) * .2f);

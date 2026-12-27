@@ -37,6 +37,35 @@ static void katapultBild(const Welt& w, const Ding& d) {
     arm.an(T_KATAPULT_ARM, 0, 0, 0);
     if (d.nr) arm.an(T_WURFSTEIN, 0, .3f, -1.75f);
 }
+// Stolperseil in der Bahn des Anklopfers. Schlaff liegt es im Bogen am Boden, gespannt ist es kniehoch und gerade
+static void stolperBild(const Welt& w, const Ding& d) {
+    const auto& b = w.boss;
+    if (b.art != BA::Anklopfer || b.phase != 1 || b.z == BZ::Befreit || (b.z == BZ::Wandel && b.t < 60)) return;
+    static float stramm = 0;
+    const float T = float(w.takt), will = d.prall > 0 ? 1.f : std::min(.85f, d.auf);
+    stramm += (will - stramm) * .3f;
+    const SigTon s = zielTon(w, d.pos);
+    const V2 zu = norm(d.loch - d.pos);
+    for (V2 q : {d.pos, d.loch}) {
+        auto& l = stelle(T_ST_PFOSTEN, q, 0, q.z, .95f);
+        sigAn(l, s), l.kipp += .06f * sigWackel(T);
+    }
+    constexpr int N = 10;
+    auto ort = [&](int k) {
+        const float u = float(k) / N, bogen = sinf(PI * u), rand = std::clamp(std::min(u, 1 - u) * 6, 0.f, 1.f);
+        const float zittert = d.prall > 0 ? .03f * sinf(T * 1.1f + float(k)) : d.t < 40 && b.z == BZ::Wanken ? .3f * sinf(float(d.t) * .6f) * (1 - float(d.t) / 40) : 0;
+        const V2 p = d.pos + (d.loch - d.pos) * u + V2{zu.z, -zu.x} * ((1 - stramm) * .9f * bogen);
+        return Vector3{p.x, .75f - (1 - stramm) * .62f * rand + zittert * bogen, p.z};
+    };
+    for (int k = 0; k < N; k++) {
+        const Vector3 a = ort(k), e = ort(k + 1);
+        const V2 r{e.x - a.x, e.z - a.z};
+        const float flach = laenge(r), h = e.y - a.y;
+        auto& l = stelle(T_WURZELSEIL, V2{(a.x + e.x) / 2, (a.z + e.z) / 2}, (a.y + e.y) / 2, atan2f(r.x, r.z), 1, -atan2f(h, flach), {255, 236, 190, 255}, .55f);
+        l.form[0] = l.form[1] = 1.5f, l.form[2] = sqrtf(flach * flach + h * h) * 1.05f;
+        sigAn(l, s);
+    }
+}
 static bool katapultDing(const Welt& w, const Ding& d) {
     if (d.art == DA::Katapult) {
         katapultBild(w, d);
@@ -50,9 +79,10 @@ static bool katapultDing(const Welt& w, const Ding& d) {
         return true;
     }
     if (d.art != DA::Seil) return false;
+    if (d.nr) return stolperBild(w, d), true;
     const bool frei = w.seilFrei(d);
     const float zug = d.prall > 0 && d.t < 40 ? sinf(PI * d.t / 40.f) : d.auf * .8f;
-    stelle(T_SEILPFOSTEN, d.pos, 0, .5f, 1.1f);
+    sigAn(stelle(T_SEILPFOSTEN, d.pos, 0, .5f, 1.1f), zielTon(w, d.pos));
     const V2 q = d.pos + V2{sinf(.5f), cosf(.5f)} * .88f;
     auto& l = stelle(T_SEIL, q, 2.62f - .45f * zug, 0, 1.1f, .06f * sinf(w.takt * .05f), GOLDGELB,
                      frei ? .3f + .25f * sinf(w.takt * .25f) : 0);
@@ -126,7 +156,7 @@ static void katapultSpur(const Welt& w) {
             const auto o = steinOrt(s);
             plus(FA::Staub, {o.x, o.z}, o.y, .5f, 18, {240, 236, 250, 255}, {}, zf() * 360);
         }
-    if (!seilTipp && bossDa(w))  // erst zeigen, wenn es das erste Mal zählt
+    if (!seilTipp && bossDa(w) && !w.hatZiel())  // erst zeigen, wenn es das erste Mal zählt
         for (auto& d : w.dinge)
             if (d.art == DA::Seil && w.seilFrei(d)) {
                 seilTipp = true;
@@ -202,6 +232,7 @@ static void katapultZeichen(const Welt& w) {
     for (size_t k = 0; k < w.dinge.size(); k++) {
         auto& d = w.dinge[k];
         if (d.art == DA::Seil && w.seilFrei(d)) {
+            if (w.hatZiel()) continue;  // zielPfeile
             bool nah = false;
             for (int i = 0; i < 4; i++) nah |= w.sp[i].aktiv && viewArt[i] && w.dingBei(i) == int(k);
             if (!nah) hinPfeil(d.pos, 3.5f, GOLDGELB, w.takt * 1.8f);
@@ -335,7 +366,7 @@ static bool katapultEreignis(const Welt& w, const Ereignis& e) {
         }
         case EA::SeilZug:
             plus(FA::Ring, o, 1.6f, 2.f, 20, GOLDGELB);
-            sagt("Tor auf!", o, GOLDGELB);
+            sagt(e.nach.x > .5f ? "Gespannt!" : "Tor auf!", o, GOLDGELB);
             return true;
         case EA::InsHeu:
             wackel = std::max(wackel, 1.f);

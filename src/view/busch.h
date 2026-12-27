@@ -175,7 +175,7 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::SpielRunde:
-            if (e.wert > 1)
+            if (e.wert > 1 && w.busch.eule == EU::Weg)  // während die Eule schaut, zählt nur eines: stillhalten
                 melden(
                     int(e.wert) < w.teile() ? "Der Nachtwächter schläft! Holt euch seine Torte" : "Gleich sind wir durch! Ganz leise ...",
                     GELB, 220);
@@ -196,7 +196,7 @@ static bool buschEreignis(const Welt& w, const Ereignis& e) {
         case EA::BuschNascht: {
             static const char* const MAMPF[4] = {"Knusper!", "Schmatz!", "Mampf!", "Meine Torte!"};
             ringsum(FA::Stern, o, .8f, int(e.wert) >= HP_TORTE ? 10 : 5, .4f, 26, GOLDGELB, .07f, .08f);
-            sagt(MAMPF[std::clamp(int(e.wert), 0, 3)], o + V2{0, -1}, GOLDGELB);
+            sagt(MAMPF[std::clamp(int(e.wert), 0, 3)], o + V2{0, 1.8f}, GOLDGELB);  // unter dem Busch, darüber steht die Warnung
             return true;
         }
         case EA::WaechterStutzt:

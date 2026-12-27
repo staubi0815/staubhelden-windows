@@ -27,7 +27,7 @@ static float grDeck(const Welt& w, int i) {
     if (dnInnen(w)) return dnHoch(w, p.pos - w.feldMitte()) + w.hopsBogen(i);
     if (!grKaempft(w)) return 0;
     const auto& z = w.granit;
-    if (z.auf[n] > 0) return .35f + z.auf[n] * (GR_HOCH - .35f) + (z.hopst[n] ? 1.15f * sinf(PI * (1 - float(z.hopst[n]) / 26)) : 0);
+    if (z.auf[n] > 0) return .35f + z.auf[n] * (GR_HOCH - .35f);
     if (w.hopser.fliegt[n]) return w.hopsBogen(i) + z.fiel[n] * (1 - float(w.hopser.fliegt[n]) / float(std::max(1, w.hopser.dauer[n])));
     return 0;
 }
@@ -39,7 +39,7 @@ static const char* grPose(const Welt& w, int i) {
     if (z.fiel[n] > 0) return "Cheer";  // Juhu, hinunter!
     if (z.kitzelt[n]) return "Cheer";
     if (z.auf[n] <= 0) return nullptr;
-    return z.stolpert[n] ? "Hit_A" : z.haut[n] ? "2H_Melee_Attack_Chop" : z.hopst[n] ? "Jump_Idle" : nullptr;
+    return z.stolpert[n] ? "Hit_A" : z.haut[n] ? "2H_Melee_Attack_Chop" : nullptr;
 }
 static void gtArm(V2 a, float ya, V2 b, float yb, float dick = 1) {
     const V2 d = b - a;
@@ -109,12 +109,17 @@ static void grBild(const Welt& w) {  // während des Kampfes
         const float wippt = 1 + .04f * sinf(T * .06f + float(k) * 2);
         if (platt) stelle(T_GT_MOOSPLATT, o, 0, 0, 1);
         if (!platt || platt < 40) stelle(T_GT_MOOS, o, 0, float(k) * 1.1f, platt ? 1 - float(platt) / 40 : 1).form[1] = wippt;
+        if (const SigTon s = zielTon(w, o); s.s > 0 && !platt) sigAn(lagen.back(), {s.c, .6f * s.s});
     }
     if (z.z == GR_STECKT) {
         const V2 d = w.grGelenk() - w.grSchulter();
         for (float u : z.kiesel) {
             const float weg = (1.05f - u) * laenge(d);
             stelle(T_GT_KIESEL, w.grAufArm(u), .35f + std::clamp(u, 0.f, 1.f) * (GR_HOCH - .35f) + .56f + .12f * fabsf(sinf(weg * 1.4f)), atan2f(d.x, d.z), 1.08f, .5f * sinf(weg * 1.8f));
+            float rest = 1e9f;  // Takte, bis er den Nächsten trifft. So lange blinkt er rot, immer schneller
+            for (int i = 0; i < MAX_SPIELER; i++)
+                if (const float a = z.auf[size_t(i)]; w.sp[size_t(i)].aktiv && a > 0 && a < 1 && a < u) rest = std::min(rest, (u - a) * laenge(d) / 10.6f * TAKT);
+            if (rest < 100) sigAn(lagen.back(), sigKnalltTon(rest));
         }
     }
     if (frei && b.t > 50) {  // die Triangel liegt im Moos und klingt ganz leise
@@ -239,18 +244,16 @@ static void grBoden(const Welt& w) {
         const Color c = z.lockt >= 0 ? SPF[z.lockt] : WHITE;
         kreis(z.schatten, .05f, (1.75f + .4f) * (.6f + .4f * z.schwebt), {34, 24, 52, 255}, .05f, .42f * z.schwebt);
         kreis(z.schatten, .07f, 1.75f + .5f, z.gesperrt ? GTROT : moos ? GTMOOS : c, .14f, 0);
-        for (int k = 0; k < GR_MOOSE; k++)
-            if (!z.platt[size_t(k)]) kreis(w.grMoos(k), .34f, 2.15f + .12f * puls, GOLDGELB, .13f, .06f + .08f * puls);
     }
     if (z.z == GR_STECKT) {
         const bool kitzelt = z.wurm || std::any_of(z.kitzelt.begin(), z.kitzelt.end(), [](int k) { return k > 0; });
-        kreis(w.grDaumen(), .32f, 1.05f + .1f * puls, kitzelt ? GTMOOS : GOLDGELB, .13f, .14f);
+        if (kitzelt) kreis(w.grDaumen(), .32f, 1.05f + .1f * puls, GTMOOS, .13f, .14f);
         const V2 o = w.grGelenk(), d = norm(w.grSchulter() - o), q{d.z, -d.x};
-        kreis(o, .32f, 1.15f + .1f * puls, GTBLAU, .13f, .14f);
+        const float hell = std::any_of(z.auf.begin(), z.auf.end(), [](float u) { return u > 0; }) ? .45f : 1.f;
         for (int n = 0; n < 3; n++) {  // Pfeile vor dem Handgelenk: hier hinauf
             const float u = fmodf(T * .025f + float(n) / 3, 1.f);
             const V2 a = o - d * (2.1f - 1.9f * u);
-            for (float v : {-1.f, 1.f}) viereck(a + d * .55f, a + d * .1f, a - d * .4f + q * (v * .7f), a + d * .05f + q * (v * .7f), .36f, mitA(GTBLAU, sinf(PI * u)));
+            for (float v : {-1.f, 1.f}) viereck(a + d * .55f, a + d * .1f, a - d * .4f + q * (v * .7f), a + d * .05f + q * (v * .7f), .36f, mitA(SIG_GELB, hell * sinf(PI * u)));
         }
     }
 }
@@ -342,7 +345,7 @@ static void grZeichen(const Welt& w) {
         if (s.z == DN_RUHE) return;
         const V2 o = w.feldMitte() - V2{s.dort.x * DN_RX * .8f, s.dort.z * DN_RZ * .75f};
         const Vector2 m = bildOrt({o.x, 1.4f + dnHoch(w, o - w.feldMitte()), o.z}, kam);
-        viewText("Hierhin!", m.x, m.y - 96 + 6 * sinf(w.takt * .22f), 44, GTMOOS, 1);
+        freiText(w, "Hierhin!", {m.x, m.y - 96}, 44, GTMOOS);
         return;
     }
     if (!grKaempft(w) || !w.bossKampf() || w.boss.z == BZ::Befreit) return;
@@ -364,20 +367,19 @@ static void grZeichen(const Welt& w) {
             for (float k : z.kiesel)
                 if (const float weit = (k - z.auf[n]) * lang; weit > 0) nah = std::min(nah, weit);
             if (z.stolpert[n]) continue;
-            if (nah < 4.2f && !z.hopst[n]) tastenRing(o, nah < 2.2f ? 1.f : 0.f, quer, "springen!", w.takt, false, 2);
-            else viewText("Hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
+            if (nah > 4.2f && p.z != SZ::Luft) viewText("Hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
             continue;
         }
         if (z.z == GR_STECKT) {
             const bool wer = z.wurm || std::any_of(z.kitzelt.begin(), z.kitzelt.end(), [](int k) { return k > 0; });
             if (z.kitzelt[n]) tastenRing(o, float(z.rest) / float(std::max(1, z.restLang)), quer, "kitzeln, nicht loslassen!", w.takt, false, 0);
             else if (laenge(p.pos - w.grDaumen()) < GR_KITZELT && !wer) tastenRing(o, 0, quer, "Daumen kitzeln: halten!", w.takt, false, 0);
-            else if (laenge(p.pos - w.grGelenk()) < 3.4f) viewText("Hier hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
+            else if (laenge(p.pos - w.grGelenk()) < 3.4f && z.restLang - z.rest > 5 * TAKT) viewText("Hier hinauf!", o.x, o.y + hops, 30, GTBLAU, 1);
             continue;
         }
         if (z.schwebt > 0 && z.lockt == i) {
             const bool moos = w.grMoosBei(z.schatten, 2.1f) >= 0;
-            viewText(z.gesperrt ? "Jetzt weg da!" : moos ? "Gut! Hier warten …" : "Dich meint er! Aufs Moos!", o.x, o.y + (z.gesperrt ? 0 : hops), z.gesperrt ? 36 : 30, z.gesperrt ? GTROT : moos ? GTMOOS : GOLDGELB, 1);
+            if (z.gesperrt || moos || w.eigenRatlos() > 25 * TAKT) viewText(z.gesperrt ? "Jetzt weg da!" : moos ? "Gut! Hier warten …" : "Dich meint er! Aufs Moos!", o.x, o.y + (z.gesperrt ? 0 : hops), z.gesperrt ? 36 : 30, z.gesperrt ? GTROT : moos ? GTMOOS : GOLDGELB, 1);
         }
     }
 }
@@ -413,14 +415,13 @@ static bool grEreignis(const Welt& w, const Ereignis& e) {
         case EA::GrSteckt: ringsum(FA::Stern, o, .8f, 12, .4f, 30, GOLDGELB, .11f, .07f), sagtEinmal("Hmpf?", gtRumpf(w.feldMitte(), w.feldHalb()) + V2{0, 4}, GTHELL); return true;
         case EA::GrKichert: ringsum(FA::Funke, o, .8f, 8, .34f, 24, GTHELL, .07f, .06f); return true;
         case EA::GrHoch: plus(FA::Ring, o, .4f, 1.6f, 18, GTBLAU); return true;
-        case EA::GrHopst: case EA::GrMoos: case EA::GrHaa: case EA::GrHolt: case EA::GrWischt: return true;
-        case EA::GrTapp: return true;
+        case EA::GrMoos: case EA::GrHaa: case EA::GrHolt: case EA::GrWischt: return true;
         case EA::GrOben: ringsum(FA::Stern, o, GR_HOCH + 1, 8, .36f, 28, GOLDGELB, .08f, .06f); return true;
         case EA::GrHaut:
             ringsum(FA::Staub, o + V2{0, -.5f}, GR_HOCH + 1.6f, 8, .6f, 26, GTSTAUB, .09f, .05f), plus(FA::Ring, o + V2{0, -.4f}, GR_HOCH + 1.4f, 1.3f, 12, WHITE), wackel = std::max(wackel, .08f);
             return true;
         case EA::GrKiesel: return true;
-        case EA::GrDrueber: ringsum(FA::Stern, o, grDeck(w, i) + .3f, 5, .28f, 20, GOLDGELB, .06f, .05f); return true;
+        case EA::GrDrueber: ringsum(FA::Stern, o, grDeck(w, i) + w.sp[size_t(i)].y + .3f, 5, .28f, 20, GOLDGELB, .06f, .05f); return true;
         case EA::GrStolpert: ringsum(FA::Staub, o, grDeck(w, i) + .3f, 8, .45f, 22, GTSTEIN, .07f, .05f), sagtEinmal("Hoppla!", o, SPF[i]); return true;
         case EA::GrLocker: sagtEinmal("Gleich ist sie frei!", o, GTROT); return true;
         case EA::GrHebt: brockt(GTMOOS, 12, .09f), wackel = std::max(wackel, .2f); return true;

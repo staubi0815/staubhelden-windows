@@ -280,7 +280,7 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
     float soll = std::clamp((hin - s.o.z) * .9f - s.quer * .25f, -1.f, 1.f);
     if (float(h % 100) > 40 + 65 * koennen) soll *= .3f;
     if (mensch) soll = std::clamp(seite / mensch * 1.1f, -1.f, 1.f);  // steht dort, wo die Menschen stehen
-    const V2 d = V2{(i % 2 ? -1.4f : 1.3f) + (i / 2) * .5f, soll * 1.55f} - o;
+    const V2 d = V2{spielerzahl() > 2 ? (float(i) - 1.5f) * 1.35f : (i % 2 ? -1.4f : 1.3f) + (i / 2) * .5f, soll * 1.55f} - o;
     if (laenge(d) > .18f) e.weg = norm(d) * std::min(1.f, laenge(d) * 1.6f);
     return true;
 }

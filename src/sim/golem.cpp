@@ -1,20 +1,24 @@
-// 5-4 Die Kanonengolems: drei Würfel mit einer Kanone als Nase und einer gemeinsamen Lebensleiste. Vorn ist das Rohr dick, von der Seite und
-// von hinten sind sie weich. Ihre Kugeln bleiben mit brennender Zündschnur liegen, und jeder Schlag schickt sie zurück: Der Getroffene fällt um.
-// In der zweiten Hälfte stapeln sie sich zum Turm. Der schießt rundum in Ringen, bis er so wackelt, dass alle drei herunterpurzeln
+// 5-4 Die Kanonengolems: drei Würfel mit einer Kanone als Nase und einer gemeinsamen Lebensleiste. Schläge prallen ab. Ihre Kugeln bleiben mit
+// brennender Zündschnur liegen, und jeder Schlag schickt sie zurück: Der Getroffene fällt um und bleibt liegen, bis alle drei liegen (K.O.).
+// In der zweiten Runde stapeln sie sich zum Turm und schießen rundum in Ringen. Jede Kugel haut unten einen Würfel heraus, bis keiner mehr steht
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
-constexpr float VORN[STUFEN] = {.5f, .4f, .34f, .3f}, KUGEL_TEMPO = 11, HEIM_TEMPO = 15, ABSTAND = 2.5f;
-constexpr int BRENNT[STUFEN] = {int(4.6f * TAKT), int(3.6f * TAKT), int(3 * TAKT), int(2.6f * TAKT)}, LIEGT[STUFEN] = {230, 190, 165, 150};
-constexpr float ZURUECK[STUFEN] = {.06f, .045f, .04f, .035f};  // so viel vom ganzen Leben kostet eine zurückgeschickte Kugel
-constexpr int RINGE[STUFEN] = {2, 3, 4, 5};
+constexpr float KUGEL_TEMPO = 11, HEIM_TEMPO = 15, ABSTAND = 2.5f;
+constexpr int BRENNT[STUFEN] = {int(7.5f * TAKT), 5 * TAKT, int(4.2f * TAKT), int(3.6f * TAKT)}, BLEIBT = 1 << 20, RAUS = 24;
+constexpr int RINGE[STUFEN] = {4, 4, 5, 6};
 void Welt::golemStarten() {
     golem = Golems{};
     const V2 m = feldMitte();
     for (int k = 1; k < 3; k++) boss.teil[size_t(k)] = teil(m + V2{k == 1 ? -3.4f : 3.4f, -feldHalb().z * .3f + 1.4f}, bossWerte().dick);
 }
 bool Welt::golemWach(int k) const { return boss.teil[size_t(k)] >= 0 && !golem.liegt[size_t(k)]; }
+int Welt::golemStock(int k) const {  // in welchem Stock des Turms er steht, unten ist 0
+    int n = 0;
+    for (int l = 0; l < k; l++) n += golemWach(l);
+    return n;
+}
 void Welt::golemKugel(int k, V2 bis) {  // Golem k schießt, die Kugel rollt bis dorthin und bleibt liegen
     for (auto& q : golem.kugel) {
         if (q.z) continue;
@@ -26,30 +30,35 @@ void Welt::golemKugel(int k, V2 bis) {  // Golem k schießt, die Kugel rollt bis
 }
 void Welt::golemFaellt(int k, int held) {
     auto& s = golem;
-    s.liegt[size_t(k)] = LIEGT[int(stufe)], s.hoch[size_t(k)] = 0, s.springt[size_t(k)] = 0;
+    auto& g = ge[size_t(boss.teil[size_t(k)])];
+    if (s.turm) {  // fliegt unten heraus, die anderen rutschen nach
+        const float dreh = float(k) * 2.094f + .5f;
+        g.von = g.pos, g.nach = s.fuss + V2{sinus(dreh), kosinus(dreh)} * 3.4f, s.raus[size_t(k)] = takt;
+        imFeld(g.nach, .6f + g.dick);
+        s.wackel = 1;
+    } else
+        g.von = g.nach = g.pos, s.raus[size_t(k)] = takt;
+    s.liegt[size_t(k)] = BLEIBT, s.hoch[size_t(k)] = 0, s.springt[size_t(k)] = 0, s.laedt[size_t(k)] = 0;
     for (auto& f : gf)
-        if (f.lebt && f.von == boss.teil[size_t(k)]) f.lebt = false;
-    melde(EA::GoFaellt, ge[size_t(boss.teil[size_t(k)])].pos, float(held), El::Kein, {float(k), 0});
+        if (f.lebt && f.von == boss.teil[size_t(k)] && f.form != GF::Ring) f.lebt = false;
+    melde(EA::GoFaellt, g.pos, float(held), El::Kein, {float(k), 0});
 }
-// Der Turm kippt: alle drei liegen, die große Lücke
-void Welt::golemKippt(int held) {
-    auto& b = boss;
+// K.O.: Alle drei liegen
+void Welt::golemKo() {
     auto& s = golem;
-    const V2 m = ge[size_t(b.teil[0])].pos;
-    s.turm = 0, s.wackel = 0;
-    const float dreh = zufall.f(0, 6.283f);
     for (int k = 0; k < 3; k++) {
-        auto& g = ge[size_t(b.teil[size_t(k)])];
-        g.pos = m + V2{sinus(dreh + float(k) * 2.094f), kosinus(dreh + float(k) * 2.094f)} * 2.3f;
-        imFeld(g.pos, .5f + g.dick);
-        s.hoch[size_t(k)] = 0;
+        auto& g = ge[size_t(boss.teil[size_t(k)])];
+        if (s.turm && golemWach(k)) {
+            const float dreh = float(k) * 2.094f + .5f;
+            g.von = g.pos, g.nach = s.fuss + V2{sinus(dreh), kosinus(dreh)} * 2.3f, s.raus[size_t(k)] = takt;
+            imFeld(g.nach, .5f + g.dick);
+        }
+        else if (golemWach(k)) g.von = g.nach = g.pos, s.raus[size_t(k)] = takt;
+        s.springt[size_t(k)] = s.laedt[size_t(k)] = 0;
     }
-    for (auto& f : gf)
-        if (f.von >= 0) f.lebt = false;
-    melde(EA::GoKippt, m, float(held)), melde(EA::BossWankt, m);
-    b.wanken = 0, b.folge = -1, b.lohn = true;
-    bossZustand(BZ::Wanken, w.br.wanken);
-    for (int& l : s.liegt) l = w.br.wanken;
+    for (int& l : s.liegt) l = BLEIBT;
+    if (s.turm) melde(EA::GoKippt, s.fuss);
+    s.turm = 0, s.kugel = {};
 }
 // Läuft immer mit: Kugeln, wer liegt, und die zwei, die gerade nicht an der Reihe sind
 void Welt::golemTakt() {
@@ -64,11 +73,17 @@ void Welt::golemTakt() {
         s.kugel = {}, s.liegt = {};
         if (b.t == 90) melde(EA::GoWuetend, feldMitte());
     }
+    if (b.z == BZ::Rappelt && b.t == 30)
+        for (int k = 0; k < 3; k++) s.liegt[size_t(k)] = 0, melde(EA::GoAuf, ge[size_t(b.teil[size_t(k)])].pos, float(k));
+    s.wackel = std::max(0.f, s.wackel - .015f);
     if (b.z != BZ::Angriff && s.turm) s.turm = 0;
     for (size_t k = 0; k < 3; k++) {
-        if (s.liegt[k] && --s.liegt[k] == 0) melde(EA::GoAuf, ge[size_t(b.teil[k])].pos, float(k));
-        if (s.liegt[k]) ge[size_t(b.teil[k])].z = GZ::Betaeubt;
-        if (!s.turm && b.z != BZ::Angriff) s.hoch[k] = std::max(0.f, s.hoch[k] - 7 * DT);
+        auto& g = ge[size_t(b.teil[k])];
+        if (s.liegt[k]) g.z = GZ::Betaeubt;
+        if (const int seit = takt - s.raus[k]; s.liegt[k] && seit <= RAUS) {  // purzelt aus dem Turm
+            const float f = float(seit) / float(RAUS);
+            g.pos = g.von + (g.nach - g.von) * f, s.hoch[k] = 6 * f * (1 - f);
+        } else if ((!s.turm || s.liegt[k]) && (s.liegt[k] || b.z != BZ::Angriff)) s.hoch[k] = std::max(0.f, s.hoch[k] - 7 * DT);
     }
     if (b.z == BZ::Laeuft && b.t == 1)  // reihum tritt einer vor
         for (int v = 0; v < 3; v++)
@@ -107,19 +122,17 @@ void Welt::golemTakt() {
             const V2 d = g.pos - q.o;
             q.o = q.o + norm(d) * std::min(laenge(d), HEIM_TEMPO * DT);
             if (laenge(d) > .9f + g.dick) continue;
-            const int held = q.held, k = q.golem;
+            const int held = q.held;
+            int k = q.golem;
+            if (s.turm)  // im Turm immer der unterste
+                for (k = 0; k < 2 && !golemWach(k);) k++;
             q = GoKugel{};
             gutschrift(held, 8), teamPunkte += 1;
             melde(EA::GoTrifft, g.pos, float(held), El::Kein, {float(k), 0});
-            const int kostet = std::max(1, int(float(b.maxLeben) * ZURUECK[st]));
-            if (s.turm) {
-                s.wackel += .45f;
-                if (s.wackel >= 1) golemKippt(held);
-            } else
-                golemFaellt(k, held);
-            const auto davor = b.z;
-            bossTreffer(kostet);
-            if (b.z != davor && (b.z == BZ::Wandel || b.z == BZ::Befreit)) return;
+            const V2 wo = g.pos;
+            if (golemWach(k)) golemFaellt(k, held);
+            panzerAb(aufgabe(), wo, held);
+            if (b.z == BZ::Wanken) return;  // jetzt liegen sie alle
             continue;
         }
         if (q.z == 1) {
@@ -140,7 +153,7 @@ void Welt::golemTakt() {
             const auto& p = sp[i];
             const V2 d = q.o - p.pos;
             if (!p.aktiv || p.z == SZ::Blase || laenge(d) > (p.held == Held::Ritter || p.held == Held::Schnitzer ? 2.3f : 2.f)) continue;
-            const bool haut = (p.z == SZ::Angriff || p.z == SZ::Stampf) && p.t < 16 && (laenge(d) < .9f || punkt(norm(d), p.blick) > -.1f);
+            const bool haut = (p.z == SZ::Angriff || p.z == SZ::Stampf) && p.t < 16 && (laenge(d) < .9f || punkt(norm(d), p.blick) > 0);
             if (haut) wer = i, hin = p.blick;
         }
         for (auto& f : gs)  // ein Pfeil oder Zauber genügt auch
@@ -150,7 +163,7 @@ void Welt::golemTakt() {
         float gut = -1e9f;
         for (int k = 0; k < 3; k++) {  // der in Schlagrichtung, sonst der Nächste. Wer schon liegt, zuletzt
             const V2 d = ge[size_t(b.teil[size_t(k)])].pos - q.o;
-            const float note = punkt(norm(d), hin) * 6 - laenge(d) * .35f - (s.liegt[size_t(k)] ? 8.f : 0.f);
+            const float note = punkt(norm(d), hin) * 6 - laenge(d) * .35f - (s.liegt[size_t(k)] ? 99.f : 0.f);
             if (note > gut) gut = note, wen = k;
         }
         for (auto& f : gf)
@@ -160,38 +173,16 @@ void Welt::golemTakt() {
         melde(EA::GoZurueck, q.o, float(wer));
     }
 }
-// Ein Treffer auf einen der drei. Wahr: kostet kein Leben
-bool Welt::golemTreffer(int i, int held, V2 richtung, Ha art, float& f) {
-    if (boss.art != BA::Kanonengolems) return false;
-    auto& s = golem;
-    auto& g = ge[size_t(i)];
-    if (boss.z == BZ::Wanken) return false;
-    if (s.turm) {
-        if (art == Ha::Neben || s.turm < 2) return false;
-        const float teilt = .5f + .5f * float(spielerzahl());
-        s.wackel += .055f / teilt;
-        if (s.wackel < 1) return false;
-        golemKippt(held);
-        return false;
-    }
-    for (size_t k = 0; k < 3; k++)
-        if (boss.teil[k] == i && s.liegt[k]) return false;
-    if (punkt(norm(richtung), g.blick) < -.55f) {
-        f *= VORN[int(stufe)];
-        if (art != Ha::Neben && g.blitz <= 0) melde(EA::GoKling, g.pos + g.blick * (.7f + g.dick), float(held));
-    }
-    return false;
-}
 // 0 Kreuzfeuer, 1 Hopser, 2 Der Turm (erst in der zweiten Hälfte)
 bool Welt::kanonengolems() {
     auto& b = boss;
     auto& s = golem;
     const int schaden = bossWerte().schaden, st = int(stufe), klein = std::max(ansagezeit(w.br.klein), 28);
-    auto wohin = [&](V2 von, int wer) {  // Bahn und Ruheort: ein Stück hinter dem Ziel
+    auto wohin = [&](V2 von, int wer) {  // Bahn und Ruheort: ein Stück hinter dem Ziel, man muss also hingehen
         V2 d = (wer >= 0 ? sp[wer].pos : feldMitte()) - von;
         if (laenge(d) < .6f) d = {0, 1};
         const V2 r = norm(d), ende = rand(von, r, 1.6f);
-        const float weit = std::clamp(laenge(d) + 1.6f, 4.f, 11.f);
+        const float weit = std::clamp(laenge(d) + 2.6f, 4.5f, 12.f);
         return laenge(ende - von) < weit ? ende : von + r * weit;
     };
     if (b.angriff == 0) {
@@ -222,7 +213,7 @@ bool Welt::kanonengolems() {
         return true;
     }
     if (b.angriff == 1) {  // alle drei hüpfen gegeneinander versetzt, jeder zu einem anderen
-        const int flug = 30, je = 16, ansage = std::max(b.ansage, flug + 8), spruenge = st > 0 ? 2 : 1, takte = ansage + 2 * je + 26;
+        const int flug = 30, je = 16, ansage = std::max(b.ansage, flug + 8), spruenge = 1 + (st > 0) + (st > 1), takte = ansage + 2 * je + 26;
         const int v = (b.t - 1) / takte, t = (b.t - 1) % takte + 1;
         if (v >= spruenge) {
             for (float& h : s.hoch) h = 0;
@@ -252,23 +243,23 @@ bool Welt::kanonengolems() {
         return false;
     }
     // Der Turm: Sie springen aufeinander, dann kommen Ringe zum Drüberhüpfen, dazwischen eine Kugel zum Zurückschlagen
-    auto& unten = ge[size_t(b.teil[0])];
-    const int stapeln = 70, je = std::max(b.ansage + 34, 84), ringe = RINGE[st];
+    const int stapeln = 70, je = st > 1 ? std::max(b.ansage + 20, 66) : std::max(b.ansage + 34, 84), ringe = RINGE[st];
     if (b.t == 1) {
-        s.turm = 1, s.wackel = 0, s.liegt = {};
-        const V2 m = feldMitte();
-        for (int k = 0; k < 3; k++) {
-            auto& g = ge[size_t(b.teil[size_t(k)])];
-            g.z = GZ::Pause, g.von = g.pos, g.nach = k ? unten.nach : unten.pos + (m - unten.pos) * .6f;
-        }
-        melde(EA::GoTurm, unten.nach);
+        s.turm = 1, s.wackel = 0;
+        for (int k = 2; k >= 0; k--)  // wer schon liegt, bleibt liegen
+            if (golemWach(k)) s.fuss = ge[size_t(b.teil[size_t(k)])].pos;
+        s.fuss = s.fuss + (feldMitte() - s.fuss) * .6f;
+        for (int k = 0; k < 3; k++)
+            if (auto& g = ge[size_t(b.teil[size_t(k)])]; golemWach(k)) g.z = GZ::Pause, g.von = g.pos, g.nach = s.fuss;
+        melde(EA::GoTurm, s.fuss);
     }
     if (b.t <= stapeln) {
         for (int k = 0; k < 3; k++) {
+            if (!golemWach(k)) continue;
             auto& g = ge[size_t(b.teil[size_t(k)])];
             const float f = std::clamp(float(b.t - k * 16) / 34.f, 0.f, 1.f);
             g.pos = g.von + (g.nach - g.von) * f, g.blick = {0, 1};
-            s.hoch[size_t(k)] = GO_HOCH * float(k) * f + 9 * f * (1 - f);
+            s.hoch[size_t(k)] = GO_HOCH * float(golemStock(k)) * f + 9 * f * (1 - f);
         }
         if (b.t == stapeln) s.turm = 2, s.dreh = 0;
         return false;
@@ -276,23 +267,25 @@ bool Welt::kanonengolems() {
     const int t = b.t - stapeln, v = (t - 1) / je, hier = (t - 1) % je + 1;
     s.dreh += .02f + .006f * float(st);
     for (int k = 0; k < 3; k++) {
+        if (!golemWach(k)) continue;
         auto& g = ge[size_t(b.teil[size_t(k)])];
         const float a = s.dreh * (k == 1 ? -1.f : 1.f) + float(k) * 2.1f;
-        g.pos = g.nach, g.blick = {sinus(a), kosinus(a)}, s.hoch[size_t(k)] = GO_HOCH * float(k);
+        g.pos = s.fuss, g.blick = {sinus(a), kosinus(a)}, s.hoch[size_t(k)] = std::max(GO_HOCH * float(golemStock(k)), s.hoch[size_t(k)] - 8 * DT);
     }
-    s.wackel = std::max(0.f, s.wackel - .0004f);
     if (v >= ringe) {
-        for (int k = 0; k < 3; k++) ge[size_t(b.teil[size_t(k)])].pos = ge[size_t(b.teil[size_t(k)])].pos + V2{float(k - 1) * .4f, .1f * float(k)};
+        for (int k = 0; k < 3; k++)
+            if (golemWach(k)) ge[size_t(b.teil[size_t(k)])].pos = ge[size_t(b.teil[size_t(k)])].pos + V2{float(k - 1) * .4f, .1f * float(k)};
         s.turm = 0, b.schritt = -1;
         return true;
     }
-    if (hier == 1) gefahr(GF::Ring, unten.pos, unten.pos, 6.5f + .4f * float(st), 1.1f, b.ansage, 46 - 3 * st, schaden, b.teil[0]);
-    if (hier == b.ansage) melde(EA::GoRing, unten.pos, 6.5f), s.stoss = {takt, takt, takt};
-    if (hier == b.ansage + 20) {
-        const int oben = 2, wer = bossZiel();
-        s.ziel[oben] = wohin(unten.pos, wer);
-        golemKugel(oben, s.ziel[oben]);  // die kullert nur, weh tut sie erst beim Knall
-        melde(EA::GoSchuss, unten.pos, float(oben), El::Kein, norm(s.ziel[oben] - unten.pos));
+    if (hier == 1) gefahr(GF::Ring, s.fuss, s.fuss, 6.5f + .4f * float(st), 1.1f, b.ansage, 46 - 3 * st, schaden, b.teil[0]);
+    if (hier == b.ansage) melde(EA::GoRing, s.fuss, 6.5f), s.stoss = {takt, takt, takt};
+    if (hier == (v ? b.ansage + 20 : 12)) {  // die erste gleich, sonst wartet man zu lange
+        int oben = 2;
+        while (oben > 0 && !golemWach(oben)) oben--;
+        s.ziel[size_t(oben)] = wohin(s.fuss, bossZiel());
+        golemKugel(oben, s.ziel[size_t(oben)]);  // die kullert nur, weh tut sie erst beim Knall
+        melde(EA::GoSchuss, s.fuss, float(oben), El::Kein, norm(s.ziel[size_t(oben)] - s.fuss));
     }
     return false;
 }
@@ -306,7 +299,7 @@ bool Welt::golemComputer(int i, float koennen, Eingabe& e) const {
     for (auto& f : gf)
         if (f.lebt && f.form == GF::Ring && f.wirkt() && wurf < .35f + .6f * koennen)
             if (const float d = laenge(p.pos - f.pos) - f.ring(); d > .5f && d < 1.45f) return e.hoch = true, true;
-    if (wurf > .25f + .7f * koennen) return false;
+    if (wurf > .25f + .7f * koennen || zielLaesst(i)) return false;
     const GoKugel* hin = nullptr;
     for (auto& q : s.kugel) {
         if (q.z != 2 || q.brennt - q.t < 40) continue;
@@ -317,7 +310,7 @@ bool Welt::golemComputer(int i, float koennen, Eingabe& e) const {
     }
     if (!hin) return false;
     const V2 d = hin->o - p.pos;
-    if (laenge(d) > 1.6f) return e.weg = norm(d), true;
+    if (laenge(d) > 1.6f) return e.weg = norm(d), e.eilig = true;
     e.weg = norm(d) * .2f, e.ziel = norm(d), e.angriff = (takt + i * 3) % 14 < 5;
     return true;
 }

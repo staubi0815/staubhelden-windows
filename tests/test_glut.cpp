@@ -228,6 +228,16 @@ static Welt gleis(int n = 1, Stufe st = Stufe::Mittel) {
     return x;
 }
 static void loren() {
+    {  // Aus der Lore geht es auch doppelt, aber nur einmal je Sprung
+        float hoch[2] = {};
+        for (int zwei = 0; zwei < 2; zwei++) {
+            Welt x = gleis();
+            int huepft = 0;
+            for (int t = 0; t < 70; t++) x.tick(t == 0 || (zwei && (t == 16 || t == 24)) ? taste({}, false, true) : NIX), huepft += war(x, EA::LrHuepft), hoch[zwei] = std::max(hoch[zwei], x.loren.lore[0].hoch);
+            PRUEFE(huepft == 1 + zwei, "%d Sprünge", huepft);
+        }
+        PRUEFE(hoch[1] > hoch[0] + .5f, "einfach %.2f, doppelt %.2f", hoch[0], hoch[1]);
+    }
     {  // Antippen: ein Gleis weiter, halten: noch eins. Am Rand ist Schluss
         Welt x = gleis();
         PRUEFE(x.lrLaeuft() && !x.loren.ein && x.loren.lore[0].gleis == 1, "startet nicht");
@@ -263,14 +273,18 @@ static void loren() {
             const bool gut = (art == LR_LUECKE && tut == 1) || (art == LR_FELS && tut == 2);
             PRUEFE(rumst == !gut, "Ding %d, Antwort %d: %d-mal angeeckt", art, tut, rumst);
         }
-    for (int frueh : {4, 16, 30}) {  // B kurz vor dem Landen wird vorgemerkt, viel zu früh nicht
-        Welt x = gleis();
-        int t = 0, huepft = 0;
-        for (x.tick(taste({}, false, true)); x.loren.lore[0].hoch > 0 || t < 3; t++) x.tick(NIX);
-        const int lang = t;
-        Welt y = gleis();
-        y.tick(taste({}, false, true));
-        for (t = 0; t < 2 * lang; t++) y.tick(taste({}, false, t == lang - frueh)), huepft += war(y, EA::LrHuepft);
+    for (int frueh : {4, 16, 30}) {  // Der zweite Druck in der Luft ist der Doppelsprung. Der dritte kurz vor dem Landen wird vorgemerkt, viel zu früh nicht
+        int lang = 0, zwei = 0, huepft = 0;
+        for (int lauf = 0; lauf < 2; lauf++) {
+            Welt x = gleis();
+            for (int t = 0; t < (lauf ? 2 * lang : 200); t++) {
+                x.tick(taste({}, false, t == 0 || t == 10 || (lauf && t == lang - frueh)));
+                for (auto& e : x.ereignisse)
+                    if (e.art == EA::LrHuepft && t) (e.nach.x > 0 ? zwei : huepft)++;
+                if (!lauf && !lang && t > 12 && x.loren.lore[0].hoch <= 0) lang = t;
+            }
+        }
+        PRUEFE(zwei == 2 && lang > 40, "Doppelsprung %d-mal, gelandet nach %d Takten", zwei, lang);
         PRUEFE(huepft == (frueh < 20), "%d Takte zu früh: %d-mal gehüpft", frueh, huepft);
     }
     {  // Ein Schlag kurz bevor der Fels in Reichweite ist, trifft noch. Wer gerade wackelt, fährt nicht durch den nächsten Fels

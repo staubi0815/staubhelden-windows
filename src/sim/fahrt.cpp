@@ -5,16 +5,15 @@
 namespace sim {
 constexpr float FAHRT_AB = 6, SPUR = 2.8f;               // hier geht es los, so weit liegen die drei Spuren auseinander
 static float rampeAb(int teile) { return FAHRT_AB + float(teile) * FAHRT_RUNDE + 3; }  // Kante der Rampe
-constexpr float ABSPRUNG = .3f;                          // so viele Sekunden vor dem Stamm springt er am besten ab
-constexpr int HOPS = 36, FLUG = 92, KUCHEN_LUFT = 80;
+constexpr int FLUG = 92, KUCHEN_LUFT = 80;
 static V2 sitz(int i) { return {i < 2 ? 1.15f : -1.15f, i % 2 ? 1.f : -1.f}; }
 float Welt::fahrtHoehe() const {  // so hoch ist der Karren gerade
     if (fahrt.hops < 0) {         // unten auf der Wiese oder schon auf der Rampe
         const float u = (karren.pos.x - plan.kampf[kampf].f.a.x - rampeAb(teile())) / FAHRT_RAMPE + 1;
         return fahrt.aus || u < 0 ? 0 : FAHRT_KANTE * std::min(1.f, u * u);
     }
-    const float f = float(fahrt.hops) / (fahrt.flug ? FLUG : HOPS);
-    return fahrt.flug ? FAHRT_KANTE * (1 - f) + 13.6f * f * (1 - f) : 6 * f * (1 - f);
+    const float f = float(fahrt.hops) / (fahrt.flug ? FLUG : fahrtHops());
+    return fahrt.flug ? FAHRT_KANTE * (1 - f) + 13.6f * f * (1 - f) : 7 * f * (1 - f);
 }
 V2 Welt::fahrtSitz(int i) const {
     int nr = 0;  // wer mitfährt, verteilt sich. Allein in der Mitte vorn
@@ -96,15 +95,11 @@ void Welt::fahrtHeld(int i, const Eingabe& e, bool huepft) {
         p.pos = s;
     p.schutz = 0, p.halten = false;
     if (!huepft || fahrt.umgekippt || fahrt.aus || spiel.t <= 0) return;
-    if (fahrtStamm())
-        fahrt.bereit = i;  // zu früh gedrückt zählt auch: Er springt im richtigen Augenblick
-    else if (fahrt.hops < 0 && fahrt.ruhe <= 0)
-        fahrt.hops = 0, melde(EA::KarrenHuepft, karren.pos, float(i));
+    fahrt.bereit = i, fahrt.merkt = 18;  // springt sofort, in talfahrt()
 }
-// Kommt gleich ein Stamm? Solange das so ist, klappt der Sprung
+// Kommt gleich ein Stamm? Solange das so ist, kommt er mit einem Sprung hinüber
 bool Welt::fahrtStamm() const {
-    const float vorher[STUFEN] = {.7f, .55f, .35f, .18f};
-    const float weit = std::max(4.f, fahrt.tempo) * (ABSPRUNG + vorher[int(stufe)]);
+    const float weit = std::max(4.f, fahrt.tempo) * float(fahrtHops()) * .9f * DT - 1.1f;
     for (auto& h : fahrt.strecke)
         if (const float dx = h.pos.x - karren.pos.x; h.art == FD::Stamm && !h.weg && dx > 1.3f && dx < weit)
             return true;
@@ -114,10 +109,12 @@ void Welt::fahrtRumst() {
     auto& r = fahrt;
     auto& k = karren;
     const float mitte = feldMitte().z;
-    r.wackelt = 80, r.schwung = 0, r.tempo *= .55f;
+    const bool wieder = stufe >= Stufe::Mittel && r.seit < 5 * TAKT;  // schon wieder: Da fallen gleich zwei Kuchen herunter
+    r.wackelt = 80, r.schwung = 0, r.seit = 0, r.tempo *= stufe == Stufe::Leicht ? .55f : .2f;
     melde(EA::KarrenRumst, k.pos + V2{1.4f, 0}, float(k.kuchen));
     if (k.kuchen > 0) {  // ein Kuchen fliegt voraus. Wer unter ihm durchfährt, fängt ihn wieder
         k.kuchen--;
+        if (wieder && k.kuchen > 0) k.kuchen--, melde(EA::KuchenWeg, k.pos - k.blick * 1.6f);
         V2 hin{k.pos.x + fahrtTempo(spiel.runde - 1) * 1.3f, mitte};
         float best = 1e9f;
         const bool rampe = hin.x > feldMitte().x - feldHalb().x + rampeAb(teile()) - 16;  // dort hält er sich in der Mitte
@@ -150,19 +147,13 @@ bool Welt::talfahrt() {
     }
     if (s.runde <= haltepunkt) s.runde = haltepunkt + 1, melde(EA::SpielRunde, k.pos, float(s.runde));
     if (r.wackelt > 0) r.wackelt--;
+    r.seit++;
     if (r.ruhe > 0) r.ruhe--;
     r.schwung = std::max(0.f, r.schwung - .012f);
     // Tempo und Lenkung
-    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? .6f : 1.f), lenk = 0;
-    if (r.bereit >= 0) {
-        float dx = 1e9f;
-        for (auto& h : r.strecke)
-            if (h.art == FD::Stamm && !h.weg && h.pos.x > k.pos.x + 1) dx = std::min(dx, h.pos.x - k.pos.x);
-        if (dx > r.tempo * 1.5f)
-            r.bereit = -1;
-        else if (r.hops < 0 && dx < std::max(1.6f, r.tempo * ABSPRUNG))
-            melde(EA::KarrenHuepft, k.pos, float(r.bereit)), r.hops = 0, r.bereit = -1;
-    }
+    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? stufe == Stufe::Leicht ? .6f : .35f : 1.f), lenk = 0;
+    if (r.merkt > 0 && r.hops < 0 && r.ruhe <= 0 && !r.aus) melde(EA::KarrenHuepft, k.pos, float(r.bereit)), r.hops = 0, r.merkt = 0;
+    if (r.merkt > 0 && --r.merkt == 0) r.bereit = -1;
     float summe = 0;  // Wer nicht lenkt, bremst die anderen nicht aus. Gegeneinander hebt es sich auf
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) lenk += r.lehnt[i], summe += std::fabs(r.lehnt[i]);
@@ -184,7 +175,7 @@ bool Welt::talfahrt() {
     }
     k.tempo = r.tempo, k.strecke += r.tempo * DT;
     k.blick = norm(k.blick + (norm({std::max(4.f, r.tempo), r.quer * .7f}) - k.blick) * .2f);
-    if (r.hops >= 0 && ++r.hops > (r.flug ? FLUG : HOPS)) {
+    if (r.hops >= 0 && ++r.hops > (r.flug ? FLUG : fahrtHops())) {
         melde(EA::KarrenLandet, k.pos, r.flug ? 1.f : 0.f);
         r.hops = -1, r.ruhe = 8, r.flug = false;
     }
@@ -226,7 +217,7 @@ bool Welt::talfahrt() {
             case FD::Stamm:
                 if (r.wackelt > 0 && !r.aus && r.hops < 0 && dx > 0 && dx < 1.6f)  // er holpert darüber
                     h.t = -300, r.hops = 0, melde(EA::KarrenKratzt, h.pos);
-                if (r.wackelt > 0 || h.t < 0 || r.aus || std::fabs(dx) > 1.2f || hoch > .35f) break;
+                if (r.wackelt > 0 || h.t < 0 || r.aus || std::fabs(dx) > 1.f || hoch > .35f) break;
                 h.weg = true;
                 fahrtRumst();
                 return true;
@@ -290,7 +281,7 @@ Eingabe Welt::fahrtComputer(int i, float koennen) const {
     for (size_t n = 0; n < fahrt.strecke.size(); n++) {
         auto& h = fahrt.strecke[n];
         const float dx = h.pos.x - k.pos.x;
-        if (h.art == FD::Stamm && !h.weg && dx > 1 && dx < fahrt.tempo * .24f + 1.5f && fahrt.bereit < 0 &&
+        if (h.art == FD::Stamm && !h.weg && dx > 1 && dx < fahrt.tempo * .24f + 1.5f && fahrt.hops < 0 && fahrt.merkt <= 0 &&
             wuerfel(int(h.pos.x), 7) < .35f + .7f * koennen)
             e.angriff = takt % 2;
     }

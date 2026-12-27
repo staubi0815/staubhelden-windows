@@ -4,6 +4,10 @@ static const float M_GROSS[5] = {1.5f, 1.65f, 1.3f, 1.6f, 1.95f};
 static Bild bMeister;
 static float mDreh = 0, mSchritt = 0, mHoch = 0, eisDa = 0;
 static Vector3 mHand{}, mRicht{0, 1, 0};  // Griff der Waffe und wohin sie zeigt
+static Vector3 mKopf{}, mOben{0, 1, 0};               // Mitte des Kopfes und wo sein Scheitel hinzeigt
+static Vector3 helmO{}, helmV{};                      // der abgeflogene Helm von Hammerhans
+static float helmT = 999;
+constexpr int M_KOPF = 12;                            // Knochen des Kopfes, bei allen Meistern gleich
 static bool meisterDa(const Welt& w) { return bossDa(w) && istMeister(w.boss.art); }
 static void meisterLaden() {
     static const char* const N[5] = {"meister_kette", "meister_hammer", "meister_bumerang", "meister_gold", "meister_koenig"};
@@ -120,7 +124,6 @@ static void meisterFigur(const Welt& w) {
     pose(f, bMeister, nr, bild, schleife, blend);
     Rumpf r;
     bossTon(w, r);
-    if (m.panzer && r.ts < .2f) r.ton = {255, 214, 90, 255}, r.ts = .3f + .12f * sinf(T * .12f);
     auto& a = ein(f, bMeister, o, mHoch, blick, gr, r.ton, r.ts, 1);
     if (b.z == BZ::Wanken) a.form[1] = 1 + .02f * sinf(t * .2f);
     if (spurVon == 1 && m.waffe == 1)
@@ -132,24 +135,39 @@ static void meisterFigur(const Welt& w) {
         spur(f, nr, o, blick, gr, std::max(0.f, t - an - 5), t - an, .8f, {255, 240, 190, 255},
              [&](float x) { return fmodf(x * 1.3f, float(f.a[nr].n - 1)); });
     // Wo die Hand gerade ist
-    const float* q = &bMeister.jetzt[f.hand * 12];
-    auto welt = [&](Vector3 p) {
+    auto welt = [&](Vector3 p, int knochen) {
+        const float* q = &bMeister.jetzt[knochen * 12];
         const float x = q[0] * p.x + q[1] * p.y + q[2] * p.z + q[3], h = q[4] * p.x + q[5] * p.y + q[6] * p.z + q[7],
                     z = q[8] * p.x + q[9] * p.y + q[10] * p.z + q[11];
         return Vector3{(blick.z * x + blick.x * z) * gr + o.x, h * gr + mHoch, (-blick.x * x + blick.z * z) * gr + o.z};
     };
-    const Vector3 k0 = welt(f.k0), k1 = welt(f.k1), d = Vector3Subtract(k1, k0);
+    const Vector3 k0 = welt(f.k0, f.hand), k1 = welt(f.k1, f.hand), d = Vector3Subtract(k1, k0);
     mHand = Vector3Subtract(k0, Vector3Scale(d, .35f / .65f)), mRicht = Vector3Normalize(d);
+    mKopf = welt({0, 1.86f, 0}, M_KOPF), mOben = Vector3Normalize(Vector3Subtract(welt({0, 2.86f, 0}, M_KOPF), mKopf));
 }
 static Lage& inHand(int was, float gr, Color ton = WHITE, float ts = 0) {
     return stelle(was, {mHand.x, mHand.z}, mHand.y, atan2f(mRicht.x, mRicht.z), gr,
                   acosf(std::clamp(mRicht.y, -1.f, 1.f)), ton, ts);
+}
+static void helmBild(const Welt& w) {  // Hammerhans: Solange der Helm sitzt, prallt alles ab
+    if (w.boss.art != BA::Hammerhans) return;
+    const float gr = M_GROSS[1] * 1.02f;
+    if (helmT < 90) {  // davongeflogen, hüpft noch einmal und verschwindet
+        const float t = helmT, y = std::max(.3f, helmO.y + helmV.y * t - .0075f * t * t), klein = std::min(1.f, (90 - t) / 14);
+        stelle(T_M_HELM, {helmO.x + helmV.x * t, helmO.z + helmV.z * t}, y, t * .12f, gr * klein, t * .21f);
+    }
+    const auto z = w.boss.z;
+    if (!w.panzerDa() && z != BZ::Auftritt && z != BZ::Wandel) return;
+    const V2 blick{sinf(mDreh), cosf(mDreh)}, x{blick.z, -blick.x}, o{mOben.x, mOben.z};
+    const SigTon s = zielPrallt > 0 ? sigPanzerTon(zielPrallt) : SigTon{};
+    stelle(T_M_HELM, {mKopf.x, mKopf.z}, mKopf.y, mDreh, gr, asinf(std::clamp(punkt(o, blick), -1.f, 1.f)), s.c, s.s).form[3] = -asinf(std::clamp(punkt(o, x), -1.f, 1.f));
 }
 static void meisterBild(const Welt& w) {
     const auto& b = w.boss;
     const auto& m = w.meister;
     const float gr = M_GROSS[int(b.art) - int(BA::Kettenkarl)];
     if (figM[0].vao == 0) return;
+    helmBild(w);
     if (b.z == BZ::Befreit && b.t > 40) return;  // zum Jubeln legt er sie weg
     if (m.waffe == 1) inHand(T_M_HAMMER, gr * .92f);
     if (m.waffe == 3) inHand(T_M_SCHWERT, gr * .95f);
@@ -187,12 +205,21 @@ static void meisterBild(const Welt& w) {
 static void klTorten(const Welt& w) {
     if (w.boss.art != BA::Klunkerkoenig) return;
     const float T = float(w.takt);
+    for (size_t k = 0; k < w.meister.stein.size(); k++) {  // die Edelsteine am Mantel, je Schlag kleiner
+        const int nr = w.meister.stein[k];
+        if (nr < 0) continue;
+        const auto& g = w.ge[size_t(nr)];
+        const float voll = float(w.meister.herz[k]) / float(std::max(1, w.astHerzen())), ruck = g.blitz > 0 ? .22f * sinf(float(g.blitz) * 1.6f) : 0;
+        auto& l = stelle(T_M_KLUNKER, g.pos, 1.75f + mHoch + .06f * sinf(T * .1f + float(k)), T * .03f, 1.25f + .55f * voll, ruck);
+        l.form[3] = .1f * sigWackel(T);
+        sigAn(l, g.blitz > 6 ? SigTon{WHITE, .8f} : zielTon(w, g.pos)), leuchte(g.pos, 2.6f, .4f);
+    }
     for (const auto& t : w.meister.torte) {
         if (t.z == 1) {
             const float u = std::min(1.f, float(t.t) / KL_FLUG);
             stelle(T_JU_TORTE, t.v + (t.o - t.v) * u, .3f + 18 * u * (1 - u) + 1.5f * (1 - u), T * .15f, 1.5f, .3f * sinf(T * .2f));
         } else if (t.z == 2)
-            stelle(T_JU_TORTE, t.o, .42f + .12f * sinf(T * .1f), T * .04f, 1.5f), leuchte(t.o, 3.5f, .6f);
+            sigAn(stelle(T_JU_TORTE, t.o, .42f + .12f * sinf(T * .1f), T * .04f, 1.5f), zielTon(w, t.o)), leuchte(t.o, 3.5f, .6f);
         else if (t.z == 3 && t.wer >= 0)
             stelle(T_JU_TORTE, w.sp[size_t(t.wer)].pos, w.sp[size_t(t.wer)].y + 2.15f + .05f * sinf(T * .2f), T * .05f, 1.45f);
         else if (t.z == 4)
@@ -266,9 +293,9 @@ static void arenaBoden(const Welt& w) {
     const auto& m = w.meister;
     if (b.art == BA::Klunkerkoenig) {
         if (m.sprung > .3f) kreis(bossOrt(w), .05f, 1.9f - .15f * m.sprung, {40, 30, 62, 140}, .5f, .55f);
-        if (m.panzer) kreis(bossOrt(w), .05f, 2.1f + .12f * sinf(w.takt * .12f), GOLDGELB, .16f, .2f);
-        for (const auto& t : m.torte)
-            if (t.z == 1 || t.z == 2) kreis(t.o, .055f, 1.05f + .1f * sinf(w.takt * .13f), {255, 164, 194, 255}, .13f, .3f);
+        if (!m.panzer)
+            for (const auto& t : m.torte)
+                if (t.z == 1 || t.z == 2) sigBaldBoden(t.o, 1.05f);
     }
     if (m.waffe == 0) {
         kreis(m.kugel, .05f, .7f, {40, 30, 62, 110}, .5f, .5f);  // Schatten der Kugel
@@ -303,6 +330,10 @@ static void arenaTaktBild(const Welt& w) {
     const Rg r = w.level && w.plan.arena ? w.regel() : Rg::Keine;
     eisDa += ((r == Rg::Eis ? 1 : 0) - eisDa) * .04f;
     portalBlitz = std::max(0.f, portalBlitz - .028f);
+    helmT = std::min(999.f, helmT + 1);
+    if (w.level && w.boss.art == BA::Hammerhans)
+        for (auto& q : w.ereignisse)
+            if (q.art == EA::PanzerAb) helmT = 0, helmO = mKopf, helmV = {-.07f * sinf(mDreh) + .05f, .3f, -.07f * cosf(mDreh)};
     portalAuf = w.portal() ? std::min(1.f, portalAuf + .03f) : 0;
     if (!w.level || !w.plan.arena) return;
     if (const V2* q = w.portal(); q && w.takt % 7 == 0) {
@@ -319,7 +350,6 @@ static void arenaTaktBild(const Welt& w) {
     const auto& b = w.boss;
     const auto& m = w.meister;
     const V2 o = bossOrt(w);
-    if (m.panzer && w.takt % 5 == 0) plus(FA::Stern, o + V2{zf() * 2.4f - 1.2f, zf() * 2.4f - 1.2f}, .6f + 3 * zf() + m.sprung, .34f, 30, GOLDGELB, {0, .02f, 0}, zf() * 360);
     if (b.z == BZ::Laeuft) mSchritt += b.art == BA::BumerangBert ? .55f : .62f;
     if (m.waffe == 0 && m.los && b.z == BZ::Angriff && w.takt % 2 == 0)
         plus(FA::Staub, m.kugel, .3f + m.hoch, .7f, 16, {255, 250, 232, 255}, {0, .01f, 0}, zf() * 360);
@@ -360,7 +390,7 @@ static void arenaZeichen(const Welt& w) {
     }
     if (w.boss.art == BA::Klunkerkoenig && !w.wahlZeit && bossDa(w))
         for (const auto& t : w.meister.torte) {
-            if (t.z == 2 && klTipp < 6) {
+            if (t.z == 2 && klTipp < 6 && w.zielFest() && w.boss.panzer.seit > 25 * TAKT) {
                 const Vector2 m = bildOrt({t.o.x, 1.9f, t.o.z}, kam);
                 viewText("Torte holen!", m.x, m.y - 16, 30, {255, 206, 222, 255}, 1);
             }
@@ -462,14 +492,14 @@ static bool arenaEreignis(const Welt& w, const Ereignis& e) {
         case EA::KlGlanz:
             klTipp++;
             wackel = std::max(wackel, .4f);
-            melden(w.spielerzahl() > 1 ? "Er glänzt! Werft ihm eine Torte ins Gesicht!" : "Er glänzt! Wirf ihm eine Torte ins Gesicht!", GOLDGELB, 230);
-            ringsum(FA::Stern, e.pos, 1.6f, 16, .6f, 40, GOLDGELB, .14f, .07f), plus(FA::Ring, e.pos, .3f, 8, 30, GOLDGELB);
+            ringsum(FA::Stern, e.pos, 1.6f, 16, .6f, 40, SIG_GRAU, .14f, .07f), plus(FA::Ring, e.pos, .3f, 8, 30, SIG_GRAU);
             return true;
         case EA::KlMatt:
             wackel = std::max(wackel, .6f);
-            if (e.wert >= 0) sagt("Mitten ins Gesicht!", e.pos, {255, 206, 222, 255}), ringsum(FA::Staub, e.pos, 2.4f, 18, 1.3f, 36, WEISS, .15f, .07f);
-            else sagt("Der Glanz ist weg!", e.pos, WHITE);
+            sagt("Mitten ins Gesicht!", e.pos, {255, 206, 222, 255}), ringsum(FA::Staub, e.pos, 2.4f, 18, 1.3f, 36, WEISS, .15f, .07f);
             return true;
+        case EA::KlHieb: ringsum(FA::Funke, e.pos, 1.8f, 7, .34f, 22, {190, 236, 255, 255}, .1f, .08f), wackel = std::max(wackel, .15f); return true;
+        case EA::KlSplittert: ringsum(FA::Funke, e.pos, 1.8f, 20, .55f, 40, {150, 222, 255, 255}, .16f, .13f), ringsum(FA::Stern, e.pos, 1.8f, 9, .42f, 38, WHITE, .09f, .1f), wackel = std::max(wackel, .4f); return true;
         case EA::KlTorte: return true;
         case EA::KlLiegt:
             ringsum(FA::Staub, e.pos, .2f, 6, .6f, 22, WEISS, .07f, .03f);

@@ -116,46 +116,83 @@ static void bauen() {
 }
 static Gegner& kr(Welt& x) { return x.ge[size_t(x.boss.teil[0])]; }
 static void krebs(int viel) {
-    {  // Vorn weich, hinten klingt das Haus
-        float weh[2]{};
-        for (int hinten = 0; hinten < 2; hinten++) {
-            Welt x = platz(KREBS, {0, -1, -1, -1}, Stufe::Mittel, 3, false);
-            int kling = 0;
-            const int vor = x.boss.leben;
-            for (int t = 0; t < 40; t++) {
-                E4 e{};
-                kr(x).pos = x.feldMitte(), kr(x).blick = {0, 1};
-                x.boss.z = BZ::Luecke, x.boss.t = 0;
-                x.sp[0].pos = kr(x).pos + V2{0, hinten ? -2.3f : 2.3f}, x.sp[0].blick = {0, hinten ? 1.f : -1.f};
-                e[0].angriff = t % 10 < 4, e[0].ziel = x.sp[0].blick;
-                x.tick(e), kling += war(x, EA::EsKling);
-            }
-            weh[hinten] = float(vor - x.boss.leben);
-            PRUEFE(hinten ? kling > 0 : !kling, "hinten %d: klingt %d-mal", hinten, kling);
-        }
-        PRUEFE(weh[0] > weh[1] * 1.6f && weh[1] > 0, "vorn %.0f, hinten %.0f", weh[0], weh[1]);
-    }
-    {  // Krakenwurf: auf den Arm stellen, aufs Dach fliegen, nach drei Würfen kippt er
-        Welt x = platz(KREBS, {0, 1, -1, -1}, Stufe::Mittel, 3, false);
-        int wurf = 0, dach = 0, kippt = 0, schmerz = 0;
-        for (int t = 0; t < 90 * TAKT && !kippt; t++) {
-            if (x.krebs.arm == 2)
-                for (int i = 0; i < (wurf < 2 ? 1 : 2); i++)
-                    if (!x.esFliegt(i)) x.sp[size_t(i)].pos = x.krebs.armOrt + V2{.5f * float(i), 0};
-            for (int i = 0; i < 2; i++) x.sp[size_t(i)].leben = x.sp[size_t(i)].maxLeben;
+    auto runde = [&](Welt& x, int r) { x.boss.phase = x.haltepunkt = r, x.krebs = Einsiedler{}, x.krebs.haus = r, x.zielNeu(), x.boss.z = BZ::Laeuft; };
+    auto gesund = [](Welt& x) { for (auto& p : x.sp) p.leben = p.maxLeben, p.schutz = std::max(p.schutz, 9); };
+    for (int held = 0; held < HELDEN; held++) {  // Kanne: Nur wer auf dem Arm steht, fliegt aufs Dach. Zwei Risse, dann liegt er
+        Welt x = platz(KREBS, {held, -1, -1, -1}, Stufe::Mittel, 3, false);
+        int wurf = 0, dach = 0, stueck = 0, ko = 0, schmerz = 0;
+        const int vor = x.boss.leben;
+        for (int t = 0; t < 40 * TAKT && !ko; t++) {
+            gesund(x);
+            if (x.krebs.arm == 2 && !x.esFliegt(0)) x.sp[0].pos = x.krebs.armOrt;
             const bool flog = x.esFliegt(0);
             x.tick(NIX);
-            wurf += war(x, EA::EsWurf), dach += war(x, EA::EsDach), kippt += war(x, EA::EsKippt);
+            wurf += war(x, EA::EsWurf), dach += war(x, EA::EsDach), stueck += war(x, EA::PanzerAb), ko += war(x, EA::BossKo);
             if (flog && x.esFliegt(0)) schmerz += war(x, EA::Schmerz) && x.sp[0].leben < x.sp[0].maxLeben;
             PRUEFE(x.begehbar(x.sp[0].pos, -.05f) || x.esFliegt(0), "gelandet im Meer");
         }
-        PRUEFE(wurf >= 2 && dach >= wurf - 1 && kippt == 1 && !schmerz, "Würfe %d, gelandet %d, gekippt %d, Schmerz %d", wurf, dach, kippt, schmerz);
-        PRUEFE(x.boss.z == BZ::Wanken && x.boss.lohn, "keine große Lücke");
+        PRUEFE(wurf == 2 && dach == 2 && stueck == 2 && ko == 1 && !schmerz && x.krebs.risse == 2, "Held %d: Würfe %d, gelandet %d, Stücke %d, K.O. %d, Schmerz %d, Risse %d", held, wurf, dach, stueck, ko, schmerz, x.krebs.risse);
+        PRUEFE(x.boss.leben == vor, "Das Dach darf nichts abziehen");
+    }
+    for (int held = 0; held < HELDEN; held++) {  // Truhe: Nach der Rutschpartie hängen zwei Schlösser vorn dran
+        Welt x = platz(KREBS, {held, -1, -1, -1}, Stufe::Mittel, 4, false);
+        runde(x, 1);
+        int hieb = 0, ab = 0, ko = 0, offen = 0;
+        for (int t = 0; t < 60 * TAKT && !ko; t++) {
+            gesund(x);
+            E4 e{};
+            const int k = x.krebs.schlossTeil[0] >= 0 ? 0 : 1;
+            offen += x.esSitzt();
+            if (x.krebs.schlossTeil[size_t(k)] >= 0) {
+                const V2 o = x.esSchlossOrt(k), r = kr(x).blick;
+                x.sp[0].pos = o + r * 1.2f;
+                e[0].angriff = t % 12 < 4, e[0].ziel = r * -1.f;
+            }
+            x.tick(e);
+            hieb += war(x, EA::EsSchloss), ab += war(x, EA::EsSchlossAb), ko += war(x, EA::BossKo);
+        }
+        PRUEFE(ab == 2 && ko == 1 && hieb >= 6, "Held %d: Schloss getroffen %d, ab %d, K.O. %d, saß %d Takte", held, hieb, ab, ko, offen);
+    }
+    for (int held = 0; held < HELDEN; held++) {  // Schiff: Anker packen und wegrennen, dazwischen einmal der Krake
+        Welt x = platz(KREBS, {held, -1, -1, -1}, Stufe::Mittel, 5, false);
+        runde(x, 2);
+        int packt = 0, planke = 0, ko = 0, dach = 0, zieht = 0;
+        for (int t = 0; t < 90 * TAKT && !ko; t++) {
+            gesund(x);
+            E4 e{};
+            const auto& s = x.krebs;
+            auto& p = x.sp[0];
+            if (s.zieht[0]) e[0].weg = norm(p.pos - kr(x).pos), zieht++;
+            else if (s.anker == 2) {
+                const V2 r = norm(s.ankerOrt - kr(x).pos);
+                if (laenge(p.pos - s.ankerOrt) > 1.6f) p.pos = s.ankerOrt + r * 1.1f;
+                e[0].ziel = r * -1.f, e[0].angriff = t % 12 < 4;
+            } else if (s.arm == 2 && !x.esFliegt(0))
+                p.pos = s.armOrt;
+            x.tick(e);
+            packt += war(x, EA::EsPackt), planke += war(x, EA::EsPlanke), ko += war(x, EA::BossKo), dach += war(x, EA::EsDach);
+        }
+        PRUEFE(planke == 2 && dach == 1 && ko == 1, "Held %d: gepackt %d, Planken %d, Dach %d, K.O. %d, gezogen %d Takte", held, packt, planke, dach, ko, zieht);
+        PRUEFE(zieht < 8 * TAKT, "Held %d zieht zu lange: %d", held, zieht);
+    }
+    {  // Wer nur festhält und nicht zieht, reißt nichts heraus, und der Anker bleibt nicht ewig
+        Welt x = platz(KREBS, {0, -1, -1, -1}, Stufe::Mittel, 6, false);
+        runde(x, 2);
+        int planke = 0, steckt = 0, laengste = 0;
+        for (int t = 0; t < 40 * TAKT; t++) {
+            gesund(x);
+            E4 e{};
+            if (x.krebs.anker == 2 && !x.krebs.zieht[0]) x.sp[0].pos = x.krebs.ankerOrt + V2{0, 1.1f}, e[0].ziel = {0, -1}, e[0].angriff = t % 12 < 4;
+            x.tick(e), planke += war(x, EA::EsPlanke);
+            steckt = x.krebs.anker == 2 ? steckt + 1 : 0, laengste = std::max(laengste, steckt);
+        }
+        PRUEFE(!planke && laengste > 0 && laengste < 9 * TAKT, "Planken %d, steckt %d Takte", planke, laengste);
     }
     {  // Zwei Umzüge, dann ist er frei. Der Haltepunkt merkt sich das Haus
         Welt x = platz(KREBS, {0, -1, -1, -1}, Stufe::Mittel, 3, false);
         for (int haus = 1; haus < 3; haus++) {
             x.bossTest();
+            for (int t = 0; t < 90 && x.boss.z == BZ::Rappelt; t++) x.sp[0].schutz = 9, x.tick(NIX);  // erst rappelt er sich auf
             PRUEFE(x.boss.z == BZ::Wandel && x.haltepunkt == haus, "Umzug %d, Zustand %d", x.haltepunkt, int(x.boss.z));
             for (int t = 0; t < 200; t++) x.sp[0].leben = 6, x.sp[0].schutz = 9, x.tick(NIX);
             PRUEFE(x.krebs.haus == haus && x.boss.leben > 0, "wohnt in %d", x.krebs.haus);
@@ -166,7 +203,7 @@ static void krebs(int viel) {
     }
     for (int a = 0; a < 6; a++) {  // Jeder Angriff trifft, wer stehen bleibt, und lässt sich überstehen
         Welt x = platz(KREBS, {0, -1, -1, -1}, Stufe::Mittel, 7, false);
-        x.krebs.haus = a / 2;
+        x.boss.phase = a / 2, x.zielNeu(), x.krebs.haus = a / 2;
         kr(x).pos = x.feldMitte(), x.krebs.armUhr = 99999;
         x.sp[0].pos = x.feldMitte() + (a == 4 ? V2{3, 0} : V2{0, 3});
         kr(x).blick = a == 4 ? V2{0, 1} : norm(x.sp[0].pos - kr(x).pos);
@@ -182,7 +219,7 @@ static void krebs(int viel) {
         printf("  Angriff %d: %d Takte, %d Treffer beim Stehenbleiben\n", a, t, weh);
         if (a != 4) PRUEFE(weh > 0, "Angriff %d trifft nie", a);
     }
-    puts("Einsiedler: geschafft, Sekunden, Neustarts, gewankt, Würfe aufs Dach, Treffer, Angriffe");
+    puts("Einsiedler: geschafft, Sekunden, Neustarts, K.O., Würfe aufs Dach, Treffer, Angriffe");
     for (int st = 0; st < STUFEN; st++)
         for (float k : {.3f, .6f, .95f})
             for (int n : {1, 2, 4}) {
@@ -190,13 +227,13 @@ static void krebs(int viel) {
                 std::array<int, 6> kam{};
                 for (int v = 0; v < viel * 2; v++) {
                     Welt x = platz(KREBS, {v % 5, n > 1 ? (v + 1) % 5 : -1, n > 2 ? (v + 2) % 5 : -1, n > 3 ? (v + 3) % 5 : -1}, Stufe(st), uint32_t(v * 13 + 5), true);
-                    for (int t = 0; t < 60 * 60 * (st == 2 ? 12 : 6) && !x.verloren; t++) {  // allein auf Schwer braucht es auch mal vier Versuche
+                    for (int t = 0; t < 60 * 60 * (st ? 12 : 6) && !x.verloren; t++) {  // allein auf Schwer braucht es auch mal vier Versuche
                         E4 e{};
                         for (int i = 0; i < 4; i++)
                             if (x.sp[size_t(i)].aktiv) e[size_t(i)] = computerspieler(x, i, k);
                         x.tick(e), takte++;
                         for (auto& q : x.ereignisse) {
-                            neu += q.art == EA::Neustart, wankt += q.art == EA::BossWankt, schmerz += q.art == EA::Schmerz, dach += q.art == EA::EsDach;
+                            neu += q.art == EA::Neustart, wankt += q.art == EA::BossKo, schmerz += q.art == EA::Schmerz, dach += q.art == EA::EsDach;
                             if (q.art == EA::BossAnsage) kam[size_t(q.wert)]++;
                         }
                         if (x.boss.art == BA::Einsiedler && x.boss.z != BZ::Befreit && (!std::isfinite(kr(x).pos.x) || !x.begehbar(kr(x).pos, .2f))) PRUEFE(false, "Krebs steht draußen: %.1f/%.1f", kr(x).pos.x, kr(x).pos.z);
@@ -208,7 +245,7 @@ static void krebs(int viel) {
                 }
                 if (st < 3 && k > .5f) PRUEFE(gut == viel * 2, "nur %d von %d geschafft", gut, viel * 2);
                 const double j = .5 / viel;
-                printf("  Stufe %d Können %.2f %d Helden: %d von %d, %3.0f s, neu %.1f, gewankt %.1f, Dach %.1f, Treffer %.1f, Angriffe %d %d %d %d %d %d\n", st, double(k), n, gut, viel * 2, takte * j / 60, neu * j, wankt * j, dach * j, schmerz * j,
+                printf("  Stufe %d Können %.2f %d Helden: %d von %d, %3.0f s, neu %.1f, K.O. %.1f, Dach %.1f, Treffer %.1f, Angriffe %d %d %d %d %d %d\n", st, double(k), n, gut, viel * 2, takte * j / 60, neu * j, wankt * j, dach * j, schmerz * j,
                        kam[0], kam[1], kam[2], kam[3], kam[4], kam[5]);
             }
 }

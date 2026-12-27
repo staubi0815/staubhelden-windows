@@ -244,7 +244,7 @@ static bool krakeEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SteinDa:
             ringsum(FA::Staub, o, .5f, 5, .4f, 18, {236, 216, 176, 255}, .05f, .02f);
-            if (!pfefferTipp && krakeLaeuft(w))
+            if (!pfefferTipp && krakeLaeuft(w) && w.krake.maul <= 0)
                 pfefferTipp = true, melden("Pfeffer! Wartet, bis er das Maul aufreißt", {255, 236, 190, 255}, 220);
             return true;
         case EA::SpielRunde:

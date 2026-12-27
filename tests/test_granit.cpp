@@ -130,7 +130,7 @@ static void faust() {
             E4 e;
             e[1].hilf = e[1].sprung = true;
             e[0].weg = {0, -1};
-            for (float k : x.granit.kiesel) e[0].hoch |= k > x.granit.auf[0] && k - x.granit.auf[0] < .16f && t % 2;
+            for (float k : x.granit.kiesel) e[0].hoch |= k > x.granit.auf[0] && k - x.granit.auf[0] < .16f;
             if (x.granit.auf[0] >= 1) e[0] = Eingabe{}, e[0].angriff = t % 20 < 3;
             heil(x), x.tick(e), hoch += zaehl(x, EA::GrHoch), oben += zaehl(x, EA::GrOben), haut += zaehl(x, EA::GrHaut), runter += zaehl(x, EA::GrRutscht), drueber += zaehl(x, EA::GrDrueber);
             PRUEFE(x.sp[0].pos.z > plan.kampf[4].f.a.z - 1.7f, "er bleibt auf dem Platz (%.1f)", double(x.sp[0].pos.z));
@@ -153,6 +153,26 @@ static void faust() {
             x.tick(e), stolpert += zaehl(x, EA::GrStolpert);
         }
         PRUEFE(stolpert > 0 && x.sp[0].leben == leben, "stolpert %d, Leben %d von %d", stolpert, x.sp[0].leben, leben);
+    }
+    {  // Auf dem Arm springt man wie überall: sofort, kurz, lang, doppelt
+        float hoch[3] = {}, erst[3] = {};
+        for (int wie = 0; wie < 3; wie++) {  // 0 kurz, 1 lang, 2 doppelt
+            Welt x = vorIhm(2);
+            PRUEFE(steckt(x, 0), "steckt");
+            x.sp[1].pos = x.grDaumen(), x.sp[0].pos = x.grGelenk(), x.granit.auf[0] = .3f;
+            E4 e;
+            e[1].hilf = e[1].sprung = true, x.tick(e);
+            int zwei = 0;
+            for (int t = 0; t < 60; t++) {
+                x.granit.kieselT = 999, x.granit.kiesel.clear();
+                e[0].hoch = t < (wie ? 14 : 2) || (wie == 2 && t > 19 && t < 32);
+                x.tick(e), zwei += zaehl(x, EA::Sprung);
+                hoch[wie] = std::max(hoch[wie], x.sp[0].y);
+                if (t == 1) erst[wie] = x.sp[0].y;
+            }
+            PRUEFE(zwei == 1 + (wie == 2) && x.granit.auf[0] > 0, "Arm: %d Sprünge", zwei);
+        }
+        PRUEFE(erst[0] > .1f && hoch[1] > hoch[0] + .3f && hoch[2] > hoch[1] + .4f, "Arm: kurz %.2f, lang %.2f, doppelt %.2f", double(hoch[0]), double(hoch[1]), double(hoch[2]));
     }
     for (int st = 0; st < STUFEN; st++) {  // Klatscher, Wischer und Hatschi treffen den, der stehen bleibt, und den Hüpfer nicht
         for (int a = 1; a < 4; a++) {

@@ -17,7 +17,8 @@ struct KzHaltung {
     std::array<V2, 4> fuss{};
     std::array<float, 4> y{}, muede{};
     int schlaf = 0;                                     // je Fuß ein Bit
-    Toenung t = {WHITE, 0};
+    Toenung t = {WHITE, 0}, gelb = {WHITE, 0};          // gelb: der steckende Fuß
+    int dran = -1;
 };
 static V2 kzPlatz(V2 p, int k) { return p + V2{k % 2 ? 1.9f : -1.9f, k < 2 ? 1.5f : -.9f}; }
 static void kzLage(V2 p, const KzHaltung& h) {
@@ -39,7 +40,7 @@ static void kzLage(V2 p, const KzHaltung& h) {
         const Vector3 a{huefte.x, h.hoch + .25f, huefte.z}, c{f.x, h.y[size_t(k)] + .3f, f.z};
         const V2 m = (huefte + f) * .5f + q * (s * (.45f + .5f * std::max(0.f, 1 - h.hoch / KZ_HOCH))) + v * .25f;
         const Vector3 b{m.x, std::max(.35f, (a.y + c.y) * .5f + .35f), m.z};
-        const Toenung t = schlaeft ? Toenung{KZTRAUM, .4f} : h.muede[size_t(k)] > 0 ? Toenung{KZTRAUM, .4f * h.muede[size_t(k)]} : Toenung{WHITE, 0};
+        const Toenung t = k == h.dran && h.gelb.s > 0 ? h.gelb : schlaeft ? Toenung{KZTRAUM, .4f} : h.muede[size_t(k)] > 0 ? Toenung{KZTRAUM, .4f * h.muede[size_t(k)]} : Toenung{WHITE, 0};
         kzBein(a, b, 1.05f, t), kzBein(b, c, .95f, t);
         stelle(T_HB_KNIE, {b.x, b.z}, b.y, h.dreh, 1.f, 0, t.c, t.s);
         stelle(T_HB_FUSS, f, h.y[size_t(k)], h.dreh + s * .3f, G * 1.25f, 0, t.c, t.s).form[3] = schlaeft ? s * .22f : 0;
@@ -124,7 +125,7 @@ static void stubeBild(const Welt& w) {
     }
     if (b.z == BZ::Befreit) return rpLage(b.von.x == 0 ? m : w.ge[size_t(b.teil[0])].pos, 0, 0, G, 2, 0, 0, .05f * sinf(T * .05f));
     const auto& g = w.ge[size_t(b.teil[0])];
-    const Toenung t = toenung(g);
+    const Toenung t = zielHaut(w, toenung(g));
     const float dreh = atan2f(g.blick.x, g.blick.z), rappelt = std::max(0.f, 1 - float(w.takt - kzRappelt) / 40);
     const float hau = (.35f + .3f * rappelt) * sinf(T * 1.4f) * (rappelt > 0 || (b.z == BZ::Laeuft && w.takt % 60 < 14) ? 1.f : 0.f);
     if (z.ruecken) return rpLage(g.pos, .62f, dreh, G, 1, .4f * sinf(T * .9f), -1.35f, .16f * sinf(T * .5f), 0, t);  // strampelt
@@ -156,7 +157,12 @@ static void kzBild(const Welt& w) {
         return rpLage(b.von + V2{3.9f, 1.9f}, 0, -.4f, .8f, 2, 0, 0, .04f * sinf(T * .05f));
     }
     const auto& g = w.ge[size_t(b.teil[0])];
-    h.t = toenung(g), h.t.s = std::min(h.t.s, .38f);
+    h.t = zielHaut(w, toenung(g)), h.t.s = std::min(h.t.s, .38f);
+    if (const auto& u = z.fuss[size_t(z.dran)]; u.z == KZF_STECKT) {
+        const SigTon s = zielTon(w, u.ort);
+        h.dran = z.dran, h.gelb = {s.c, s.s};
+        if (b.teil[1] >= 0 && w.ge[size_t(b.teil[1])].blitz > 0) h.gelb = {WHITE, .8f};
+    }
     h.hoch = KZ_HOCH * (1 - kzTief) + .06f * h.atem, h.aus = kzAus, h.zug = z.zug, h.maul = kzMaul;
     const bool steht = b.z != BZ::Wanken;
     for (int k = 0; k < 4; k++) {
@@ -215,12 +221,10 @@ static void hsBoden(const Welt& w) {
     const auto& z = w.knarz;
     if (const auto& u = z.fuss[size_t(z.dran)]; u.z == KZF_STECKT) {
         kreis(u.ort, .05f, 1.75f, KZMATSCH, .3f, .5f);
-        kreis(u.ort, .06f, 1.95f + .08f * sinf(T * .2f), GOLDGELB, .14f, .12f + .06f * sinf(T * .2f));
     }
     if (w.kzWackelt())
         for (int s = 0; s < 2; s++) {
-            const int wer = z.hielt[size_t(s)];
-            kreis(w.kzKordel(s), .06f, 1.15f + .07f * sinf(T * .15f), wer >= 0 ? SPF[wer] : GOLDGELB, .14f, wer >= 0 ? .4f : .14f);
+            if (const int wer = z.hielt[size_t(s)]; wer >= 0) kreis(w.kzKordel(s), .06f, 1.15f + .07f * sinf(T * .15f), SPF[wer], .14f, .4f);  // frei: gelb, zielBoden
         }
 }
 static void hsTakt(const Welt& w) {
@@ -268,7 +272,7 @@ static void hsZeichen(const Welt& w) {
         const auto& z = w.knarz;
         if (const auto& u = z.fuss[size_t(z.dran)]; u.z == KZF_STECKT) {
             const Vector2 m = bildOrt({u.ort.x, 1.9f, u.ort.z}, kam);
-            viewText("Hau drauf!", m.x, m.y - 40 + 3 * sinf(w.takt * .2f), 30, GOLDGELB, 1);
+            if (w.eigenRatlos() > 25 * TAKT) viewText("Hau drauf!", m.x, m.y - 40 + 3 * sinf(w.takt * .2f), 30, GOLDGELB, 1);
             kuStand(std::clamp(u.muede, 0.f, 1.f), KZTRAUM, m.x, m.y, 120);
         }
         if (w.kzWackelt())
@@ -276,7 +280,7 @@ static void hsZeichen(const Welt& w) {
                 const V2 k = w.kzKordel(s);
                 const Vector2 m = bildOrt({k.x, 3.1f, k.z}, kam);
                 const int wer = z.hielt[size_t(s)], drueben = z.hielt[size_t(1 - s)];
-                if (wer < 0 && drueben >= 0) viewText("Hier fehlt jemand!", m.x, m.y - 30 + 4 * sinf(w.takt * .2f), 30, GOLDGELB, 1);
+                if (wer < 0 && drueben >= 0 && w.eigenRatlos() > 12 * TAKT) viewText("Hier fehlt jemand!", m.x, m.y - 30 + 4 * sinf(w.takt * .2f), 30, GOLDGELB, 1);
                 for (int i = 0; i < MAX_SPIELER; i++) {
                     const auto& p = w.sp[size_t(i)];
                     if (!p.aktiv || p.computer || !viewArt[i] || p.z != SZ::Frei || laenge(p.pos - k) > KZ_GREIFT || (wer >= 0 && wer != i)) continue;
@@ -333,7 +337,7 @@ static bool hsEreignis(const Welt& w, const Ereignis& e) {
         case EA::KzMuede: ringsum(FA::Funke, o, .8f, 6, .4f, 26, KZTRAUM, .05f, .06f); return true;
         case EA::KzSchlaeft:
             ringsum(FA::Stern, o, .8f, 12, .5f, 44, KZTRAUM, .08f, .09f);
-            melden(e.nach.x < e.nach.z ? TextFormat("Der Fuß ist eingeschlafen! %d von %d", int(e.nach.x), int(e.nach.z)) : "Der Fuß ist eingeschlafen! Knarz wackelt!", KZTRAUM, 120);
+            sagtEinmal(e.nach.x < e.nach.z ? "Eingeschlafen!" : "Knarz wackelt!", o, KZTRAUM);
             return true;
         case EA::KzLos: sagtEinmal("Plopp!", o, KZMATSCH), matsch(o, 10, .7f, .08f); return true;
         case EA::KzWackelt: return true;  // das Schild oben und das Häkchen sagen es schon

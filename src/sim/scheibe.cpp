@@ -214,7 +214,7 @@ bool Welt::dsComputer(int i, float koennen, Eingabe& e) const {
     const bool wach = wuerfel < uint32_t(35 + 60 * koennen);
     if (meins >= 0) {
         const V2 d = s.licht[size_t(meins)] - p.pos;
-        const V2 lauf = (laenge(d) > .25f ? norm(d) * std::min(1.f, laenge(d) * .9f) : V2{}) - dsTraegt(p.pos) * (.12f + .1f * koennen);
+        const V2 lauf = (laenge(d) > (p.laeuft ? .15f : .5f) ? norm(d) * std::min(1.f, laenge(d) * .9f) : V2{}) - dsTraegt(p.pos) * (.12f + .1f * koennen);
         e.weg = laenge(lauf) > 1 ? norm(lauf) : lauf;
     }
     e.hoch = p.z == SZ::Luft && p.vy > 0;  // festhalten springt höher

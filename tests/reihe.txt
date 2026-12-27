@@ -136,6 +136,7 @@ test_tiefe 6
 test_ton
 test_tor
 test_tragen
+test_werfen
 test_wald
 test_wilde
 test_wueste 7

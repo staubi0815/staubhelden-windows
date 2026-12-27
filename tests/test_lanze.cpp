@@ -165,22 +165,26 @@ int main(int c, char** v) {
         }
         PRUEFE(st == Stufe::Leicht ? gut >= 8 : gut <= 1, "Stufe %d: %d von 12 Schnelldrückern kommen durch", int(st), gut);
     }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Hardcore})  // B so früh wie der Hinweis: Das Pony merkt es sich
-        for (float frueh : {.1f, .3f, .5f, .6f, .7f, .78f}) {
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Hardcore})  // B: Das Pony springt sofort, nie erst später von selbst
+        for (float frueh : {.1f, .3f, .5f, .7f, .78f}) {
             Welt x = neu(1, st);
             los(x);
             auto& s = x.lanze;
             s.dinge.clear();
             for (int t = 0; t < 90; t++) x.tick(NIX);
             s.dinge = {{1, {s.x + 1.2f * s.tempo, s.r[0].z}}};
-            int hoch = 0, rums = 0, drueber = 0;
+            int hoch = 0, rums = 0, drueber = 0, gedrueckt = -1, spaet = 0;
             for (int t = 0; t < 130; t++) {
                 E4 e{};
                 e[0].hoch = !hoch && s.dinge[0].pos.x - s.x < frueh * s.tempo;
-                x.tick(e), hoch += war(x, EA::LzHuepft), rums += war(x, EA::LzRumpelt);
+                if (e[0].hoch && gedrueckt < 0) gedrueckt = t;
+                x.tick(e);
+                if (war(x, EA::LzHuepft)) spaet = t - gedrueckt;
+                hoch += war(x, EA::LzHuepft), rums += war(x, EA::LzRumpelt);
                 for (auto& q : x.ereignisse) drueber += q.art == EA::LzLandet && q.nach.x > .5f;
             }
-            PRUEFE(hoch == 1 && !rums && drueber == 1, "Stufe %d, B %.2f s vorher: gesprungen %d, gerumpelt %d, drüber %d", int(st), double(frueh), hoch, rums, drueber);
+            const bool reicht = frueh < .55f;
+            PRUEFE(hoch == 1 && spaet == 0 && rums == !reicht && drueber == reicht, "Stufe %d, B %.2f s vorher: gesprungen %d nach %d Takten, gerumpelt %d, drüber %d", int(st), double(frueh), hoch, spaet, rums, drueber);
         }
     puts("Lanzenstechen: Sekunden / Wiederholungen / Plumpser bei 1-4 Spielern");
     for (float k : {.4f, .7f})

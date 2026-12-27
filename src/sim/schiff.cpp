@@ -63,16 +63,21 @@ void Welt::sfStrecke() {
     s.dinge.clear(), s.leck.clear(), s.kugel.clear(), s.schuss.clear();
     s.traegt.fill(0), s.ruht.fill(0), s.laed = {2, 2};
     float seite = zufall.n() % 2 ? 1.f : -1.f;
-    const float je = (r == 1 ? 13.f : 11.5f) - .8f * float(st) + 1.6f * float(milder);
+    // Runde 1: Felsen abwechselnd links und rechts. Der erste muss ganz vorbei sein, ehe der Bug am zweiten ist, und dazwischen braucht das
+    // Schiff Platz zum Hinüberlenken, bei mehr Tempo mehr. Zu mehreren liegen auf jeder Seite zwei hintereinander, allein ist mehr Luft
+    const bool allein = spielerzahl() == 1;
+    const float je = r == 1 ? 2 * SF_HX + 1.6f * dicke(SF_FELS) + TEMPO[st] * (allein ? 2.1f : 1.5f) + float(milder) : 11.5f - .8f * float(st) + 1.6f * float(milder);
     int nr = 0;
-    for (float x = 15; x < SF_STRECKE - 8; x += je * zufall.f(.9f, 1.12f), nr++) {
+    for (float x = 15; x < SF_STRECKE - 8; x += r == 1 ? je * zufall.f(1, 1.08f) + (allein ? 0.f : 6) : je * zufall.f(.9f, 1.12f), nr++) {
         auto lege = [&](int art, float dx, float z) {
             SfDing d;
             d.art = art, d.o = {x + dx, z}, d.leben = 1, d.t = int(zufall.n() % 60), d.laedt = 60 + int(zufall.n() % 90);
             s.dinge.push_back(d);
         };
         if (nr % 2 == 0 || r == 1) {
-            lege(SF_FELS, 0, seite * zufall.f(2.2f, 3.2f));
+            const float z = r == 1 ? zufall.f(2.6f, 3.3f) : zufall.f(2.2f, 3.2f);
+            lege(SF_FELS, 0, seite * z);
+            if (r == 1 && !allein && x + 6 < SF_STRECKE - 8) lege(SF_FELS, 6, seite * z);
             if (zufall.n() % 2) lege(SF_FASS, 1, -seite * 2.4f);
         }
         if (nr % 2 || r > 1) lege(SF_TURM, je * .45f, (zufall.n() % 2 ? 1.f : -1.f) * 7.6f);
@@ -295,7 +300,7 @@ float Welt::sfKurs() const {  // so quer sollte das Schiff liegen: um den nächs
     const SfDing *fels = nullptr, *fass = nullptr;
     for (auto& d : s.dinge) {
         const float x = d.o.x - s.fahrt;
-        if (d.weg || x < -SF_HX - 1 || x > 17) continue;
+        if (d.weg || x < -SF_HX - .2f || x > 17) continue;
         if (d.art == SF_FELS && (!fels || d.o.x < fels->o.x)) fels = &d;
         if (d.art == SF_FASS && x > SF_HX && (!fass || d.o.x < fass->o.x)) fass = &d;
     }
