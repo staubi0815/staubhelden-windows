@@ -157,7 +157,7 @@ bool Welt::sfSpiel() {
         return true;
     }
     if (s.voll > 0) {  // alle Mann pumpen, dann noch einmal
-        if (++s.voll > 130) s.versuch++, sfStrecke(), melde(EA::SfNochmal, m, float(s.versuch));
+        if (++s.voll > 130) s.versuch += mitgemacht(), sfStrecke(), melde(EA::SfNochmal, m, float(s.versuch));
         return true;
     }
     s.uhr++;

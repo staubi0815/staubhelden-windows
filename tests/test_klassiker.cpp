@@ -209,7 +209,7 @@ static void loecher() {
         hin(x, 0, {0, 8});
         const int z = x.loZeit();
         int noch = 0;
-        for (int t = 0; t < 60 * TAKT; t++) x.tick(NIX), noch += war(x, EA::LoNochmal);
+        for (int t = 0; t < 60 * TAKT; t++) x.sp[0].regt = x.takt, x.tick(NIX), noch += war(x, EA::LoNochmal);  // mehr Zeit nur, wenn jemand etwas drückt
         PRUEFE(noch == (st == Stufe::Leicht ? 0 : 1) && !x.gewonnen && (z == 0 || x.loZeit() > z), "Stufe %d: %d mal neu", int(st), noch);
     }
 }

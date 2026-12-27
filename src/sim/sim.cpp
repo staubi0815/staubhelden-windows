@@ -609,6 +609,17 @@ void Welt::geschosseUndZonen() {
 }
 
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
+// Es wird nur leichter, wenn jemand mitspielt. Liegen alle Steuerungen auf dem Sofa, bleibt es, wie es ist
+bool Welt::mitgemacht() const {
+    bool mensch = false;
+    for (auto& p : sp) {
+        if (!p.aktiv || p.computer) continue;
+        mensch = true;
+        if (takt - p.regt < 20 * TAKT) return true;
+    }
+    return !mensch;
+}
+bool Welt::niemandSpielt() const { return !mitgemacht() && std::none_of(sp.begin(), sp.end(), [](auto& p) { return p.aktiv && p.computer; }); }
 void Welt::neuerVersuch() {
     versuche++;
     if ((hart() && !frist() && !(plan.wolke && federn > 0)) || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
@@ -616,7 +627,7 @@ void Welt::neuerVersuch() {
         melde(EA::Neustart, {});
         return;
     }
-    pech++;
+    pech += mitgemacht();
     for (auto& g : ge)
         if (g.lebt && !steht(g.art) && g.z != GZ::Schlaeft) kuchenZurueck(g), g.lebt = false;
     karren.kuchen = std::max(karren.kuchen, karren.vorher);  // neuer Versuch, volle Zahl

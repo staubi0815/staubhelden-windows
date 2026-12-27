@@ -153,6 +153,20 @@ static void leuchten() {
             PRUEFE(fall == 0 ? weit > .4f : fall == 1 ? weit > allein * 1.2f : std::fabs(weit) < .05f, "Fall %d: %.2f, allein %.2f", fall, weit, allein);
         }
     }
+    {  // Wer den Stick nur zur Seite hält, bleibt am Kranz und schiebt weiter. Vom Kranz weg geht es trotzdem
+        Welt x = neu(1, Stufe::Leicht, LEUCHTEN);
+        ruhig(x);
+        x.sp[0].pos = x.feldMitte() + V2{0, LF_KRANZ}, x.sp[0].schub = {};
+        E4 e{};
+        e[0].weg = {1, 0};
+        int schob = 0;
+        for (int t = 0; t < 45; t++) x.tick(e), schob += x.feuer.schiebt[0] != 0;
+        const float l = laenge(x.sp[0].pos - x.feldMitte());
+        PRUEFE(schob > 30 && l < LF_KRANZ + 1.4f, "rutscht vom Kranz: %d Takte geschoben, %.1f m weit", schob, l);
+        e[0].weg = norm(x.sp[0].pos - x.feldMitte());
+        for (int t = 0; t < TAKT; t++) x.tick(e);
+        PRUEFE(laenge(x.sp[0].pos - x.feldMitte()) > LF_KRANZ + 1.5f, "kommt nicht vom Kranz weg");
+    }
     {  // Im Strahl zerfällt das Staubschiff, daneben nicht. Das Boot fährt nur im Licht
         Welt x = neu(1, Stufe::Leicht, LEUCHTEN);
         auto& s = x.feuer;

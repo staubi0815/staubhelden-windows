@@ -128,11 +128,11 @@ static void suppe() {
         tippe(x, 0, true, false), warte(x, 80);
         PRUEFE(x.suppe.drin[0] == 1 && x.suppe.maus[0].hat < 0, "Beute nicht gerettet");
     }
-    {  // Niemand tut etwas: ab Mittel noch einmal mit weniger, auf Leicht nie
+    {  // Nichts kommt in den Kessel: ab Mittel noch einmal mit weniger, auf Leicht nie
         for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {
             Welt x = neu(1, st);
             int noch = 0;
-            for (int t = 0; t < 90 * TAKT; t++) x.tick(NIX), noch += war(x, EA::SuNochmal);
+            for (int t = 0; t < 90 * TAKT; t++) x.sp[0].regt = x.takt, x.tick(NIX), noch += war(x, EA::SuNochmal);  // er drückt etwas, es klappt nur nicht
             PRUEFE(st == Stufe::Leicht ? !noch : noch >= 1 && x.suppe.soll.size() <= 3, "Stufe %d: %d-mal von vorn, %zu Zutaten", int(st), noch, x.suppe.soll.size());
         }
     }
@@ -159,6 +159,14 @@ static void teller() {
         PRUEFE(x.teller.hat == 3 && x.teller.scherben == 2, "daneben zählt");
         hin(x, 0, {-6, 0}), x.teller.traegt[0] = 2, x.teller.wurf.push_back(wurf(2, {-6, 0})), warte(x, 24);
         PRUEFE(x.teller.traegt[0] == 1 && x.teller.heiss[0] > 0, "Kartoffel ist kalt");
+    }
+    for (int taste = 0; taste < 3; taste++) {  // B, A und Y hüpfen
+        Welt x = neu(1, Stufe::Leicht);
+        std::array<Eingabe, 4> e{};
+        (taste == 0 ? e[0].hoch : taste == 1 ? e[0].angriff : e[0].hilf) = true;
+        float hoch = 0;
+        for (int t = 0; t < 20; t++) x.tick(e), hoch = std::max(hoch, x.sp[0].y);
+        PRUEFE(hoch > .4f, "Taste %d hüpft nicht: %.1f", taste, hoch);
     }
     {  // Riesenteller nur zu zweit, Torte nur alle
         Welt x = neu(3, Stufe::Mittel);

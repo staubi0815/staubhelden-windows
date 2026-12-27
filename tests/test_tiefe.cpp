@@ -84,6 +84,21 @@ static void strandgut() {
         const float weit = x.sp[0].pos.x - x.sgOrt({-9, 4}).x;
         PRUEFE(hilft ? weit > 3 : weit > 1 && weit < 2.8f, "Hilfe %d: %.1f m in einer Sekunde", hilft, weit);
     }
+    {  // Mit Schwerem springt keiner, aber der Druck bekommt eine Antwort. Mit Leichtem geht es
+        for (int art : {0, 3}) {
+            Welt x = neu(1, Stufe::Leicht, GUT);
+            x.strandgut.st = {stueck(art, {-9, 4})}, x.strandgut.traegt[0] = 0, x.strandgut.st[0].z = 3;
+            x.sp[0].pos = x.sgOrt({-9, 4});
+            int schwer = 0;
+            float hoch = 0;
+            for (int t = 0; t < 20; t++) {
+                E4 e{};
+                e[0].hoch = t < 4;
+                x.tick(e), schwer += war(x, EA::EiSchwer), hoch = std::max(hoch, x.sp[0].y);
+            }
+            PRUEFE(art ? schwer == 1 && hoch < .1f : !schwer && hoch > .4f, "Art %d: %d-mal zu schwer, %.1f hoch", art, schwer, hoch);
+        }
+    }
     {  // Die Welle nimmt es einem aus der Hand, holt Liegendes, und alles kommt wieder. Kein Herz weg
         Welt x = neu(1, Stufe::Leicht, GUT);
         auto& s = x.strandgut;
@@ -129,7 +144,7 @@ static void strandgut() {
             Welt x = neu(1, st, GUT);
             const size_t zuerst = x.strandgut.st.size();
             int nochmal = 0;
-            for (int t = 0; t < 90 * TAKT; t++) x.tick(NIX), nochmal += war(x, EA::SgNochmal);
+            for (int t = 0; t < 90 * TAKT; t++) x.sp[0].regt = x.takt, x.tick(NIX), nochmal += war(x, EA::SgNochmal);  // kleiner nur, wenn jemand etwas drückt
             PRUEFE(st == Stufe::Leicht ? nochmal == 0 : nochmal > 0 && x.strandgut.st.size() < zuerst, "Stufe %d: %d-mal", int(st), nochmal);
         }
     }
@@ -162,6 +177,25 @@ static void tauchen() {
             }
             PRUEFE(nah ? std::fabs(s.luft[0] - s.luft[1]) < .1f && s.luft[1] > .5f : s.luft[1] < .3f, "nah %d: %.2f und %.2f", nah, s.luft[0], s.luft[1]);
         }
+    }
+    {  // B etwas zu früh zählt gleich danach, viel zu früh nicht. A ohne Blase rudert nur
+        for (int zuFrueh : {10, 30}) {
+            Welt x = neu(1, Stufe::Leicht, TIEF);
+            int n = 0;
+            for (int t = 0; t < 80; t++) {
+                E4 e{};
+                e[0].hoch = t < 3 || (t >= 46 - zuFrueh && t < 49 - zuFrueh);
+                x.tick(e), n += war(x, EA::TaStoss);
+            }
+            PRUEFE(n == (zuFrueh == 10 ? 2 : 1), "%d Takte zu früh: %d Stöße", zuFrueh, n);
+        }
+        Welt x = neu(1, Stufe::Leicht, TIEF);
+        x.tauchen.blasen.clear();
+        E4 e{};
+        e[0].angriff = true;
+        x.tick(e);
+        const auto q = std::find_if(x.ereignisse.begin(), x.ereignisse.end(), [](auto& a) { return a.art == EA::TaStupst; });
+        PRUEFE(q != x.ereignisse.end() && q->nach.x < -1.5f, "A ohne Blase bleibt ohne Antwort");
     }
     {  // Blase zum Freund stupsen, auch wenn er schon ohne Luft treibt
         Welt x = neu(2, Stufe::Leicht, TIEF);

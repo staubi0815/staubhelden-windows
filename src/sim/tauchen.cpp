@@ -102,8 +102,9 @@ void Welt::taHeld(int i, const Eingabe& e, bool neuA, bool neuStoss) {
     p.laeuft = laenge(e.weg) > .1f;
     if (p.laeuft) p.blick = norm(e.weg);
     v = v * ZAEH + e.weg * (SCHWIMMT * zieht * (1 - ZAEH) * 1.02f);
-    if (neuStoss && !s.stoss[n]) {
-        s.stoss[n] = 46, v = v + p.blick * (STOSS * zieht), s.luft[n] = std::max(.02f, s.luft[n] - .015f);
+    s.merkt[n] = neuStoss ? 18 : std::max(0, s.merkt[n] - 1);  // etwas zu früh gedrückt zählt auch
+    if (s.merkt[n] && !s.stoss[n]) {
+        s.merkt[n] = 0, s.stoss[n] = 46, v = v + p.blick * (STOSS * zieht), s.luft[n] = std::max(.02f, s.luft[n] - .015f);
         melde(EA::TaStoss, p.pos, float(i));
     }
     p.pos = p.pos + (v + taStrom()) * DT;
@@ -123,7 +124,8 @@ void Welt::taHeld(int i, const Eingabe& e, bool neuA, bool neuStoss) {
             auto& q = s.blasen[size_t(b)];
             q.wer = i, q.nach = wer, q.v = (wer >= 0 ? norm(sp[wer].pos - taOrt(q.o)) : p.blick) * 7.5f, q.t = std::min(q.t, 120), q.stups = 50;
             melde(EA::TaStupst, taOrt(q.o), float(i), El::Kein, {float(wer), 0});
-        }
+        } else  // keine Blase da: nur mit den Armen gerudert
+            melde(EA::TaStupst, p.pos + p.blick * .8f, float(i), El::Kein, {-2, 0});
     }
 }
 bool Welt::taSpiel() {
@@ -272,7 +274,7 @@ bool Welt::taSpiel() {
     if (const int z = taZeit(); z > 0) {
         if (s.uhr == z - 12 * TAKT) melde(EA::TaEile, m);
         if (s.uhr >= z) {
-            s.versuch++, s.liegt.clear(), taRunde();
+            s.versuch += mitgemacht(), s.liegt.clear(), taRunde();
             melde(EA::TaNochmal, m, float(s.versuch));
         }
     }

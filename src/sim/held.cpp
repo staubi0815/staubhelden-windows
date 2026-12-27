@@ -798,7 +798,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
-    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuY)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (gkLaeuft() && gkHeld(i, e)) return;
     if (psLaeuft() && psHeld(i, e)) return;
@@ -812,7 +812,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
+    if (lrLaeuft() && lrHeld(i, e, neuA, neuH)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
@@ -842,7 +842,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (p.held != Held::Ritter) neuB = e.abwehr = false;
     }
     if (spiel.art == SA::Glocken && p.z != SZ::Blase) {  // A schlägt die Platte an
-        if (neuA && p.z == SZ::Frei && !glocken.pause && !glocken.fertig) glockenSchlag(i);
+        if (neuA && (p.z == SZ::Frei || p.z == SZ::Luft || p.z == SZ::Rolle) && !glocken.pause && !glocken.fertig) glockenSchlag(i);  // auch mitten im Sprung
         neuA = losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }
     if (krLaeuft() && p.z != SZ::Blase && krHeld(i, neuA)) {  // A schlägt den Kristall an, gekämpft wird hier nicht
@@ -867,7 +867,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sgLaeuft()) {  // Strandgut tragen und werfen, Krabben verscheuchen
         const bool trug = strandgut.traegt[size_t(i)] >= 0;
         if (sgHeld(i, neuA, neuY) || trug) {
-            if (const int t = strandgut.traegt[size_t(i)]; t >= 0 && strandgut.st[size_t(t)].art >= SG_SCHWER) neuH = e.hoch = false;  // mit Schwerem springt keiner
+            if (const int t = strandgut.traegt[size_t(i)]; t >= 0 && strandgut.st[size_t(t)].art >= SG_SCHWER) {  // mit Schwerem springt keiner
+                if (neuH) melde(EA::EiSchwer, p.pos, float(i));
+                neuH = e.hoch = false;
+            }
             neuA = losA = neuB = neuR = e.angriff = e.abwehr = false;
             if (blaseBei(i) < 0) neuY = e.sprung = false;
         }
@@ -929,8 +932,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         huHeld(i, neuA || neuY);
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
+    if (teLaeuft()) neuH = neuH || neuA || neuY;  // jede Taste springt
     if (teLaeuft())  // nur laufen und springen, gefangen wird von selbst
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
+    if (plLaeuft()) neuH = neuH || neuA || neuY;  // jede Taste springt
     if (plLaeuft()) neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;  // laufen, springen, rollen
     if (flLaeuft()) neuS = neuB = neuY = e.spezial = e.abwehr = e.sprung = false;                            // dazu A gegen die Krabben
     if (ogLaeuft()) {  // nur laufen und springen, der Schritt auf die Taste ist der Ton

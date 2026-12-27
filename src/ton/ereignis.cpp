@@ -3283,7 +3283,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Kichern, .7f), s(K::Geklaut, .5f);
                 break;
             case EA::OgTeil:
-                ton::spiel(K::Kombi, .8f);
+                ton::spiel(e.nach.z > .5f ? K::Frage : K::Kombi, .8f);
                 break;
             case EA::OgFinale:
                 ton::spiel(K::Trommeln, .9f);

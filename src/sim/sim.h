@@ -665,6 +665,7 @@ struct LzReiter {
     int hops = -1, wackelt = 0, raus = 0;  // Takte im Sprung, nach dem Anstoßen, seit dem Plumps
     int stoss = -1, gab = 0, neben = 0;    // seit A. gab nach dem Treffen: 1 daneben, 2 getroffen, 3 genau
     int merkt = 0;
+    bool drueber = false;  // in diesem Sprung über eine Hürde
     float hoch() const { const float u = float(hops) / LZ_HOPS; return hops < 0 ? 0 : 6.8f * u * (1 - u); }
 };
 struct Lanze {
@@ -675,7 +676,7 @@ struct Lanze {
     float spur = 0;                      // hier zielt er hin
     bool spurDa = false;
     int richtung = 1, z = 0, t = 0;  // z: 0 bereit, 1 los, 2 vorbei, 3 wenden, 4 Ehrenrunde
-    int traf = 0, versuch = 0, fertig = 0, wechselt = 0, seite = 1;  // seite: dort liegt er nach dem letzten Stoß im Sand
+    int traf = 0, versuch = 0, mal = 0, fertig = 0, wechselt = 0, seite = 1;  // mal: so viele Stöße gingen daneben. seite: dort liegt er nach dem letzten Stoß im Sand
     uint32_t saat = 0;
 };
 // 5-1 Plankenhüpfen. x vom linken Rand des Platzes, z von seiner Mitte
@@ -692,6 +693,7 @@ struct Planken {
     std::vector<PlPlanke> p;
     std::array<int, 4> faellt{}, nass{}, letzte{-1, -1, -1, -1}, nachP{-1, -1, -1, -1}, still{};  // faellt: Takte in der Blase. nass: so oft schon
     std::array<V2, 4> von{}, nach{};
+    std::array<bool, 4> huepft{};  // seit dem letzten Platscher gesprungen
     int fisch = 0, fischP = 0, seite = 1, kommt = 0;  // fisch: Takte, seit es blubbert
     int hat = 0, alle = 0, t = 0, uhr = 0, versuch = 0, fertig = 0;
 };
@@ -703,6 +705,9 @@ struct FlDing {
     V2 o;
     bool weg = false;
     int t = 0;
+    int sucht = 0;  // über 0: Fels mit seinen Glocken, der kommt dorthin, wo das Floß gerade treibt
+    bool faul = false;  // tut das nur, wenn niemand mitmacht
+    float rel = 0;  // so weit neben dem Felsen
 };
 struct FlKrabbe {
     int z = 0, t = 0;  // z: 0 fort, 1 klettert, 2 sitzt und wiegt, 3 plumpst
@@ -759,7 +764,7 @@ struct TaLiegt {
 struct Tauchen {
     std::array<float, 4> luft{1, 1, 1, 1};
     std::array<V2, 4> v{};
-    std::array<int, 4> traegt{-1, -1, -1, -1}, seit{}, schlapp{}, stoss{}, stupst{}, kitzel{};  // schlapp: Takte in der Blase ohne Luft
+    std::array<int, 4> traegt{-1, -1, -1, -1}, seit{}, schlapp{}, stoss{}, stupst{}, kitzel{}, merkt{};  // schlapp: Takte in der Blase ohne Luft. merkt: B kam zu früh
     std::array<TaMuschel, TA_MUSCHELN> muschel;
     std::array<int, TA_LOECHER> loch{};  // so lange dauert es bis zur nächsten Blase
     std::array<TaQualle, TA_QUALLEN> qualle;
@@ -1174,7 +1179,7 @@ struct OgNote {
 struct Orgel {
     bool da = false, engel = false, lob = false;  // engel: Schutzengel hat schon geholfen. lob: Der Teil davor ist geschafft
     float schlag = 30, kommt = 6;  // Takte je Schlag, so viele Schläge ist einer unterwegs
-    int t = 0, pause = 0, fenster = 26, blatt = 8, voll = 8, soll = 0, getroffen = 0, kette = 0, zusammen = 0, finale = 0, fertig = 0;
+    int t = 0, pause = 0, fenster = 26, blatt = 8, voll = 8, soll = 0, getroffen = 0, kette = 0, zusammen = 0, finale = 0, fertig = 0, wieder = 0;  // wieder: so oft kam dieser Teil schon noch einmal
     uint32_t saat = 0;  // wo sich Computerfreunde verlaufen
     std::vector<OgNote> note;
     std::array<int, OG_TOENE> klingt{}, reihen{}, neu{};  // reihen: so viele tanzen am Schluss noch auf diesem Gitter
@@ -1392,6 +1397,7 @@ struct Schanze {
     int t = 0, pause = 0, stein = 8, voll = 8, fertig = 0, gefallen = 0, best = 0;
     std::array<float, 4> dreh{}, tempo{};
     std::array<int, 4> laed{}, ruht{};
+    std::array<bool, 4> will{};
     std::vector<AbMann> mann;
     std::vector<AbBolzen> bolzen;
     AbTurm turm;
@@ -2866,7 +2872,7 @@ enum class EA : uint16_t {
     OgTakt,          // wert = Schlag, vorher negativ. nach.x = Teil
     OgTon,           // wert = Taste, nach.x: -1 von selbst, 0 getroffen, 1 genau, 2 ein Dicker, 3 am Schluss
     OgKlaut,         // wert = Taste, nach.x = so viele Blätter noch
-    OgTeil,          // wert = der wievielte Teil
+    OgTeil,          // wert = der wievielte Teil. nach.x: so viel hat geklappt, nach.z: 1 er kommt noch einmal
     OgFinale,
     OgFertig,
     HofKarren,       // neue Kisten. wert = Runde
@@ -3481,6 +3487,7 @@ struct Welt {
     float plFischWeg() const;                       // 0 bis 1 im Sprung, sonst unter 0
     bool plComputer(int i, float koennen, Eingabe& e) const;
     bool flLaeuft() const;                          // Floßfahrt
+    int flNoch() const;  // so viele Rumser hält das Floß noch aus
     V2 flOrt(V2 o) const;
     float flTempo() const;
     bool flComputer(int i, float koennen, Eingabe& e) const;
@@ -3658,6 +3665,9 @@ struct Welt {
     void tick(const std::array<Eingabe, MAX_SPIELER>& ein);
     int spielerzahl() const;
     int mitspieler() const;            // ohne die, die ihren Controller weggelegt haben: für sie kommen keine Gegner mit
+    bool spieltMit(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 20 * TAKT); }
+    bool niemandSpielt() const;  // kein Mensch drückt etwas, und kein Computerfreund ist dabei
+    bool mitgemacht() const;  // jemand hat gerade eben noch mitgespielt. Nur dann wird es nach einem Fehlversuch leichter
     bool dabei(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 40 * TAKT); }
     int gegnerzahl() const;
     int erzeuge(Art a, V2 pos, bool einzeln = false);  // eine Socke bringt die andere gleich mit
@@ -3845,6 +3855,7 @@ struct Welt {
     bool golemWach(int k) const, golemComputer(int i, float koennen, Eingabe& e) const;
     bool lzLaeuft() const;            // Lanzenstechen
     int lzBis() const;                // so viele Takte bis zum Treffen
+    int lzReiter() const;
     float lzSoll() const;             // so viel müssen alle zusammen schaffen
     int lzFenster(bool genau) const;  // so viele Takte darf man danebenliegen
     bool lzRot(float z) const;        // in dieser Bahn trifft er

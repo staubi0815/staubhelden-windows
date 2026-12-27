@@ -259,7 +259,7 @@ bool Welt::lrSpiel() {
     if (!ganz && stufe > Stufe::Leicht && (n > 1 || stufe > Stufe::Mittel)) {  // keine einzige Lore ist mehr ganz
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && s.lore[size_t(i)].raus < 50) return true;
-        s.versuch++;
+        s.versuch += mitgemacht();
         lrStrecke();
         return melde(EA::LrNochmal, m, float(s.versuch)), true;
     }

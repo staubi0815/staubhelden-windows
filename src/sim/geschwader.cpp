@@ -181,7 +181,7 @@ bool Welt::gwSpiel() {
     }
     if (!s.nah && tiefst > GW_WALL - 1.6f) s.nah = true, melde(EA::GwNah, feldMitte());
     if (tiefst > GW_WALL - .3f) {  // an der Mauer: Sie drehen ab, und die Runde beginnt noch einmal
-        s.versuch++, spiel.t = 0;
+        s.versuch += mitgemacht(), spiel.t = 0;
         melde(EA::GwDurch, feldMitte(), float(s.versuch));
         gwRunde();
         s.pause = 90, s.flieger.clear();

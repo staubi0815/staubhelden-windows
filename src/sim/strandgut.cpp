@@ -129,7 +129,7 @@ bool Welt::sgSpiel() {
         s.wellen++;
         if (const int bis = sgWellen(); bis && s.wellen == bis - 1) melde(EA::SgKnapp, m);
         if (const int bis = sgWellen(); bis && s.wellen >= bis) {
-            s.versuch++, sgRunde();
+            s.versuch += mitgemacht(), sgRunde();
             melde(EA::SgNochmal, m, float(s.versuch));
             return true;
         }

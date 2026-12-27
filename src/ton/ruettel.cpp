@@ -124,6 +124,16 @@ void takt(const Welt& w) {
             case EA::LzTrifft:
                 if (e.nach.x > .5f) nur(e.wert, .22f + .14f * e.nach.x, .3f, 11);
                 break;
+            case EA::GsKlonk: nur(e.nach.x, .12f, .04f, 5); break;
+            case EA::GsTon:
+                if (e.nach.x < 3.5f) dort(e.pos, .05f, .2f, 5);
+                break;
+            case EA::HofBaut: dort(e.pos, .22f, .16f, 7); break;
+            case EA::HofVoll: nur(e.wert, .12f, .04f, 5); break;
+            case EA::HofBumm:
+                if (e.nach.z > .5f) dort(e.pos, .32f, .12f, 8);
+                break;
+            case EA::KrFalsch: nur(e.nach.x, .3f, .1f, 9); break;
             case EA::LzKracht: alle(.45f, .3f, 16); break;
             case EA::KnFaengt: nur(e.wert, .05f, .16f, 4); break;
             case EA::KnKegelt: nur(e.wert, .15f, .25f, 8); break;

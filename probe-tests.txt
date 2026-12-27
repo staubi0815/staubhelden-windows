@@ -1,0 +1,9 @@
+test_lanze
+test_strand
+test_orgel
+test_leuchtturm
+test_kueche
+test_haenger platz 5-1
+test_haenger platz 4-5
+zufall 3 5-1
+zufall 3 4-5
