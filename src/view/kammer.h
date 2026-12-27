@@ -1,0 +1,136 @@
+// Rüstkammer: das Zelt im Dorf und die Seite, auf der sich alle gleichzeitig ausrüsten. Plan in docs/RUESTKAMMER.md. Teil von view.cpp.
+#pragma once
+static void uhr();
+static void kammerLage(const Welt& w) {  // im Dorf: Zelt mit Kleiderschrank, Waffenständer und Truhe, davor die Übungspuppe
+    const V2 o = w.plan.kammer;
+    stelle(T_RK_ZELT, o, 0, 0, 1);
+    stelle(T_SCHRANK, o + V2{-1.25f, -.5f}, 0, .06f, .82f);
+    stelle(T_RK_STAENDER, o + V2{1.2f, -.45f}, 0, -.1f, .98f);
+    stelle(T_TRUHE, o + V2{.02f, -.55f}, 0, 0, .55f), stelle(T_DECKEL, o + V2{.02f, -.55f}, 0, 0, .55f);
+    if (!w.plan.puppeDa) return;
+    const float stoss = w.puppeRuhe < 40 ? expf(-float(w.puppeRuhe) * .09f) : 0;  // wackelt nach jedem Treffer
+    auto& l = stelle(T_RK_PUPPE, w.plan.puppe, 0, .25f * stoss * sinf(float(w.puppeRuhe) * .7f), 1.08f, .22f * stoss * cosf(float(w.puppeRuhe) * .55f));
+    l.form[1] = 1 - .1f * stoss * fabsf(cosf(float(w.puppeRuhe) * .5f));
+}
+static void puppeZahl(const Welt& w) {  // so viel hat sie gerade abbekommen
+    if (!w.plan.puppeDa || w.puppeHin <= 0) return;
+    const Vector2 m = bildOrt({w.plan.puppe.x, 0, w.plan.puppe.z + 1.f}, kam);
+    const std::string t = TextFormat("Zusammen: %d", int(std::lround(w.puppeHin * 10)));
+    const float b = MeasureTextEx(schrift, t.c_str(), 30, 0).x, a = std::min(1.f, float(3 * TAKT - w.puppeRuhe) / 25);
+    DrawRectangleRounded({m.x - b / 2 - 14, m.y, b + 28, 40}, .5f, 8, mitA({40, 30, 62, 220}, a));
+    viewText(t.c_str(), m.x, m.y + 4, 30, mitA({255, 238, 170, 255}, a), 1);
+}
+static void kaSchloss(float x, float y, float g) { DrawTexturePro(tWelt, wfeld(11), {x - g / 2, y - g / 2, g, g}, {}, 0, WHITE); }
+static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, float y, float zeit) {
+    const Color F = SPF[i], still{190, 182, 212, 255};
+    DrawRectangleRounded({x, y, 292, d.nurWaffe ? 176.f : 350.f}, .08f, 8, {40, 30, 62, 238}), DrawRectangleRounded({x, y, 292, 10}, 1, 6, F);
+    if (!p.dabei) return viewText("frei", x + 146, y + (d.nurWaffe ? 70 : 150), 30, {120, 110, 150, 255}, 1);
+    viewText(HN[p.held], x + 14, y + 13, 31, WHITE);
+    if (p.computer) viewText("Computer", x + 278, y + 18, 23, still, 2);
+    else if (p.fertig) viewText("Fertig!", x + 278, y + 15, 28, {160, 255, 160, 255}, 2);
+    static const char* const NAME[4] = {"Waffe", "Kraftsteine", "Rucksack", "Kostüm"};
+    Spieler q;
+    q.held = Held(p.held), q.gelernt = true;
+    const bool tamo = q.held == Held::Schnitzer;
+    std::string kopf, was;
+    for (int z = 0; z < (d.nurWaffe ? 1 : 4); z++) {
+        const float zy = y + 50 + float(z) * 57;
+        const bool hier = z == p.zeile && !p.fertig && !p.computer;
+        if (hier) DrawRectangleRounded({x + 6, zy, 280, 55}, .25f, 8, mitA(F, .5f));
+        const Color c = p.computer ? mitA(WHITE, .5f) : WHITE;
+        auto rahmen = [&](float mx, float my, float r, bool drin, bool zeiger) {  // hell umrandet: ist angelegt. Pulsiert: hier steht der Zeiger
+            if (drin) DrawCircleV({mx, my}, r + 3, {255, 220, 96, 255}), DrawCircleV({mx, my}, r, {72, 56, 110, 255});
+            if (zeiger && hier) DrawRing({mx, my}, r + 4, r + 7 + 1.5f * sinf(zeit * 6), 0, 360, 24, WHITE);
+        };
+        viewText(NAME[z], x + 14, zy + 2, 18, hier ? WHITE : still);
+        const float my = zy + 34;
+        if (z == 0) {
+            for (int n = 0; n < 3; n++) {
+                const float mx = x + 128 + float(n) * 56, g = !tamo && n == p.waffe ? 42.f : 34.f;
+                q.wahl = n;
+                rahmen(mx, zy + 28, 22, tamo || n == p.waffe, !tamo && n == p.waffe);
+                const bool auf = tamo || n < p.waffen;
+                DrawTexturePro(tSymbol, sym(symbolWahl(q)), {mx - g / 2, zy + 28 - g / 2, g, g}, {}, 0, auf ? c : mitA(WHITE, .25f));
+                if (!auf) kaSchloss(mx + 9, zy + 38, 26);
+            }
+            if (hier || d.nurWaffe) {
+                kopf = tamo ? "Alle drei Totems" : WEG[p.held][p.waffe].name;
+                was = tamo ? viewArt[i] == 2 ? "Wechsle sie im Spiel\nmit SL" : "Wechsle sie im Spiel mit dem\nSteuerkreuz hoch und runter" : WEG[p.held][p.waffe].was;
+                if (d.nurWaffe && p.verbraucht) was = "Einmal je Level, das war es\nschon. Im Dorf geht es wieder";
+            }
+        } else if (z == 1) {
+            if (!d.plaetze) {
+                kaSchloss(x + 128, zy + 28, 32), viewText("ab dem Sterntor", x + 150, zy + 18, 22, still);
+                if (hier) kopf = "Kraftsteine", was = "Hinter dem Sterntor verkauft\nFips sie im Dorf";
+            } else {
+                int da = 0;
+                for (int n = 0; n < KRAFTSTEINE; n++) {
+                    const bool hat = d.stufe[size_t(n)] > 0, drin = std::find(p.traegt.begin(), p.traegt.end(), n) != p.traegt.end();
+                    da += hat;
+                    rahmen(x + 24 + float(n) * 35, my + 1, 14, drin, n == p.stein);
+                    ksZeichen(n, x + 24 + float(n) * 35, my + 1, 11, hat);
+                }
+                if (hier) {
+                    const int s = d.stufe[size_t(p.stein)];
+                    kopf = KS_NAMEN[p.stein], was = s ? KSTUT[p.stein][s - 1] : "Den gibt es bei Fips im Laden";
+                    was += TextFormat("\n%d von %d Plätzen belegt", int(std::count_if(p.traegt.begin(), p.traegt.end(), [](int t) { return t >= 0; })), d.plaetze);
+                }
+            }
+        } else if (z == 2) {
+            for (int n = 0; n < ITEMS; n++) {
+                const float mx = x + 28 + float(n) * 47;
+                const bool drin = p.mit[0] == n || p.mit[1] == n;
+                rahmen(mx, my + 2, 14, drin, n == p.item);
+                DrawTexturePro(tSymbol, sym(S_ITEM + n), {mx - 14, my - 12, 28, 28}, {}, 0, p.tasche[size_t(n)] ? c : mitA(WHITE, .3f));
+                viewText(TextFormat("%d", p.tasche[size_t(n)]), mx + 13, my + 3, 19, p.tasche[size_t(n)] ? WHITE : still, 1);
+            }
+            if (hier) kopf = ITEM_NAMEN[p.item], was = std::string(ITEM_WAS[p.item]) + "\n" + (p.mit[0] == p.item || p.mit[1] == p.item ? "Kommt mit" : "Bleibt in der Truhe");
+        } else {
+            for (int n = 0; n <= KOSTUEME; n++) {
+                const float mx = x + 24 + float(n) * 24.4f;
+                DrawCircleV({mx, my + 1}, n == p.kostuem ? 12 : 9, !d.frei[size_t(n)] ? Color{84, 76, 116, 255} : n == p.kostuem ? Color{255, 220, 96, 255} : Color{214, 204, 240, 255});
+                if (!d.frei[size_t(n)]) viewText("?", mx, my - 9, 19, {170, 160, 200, 255}, 1);
+            }
+            if (hier) kopf = KLEID[p.held][p.kostuem], was = "Welche es gibt, steht im\nHauptmenü unter „Erfolge\"";
+        }
+    }
+    const float u = y + (d.nurWaffe ? 108 : 279);
+    if (p.fertig && kopf.empty()) return viewText("Auf geht's!", x + 146, u + 14, 32, {160, 255, 160, 255}, 1);
+    if (kopf.empty()) return;
+    const auto t = was.find('\n');
+    wgMitte(kopf.c_str(), x + 146, u, 25, 272, {255, 226, 110, 255});
+    wgMitte(was.substr(0, t).c_str(), x + 146, u + 24, 20, 272, {255, 244, 200, 255});
+    if (t != std::string::npos) wgMitte(was.substr(t + 1).c_str(), x + 146, u + 43, 20, 272, {255, 244, 200, 255});
+}
+void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
+    if (d.nurWaffe) {  // aus der Pause heraus, das Level bleibt dahinter stehen
+        DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 150});
+        viewText("Waffe tauschen", 640, 150, 76, {255, 238, 170, 255}, 1);
+        viewText(d.arenaPause ? "Vor dem Portal so oft ihr wollt" : "Jeder einmal je Level", 640, 236, 32, WHITE, 1);
+    } else {
+        auf.clear(), baender.clear(), eff.clear(), worte.clear();
+        rucksackLeer(), meldungZeit = 0;
+        kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
+        for (int i = 0; i < 4; i++) {
+            const auto& p = d.p[size_t(i)];
+            if (!p.dabei) continue;
+            auto& f = p.held == int(Held::Ritter) && p.waffe ? fig[5 + p.waffe] : figurVon(p.held);
+            static int alt[4] = {-1, -1, -1, -1};
+            const int jetzt = p.held * 4 + (p.held == int(Held::Ritter) ? p.waffe : 0);
+            if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
+            pose(f, bSp[i], f.finde(p.fertig ? "Cheer" : "Idle"), zeit * 24 + float(i) * 7, true);
+            ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, 0, {0, 1}, 1.15f, WHITE, 0, p.kostuem);
+        }
+        lagen.clear(), uhr(), lampenZahl = 0;
+        const float war = front[SCHLEIER - 1];
+        front[SCHLEIER - 1] = 60;
+        szene(nullptr, e);
+        front[SCHLEIER - 1] = war, kMitte = {};
+        DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
+        viewText("Rüstkammer", 640, 2, 54, {255, 238, 170, 255}, 1);
+        viewTasten("Hoch, runter: Zeile      Links, rechts: aussuchen      A anlegen, ablegen      B fertig", 640, 686, 27, WHITE, 1);
+        viewText("Zusammen stark:  Eis + Schlag      Feuer + Bombe      Netz + Pfeil      Haut alle auf Tamos Totems!", 640, 58, 25, {255, 226, 130, 255}, 1);
+    }
+    for (int i = 0; i < 4; i++) kaFeld(d.p[size_t(i)], d, i, 16 + float(i) * 312, d.nurWaffe ? 296.f : 326.f, zeit);
+    if (d.nurWaffe) viewTasten("Links, rechts: aussuchen      B fertig", 640, 500, 32, WHITE, 1);
+}

@@ -27,7 +27,7 @@ static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}) {
 }
 static bool heil(const Welt& w) {  // Zahlen in Ordnung, alle auf dem Platz, niemand im Hindernis
     auto frei = [&](V2 p, float r) {
-        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.schrank) < 1.5f + r || laenge(p - w.plan.laden) < 1.9f + r) return false;
+        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.kammer) < 2.f + r || laenge(p - w.plan.puppe) < .55f + r || laenge(p - w.plan.laden) < 1.9f + r) return false;
         for (auto& n : w.plan.leute)
             if (laenge(p - n.pos) < n.r + r) return false;
         return true;
@@ -51,7 +51,7 @@ int main() {
         w.tick({});
         PRUEFE(heil(w) && w.imDorf() && w.dorfOrt(i).first == DorfOrt::Nichts);
     }
-    {  // Hierher kommt man zu Fuß: Schrank, Spieluhr und jeder Nachbar lassen sich ansprechen
+    {  // Hierher kommt man zu Fuß: Rüstkammer, Spieluhr und jeder Nachbar lassen sich ansprechen
         auto geh = [&](V2 ziel, DorfOrt was, int nr) {
             Welt w = neu();
             for (int t = 0; t < 60 * 25; t++) {
@@ -64,7 +64,7 @@ int main() {
             }
             return false;
         };
-        PRUEFE(geh(plan.schrank, DorfOrt::Schrank, -1));
+        PRUEFE(geh(plan.kammer, DorfOrt::Kammer, -1));
         PRUEFE(geh(plan.uhrOrt, DorfOrt::Uhr, -1));
         PRUEFE(plan.ladenDa && geh(plan.laden, DorfOrt::Laden, -1));
         for (size_t n = 0; n < plan.leute.size(); n++) {
@@ -80,7 +80,7 @@ int main() {
         auto frei = [&](int k) {
             V2 p{-15.5f + k % B * S, -4.6f + k / B * S};
             if (!w.begehbar(p, .5f)) return false;
-            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.schrank) < 1.5f + R || laenge(p - plan.laden) < 1.9f + R) return false;
+            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.kammer) < 2.f + R || laenge(p - plan.puppe) < .55f + R || laenge(p - plan.laden) < 1.9f + R) return false;
             for (auto& n : plan.leute)
                 if (laenge(p - n.pos) < n.r + R) return false;
             return true;
@@ -98,17 +98,54 @@ int main() {
         }
         PRUEFE(alle > 20000 && alle == int(offen.size()));
     }
-    {  // Vor dem Schrank ist Platz für vier
+    {  // Vor der Rüstkammer ist Platz für vier
         Welt w = neu({0, 1, 2, 3});
-        for (int i = 0; i < 4; i++) w.sp[i].pos = plan.schrank + V2{(i - 1.5f) * 1.1f, 2.2f};
+        for (int i = 0; i < 4; i++) w.sp[i].pos = plan.kammer + V2{(i - 1.5f) * 1.1f, 2.7f};
         for (int t = 0; t < 30; t++) w.tick({});
-        for (int i = 0; i < 4; i++) PRUEFE(w.dorfOrt(i).first == DorfOrt::Schrank);
+        for (int i = 0; i < 4; i++) PRUEFE(w.dorfOrt(i).first == DorfOrt::Kammer);
     }
     {  // Hier wird nicht gekämpft, nichts endet von selbst, auch nach zehn Minuten nicht
         Welt w = neu({0, 1, 2, 3});
         for (int t = 0; t < 60 * 600; t++) w.tick({});
-        PRUEFE(!w.gewonnen && !w.verloren && w.gegnerzahl() == 0 && heil(w));
+        PRUEFE(!w.gewonnen && !w.verloren && w.gegnerzahl() == 1 && heil(w));
         for (auto& p : w.sp) PRUEFE(p.leben == p.maxLeben && p.z == SZ::Frei);
+    }
+    for (int h = 0; h < 5; h++)  // Die Übungspuppe: steht, zählt mit und geht nie kaputt. Im Dorf probiert man jede Waffe, die am Ständer hängt
+        for (int wahl = 0; wahl < 3; wahl++) {
+            Welt w = neu({h, -1, -1, -1});
+            auto& p = w.sp[0];
+            p.gelernt = true, p.wahl = wahl, p.pos = plan.puppe - V2{h == 0 || h == 3 ? 1.3f : 4.f, 0}, p.blick = {1, 0};
+            float meist = 0;
+            for (int t = 0; t < 60 * 20; t++) {
+                Eingabe e;
+                e.angriff = t % 24 < 4, e.spezial = t % 300 == 200;
+                if (h == 3) e.angriff = t % 24 < 4;
+                w.tick({e});
+                PRUEFE(heil(w) && w.puppe >= 0 && w.ge[size_t(w.puppe)].lebt && laenge(w.ge[size_t(w.puppe)].pos - plan.puppe) < .01f && w.gegnerzahl() == 1);
+                meist = std::max(meist, w.puppeHin);
+            }
+            if (meist <= 0) printf("  Held %d mit Waffe %d trifft die Puppe nicht\n", h, wahl);
+            PRUEFE(meist > 0);
+            for (int t = 0; t < 60 * (h == 3 ? 45 : 12); t++) w.tick({});  // Tamos Totem trommelt noch eine Weile
+            PRUEFE(w.puppeHin == 0 && p.leben == p.maxLeben);  // nach einer Pause zählt sie neu
+        }
+    {  // Am Ständer hängt nur eine Waffe: das Steuerkreuz findet auch nur diese
+        Welt w = neu();
+        auto& p = w.sp[0];
+        p.gelernt = true;
+        const auto kreuz = [&](int k) {
+            Eingabe e;
+            e.kreuz = k;
+            w.tick({e}), w.tick({});
+        };
+        p.waffen = 1, kreuz(2);
+        PRUEFE(p.wahl == 0);
+        p.waffen = 2, kreuz(2);
+        PRUEFE(p.wahl == 1);
+        kreuz(2);
+        PRUEFE(p.wahl == 0);
+        p.waffen = 3, kreuz(0);
+        PRUEFE(p.wahl == 2);
     }
     {  // Ein Tritt im Laufen schiebt den Ball, ein Schlag schießt ihn weit
         float weit[2];
@@ -197,9 +234,9 @@ int main() {
             if (!gut) {
                 printf("  Lauf %d, Takt %d, Ball %.2f %.2f hoch %.2f\n", lauf, t, w.ball.pos.x, w.ball.pos.z, w.ball.y);
                 for (auto& p : w.sp)
-                    printf("    %.2f %.2f Zustand %d Leben %d/%d, begehbar %d, Uhr %.2f Schrank %.2f\n", p.pos.x,
+                    printf("    %.2f %.2f Zustand %d Leben %d/%d, begehbar %d, Uhr %.2f Kammer %.2f\n", p.pos.x,
                            p.pos.z, int(p.z), p.leben, p.maxLeben, w.begehbar(p.pos, .4f),
-                           laenge(p.pos - w.plan.uhrOrt), laenge(p.pos - w.plan.schrank));
+                           laenge(p.pos - w.plan.uhrOrt), laenge(p.pos - w.plan.kammer));
             }
         }
         PRUEFE(gut);

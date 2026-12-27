@@ -1,5 +1,6 @@
-// Dorf: Nachbarn, Kleiderschrank, Spieluhr und Ball. Teil von view.cpp.
+// Dorf: Nachbarn, Rüstkammer, Spieluhr und Ball. Teil von view.cpp.
 #pragma once
+static void kammerLage(const Welt& w), puppeZahl(const Welt& w);  // in kammer.h
 static const char* const KLEID[HELDEN][KOSTUEME + 1] = {
     {"Runa wie immer", "Blumenritterin", "Paladinin", "Sternenritterin", "Goldene Runa", "Bienenritterin", "Eisritterin", "Feuerritterin", "Drachenritterin", "Hofnärrin", "Champion Runa"},
     {"Pimm wie immer", "Pilzzauberer", "Eulenzauberer", "Sternenzauberer", "Goldener Pimm", "Bienenzauberer", "Eiszauberer", "Feuerzauberer", "Drachenzauberer", "Zaubernarr", "Champion Pimm"},
@@ -39,7 +40,7 @@ static void dorfLeute(const Welt& w) {
         const char* tut = tanz ? "jubelt" : q.wer == "riese" || q.wer == "kobold" ? "freut" : nah < 4.5f ? "winkt" : "";
         dorfBild(q.wer, q.wer == "riese" ? "freut" : tut, q.pos, dreh, zeit);
     }
-    stelle(T_SCHRANK, w.plan.schrank, 0, -.12f, 1.12f);
+    kammerLage(w);
     ladenLage(w);
     auto& b_ = w.ball;
     float roll = (b_.pos.x + b_.pos.z) / .4f;
@@ -120,14 +121,14 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
     }
     viewZeichne(w, e, false);
     dorf = nullptr;
-    bool uhr = false, schrank = false;
-    int uhrWer = 0, ladenWer = -1;
+    bool uhr = false;
+    int uhrWer = 0, ladenWer = -1, kammerWer = -1;
     std::vector<std::pair<int, int>> reden;  // Nachbar, wer daneben steht
     for (int i = 0; i < 4; i++) {
         if (!w.sp[i].aktiv || w.sp[i].computer) continue;
         auto [was, nr] = w.dorfOrt(i);
         if (was == DorfOrt::Uhr) uhr = true, uhrWer = i;
-        if (was == DorfOrt::Schrank) schrank = true;
+        if (was == DorfOrt::Kammer) kammerWer = i;
         if (was == DorfOrt::Laden) ladenWer = i;
         if (was == DorfOrt::Nachbar &&
             std::none_of(reden.begin(), reden.end(), [&, n = nr](auto& q) { return q.first == n; }))
@@ -145,9 +146,15 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
         sprechblase(q.pos, hoch, w.sp[i].pos, q.sagt[size_t(d.satz[n]) % q.sagt.size()], viewArt[i] == 2 ? 2 : 1,
                     q.sagt.size() > 1);
     }
+    if (kammerWer >= 0) {
+        const Vector2 m = bildOrt({w.plan.kammer.x, 4.6f, w.plan.kammer.z}, kam);
+        DrawRectangleRounded({m.x - 150, m.y - 62, 300, 54}, .4f, 8, {40, 30, 62, 235});
+        viewTasten("Y Rüstkammer", m.x, m.y - 53, 36, WHITE, 1, viewArt[kammerWer] == 2 ? 2 : 1);
+    }
+    puppeZahl(w);
     if (ladenWer >= 0) sprechblase(w.plan.laden + V2{2.15f, .75f}, 5.f, w.sp[ladenWer].pos, "Kraftsteine! Frisch aus der Wüste! Drück Y.", 0, false);
     if (uhr && d.lied < 0) {                                       // die Notenblätter, gefundene leuchten
-        const float o = schrank ? 12 : d.noten >= 10 ? 482 : 540;  // unten, sonst verdeckt die Tafel die Spieluhr
+        const float o = d.noten >= 10 ? 482 : 540;  // unten, sonst verdeckt die Tafel die Spieluhr
         // je Lied eine Reihe, die zweite erst, wenn die erste voll ist
         const int reihe = 10, alle = d.noten >= reihe ? 2 * reihe : reihe;
         const float hoch = (alle / reihe - 1) * 58.f, u = o + hoch;
@@ -160,27 +167,6 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
             viewTasten("Y Spieluhr aufziehen", 640, u + 74, 36, WHITE, 1, viewArt[uhrWer] == 2 ? 2 : 1);
         else
             viewText("Noch keine Noten. Sucht die summenden Kisten!", 640, u + 76, 30, WHITE, 1);
-    }
-    for (int i = 0; i < 4 && schrank; i++) {  // für jeden, der am Schrank steht, eine Karte
-        if (!w.sp[i].aktiv || w.sp[i].computer || w.dorfOrt(i).first != DorfOrt::Schrank) continue;
-        const float x = 640 + (i - 1.5f) * 306;
-        const int h = int(w.sp[i].held);
-        DrawRectangleRounded({x - 146, 548, 292, 122}, .22f, 8, {40, 30, 62, 230});
-        DrawRectangleRounded({x - 146, 548, 292, 9}, 1, 6, SPF[i]);
-        viewText(KLEID[h][p[i].kostuem], x, 562, 33, WHITE, 1);
-        for (int k = 0; k <= KOSTUEME; k++) {
-            float cx = x + (k - KOSTUEME * .5f) * 26;
-            DrawCircleV({cx, 612}, k == p[i].kostuem ? 13 : 10,
-                        !d.frei[k]          ? Color{84, 76, 116, 255}
-                        : k == p[i].kostuem ? Color{255, 220, 96, 255}
-                                            : Color{214, 204, 240, 255});
-            if (!d.frei[k]) viewText("?", cx, 601, 21, {170, 160, 200, 255}, 1);
-        }
-        const bool wahl = std::count(d.frei.begin(), d.frei.end(), true) > 1;
-        if (wahl)
-            viewTasten("Y umziehen", x, 632, 28, {225, 220, 240, 255}, 1, viewArt[i] == 2 ? 2 : 1);
-        else
-            viewText("Hier hängt bald mehr!", x, 634, 26, {225, 220, 240, 255}, 1);
     }
     if (w.ball.paesse >= 2) {
         Vector2 m = bildOrt({w.ball.pos.x, 1.6f + w.ball.y, w.ball.pos.z}, kam);

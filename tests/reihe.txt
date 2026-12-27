@@ -146,6 +146,7 @@ test_haus
 test_grossmaul
 test_quaken
 test_hoehle
+test_wegsuche
 test_pilze
 test_grube
 test_pst

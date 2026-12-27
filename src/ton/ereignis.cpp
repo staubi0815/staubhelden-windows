@@ -99,8 +99,8 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::Wechsel:
                 s(K::Wechsel);
                 break;
-            case EA::Kette:
-                s(K::Kette, .8f, z);
+            case EA::LichtHeil:
+                s(K::Kette, .55f, z);
                 break;
             case EA::Explosion:
                 s(K::Explosion, .95f, z);

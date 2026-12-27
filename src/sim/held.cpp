@@ -313,6 +313,7 @@ void Welt::heile(int i, int um, int von) {
     if (von >= 0) sp[von].geheilt += um;
     gutschrift(von, 4 * um);
     melde(EA::Heilung, p.pos);
+    if (von >= 0 && ist(von, Held::Magier, LICHT)) melde(EA::LichtHeil, p.pos, float(i), El::Licht, {float(von), 0});
 }
 
 void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
@@ -711,6 +712,7 @@ int Welt::blaseBei(int i) const {
 
 float Welt::rettzeit(int i) const {
     float f = sp[i].held == Held::Magier ? w.k.retten_magier : 1.f;
+    if (ist(i, Held::Magier, LICHT)) f *= w.k.retten_licht;
     return w.k.retten / (f * (1 + w.k.besser_retten * sp[i].vb[int(Vb::Team)]));
 }
 
@@ -975,9 +977,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         p.kombo = 0;
     if (takt % 30 == 0 && p.energie < 100) sterneDazu(i, 1);
     const bool tamo = p.held == Held::Schnitzer;  // seine Totems wechselt er jederzeit, auch mitten im Kampf
-    if (p.gelernt && (tamo ? p.z != SZ::Blase : ruhig() && p.z == SZ::Frei)) {  // umlernen, solange kein Gegner da ist
-        int neu = neuN || (e.kreuz == 2 && v.kreuz != 2)  ? (p.wahl + 1) % RICHTUNGEN
-                  : e.kreuz == 0 && v.kreuz != 0 ? (p.wahl + RICHTUNGEN - 1) % RICHTUNGEN
+    if (p.gelernt && waffeFrei(i)) {
+        const int n = tamo ? RICHTUNGEN : std::clamp(p.waffen, 1, RICHTUNGEN);
+        int neu = neuN || (e.kreuz == 2 && v.kreuz != 2)  ? (p.wahl + 1) % n
+                  : e.kreuz == 0 && v.kreuz != 0 ? (p.wahl + n - 1) % n
                                                  : p.wahl;
         if (neu != p.wahl) {
             p.wahl = neu;

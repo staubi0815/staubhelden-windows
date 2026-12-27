@@ -16,6 +16,7 @@ struct Level {
 constexpr int KLEIDER = 10;  // Kostüme je Held, 0 ist immer das normale. Ab 5 die besonderen für eine volle Stufe, seit 0.64.1
 constexpr int KLEID_LEVEL = 30, KLEID_STERNE = 75, KLEID_WELLEN = 31;  // so viele Level je Stufe, Sterne aus Minispielen, Wellen am Stück
 constexpr int TASCHE = 6;   // so viele verschiedene Items
+constexpr int MIT = 2;      // so viele Sorten nimmt jeder mit, der Rest bleibt in der Truhe der Rüstkammer. Seit 0.69
 constexpr int NOTEN_FUER_STERNE = 6;
 constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
 constexpr int STEIN_PREIS[STEIN_STUFEN] = {40, 90, 180};
@@ -33,6 +34,7 @@ struct Platz {
     std::array<int, 5> kleid{};               // je Held das Kostüm
     std::array<int, TASCHE> tasche{1};        // Rucksack: so viele von jedem Item, seit 0.33
     int item = 0;                             // das gewählte
+    std::array<int, MIT> mit{0, -1};          // diese Sorten hat er dabei, -1: der Platz ist frei
     bool operator==(const Platz&) const = default;
 };
 struct Wunsch {  // Optionen, seit 0.36.3
@@ -63,6 +65,10 @@ struct Stand {
     int diamanten = 0;                     // gemeinsame Kasse
     std::array<int, STEINE> steine{};      // gekaufte Stufe je Kraftstein, gilt für alle Helden
     std::array<std::array<int, PLAETZE>, 5> traegt{{{-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}}};  // je Held die Steine in seinen Plätzen, -1: leer
+    bool alleWaffen = false;               // Spielstand von vor der Rüstkammer: Da durfte jeder schon alle drei
+    int waffen(int held) const;            // so viele Waffen hängen für diesen Helden am Ständer: eine, nach Welt 1 zwei, nach Welt 2 alle
+    int waffe(int platz) const;            // die gewählte Waffe des Helden auf diesem Platz, -1: noch keine gelernt
+    bool packe(int platz, int item);       // Rüstkammer: hinein oder wieder heraus. Ist der Rucksack voll, geht das Ältere heraus. Ja: ist jetzt dabei
     bool ladenGesehen = false;             // Fips hat schon erklärt, wie es geht
     Tor torStand(int nr) const;
     bool torPruefen();                     // ja: gerade ist eines aufgegangen

@@ -1,6 +1,7 @@
 #include "sim.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 namespace sim {
 float laenge(V2 a) { return std::sqrt(a.x * a.x + a.z * a.z); }
 V2 norm(V2 a) {
@@ -522,7 +523,6 @@ void Welt::geschosseUndZonen() {
                         arm = float(sp[k].leben) / sp[k].maxLeben, wen = k;
                 if (wen >= 0) {
                     p.licht = 0;
-                    melde(EA::Kette, s.pos, 0, El::Licht, sp[wen].pos);
                     heile(wen, 1, s.besitzer);
                 }
             }
@@ -820,7 +820,25 @@ void Welt::aufstieg() {
 }
 
 // Beim ersten Mal wählt jeder seine Richtung, danach eine von drei Verbesserungen.
+bool Welt::tausche(int i, int wahl) {
+    auto& p = sp[size_t(i)];
+    if (!p.aktiv || !p.gelernt || p.held == Held::Schnitzer || wahl == p.wahl || wahl < 0 || wahl >= p.waffen) return false;
+    if (!waffenRuhe() && std::exchange(p.getauscht, true)) return false;
+    p.wahl = wahl, p.kombo = p.ladung = p.wut = 0, p.voll = p.halten = false;
+    melde(EA::Wechsel, p.pos, float(i), elementVon(p));
+    return true;
+}
 void Welt::auswahlStarten() {
+    if (!plan.arena) {  // die erste Stufe bringt jedem seine Waffe. Die anderen hängen später in der Rüstkammer
+        bool alle = true;
+        for (auto& p : sp) {
+            if (!p.aktiv) continue;
+            if (p.gelernt) alle = false;
+            else p.gelernt = p.gewaehlt = true, p.wahl = 0, melde(EA::Wechsel, p.pos, float(&p - sp.data()), elementVon(p));
+        }
+        if (alle && --offen <= 0) return;
+        if (alle) return auswahlStarten();
+    }
     ruhe();
     wahlZeit = 1;
     melde(EA::Auswahl, {});
@@ -830,7 +848,7 @@ void Welt::auswahlStarten() {
             p.angebot = {0, 1, 2}, p.gewaehlt = pfadRat(int(&p - sp.data())) < 0, p.zeiger = 0;
             while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
         } else {
-            p.gewaehlt = false, p.zeiger = 0, p.neuWeg = !p.gelernt;
+            p.gewaehlt = false, p.zeiger = 0;
             p.angebot = {int(Vb::Laden), int(Vb::Abwehr), int(spielerzahl() > 1 ? Vb::Team : Vb::Herz)};
         }
         p.laeuft = p.halten = p.rennt = p.voll = false;
@@ -885,8 +903,6 @@ void Welt::auswahl(const std::array<Eingabe, MAX_SPIELER>& ein) {
                 p.gewaehlt = true;
                 if (plan.arena)
                     pfadPlus(i, p.zeiger);
-                else if (!p.gelernt)
-                    p.gelernt = true, p.wahl = p.zeiger;
                 else {
                     int v = p.angebot[p.zeiger];
                     p.vb[v]++;

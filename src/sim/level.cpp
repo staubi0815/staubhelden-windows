@@ -65,7 +65,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             return std::any_of(p.boden.begin(), p.boden.end(), [&](auto& f) { return f.drin(q, .4f); });
         };
         if ((p.dorf = j.value("dorf", false))) {
-            p.schrank = ort(j.at("schrank")), p.ball = ort(j.at("ball"));
+            p.kammer = ort(j.at("kammer")), p.ball = ort(j.at("ball"));
+            if (j.contains("puppe")) p.puppe = ort(j.at("puppe")), p.puppeDa = true;
             if (j.contains("laden")) p.laden = ort(j.at("laden")), p.ladenDa = true;
             for (auto& x : j.at("leute")) {
                 Nachbar n{x.at("wer"), x.at("ab"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("dick", .6f), {}};
@@ -626,7 +627,10 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
     for (int i = 0; i < n; i++) davor[i] = -2;
     auto da = [&](int i) { return flaecheOffen(F[i]); };
     for (int i = 0; i < n; i++)
-        if (da(i) && F[i].drin(nach, .3f)) davor[i] = -1, reihe[b++] = i;
+        if (da(i) && F[i].drin(nach, .3f)) {
+            if (F[i].drin(von, .3f)) return nach;  // beide auf derselben Fläche, nur einer dicht am Rand: Sonst wäre die nächste Stelle der eigene Standort, und er zappelt
+            davor[i] = -1, reihe[b++] = i;
+        }
     auto tor = [&](int i, int k) {  // nächster Punkt der gemeinsamen Fläche
         V2 lo{std::max(F[i].a.x, F[k].a.x), std::max(F[i].a.z, F[k].a.z)},
             hi{std::min(F[i].b.x, F[k].b.x), std::min(F[i].b.z, F[k].b.z)};
@@ -775,7 +779,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     auto x = [&](float& q) { if (q > ab && q < 1e8f) q += um; };
     auto v = [&](V2& q) { x(q.x); };
     auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
-    v(ziel), v(uhrOrt), v(schrank), v(ball), v(laden);
+    v(ziel), v(uhrOrt), v(kammer), v(puppe), v(ball), v(laden);
     for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &hoehleAb, &tischAb, &tischBis}) x(*q);
     for (auto* l : {&boden, &eis, &meer, &watt, &steg})
         for (auto& q : *l) f(q);

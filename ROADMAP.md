@@ -3,10 +3,9 @@
 Was wir vorhaben, in dieser Reihenfolge. Termine gibt es keine, es ist ein Feierabendprojekt.
 
 ## Als Nächstes
-1. **Rüstkammer im Dorf:** Jeder sucht sich Waffe, Steine, Items und Kostüm vor dem Losziehen aus und probiert sie an der Übungspuppe. Dazu heilt Pimms Lichtstab besser sichtbar
-2. **Fähigkeiten in der Kampagne:** Nach bestimmten Leveln lernt ein Held etwas dazu und behält es
-3. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
-4. **Version 1.0**
+1. **Fähigkeiten in der Kampagne:** Nach bestimmten Leveln lernt ein Held etwas dazu und behält es
+2. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
+3. **Version 1.0**
 
 ## Dabei könnt ihr helfen
 - Mitspielen und melden, wo es hakt, zu leicht oder zu schwer ist oder wo man nicht versteht, was zu tun ist

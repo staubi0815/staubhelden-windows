@@ -135,7 +135,7 @@ struct WaffeWerte {
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
                                 X(kombi_feuerball) X(kombi_funkenflug) X(kombi_pause) X(retten) X(retten_weite)        \
-                                    X(retten_magier) X(besser_retten) X(besser_laden) X(besser_kraft) X(besser_abwehr) \
+                                    X(retten_magier) X(retten_licht) X(besser_retten) X(besser_laden) X(besser_kraft) X(besser_abwehr) \
                                         X(besser_haut) X(besser_team) X(saft_radius) X(saft_heilt) \
     X(pfahl_radius) X(pfahl_ruhe) X(pfahl_pause) X(donner_schaden) X(donner_betaeubt) X(donner_ruhe)  \
     X(pfahl_selbst) X(pfahl_halb) X(pfahl_freund) X(pfahl_weit) X(totem_zeit) X(totem_takt) X(totem_gross) X(totem_heilt) X(hart_pfahl) X(hart_ruhe)                                                                                        \
@@ -2028,7 +2028,8 @@ struct LevelPlan {
     std::vector<Nachbar> leute;
     std::vector<Haus> haeuser;  // Kulisse
     std::vector<Haus> gedeck;   // riesige Becher und Kerzen auf der Tafel, da geht es nicht durch
-    V2 schrank, ball;           // Kleiderschrank, Anstoßpunkt
+    V2 kammer, puppe, ball;     // Zelt mit der Rüstkammer, Übungspuppe davor, Anstoßpunkt
+    bool puppeDa = false;
     V2 laden;                   // hier steht Fips mit den Kraftsteinen, sobald das Sterntor offen ist
     bool ladenDa = false;
     static LevelPlan lade(const std::string& jsonText, const std::string& datei);  // wirft std::runtime_error
@@ -2117,10 +2118,13 @@ struct Spieler {
     int mut = 0;             // so lange schlägt er noch stärker zu, geweckt von Tamos Kraft-Totem
     float mutMal = 1;        // und so viel stärker
     int herzVorrat = 0, herzUhr = 0;  // Tamo: so viele halbe Herzen haben seine kleinen Herz-Totems noch, füllt sich langsam auf
-    bool neuWeg = false;     // bei dieser Wahl sucht er sich seine Waffe aus
     Kr kraft = Kr::Keine;    // Superkraft, noch so lange
     int kraftZeit = 0, kraftVoll = 1;
     std::array<int, ITEMS> tasche{};  // so viele von jedem Item
+    std::array<int, 2> mit{-1, -1};   // diese beiden Sorten hat er dabei, -2: der Platz ist noch frei. {-1, -1}: alles, ohne Rüstkammer
+    bool traegtItem(int k) const { return (mit[0] == -1 && mit[1] == -1) || mit[0] == k || mit[1] == k; }
+    int waffen = 3;           // so viele hängen für ihn in der Rüstkammer
+    bool getauscht = false;   // in der Pause ging es in diesem Level schon einmal
     int item = 0, itemPause = 0, stickTakte = 0, trank = 0;  // trank: so lange schützt der Schutztrank noch
     bool geliehen = false;   // Sternenglanz von einem Freund, lässt sich nicht weitergeben
     float gross = 1;         // so groß ist er gerade
@@ -2487,7 +2491,7 @@ enum class EA : uint16_t {
     Bereit,     // Spezialattacke aufgeladen, wert = Spieler
     Leer,       // Spezialattacke gedrückt, aber nicht aufgeladen, wert = Spieler
     Wechsel,    // wert = Spieler
-    Kette,      // Lichtstrahl von pos nach nach
+    LichtHeil,  // der Lichtstab heilt. wert: wen, nach.x: wer
     Explosion,  // wert = Radius
     Gefroren,
     Splittern,
@@ -3102,7 +3106,7 @@ struct Ball {  // im Dorf zum gemeinsamen Spielen
     float y = 0, vy = 0;  // Höhe
     int wer = -1, ruhe = 0, paesse = 0, best = 0, still = 0;  // ruhe: gerade erst getreten
 };
-enum class DorfOrt { Nichts, Schrank, Uhr, Nachbar, Laden };
+enum class DorfOrt { Nichts, Kammer, Uhr, Nachbar, Laden };
 struct Welt {
     Werte w;
     Stufe stufe = Stufe::Mittel;
@@ -3504,6 +3508,8 @@ struct Welt {
     bool steinRollt(const Ding& d, V2& wo) const;
     void fallenComputer(int i, float k, Eingabe& e) const;
     bool imDorf() const { return level && plan.dorf; }
+    int puppe = -1, puppeRuhe = 0;  // Übungspuppe: Platz in ge, Takte seit dem letzten Treffer
+    float puppeHin = 0;             // so viel hat sie in einem Zug abbekommen
     std::pair<DorfOrt, int> dorfOrt(int i) const;  // was dieser Held mit Y benutzen kann, dazu die Nummer des Nachbarn
     void imFeld(V2& p, float r) const;  // nächster erlaubter Punkt
     float unter(V2 p, float y) const;  // so hoch ist der Boden unter jemandem, der auf der Höhe y ist
@@ -3601,6 +3607,14 @@ struct Welt {
     float rettzeit(int i) const;  // Ticks, bis dieser Held allein eine Blase öffnet
     int rettbar(int i) const { return sp[i].z == SZ::Blase ? -1 : blaseBei(i); }  // Blase in Reichweite, sonst -1
     bool ruhig() const { return gegnerzahl() == 0; }
+    // Die Waffe nimmt man aus der Rüstkammer mit, im Level steht sie fest. Tamo wechselt seine Totems jederzeit, im Dorf probiert jeder alles aus,
+    // und in der Arena darf man nach jedem Boss umrüsten
+    bool waffenRuhe() const { return imDorf() || (ruhig() && (!level || (plan.arena && kampf < 0))); }  // hier darf jeder so oft tauschen, wie er will
+    bool waffeFrei(int i) const {
+        const auto& p = sp[size_t(i)];
+        return p.held == Held::Schnitzer ? p.z != SZ::Blase : p.z == SZ::Frei && waffenRuhe();
+    }
+    bool tausche(int i, int wahl);  // aus der Pause heraus, einmal je Level
     bool beimKarren(V2 p) const {  // kommt man dort hin, ohne sich zu weit zu entfernen? Ohne Karren immer
         V2 d = p - karren.pos;
         return !karren.da || (std::max(d.x, -d.x) < KARREN_X && std::max(d.z, -d.z) < KARREN_Z);
@@ -4094,6 +4108,7 @@ private:
     void wagenStein(int i, bool gross, int wer);
     void wagenBricht(int i, int wer);
     void wagenGetroffen(int i, int schaden, int held, Ha art);
+    void puppeTakt();
     void dorfTakt();
     void melde(EA a, V2 p, float w = 0, El el = El::Kein, V2 nach = {}) { ereignisse.push_back({a, p, w, el, nach}); }
     void spieler(int i, const Eingabe& e);

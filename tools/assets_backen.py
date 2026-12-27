@@ -1680,6 +1680,63 @@ def helden():
     figur('Rogue_Hooded', 'schuetze', {'Rogue_Cape'}, ['Idle', 'Running_A', '1H_Ranged_Aiming', '1H_Ranged_Shoot', 'Spellcast_Raise', 'Rolle', 'Hit_A', 'Cheer', 'Sit_Floor_Idle', 'Throw', '2H_Melee_Attack_Chop'] + lauf, ('handslot.r', bogen(farbe_uv(rog, (150, 95, 60)), farbe_uv(rog, (235, 235, 230)))), kostueme=K['schuetze'])
     SCHATTIERT = True; schnitzer(K['schnitzer'])
 
+def ruestkammer():
+    """Dorf: Zelt der Rüstkammer, Waffenständer und Übungspuppe. Vorderseite nach +z"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    BALK, HOLZ, HELL, GO, ST, ROT, WE, STROH = (128, 84, 60), (176, 118, 76), (214, 164, 108), (250, 204, 84), (206, 214, 232), (222, 92, 92), (255, 244, 222), (238, 200, 112)
+    def tuch(ecken, f):  # Viereck oder Dreieck, von beiden Seiten zu sehen
+        P, N, C = [], [], []; e = [np.array(q, float) for q in ecken]; n = np.cross(e[1] - e[0], e[2] - e[0]); n = n / np.linalg.norm(n)
+        for q in ((0, 1, 2), (0, 2, 3)) if len(e) == 4 else ((0, 1, 2),):
+            for k in q: P.append(e[k] + n * .02); N.append(n); C.append(tuple(f) + (255,))
+            for k in q[::-1]: P.append(e[k] - n * .02); N.append(-n); C.append(tuple(int(c * .8) for c in f) + (255,))
+        return P, N, C
+    # Zelt: vorn offen, hinten und seitlich Stoffbahnen, spitzes Streifendach mit Zacken am Rand
+    X, Z, H, S = 2.55, 1.25, 2.55, 4.0; L = []
+    for x in (-X, X):
+        for z in (-Z, Z): L += [ast((x, 0, z), (x, H, z), .085, .075, BALK, 7), kugel((x, H + .05, z), .13, GO, 1, 8)]
+    n = 10
+    for k in range(n):  # Rückwand in Bahnen, leicht gewellt
+        a, b = -X + 2 * X * k / n, -X + 2 * X * (k + 1) / n; w = .07 * (k % 2)
+        L.append(tuch(((a, .05, -Z - w), (b, .05, -Z - .07 + w), (b, H, -Z), (a, H, -Z)), (240, 214, 178) if k % 2 else (226, 190, 148)))
+    for s in (-1, 1):
+        for k in range(4): a, b = -Z + 1.7 * k / 4, -Z + 1.7 * (k + 1) / 4; L.append(tuch(((s * X, .05, a), (s * X, .05, b), (s * X, H, b), (s * X, H, a)), (240, 214, 178) if k % 2 else (226, 190, 148)))
+        L.append(ast((s * (X - .02), 1.5, Z - .62), (s * (X - .02), 1.5, Z - .3), .1, .1, ROT, 6))  # zusammengebundener Vorhang
+    U = X + .35, Z + .4; first = .9
+    rand = [(-U[0] + 2 * U[0] * k / 10, U[1]) for k in range(11)]
+    for s in (1, -1):
+        for k in range(10):
+            a, b = rand[k], rand[k + 1]; f = ROT if k % 2 else WE; oa, ob = a[0] / U[0] * first, b[0] / U[0] * first
+            e = ((a[0], H, s * a[1]), (b[0], H, s * b[1]), (ob, S, 0), (oa, S, 0)); L.append(tuch(e if s > 0 else e[::-1], f))
+            m = ((a[0] + b[0]) / 2, H - .32, s * a[1]); e = ((a[0], H, s * a[1]), m, (b[0], H, s * b[1])); L.append(tuch(e if s > 0 else e[::-1], f))
+    for s in (1, -1):
+        for k in range(4):
+            a, b = -U[1] + 2 * U[1] * k / 4, -U[1] + 2 * U[1] * (k + 1) / 4; f = ROT if k % 2 else WE
+            e = ((s * U[0], H, a), (s * U[0], H, b), (s * first, S, 0)); L.append(tuch(e if s < 0 else e[::-1], f))
+            e = ((s * U[0], H, a), (s * U[0], H - .32, (a + b) / 2), (s * U[0], H, b)); L.append(tuch(e if s > 0 else e[::-1], f))
+    L += [ast((-first, S, 0), (first, S, 0), .08, .08, BALK, 6)] + [ast((s * first, S, 0), (s * first, S + .75, 0), .04, .03, BALK, 5) for s in (-1, 1)] + [tuch(((s * first, S + .75, 0), (s * first, S + .4, 0), (s * first + .55, S + .57, .06)), (104, 164, 246)) for s in (-1, 1)]
+    # Schild über dem Eingang: zwei gekreuzte Schwerter auf Rot
+    L += [scheibe(0, .07, .5, .5, HOLZ, ROT, 18, 1, (0, 0, 0))]
+    P, N, C = L.pop(); R = lambda q: np.array((q[0], -q[2] + H + .32, q[1] + Z + .52)); L.append(([R(q) for q in P], [np.array((q[0], -q[2], q[1])) for q in N], C))
+    for s in (-1, 1): L += [ast((-s * .26, H + .04, Z + .62), (s * .28, H + .62, Z + .62), .035, .045, ST, 5), ast((-s * .3, H + .24, Z + .63), (-s * .06, H + .06, Z + .63), .035, .035, GO, 5)]
+    bau('rk_zelt', L)
+    # Ständer: Schwert, Hammer, Speer, Zauberstab und Bogen lehnen in einem Holzrahmen
+    L = [kasten((0, .1, 0), (1.05, .1, .34), BALK), kasten((-.98, .86, -.08), (.07, .8, .09), HOLZ), kasten((.98, .86, -.08), (.07, .8, .09), HOLZ), kasten((0, 1.44, -.12), (1.05, .07, .08), HOLZ), kasten((0, .56, .02), (1.05, .06, .07), HOLZ)]
+    L += [kasten((-.74, 1.02, .06), (.085, .62, .025), ST), kasten((-.74, 1.7, .06), (.05, .08, .022), ST), kasten((-.74, .42, .06), (.23, .05, .05), GO), ast((-.74, .16, .06), (-.74, .4, .06), .045, .045, (150, 98, 70), 6)]
+    L += [ast((-.34, .2, .08), (-.34, 1.72, .02), .05, .05, HELL, 6), kasten((-.34, 1.76, .02), (.27, .19, .17), (150, 160, 190)), kasten((-.34, 1.76, .02), (.29, .06, .19), GO)]
+    L += [ast((.04, .2, .08), (.04, 2.2, 0), .04, .035, HELL, 6), ei((.04, 2.34, 0), (.1, .25, .045), ST, 8), ei((.04, 2.1, 0), (.11, .06, .08), ROT, 8)]
+    L += [ast((.4, .2, .08), (.4, 1.8, .02), .045, .05, (150, 98, 70), 6), kugel((.4, 1.98, .02), .16, (150, 120, 255), 1, 10)] + [ast((.4 + .13 * math.cos(q), 1.8, .02 + .13 * math.sin(q)), (.4 + .16 * math.cos(q), 2.0, .02 + .16 * math.sin(q)), .025, .02, GO, 5) for q in (0, 2.1, 4.2)]
+    q = [(.76 + .26 * math.sin(math.pi * t), .3 + 1.34 * t, .08) for t in np.linspace(0, 1, 9)]; L += [ast(q[k], q[k + 1], .042, .042, (196, 120, 72), 5) for k in range(8)] + [ast(q[0], q[-1], .012, .012, WE, 4)]
+    bau('rk_staender', L)
+    # Puppe: Strohleib am Pfahl, Zielscheibe auf dem Bauch, Sackkopf mit aufgemaltem Gesicht und Topf als Helm. Fuß im Nullpunkt
+    L = [scheibe(0, .1, .5, .44, BALK, HOLZ, 12), ast((0, .1, 0), (0, 1.0, 0), .08, .08, HOLZ, 7), ei((0, 1.0, 0), (.42, .52, .34), STROH, 12), ast((-.78, 1.3, 0), (.78, 1.3, 0), .09, .09, HELL, 7), kugel((0, 1.82, 0), .34, (236, 206, 160), .96, 12)]
+    L += [ast((s * .62, 1.3, 0), (s * (.9 + .05 * a), 1.3 + .13 * a, .1 * b), .05, .02, STROH, 5) for s in (-1, 1) for a in (-1, 0, 1) for b in (-1, 1)] + [ast((.3 * math.cos(w), .62, .25 * math.sin(w)), (.42 * math.cos(w), .36, .36 * math.sin(w)), .06, .02, (222, 178, 92), 5) for w in np.linspace(0, 5.6, 9)]
+    for k, (r, f) in enumerate(((.31, ROT), (.21, WE), (.11, ROT))):
+        P, N, C = scheibe(0, .02, r, r, f, None, 16); L.append(([np.array((p[0], -p[2] + 1.02, p[1] + .31 + .025 * k)) for p in P], [np.array((p[0], -p[2], p[1])) for p in N], C))
+    L += [kugel((s * .12, 1.86, .3), .045, (72, 46, 40), 1, 6) for s in (-1, 1)] + [ast((-.12, 1.7, .29), (0, 1.66, .32), .02, .02, (72, 46, 40), 4), ast((0, 1.66, .32), (.12, 1.7, .29), .02, .02, (72, 46, 40), 4)]
+    L += [ast((-.27, 1.54, .12), (.27, 1.54, .12), .07, .07, ROT, 6), scheibe(2.0, .24, .33, .3, (150, 160, 190), (120, 130, 164), 14), scheibe(1.97, .06, .4, .4, (150, 160, 190), None, 14), ast((.33, 2.14, 0), (.58, 2.18, 0), .045, .045, BALK, 5)]
+    bau('rk_puppe', L)
+
+
 # ---------- Dorf: Häuser, Kleiderschrank, Ball, Klangstein, Wimpelkette. Vorderseite nach +z ----------
 def satteldach(y, bx, bz, h, dick, farbe, giebel):
     """Dach mit First entlang x, darunter die Giebeldreiecke links und rechts."""
@@ -4787,4 +4844,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); ruestkammer(); sturm()

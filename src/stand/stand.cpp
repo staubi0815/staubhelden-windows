@@ -34,6 +34,27 @@ void Stand::allesOffen(const std::string& nummer) {
     if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
 }
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
+int Stand::waffen(int held) const { return alleWaffen || held >= 3 || geschafft("2-5") ? 3 : geschafft("1-5") ? 2 : 1; }  // Tamo und Klapper kommen erst später dazu
+int Stand::waffe(int p) const {
+    const auto& q = platz[size_t(p)];
+    const int g = q.wahl[size_t(q.held)];
+    return g < 0 ? (geschafft("1-1") ? 0 : -1) : std::min(g, waffen(q.held) - 1);
+}
+bool Stand::packe(int p, int item) {
+    auto& m = platz[size_t(p)].mit;
+    for (int& q : m)
+        if (q == item) {
+            q = -1;
+            if (m[0] < 0) std::swap(m[0], m[1]);
+            if (m[0] >= 0) platz[size_t(p)].item = m[0];  // in der Hand liegt nur, was dabei ist
+            return false;
+        }
+    if (m[0] < 0) m[0] = item;
+    else if (m[1] < 0) m[1] = item;
+    else m[0] = m[1], m[1] = item;
+    platz[size_t(p)].item = item;
+    return true;
+}
 Tor Stand::torStand(int nr) const {
     Tor t;
     const int welt[3] = {7, 8, 9}, ab[3] = {1, 7, 8};  // Welt 8 und 9 schauen auf alle Sterne, aber auf Schwer nur auf die Welt davor
@@ -172,10 +193,10 @@ static std::string summe(const std::string& t) {  // FNV-1a
 }
 std::string alsText(const Stand& s) {
     json j{{"fassung", FASSUNG},   {"zaehler", s.zaehler}, {"stufe", s.stufe},        {"musik", s.musik},
-           {"zuletzt", s.zuletzt}, {"gesehen", s.gesehen}, {"level", json::object()}, {"platz", json::array()}};
+           {"zuletzt", s.zuletzt}, {"gesehen", s.gesehen}, {"waffen", s.alleWaffen}, {"level", json::object()}, {"platz", json::array()}};
     for (auto& [n, l] : s.level) j["level"][n] = {{"geschafft", l.geschafft}, {"ziele", l.ziele}, {"stufe", l.stufe}, {"je", l.je}};
     for (auto& p : s.platz)
-        j["platz"].push_back({{"held", p.held}, {"wahl", p.wahl}, {"engel", p.engel}, {"kleid", p.kleid}, {"tasche", p.tasche}, {"item", p.item}});
+        j["platz"].push_back({{"held", p.held}, {"wahl", p.wahl}, {"engel", p.engel}, {"kleid", p.kleid}, {"tasche", p.tasche}, {"item", p.item}, {"mit", p.mit}});
     j["best"] = s.best;
     j["steine"] = {{"tor", s.tor}, {"diamanten", s.diamanten}, {"stufe", s.steine}, {"traegt", s.traegt}, {"gesehen", s.ladenGesehen}};
     const auto& u = s.wunsch;
@@ -241,7 +262,15 @@ std::optional<Stand> ausText(const std::string& t) {
             if (auto k = v.find("tasche"); k != v.end())  // seit 0.33
                 for (size_t n = 0; n < k->size() && n < p.tasche.size(); n++) p.tasche[n] = std::clamp(k->at(n).get<int>(), 0, 9);
             p.item = std::clamp(v.value("item", 0), 0, TASCHE - 1);
+            p.mit = {p.item, -1};
+            if (auto k = v.find("mit"); k != v.end())  // seit 0.69
+                for (size_t n = 0; n < k->size() && n < MIT; n++) p.mit[n] = std::clamp(k->at(n).get<int>(), -1, TASCHE - 1);
+            else  // vorher war alles dabei: das Gewählte und das Erste, von dem noch etwas da ist
+                for (int n = 0; n < TASCHE && p.mit[1] < 0; n++)
+                    if (n != p.item && p.tasche[size_t(n)]) p.mit[1] = n;
+            if (p.mit[0] == p.mit[1]) p.mit[1] = -1;
         }
+        s.alleWaffen = j.value("waffen", std::any_of(s.platz.begin(), s.platz.end(), [](auto& p) { return std::any_of(p.wahl.begin(), p.wahl.end(), [](int g) { return g >= 0; }); }));
         return s;
     } catch (const std::exception&) {
         return {};

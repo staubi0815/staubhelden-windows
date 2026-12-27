@@ -7,7 +7,6 @@ const char* const ITEM_NAMEN[ITEMS] = {"Herztrank", "Heilwolke", "Nebelkugel", "
 constexpr int STICK_LANG = 26;  // halber Controller: Stick so lange eindrücken wählt das nächste
 
 bool Welt::taschenGehen(int i) const {
-    auto& p = sp[i];
     return hatTasche(i) && !imDorf() && !gewonnen && !verloren && spiel.art == SA::Keins && !roll.da;
 }
 bool Welt::versteckt(int i) const {
@@ -21,9 +20,18 @@ bool Welt::itemGeben(int i, It it) {
     if (!hatTasche(i)) return false;
     int& n = p.tasche[int(it)];
     if (n >= ITEM_VOLL[int(it)]) return false;
-    if (!p.tasche[p.item]) p.item = int(it);
+    if (!p.traegtItem(int(it))) {  // Platz ist, wo nichts eingepackt oder alles verbraucht ist. Sonst wartet eine dritte Sorte in der Truhe der Rüstkammer
+        int* frei = nullptr;
+        for (int& q : p.mit)
+            if (q == -2 && !frei) frei = &q;
+        for (int& q : p.mit)
+            if (q >= 0 && !p.tasche[size_t(q)] && !frei) frei = &q;
+        if (frei) *frei = int(it);
+    }
+    const bool dabei = p.traegtItem(int(it));
+    if (dabei && (!p.tasche[p.item] || !p.traegtItem(p.item))) p.item = int(it);
     n++;
-    melde(EA::ItemDa, p.pos, float(i), El::Kein, {float(int(it)), 0});
+    melde(EA::ItemDa, p.pos, float(i), El::Kein, {float(int(it)), dabei ? 0.f : 1.f});
     return true;
 }
 // Häufiges öfter, Volles nie. -1: Alles ist voll
@@ -51,7 +59,7 @@ void Welt::itemWaehlen(int i, int um) {
     auto& p = sp[i];
     for (int n = 1; n <= ITEMS; n++) {
         const int k = (p.item + um * n + ITEMS * n) % ITEMS;
-        if (!p.tasche[k]) continue;
+        if (!p.tasche[k] || !p.traegtItem(k)) continue;
         if (k != p.item) p.item = k, melde(EA::ItemWahl, p.pos, float(i), El::Kein, {float(k), 0});
         return;
     }
@@ -73,8 +81,8 @@ void Welt::taschenTasten(int i, const Eingabe& e, const Eingabe& v) {
 }
 bool Welt::itemBenutzen(int i) {
     auto& p = sp[i];
-    if (!p.tasche[p.item]) itemWaehlen(i, 1);
-    if (!taschenGehen(i) || !p.tasche[p.item] || p.itemPause > 0 || p.z == SZ::Blase) return false;
+    if (!p.tasche[p.item] || !p.traegtItem(p.item)) itemWaehlen(i, 1);
+    if (!taschenGehen(i) || !p.tasche[p.item] || !p.traegtItem(p.item) || p.itemPause > 0 || p.z == SZ::Blase) return false;
     const It it = It(p.item);
     const bool kampfDa = !ruhig() || bossKampf();
     int krank = 0;  // so vielen in der Nähe fehlt ein Herz

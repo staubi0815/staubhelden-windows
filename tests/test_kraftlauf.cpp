@@ -168,6 +168,7 @@ int main() {
         lauf(x, 12, [&](int t, auto& e) { e[0].angriff = t < 2, e[0].renn = t == 0, e[0].weg = {1, 0}; });
         PRUEFE(x.sp[0].kraftlauf > 0 && x.sp[0].graebt > 0);
         x.offen = 1, x.teamPunkte = 0, x.wellenPause = 0;
+        for (auto& p : x.sp) p.gelernt = p.aktiv;  // sonst bekommt jeder nur still seine Waffe
         for (int t = 0; t < 40 && !x.wahlZeit && x.sp[0].kraftlauf; t++) {
             for (auto& g : x.ge) g.lebt = false;
             x.warteschlange.clear(), x.tick({});
@@ -179,8 +180,9 @@ int main() {
         int voll = 0, sprint = 0, kraeftig = 0;
         for (int runde = 0; runde < 6; runde++) {
             Welt x = neu({0, 1, 2, 3});
-            for (auto& p : x.sp) p.computer = true;
-            for (int n = 0; n < 9; n++) setze(x, Art::Knochling, {-4 + float(n), n % 2 ? 1.5f : -1.5f});
+            x.zufall.s += uint32_t(runde) * 977;  // jede Runde anders
+            for (auto& p : x.sp) p.computer = p.gelernt = true;
+            for (int n = 0; n < 9; n++) setze(x, n % 3 ? Art::Knochling : Art::Krieger, {-4 + float(n), n % 2 ? 1.5f : -1.5f});  // Krieger halten länger durch
             std::array<int, 4> vor{};
             for (int t = 0; t < 900 && x.gegnerzahl() > 0; t++) {
                 std::array<Eingabe, 4> e{};

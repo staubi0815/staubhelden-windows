@@ -200,6 +200,7 @@ int main() {
         Ablage q(ordner);
         auto s = q.lade();
         PRUEFE(q.hinweis.empty() && s.zaehler == 7 && s.frei(3));
+        PRUEFE(s.alleWaffen && s.waffen(0) == 3 && s.waffe(1) == 0);  // wer schon wählen durfte, behält alle Waffen
         PRUEFE(s.gesehen == 0 && s.platz[0].kleid == (std::array<int, 5>{}));  // Kostüme gibt es erst seit 0.14
         PRUEFE((s.platz[1].wahl == std::array<int, 5>{2, 0, 1, -1, -1}) && s.platz[1].held == 1 && s.platz[1].engel);
         PRUEFE(q.sichere(s) && Ablage(ordner).lade().platz[1].wahl[2] == 1);
@@ -272,6 +273,29 @@ int main() {
         auto s = q.lade();
         s.merke("1-1", {true, false, false}, 0);
         PRUEFE(!q.sichere(s) && s.zaehler == 0 && s.level.count("1-1"));
+    }
+    {  // Rüstkammer: eine Waffe, nach Welt 1 zwei, nach Welt 2 alle. Tamo und Klapper kommen mit allen dreien
+        Stand s;
+        PRUEFE(s.waffen(0) == 1 && s.waffen(2) == 1 && s.waffen(3) == 3 && s.waffen(4) == 3 && s.waffe(0) == -1);
+        s.merke("1-1", {true, false, false}, 1);
+        PRUEFE(s.waffen(0) == 1 && s.waffe(0) == 0);
+        s.platz[0].wahl[0] = 2;
+        PRUEFE(s.waffe(0) == 0);  // hängt noch nicht am Ständer
+        s.merke("1-5", {true, false, false}, 1);
+        PRUEFE(s.waffen(1) == 2 && s.waffe(0) == 1);
+        s.merke("2-5", {true, false, false}, 1);
+        PRUEFE(s.waffen(1) == 3 && s.waffe(0) == 2);
+        // Rucksack: zwei Sorten, die dritte schiebt die ältere hinaus
+        PRUEFE((s.platz[0].mit == std::array<int, 2>{0, -1}));
+        PRUEFE(s.packe(0, 3) && (s.platz[0].mit == std::array<int, 2>{0, 3}) && s.platz[0].item == 3);
+        PRUEFE(s.packe(0, 5) && (s.platz[0].mit == std::array<int, 2>{3, 5}));
+        PRUEFE(!s.packe(0, 3) && (s.platz[0].mit == std::array<int, 2>{5, -1}) && s.platz[0].item == 5);
+        const auto n = ausText(alsText(s));
+        PRUEFE(n && n->platz == s.platz && !n->alleWaffen && n->waffen(0) == 3);
+        Stand neu;
+        neu.merke("1-1", {true, false, false}, 1), neu.platz[1].wahl[0] = 0;
+        const auto m = ausText(alsText(neu));
+        PRUEFE(m && !m->alleWaffen && m->waffen(0) == 1);  // wer mit der Rüstkammer anfängt, spielt alles frei
     }
     fs::remove_all(o);
     printf("Spielstand: %d Prüfungen, %d Fehler\n", anzahl, fehler);

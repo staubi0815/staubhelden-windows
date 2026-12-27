@@ -600,7 +600,7 @@ bool viewTafel(const Welt& w, int nr, float zeit) {
     if (zeit > .7f) viewTasten("Los geht's mit A", 640, 560 + 4 * sinf(zeit * 4), 42, {190, 255, 200, 255}, 1);
     return true;
 }
-void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, float zeit) {
+void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, float zeit, bool tauschen) {
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 150});
     const bool rat = !fehlt && tafelNr(w);  // was hier zu tun ist
     if (rat) {
@@ -609,7 +609,7 @@ void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, 
     }
     viewText("Pause", 640, rat ? 14 : 180, rat ? 68 : 96, WHITE, 1);
     if (fehlt) viewText("Ein Controller fehlt. Bitte verbinden!", 640, 146, 34, {255, 220, 120, 255}, 1);
-    viewTasten(TextFormat("Plus: weiter      X Musik %s      Y Optionen      B halten: %s", musik ? "aus" : "an",
+    viewTasten(TextFormat("Plus: weiter%s   X Musik %s   Y Optionen   B halten: %s", tauschen ? "   A Waffe tauschen" : "", musik ? "aus" : "an",
                           wohin == 2 ? "zur Auswahl" : wohin ? "zum Menü" : "zur Karte"),
                640, rat ? 90 : 300, 36, WHITE);
     if (bHalten > 0) {

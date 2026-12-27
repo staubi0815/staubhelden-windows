@@ -823,13 +823,14 @@ int main() {
         float a = f({0, -1, -1, -1}, 1), b = f({0, 0, 0, 0}, 4);
         PRUEFE(a > 0 && std::abs(4 * a - b * w.mehrAnzahl[3]) < .01f);
     }
-    puts("Auswahl: erst die Richtung, danach eine Verbesserung, der Kampf wartet");
+    puts("Auswahl: die erste Waffe kommt von selbst, danach eine Verbesserung, der Kampf wartet");
     {
         auto x = leer(w, {0, 1, -1, -1});
         x.wellenPause = 0;
         x.offen = 2;
         x.tick(nix);
-        PRUEFE(x.wahlZeit > 0 && x.welle == 0);
+        PRUEFE(x.wahlZeit > 0 && x.welle == 0 && x.offen == 1);
+        for (int i = 0; i < 2; i++) PRUEFE(x.sp[i].gelernt && x.sp[i].wahl == 0 && !x.sp[i].gewaehlt);
         E4 e{};
         e[0].ok = true;
         x.tick(e);
@@ -837,18 +838,13 @@ int main() {
         lauf(x, nix, 40);
         e[0].kreuz = 2;
         x.tick(e);
-        PRUEFE(x.sp[0].gelernt && x.sp[0].wahl == 1 && x.sp[0].vb == (std::array<int, 4>{}));
+        PRUEFE(x.sp[0].wahl == 0 && x.sp[0].vb[int(Vb::Abwehr)] == 1 && x.sp[0].angebot[2] == int(Vb::Team));
         lauf(x, nix, 200);
         PRUEFE(x.wahlZeit > 0);  // wartet auf den zweiten Spieler
-        lauf(x, nix, 3400);
-        PRUEFE(x.sp[1].gelernt && x.wahlZeit > 0 && x.offen == 1 && x.sp[0].angebot[2] == int(Vb::Team));
-        lauf(x, nix, 40);
-        x.tick(e);
-        PRUEFE(x.sp[0].vb[int(Vb::Abwehr)] == 1);
         lauf(x, nix, 3700);
         PRUEFE(x.wahlZeit == 0 && x.offen == 0 && x.welle == 1);
         auto y = leer(w, {0, -1, -1, -1});  // allein: zwei Herzen statt Teamarbeit
-        y.wellenPause = 0, y.offen = 1;
+        y.wellenPause = 0, y.offen = 2;
         y.tick(nix);
         PRUEFE(y.sp[0].angebot[2] == int(Vb::Herz));
     }

@@ -71,6 +71,25 @@ static void helferBild(const Welt& w) {
               {255, 206, 60, 255}, .62f);
     }
 }
+// Pimms Lichtstab: Ein Lichtband läuft zu dem Freund, den er gerade heilt, und über dem hüpft ein großes Herz
+static void lichtHeilBild(const Welt& w) {
+    for (int i = 0; i < 4; i++) {
+        if (lichtZeit[i] <= 0 || !w.sp[i].aktiv || w.sp[i].z == SZ::Blase) continue;
+        const auto &p = w.sp[i], &m = w.sp[lichtVon[i]];
+        const float u = 1 - float(lichtZeit[i]) / LICHT_BAND, da = std::min(1.f, 4 * (1 - u));
+        if (lichtVon[i] != i && m.aktiv)
+            for (int k = 0; k < 14; k++) {
+                const float s = (float(k) + fmodf(float(w.takt) * .12f, 1.f)) / 14;
+                if (s > u * 3) break;  // erst muss es dort ankommen
+                const V2 o = m.pos + (p.pos - m.pos) * s;
+                const Vector3 q{o.x, 1.5f + 2.2f * s * (1 - s) * std::min(2.f, .4f * sim::laenge(p.pos - m.pos)), o.z};
+                steht(q, 1.1f, 0, zuv(6), {255, 226, 110, uint8_t(150 * da)});
+                if (k % 2) steht(q, .5f, float(w.takt) * .05f + float(k), zuv(3), {255, 255, 255, uint8_t(255 * da)});
+            }
+        const float gr = 1.25f * std::min(1.f, u * 6) * (1 + .12f * sinf(float(w.takt) * .35f));
+        steht({p.pos.x, p.y + 3.2f + .5f * u, p.pos.z}, gr, 0, zuv(0), {255, 255, 255, uint8_t(255 * da)});
+    }
+}
 // Weiche Schwaden, die langsam kreisen. Die Mitte bleibt dünner, damit man die Helden sieht
 static void wolkenBild(const Welt& w) {
     for (auto& z : w.zo) {
@@ -123,7 +142,7 @@ static void rucksackFach(const Welt& w, int i, float x, float y) {
     auto& p = w.sp[i];
     if (!w.taschen || p.computer || !viewArt[i] || w.imDorf()) return;
     int alle = 0;
-    for (int n : p.tasche) alle += n;
+    for (int k = 0; k < ITEMS; k++) alle += p.traegtItem(k) ? p.tasche[size_t(k)] : 0;
     if (!alle && fachZeit[i] <= 0) return;
     const float ruck = fachNein[i] > 0 ? sinf(fachNein[i] * 1.3f) * 4 : 0;
     auto bild = [&](int k, float mx, float my, float g, bool da) {
@@ -135,13 +154,13 @@ static void rucksackFach(const Welt& w, int i, float x, float y) {
         if (auf < 1) return;
         const int was = fachNeu[i] > 0 ? fachWas[i] : p.item;
         viewText(TextFormat(fachNeu[i] > 0 ? "Neu: %s" : "%s", ITEM_NAMEN[was]), x + 138, y - 114, 25, ITEM_FARBE[was], 1);
-        viewText(ITEM_WAS[was], x + 138, y - 90, 20, WHITE, 1);
+        viewText(fachNeu[i] > 0 && !p.traegtItem(was) ? "Kommt in die Truhe im Dorf" : ITEM_WAS[was], x + 138, y - 90, 20, WHITE, 1);
         for (int k = 0; k < ITEMS; k++) {
             const float mx = x + 23 + k * 46.f, my = y - 42;
             const bool hier = k == p.item && p.tasche[k];
             if (hier) DrawRectangleRounded({mx - 22, my - 23, 44, 46}, .35f, 6, mitA(SPF[i], .75f));
             const bool neu = fachNeu[i] > 0 && k == was;  // das neue hüpft
-            bild(k, mx, my - (neu ? 5 * fabsf(sinf(w.takt * .12f)) : 0), hier || neu ? 40.f : 34.f, p.tasche[k] > 0);
+            bild(k, mx, my - (neu ? 5 * fabsf(sinf(w.takt * .12f)) : 0), hier || neu ? 40.f : 34.f, p.tasche[k] > 0 && (neu || p.traegtItem(k)));
             if (p.tasche[k] > 1) viewText(TextFormat("%d", p.tasche[k]), mx + 15, my + 2, 21, WHITE, 1);
         }
         return;

@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <cmath>
 namespace sim {
-constexpr float DORFBALL_R = .4f, UHR_R = 2.3f, SCHRANK_R = 1.5f, LADEN_R = 1.9f;
+constexpr float DORFBALL_R = .4f, UHR_R = 2.3f, KAMMER_R = 2.f, LADEN_R = 1.9f, PUPPE_R = .45f;
+constexpr int PUPPE_LEBEN = 5000;
 
 std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
     if (!imDorf() || !sp[i].aktiv) return {DorfOrt::Nichts, -1};
@@ -13,16 +14,31 @@ std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
         float d = laenge(p - sp[i].pos) - r;
         if (d < nah) nah = d, was = {o, nr};
     };
-    pruefe(plan.schrank, SCHRANK_R, DorfOrt::Schrank, -1);
+    pruefe(plan.kammer, KAMMER_R, DorfOrt::Kammer, -1);
     pruefe(plan.uhrOrt, UHR_R, DorfOrt::Uhr, -1);
     if (plan.ladenDa) pruefe(plan.laden, LADEN_R, DorfOrt::Laden, -1);
     for (size_t n = 0; n < plan.leute.size(); n++) pruefe(plan.leute[n].pos, plan.leute[n].r, DorfOrt::Nachbar, int(n));
     return was;
 }
 
+// Die Übungspuppe aus Stroh: ein Gegner, der nur dasteht. So zeigen Zahlen, Eis und Feuer genau das, was sie im Kampf auch tun
+void Welt::puppeTakt() {
+    if (!plan.puppeDa) return;
+    if (puppe < 0 || !ge[size_t(puppe)].lebt) {
+        puppe = erzeuge(Art::Knochling, plan.puppe);
+        if (puppe < 0) return;
+    }
+    auto& g = ge[size_t(puppe)];
+    if (g.leben < g.maxLeben) puppeHin += float(g.maxLeben - g.leben), puppeRuhe = 0;
+    if (++puppeRuhe > 3 * TAKT) puppeHin = 0;
+    g.pos = plan.puppe, g.schub = {}, g.hops = 0;
+    g.maxLeben = g.leben = PUPPE_LEBEN, g.z = GZ::Pause, g.t = 0, g.dauer = 99;
+}
 void Welt::dorfTakt() {
+    puppeTakt();
     auto feste = [&](auto f) {
-        f(plan.schrank, SCHRANK_R), f(plan.uhrOrt, UHR_R);
+        f(plan.kammer, KAMMER_R), f(plan.uhrOrt, UHR_R);
+        if (plan.puppeDa) f(plan.puppe, PUPPE_R);
         if (plan.ladenDa) f(plan.laden, LADEN_R);
         for (auto& n : plan.leute) f(n.pos, n.r);
     };

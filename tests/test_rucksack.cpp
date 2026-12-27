@@ -169,6 +169,64 @@ int main() {
         x.tick(nix);
         PRUEFE(p.leben == 7, "kurz gedrückt benutzt nicht");
     }
+    puts("Zwei Sorten kommen mit: Die dritte wartet in der Truhe, ein freier Platz nimmt sie auf");
+    {
+        auto x = neu({0, -1, -1, -1});
+        auto& p = x.sp[0];
+        const auto kreuz = [&](int k) {
+            E4 e{};
+            e[0].kreuz = k;
+            x.tick(e), x.tick(nix);
+        };
+        p.tasche = {1, 1, 1, 0, 0, 0}, p.item = 0, p.mit = {0, 2};
+        kreuz(1);
+        PRUEFE(p.item == 2, "die nicht getragene kommt dran: %d", p.item);
+        kreuz(1);
+        PRUEFE(p.item == 0, "zurück: %d", p.item);
+        p.item = 1, p.leben = 1;
+        druck(x, 0);
+        PRUEFE(p.traegtItem(p.item) && p.tasche[1] == 1, "benutzt, was in der Truhe liegt: %d", p.item);
+        p.itemPause = 0, p.tasche = {1, 1, 1, 0, 0, 0};
+        PRUEFE(x.itemGeben(0, It::Helfertier) && p.tasche[int(It::Helfertier)] == 1 && !p.traegtItem(int(It::Helfertier)), "die dritte Sorte kommt in die Truhe");
+        PRUEFE(!x.ereignisse.empty() && x.ereignisse.back().art == EA::ItemDa && x.ereignisse.back().nach.z == 1, "und man erfährt es");
+        p.mit = {0, -2};
+        PRUEFE(x.itemGeben(0, It::Stinkbombe) && p.mit[1] == int(It::Stinkbombe) && x.ereignisse.back().nach.z == 0, "der freie Platz bleibt leer");
+        p.mit = {0, 2}, p.item = 0, p.tasche = {1, 0, 0, 0, 0, 0};
+        PRUEFE(x.itemGeben(0, It::Helfertier) && p.mit[0] == 0 && p.mit[1] == int(It::Helfertier), "wo alles verbraucht ist, rückt das Gefundene nach: %d %d", p.mit[0], p.mit[1]);
+        p.itemPause = 0, p.mit = {-2, -2}, p.tasche = {3, 3, 0, 0, 0, 0}, p.leben = 1;
+        PRUEFE(!druck(x, 0), "nichts dabei, trotzdem benutzt");
+    }
+    puts("Waffe: im Level fest, in der Pause einmal je Level, Tamo immer");
+    {
+        const auto level = [&](const char* n, std::array<int, 4> h) {
+            Welt x;
+            x.starteLevel(w, LevelPlan::lade(lies((std::string("data/level-") + n + ".json").c_str()), n), Stufe::Mittel, h, 5);
+            for (auto& p : x.sp) p.gelernt = true;
+            for (int t = 0; t < 30; t++) x.tick(nix);
+            return x;
+        };
+        auto x = level("1-2", {0, 3, 1, -1});
+        E4 e{};
+        for (auto& q : e) q.kreuz = 2;
+        x.tick(e), x.tick(nix);
+        PRUEFE(x.sp[0].wahl == 0 && x.sp[2].wahl == 0 && x.sp[1].wahl == 1, "%d %d %d", x.sp[0].wahl, x.sp[2].wahl, x.sp[1].wahl);
+        PRUEFE(!x.waffeFrei(0) && !x.tausche(0, 0) && !x.sp[0].getauscht, "dieselbe Waffe kostet nichts");
+        x.sp[0].waffen = 2;
+        PRUEFE(!x.tausche(0, 2) && !x.sp[0].getauscht, "die dritte ist noch zu");
+        PRUEFE(x.tausche(0, 1) && x.sp[0].wahl == 1 && !x.tausche(0, 0) && x.sp[0].wahl == 1, "genau einmal");
+        PRUEFE(x.tausche(2, 2) && !x.tausche(1, 0) && !x.tausche(3, 1), "jeder für sich, Tamo und leere Plätze nie");
+        auto y = level("A", {0, 1, -1, -1});  // Arena: vor der ersten Welle so oft man will, im Kampf mit dem Steuerkreuz nicht
+        for (int t = 0; t < 600 && y.kampf < 0; t++) {
+            if (t < 6 && y.waffeFrei(0)) PRUEFE(y.tausche(0, (y.sp[0].wahl + 1) % 3) && !y.sp[0].getauscht, "Arena, Takt %d", t);
+            E4 r{};
+            r[0].weg = r[1].weg = norm(y.plan.weg.empty() ? V2{1, 0} : y.plan.weg[size_t(std::min(y.wegNr, int(y.plan.weg.size()) - 1))] - y.sp[0].pos);
+            y.tick(r);
+        }
+        const int war = y.sp[0].wahl;
+        for (int t = 0; t < 200; t++) y.tick(nix);
+        y.tick(e), y.tick(nix);
+        PRUEFE(y.kampf >= 0 && !y.waffeFrei(0) && y.sp[0].wahl == war, "Kampf %d, Waffe %d statt %d", y.kampf, y.sp[0].wahl, war);
+    }
     puts("Woher: Goldtruhe für jeden Menschen eines, Voll bleibt voll, Boss auch");
     {
         const LevelPlan l = LevelPlan::lade(lies("data/level-1-2.json"), "1-2");

@@ -31,7 +31,7 @@ static void erfolgKleider(const ErfolgBild& b, float zeit) {
         if (!frei) DrawTexturePro(tWelt, wfeld(11), {x + 91, y + 62, 56, 56}, {}, 0, WHITE);
         viewText(KLEIDNAME[k + 1], x + 119, y + 178, 32, frei ? Color{255, 226, 130, 255} : Color{200, 192, 220, 255}, 1);
         viewText(WIE[k], x + 119, y + 214, 21, {225, 220, 240, 255}, 1);
-        if (frei) viewText("Hängt im Schrank!", x + 119, y + 246, 24, {160, 255, 160, 255}, 1);
+        if (frei) viewText("In der Rüstkammer!", x + 119, y + 246, 24, {160, 255, 160, 255}, 1);
         else {
             kuStand(std::clamp(float(hat) / float(soll), 0.f, 1.f), GOLDGELB, x + 84, y + 262, 136);
             viewText(TextFormat("%d/%d", hat, soll), x + 192, y + 247, 25, WHITE, 1);

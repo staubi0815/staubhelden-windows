@@ -71,7 +71,7 @@ constexpr int ERFOLG_SEITEN = 4, ERFOLG_ZEILEN = 9;  // so viele passen ins Bild
 void viewErfolge(const ErfolgBild& b, float zeit);
 const char* viewSpielTitel(int spiel);
 std::string viewRekord(int spiel, int wert);  // Zeit oder Punkte als Text, leer: noch keiner
-void viewArena(int best, int weiter, int leben, sim::Stufe s, float zeit);  // Startseite. best: so viele Wellen geschafft, weiter: gespeichert ab dieser Welle oder 0
+void viewArena(int best, int weiter, int leben, sim::Stufe s, float zeit, bool kammer = true);  // Startseite. best: so viele Wellen geschafft, weiter: gespeichert ab dieser Welle oder 0
 void viewArenaErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int best, int vorher);  // vorher: Rekord vor diesem Lauf
 void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int spiel, int best, bool neu);  // best: Rekord vor oder nach diesem Lauf
 void viewBuch(const sim::Seite& s, int nr, int von, float zeit, const Einstellung& e);  // Bilderbuchseite
@@ -83,10 +83,25 @@ struct DorfBild {
     float lied = -1;                        // Sekunden, seit die Spieluhr spielt, -1 = still
     bool zweites = false;                   // welches ihrer beiden Lieder
     int noten = 0, klangsteine = 0;         // gefunden
-    std::array<bool, KOSTUEME + 1> frei{};  // Kostüme im Schrank
+    std::array<bool, KOSTUEME + 1> frei{};  // Kostüme in der Rüstkammer
     std::array<int, 32> satz{};             // je Nachbar der Satz, den er gerade sagt
 };
 void viewDorf(const sim::Welt& w, const Einstellung& e, const std::array<Platz, 4>& p, const DorfBild& d, float zeit);
+struct KammerPlatz {  // ein Feld in der Rüstkammer
+    bool dabei = false, computer = false, fertig = false, verbraucht = false;  // verbraucht: hat in diesem Level schon getauscht
+    int held = 0, zeile = 0, waffe = 0, waffen = 3, stein = 0, item = 0, kostuem = 0;
+    std::array<int, 3> traegt{-1, -1, -1};
+    std::array<int, 2> mit{-1, -1};
+    std::array<int, sim::ITEMS> tasche{};
+};
+struct KammerBild {
+    std::array<KammerPlatz, 4> p;
+    std::array<int, sim::KRAFTSTEINE> stufe{};  // gekaufte Kraftsteine
+    std::array<bool, KOSTUEME + 1> frei{};
+    int plaetze = 0;
+    bool nurWaffe = false, arenaPause = false;  // aus der Pause heraus. arenaPause: zwischen zwei Karten, da zählt keiner mit
+};
+void viewKammer(const KammerBild& d, const Einstellung& e, float zeit);
 struct LadenBild {  // Fips' Laden
     int diamanten = 0, plaetze = 1, wahl = 0, held = 0, erklaert = 0;  // erklaert: Seite 1 bis 3, 0 = fertig
     std::array<int, sim::KRAFTSTEINE> stufe{}, preis{};                // preis der nächsten Stufe, 0: ganz ausgebaut
@@ -141,7 +156,7 @@ void viewFrage(float zeit);       // Glühwürmchen bieten Hilfe an
 int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Minispiel, Aufgabe oder Boss, 0: nichts
 bool viewTafel(const sim::Welt& w, int nr, float zeit);
 void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
-                bool fehlt, bool musik, float bHalten, float zeit);
+                bool fehlt, bool musik, float bHalten, float zeit, bool tauschen = false);  // tauschen: A Waffe tauschen steht dabei
 extern bool viewRat;                 // Hinweise im Bosskampf: was gerade zu tun ist
 extern int viewAntwort;  // Antwort auf eine Taste, für den Klang: 1 geklappt, 2 nicht
 extern bool viewSpringt;             // über jemandem steht gerade „Spring!"

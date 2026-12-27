@@ -570,6 +570,9 @@ enum {
     T_GA_SOCKEL,
     T_GA_GLOCKE,
     T_SCHRANK,
+    T_RK_ZELT,
+    T_RK_STAENDER,
+    T_RK_PUPPE,
     T_BALL,
     T_KLANGSTEIN,
     T_TOR,
@@ -991,6 +994,7 @@ void viewBuehne(const LevelPlan* plan) {
         bool haus = false;
         for (auto& h : bPlan.haeuser) haus |= std::fabs(h.pos.x - x) < 4.2f && y > h.pos.z - 2.6f && y < h.pos.z + 5;
         if (haus || x > bPlan.strandAb - 1 || !naehe(x, y) || geh(x, y, 1.f) || (bPlan.uhr && laenge(V2{x, y} - uhr) < 4.4f)) continue;
+        if (bPlan.dorf && art < 7 && y > 3 && std::fabs(x) < 11) continue;  // hier schaut die Rüstkammer hindurch
         if (art < 7 && baumOk(x, y))
             setz(false,
                  x > bPlan.schneeAb && x < bPlan.strandAb - 11 ? i % 4 ? "tanne_schnee" : "tanne_schnee_klein"
@@ -1433,6 +1437,9 @@ static void ladeDinge() {
                              "ga_sockel",
                              "ga_glocke",
                              "schrank",
+                             "rk_zelt",
+                             "rk_staender",
+                             "rk_puppe",
                              "ball",
                              "klangstein",
                              "wall_gated",
@@ -1602,6 +1609,8 @@ static V2 kreisOrt;
 static Color kreisFarbe = WHITE;
 static float kreisR = 0;
 static int landTakt[4] = {-99, -99, -99, -99}, doppelTakt[4] = {};
+constexpr int LICHT_BAND = 42;
+static int lichtZeit[4], lichtVon[4];  // wen der Lichtstab gerade heilt und wer ihn hält
 static int bereitZeit[4], leerZeit[4], wechselZeit[4], ringZeit[4];  // ringZeit: Waffenring um den Helden
 static int takteSeit = 0;  // Spieltakte seit dem letzten Bild, damit Überblendungen nicht von der Bildrate abhängen
 bool viewRuhig = false;
@@ -1633,6 +1642,7 @@ static Color farbe(El e) {
 static Color tief(El e) {  // satte Farbe, die auch auf heller Wiese auffällt
     return e == El::Feuer ? Color{255, 84, 26, 255} : e == El::Bombe ? Color{255, 130, 40, 255} : e == El::Eis ? Color{50, 140, 255, 255} : e == El::Licht ? Color{255, 176, 20, 255} : Color{176, 84, 255, 255};
 }
+static const char* const WECHSEL_WO = "Waffe: in der Pause!";  // wer mitten im Level das Steuerkreuz drückt
 static struct Knall { V2 o; El el = El::Kein; float r = 0; int t = 99; } knalls[8];  // Explosionen als feste, schnell wachsende Kugel
 static int symbolWahl(const Spieler& p) {
     static const int M[HELDEN][3] = {{0, 1, 2}, {3, 4, 5}, {11, 7, 6}, {25, 21, 27}, {37, 38, 39}}, ANFANG[HELDEN] = {0, 23, 22, 24, 37};
@@ -2104,9 +2114,9 @@ void viewEreignisse(const Welt& w) {
             case EA::Gewaehlt:
                 ringsum(FA::Stern, e.pos, 1.f, 8, .5f, 34, WHITE, .07f, .05f);
                 break;
-            case EA::Kette:
-                plus(FA::Kette, e.pos, .9f, .1f, 12, {255, 214, 90, 255}, {e.nach.x, .9f, e.nach.z}, zf() * 99);
-                ringsum(FA::Funke, e.nach, .9f, 4, .4f, 14, {255, 244, 150, 255}, .09f, .06f);
+            case EA::LichtHeil:  // nach.x: der Magier, der heilt
+                lichtZeit[int(e.wert)] = LICHT_BAND, lichtVon[int(e.wert)] = int(e.nach.x);
+                ringsum(FA::Funke, e.pos, .8f, 7, .5f, 26, {255, 236, 130, 255}, .05f, .07f);
                 break;
             case EA::Explosion:
                 wackel = std::max(wackel, .45f);
@@ -2778,12 +2788,15 @@ void viewTakt(const Welt& w) {
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
     kfTakt(w), wgTakt(w);
     for (int i = 0; i < 4; i++) {
+        if (lichtZeit[i] > 0) lichtZeit[i]--;
         if (bereitZeit[i] > 0) bereitZeit[i]--;
         if (leerZeit[i] > 0) leerZeit[i]--;
         if (wechselZeit[i] > 0) wechselZeit[i]--;
         if (ringZeit[i] > 0) ringZeit[i]--;
-        if (w.sp[i].aktiv && w.sp[i].vorher.kreuz >= 0 && w.sp[i].vorher.kreuz % 2 == 0 && w.sp[i].gelernt && (w.ruhig() || w.sp[i].held == Held::Schnitzer) && !w.wahlZeit)
-            ringZeit[i] = std::max(ringZeit[i], 44);
+        if (w.sp[i].aktiv && w.sp[i].vorher.kreuz >= 0 && w.sp[i].vorher.kreuz % 2 == 0 && w.sp[i].gelernt && !w.wahlZeit) {
+            if (w.waffeFrei(i)) ringZeit[i] = std::max(ringZeit[i], 44);
+            else if (w.level && w.spiel.art == SA::Keins && w.sp[i].z == SZ::Frei && w.sp[i].waffen > 1 && !w.sp[i].getauscht && !(w.plan.arena && w.kampf >= 0) && std::none_of(worte.begin(), worte.end(), [&](auto& q) { return q.t == WECHSEL_WO; })) worte.push_back({WECHSEL_WO, w.sp[i].pos, 0, SPF[i]});
+        }
         if (w.sp[i].aktiv && w.sp[i].z == SZ::Rolle && !w.sp[i].graebt && !w.sp[i].kraftlauf && w.sp[i].t % 5 == 2)
             plus(FA::Staub, w.sp[i].pos, .15f, .5f + zf() * .2f, 18, {255, 250, 232, 255}, {0, .008f, 0}, zf() * 360);
         auto& p = w.sp[i];
@@ -3881,7 +3894,7 @@ static void effekte(const Welt* w) {
                         steht({z.pos.x + sinf(a) * r, h + k * .2f, z.pos.z + cosf(a) * r}, .24f, 0, zuv(6),
                               mitA(farbe(z.el), (230 - k * 50) / 255.f));
                 }
-    if (w) wolkenBild(*w);
+    if (w) wolkenBild(*w), lichtHeilBild(*w);
     if (w) tiefeBlasen(*w), turmLicht(*w);
     if (w)
         for (auto& z : w->zo)
@@ -4642,7 +4655,8 @@ static void waffenRing(const Welt& w, int i) {
         float x = m.x + dx[k] * 81 * auf, y = m.y + dy[k] * 81 * auf, g = (k == gew ? 62 : 42) * auf;
         DrawCircleV({x, y}, (k == gew ? 35 : 27) * auf, mitA(k == gew ? SPF[i] : Color{40, 30, 62, 200}, a));
         DrawTexturePro(tSymbol, sym(symbolWahl(q)), {x - g / 2, y - g / 2, g, g}, {}, 0,
-                       mitA(WHITE, k == gew ? a : a * .8f));
+                       mitA(WHITE, k == gew ? a : p.held != Held::Schnitzer && k >= p.waffen ? a * .25f : a * .8f));
+        if (p.held != Held::Schnitzer && k >= p.waffen) DrawTexturePro(tWelt, wfeld(11), {x - 13, y - 13, 26, 26}, {}, 0, mitA(WHITE, a));
     }
 }
 struct Tafel {
@@ -4653,7 +4667,7 @@ static const Tafel WEG[HELDEN][3] = {{{"Klinge", "Voller Schlag wirbelt\nrund um
                                       {"Wächterin", "Schützt Freunde weit,\nlanger Speerstoß"}},
                                      {{"Feuer", "Gegner brennen nach,\nvoll: Feuerball"},
                                       {"Eis", "Friert Gegner ein,\nFreunde zerschlagen sie"},
-                                      {"Licht", "Deine Treffer heilen,\ndie Kuppel auch"}},
+                                      {"Licht", "Heilt Freunde und\nweckt sie viel schneller"}},
                                      {{"Scharfschütze", "Weiter Schuss, markiert\nGegner für alle"},
                                       {"Netzwerfer", "Netze halten Gegner\nfest, auch als Falle"},
                                       {"Bombenwerfer", "Große Bomben, die\nin drei zerspringen"}},
@@ -4683,27 +4697,16 @@ static int symbolVb(int v) {
     return S[v];
 }
 static void auswahlBild(const Welt& w) {
-    bool alle = false;  // erste Wahl: die Richtung. Wer schon eine hat (Tamo immer), verbessert sich
-    for (auto& p : w.sp) alle |= p.aktiv && p.neuWeg;
     DrawRectangle(0, 0, 1280, 632, {30, 22, 50, 105});
     viewText(TextFormat("Stufe %d!", w.teamStufe - std::max(0, w.offen - 1)), 640, 62, 88, {255, 238, 170, 255}, 1);
-    viewText(alle ? "Wähle deinen Weg" : w.offen > 1 ? TextFormat("Jeder sucht sich etwas aus (noch %d)", w.offen) : "Jeder sucht sich etwas aus", 640, 154, 40, WHITE, 1);
+    viewText(w.offen > 1 ? TextFormat("Jeder sucht sich etwas aus (noch %d)", w.offen) : "Jeder sucht sich etwas aus", 640, 154, 40, WHITE, 1);
     viewTasten("Hoch und runter: aussuchen      A nehmen", 640, 204, 27, {225, 220, 240, 255}, 1);
-    bool tamo = false;
-    for (auto& p : w.sp) tamo |= p.aktiv && p.held == Held::Schnitzer;
-    if (alle && w.spielerzahl() > 1)
-        viewText(tamo ? "Zusammen stark:  Haut alle auf Tamos Totems!      Eis + Schlag      Feuer + Bombe"
-                      : "Zusammen stark:  Eis + Schlag      Feuer + Bombe      Netz + Pfeil",
-                 640, 244, 27, {255, 226, 130, 255}, 1);
     for (int i = 0; i < 4; i++) {
         auto& p = w.sp[i];
         if (!p.aktiv) continue;
-        const bool weg = p.neuWeg;
         float x = 16 + i * 312.f, y = 296;
         DrawRectangleRounded({x, y, 292, 326}, .1f, 8, {40, 30, 62, 235});
         DrawRectangleRounded({x, y, 292, 10}, 1, 6, SPF[i]);
-        Spieler q = p;
-        q.gelernt = true;
         for (int n = 0; n < 3; n++) {
             float zy = y + 20 + n * 72;
             bool hier = n == p.zeiger;
@@ -4712,21 +4715,21 @@ static void auswahlBild(const Welt& w) {
                                      p.gewaehlt ? Color{70, 150, 90, 255} : mitA(SPF[i], .55f));
             float g = hier ? 58 + 3 * sinf(w.wahlZeit * .12f) : 48;
             Color c = hier || !p.gewaehlt ? WHITE : Color{255, 255, 255, 80};
-            q.wahl = n;
-            DrawTexturePro(tSymbol, sym(weg ? symbolWahl(q) : symbolVb(p.angebot[n])),
+            DrawTexturePro(tSymbol, sym(symbolVb(p.angebot[n])),
                            {x + 42 - g / 2, zy + 34 - g / 2, g, g}, {}, 0, c);
-            viewText(weg ? WEG[int(p.held)][n].name : besser(p.held, p.angebot[n]).name, x + 78, zy + 20, 28, c);
+            viewText(besser(p.held, p.angebot[n]).name, x + 78, zy + 20, 28, c);
         }
         if (p.gewaehlt)
             viewText("Fertig!", x + 146, y + 256, 34, {160, 255, 160, 255}, 1);
         else {
-            std::string t = weg ? WEG[int(p.held)][p.zeiger].was : besser(p.held, p.angebot[p.zeiger]).was;
+            std::string t = besser(p.held, p.angebot[p.zeiger]).was;
             auto u = t.find('\n');
             viewText(t.substr(0, u).c_str(), x + 146, y + 244, 25, {255, 244, 200, 255}, 1);
             viewText(t.substr(u + 1).c_str(), x + 146, y + 276, 25, {255, 244, 200, 255}, 1);
         }
     }
 }
+#include "kammer.h"
 static void ordenBild(const Welt& w) {
     static const struct {
         const char *name, *was;
@@ -5122,7 +5125,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     for (int i = 0; i < MAX_GEGNER; i++) {
         auto& g = w.ge[i];
         auto& b = bGe[i];
-        if (!g.lebt || steht(g.art) || g.art > Art::Zauberer || g.steckt > 0) {
+        if (!g.lebt || steht(g.art) || g.art > Art::Zauberer || g.steckt > 0 || (w.imDorf() && i == w.puppe)) {  // die Puppe steht in dorf.h
             b.anim = -1;
             continue;
         }
@@ -5840,11 +5843,11 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
             DrawTexturePro(tWelt, wfeld(s.ziele[z] ? 5 : 6), {x + 266, 594, 38, 38}, {}, 0, WHITE);
         }
     viewTasten(TextFormat("Links, rechts: Level%s%s      B zurück", s.offen ? "      A Los geht's!" : "",
-                          dorf ? "      Y ins Dorf" : ""),
-               640, 660, 30, WHITE);
-    if (dorf == 2) {  // im Schrank hängt etwas, das noch niemand gesehen hat
+                          !dorf ? "" : *viewHalbe ? "      Y ins Dorf      R oder SR Rüstkammer" : "      Y ins Dorf      R Rüstkammer"),
+               640, 660, 28, WHITE);
+    if (dorf == 2) {  // in der Rüstkammer hängt etwas, das noch niemand gesehen hat
         DrawRectangleRounded({640 - 236, 474, 472, 46}, .5f, 8, {92, 70, 150, 240});
-        viewText("Im Dorf hängt etwas Neues im Schrank!", 640, 481 + 2 * sinf(zeit * 4), 29, {255, 238, 170, 255}, 1);
+        viewText("In der Rüstkammer hängt etwas Neues!", 640, 481 + 2 * sinf(zeit * 4), 29, {255, 238, 170, 255}, 1);
     }
     if (s.offen && s.stufe >= 0)
         viewText(TextFormat("geschafft: %s", SN[s.stufe]), 1106, 546, 26,

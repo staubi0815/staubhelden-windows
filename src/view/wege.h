@@ -74,7 +74,7 @@ struct WgZahl { int wen, art, t; float summe; V2 p; float hoch, seit, weicht = 0
 static std::vector<WgZahl> wgZahlen;
 static int wgPause = -1;  // Takt, in dem die Pause steht: Da stören die Zahlen hinter der Schrift
 static void wgZaehlt(const Welt& w, const Ereignis& e) {
-    if (!viewZahlen || (viewZahlen == 1 && !w.plan.arena)) return;
+    if (!w.imDorf() && (!viewZahlen || (viewZahlen == 1 && !w.plan.arena))) return;  // an der Übungspuppe immer
     const int wen = int(e.nach.x), art = int(e.nach.z);
     for (auto& z : wgZahlen)  // kurz hintereinander auf denselben: Die Zahl wächst, statt dass es zehn werden
         if (z.wen == wen && (z.art == 2) == (art == 2) && z.t < 24) {

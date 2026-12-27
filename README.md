@@ -30,7 +30,8 @@ und eine Grafikkarte mit OpenGL 3.3. Windows warnt beim ersten Start, weil das P
 | Gegner anvisieren | L (linke Schultertaste) | Umschalt links |
 | Schild oder Heldenfähigkeit | ZL (linker Abzug) | C |
 | Item benutzen | ZR (rechter Abzug) | R |
-| Item und Waffe wählen | Steuerkreuz | 1 bis 4 |
+| Item wählen, Tamos Totem wechseln | Steuerkreuz | 1 bis 4 |
+| Rüstkammer: Waffe, Steine, Items, Kostüm | im Dorf Y, auf der Karte R | im Dorf S, auf der Karte F |
 | Pause mit Tastenhilfe | Start | Enter |
 
 Computer-Mitspieler holt man im Menü mit Y (Tastatur: B) dazu.

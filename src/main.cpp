@@ -18,7 +18,7 @@
 #include <rlgl.h>
 #include <stdexcept>
 using namespace sim;
-enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung, Erfolge };
+enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung, Erfolge, Kammer };
 // Je Ort drei Sekunden mit jeder Einstellung. einzeln: nach jedem Malschritt auf die Grafik warten und die Zeiten notieren
 struct MessPunkt {
     const char *name, *ort;  // Level, leer: 20 Gegner auf dem Kampfplatz
@@ -291,10 +291,18 @@ static int dorfBilder() {
     auto nichts = [](Welt&) {};
     s.merke("1-1", {true, false, false}, 1);
     raus += mach("d1-dorf-anfang", {V2{-3, 1}, {-1, 2}, {1, 2}, {-5, 3.6f}}, {}, -1, nichts);
-    raus += mach("d2-dorf-schrank-leer", {V2{6, -2}, {-1, -2.4f}, {1, 2}, {3, 3}}, {}, -1, nichts);
+    raus += mach("d2-dorf-kammer-leer", {V2{6.6f, -2}, {-1, -2.4f}, {1, 2}, {3, 3}}, {}, -1, nichts);
     for (int i = 0; i < 10; i++) s.merke(ALLE[i], {true, i != 4 && i != 7, true}, i == 0 ? 3 : 1);
     raus += mach("d3-dorf-voll", {V2{-1, 2}, {1, 1}, {2.4f, 2}, {-2.6f, 1}}, {1, 2, 3, 4}, -1, nichts);
-    raus += mach("d4-schrank", {V2{4.9f, -2.6f}, {6, -2}, {7.2f, -2.2f}, {8.2f, -2.9f}}, {2, 1, 2, 1}, -1, nichts);
+    raus += mach("d4-kammer", {V2{5.2f, -2.6f}, {4.6f, 1}, {7.8f, 1.2f}, {8.4f, -2.6f}}, {2, 1, 2, 1}, -1, nichts);
+    raus += mach("d4b-puppe", {V2{4.6f, .9f}, {3.2f, 2.6f}, {8.2f, 2.8f}, {9, .9f}}, {}, -1, [](Welt& w) {
+        for (auto& p : w.sp) p.gelernt = true;
+        for (int t = 0; t < 50; t++) {
+            std::array<Eingabe, 4> e;
+            for (int i = 0; i < 4; i++) w.sp[i].blick = sim::norm(w.plan.puppe - w.sp[i].pos), e[i].angriff = i != 3 && t % 20 < 3;
+            w.tick(e), viewEreignisse(w), viewTakt(w);
+        }
+    });
     raus += mach("d5-spieluhr", {V2{-1.4f, -2.6f}, {0, -2.4f}, {1.4f, -2.6f}, {3, 3}}, {3, 3, 3, 3}, -1, nichts);
     raus += mach("d6-spieluhr-spielt", {V2{-1.4f, -2.6f}, {0, -2.4f}, {1.4f, -2.6f}, {3, 3}}, {4, 4, 4, 4}, 3, nichts);
     raus += mach("d7-links", {V2{-8, 3.4f}, {-10, 3}, {-12, -1}, {-14, -3.9f}}, {1, 1, 1, 2}, -1, nichts);
@@ -316,6 +324,45 @@ static int dorfBilder() {
     l.wahl = 6, l.seitKauf = 99;
     zweimal("d15-laden-fertig", [&] { viewLaden(l, 9); });
     for (int k = 1; k < 4; k++) l.erklaert = k, zweimal(("d1" + std::to_string(5 + k) + "-laden-erklaert").c_str(), [&] { viewLaden(l, 9.3f); });
+    // Die Seite der Rüstkammer: ganz am Anfang, später mit vollem Schrank, und aus der Pause heraus
+    KammerBild q;
+    q.frei[0] = true;
+    for (int i = 0; i < 4; i++) {
+        auto& f = q.p[size_t(i)];
+        f.dabei = i < 3, f.held = i, f.waffen = i == 3 ? 3 : 1, f.zeile = std::array{0, 1, 2, 3}[size_t(i)], f.mit = {0, -1}, f.tasche[0] = 1;
+    }
+    zweimal("d30-kammer-anfang", [&] { viewKammer(q, {}, 9); });
+    q.plaetze = 3, q.stufe = {1, 2, 0, 3, 0, 1, 1, 0}, q.frei.fill(true), q.frei[7] = q.frei[9] = false;
+    for (int i = 0; i < 4; i++) {
+        auto& f = q.p[size_t(i)];
+        f.dabei = true, f.held = std::array{0, 1, 3, 2}[size_t(i)], f.waffen = 3, f.waffe = std::array{1, 2, 0, 1}[size_t(i)], f.traegt = {3, i, -1}, f.stein = 3, f.item = 2, f.mit = {0, 2};
+        f.tasche = {3, 1, 2, 0, 1, 0}, f.kostuem = std::array{2, 4, 0, 10}[size_t(i)];
+    }
+    zweimal("d31-kammer-voll", [&] { viewKammer(q, {}, 9); });
+    for (int i = 0; i < 4; i++) q.p[size_t(i)].zeile = std::array{3, 0, 0, 1}[size_t(i)];
+    q.p[3].held = 4, q.p[3].fertig = true, q.p[1].computer = true;
+    zweimal("d32-kammer-fertig", [&] { viewKammer(q, {}, 9.4f); });
+    {
+        waehle("1-2");
+        Welt w;
+        w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 3, -1}, 3);
+        viewKamera(w, true);
+        for (int t = 0; t < 60; t++) w.tick({}), viewEreignisse(w), viewTakt(w);
+        q.nurWaffe = true, q.p[3].dabei = false, q.p[1].computer = false, q.p[0].verbraucht = true, q.p[2].fertig = true;
+        for (int i = 0; i < 3; i++) q.p[size_t(i)].zeile = 0;
+        zweimal("d33-pause-tauschen", [&] { viewZeichne(w, {}, true), viewPause(w, 0, false, true, 0, 1, true); });
+        zweimal("d34-kammer-pause", [&] { viewZeichne(w, {}, true), viewKammer(q, {}, 9); });
+        // Lichtstab: das Band zum Freund
+        w.sp[1].gelernt = true, w.sp[1].wahl = 2, w.sp[0].leben = 1, w.sp[0].pos = w.sp[1].pos + V2{3.2f, .6f};
+        for (int t = 0; t < 200 && w.sp[0].leben == 1; t++) {  // voll laden und loslassen: Lichtwelle
+            std::array<Eingabe, 4> e;
+            e[1].angriff = t < 110;
+            w.tick(e), viewEreignisse(w), viewTakt(w);
+        }
+        viewKamera(w, true);
+        for (int t = 0; t < 20; t++) w.tick({}), viewEreignisse(w), viewTakt(w);
+        zweimal("d35-lichtband", [&] { viewZeichne(w, {}, true); });
+    }
     // Diamanten und Freundschaftsleuchten in einem Level
     waehle("7-1");
     for (int art = 0; art < 3; art++) {
@@ -3092,7 +3139,9 @@ int main(int c, char** v) {
     std::string neuerHeld;  // Held, der gerade frei wurde
     LevelPlan dorfPlanJetzt;
     DorfBild dorfBild;
-    std::array<bool, 4> umgezogen{};
+    KammerBild kammer;
+    Bildschirm kammerZurueck = Bildschirm::Dorf;
+    bool tauscht = false;   // in der Pause liegt gerade die Waffenwahl über dem Level
     bool karteNeu = false;  // Karte wurde gerade geöffnet
     bool weiter = false;    // nach einem Sieg: die Gruppe läuft zur nächsten Station
     double schlossAb = -9;  // da wollte jemand über ein Schloss laufen
@@ -3213,6 +3262,7 @@ int main(int c, char** v) {
         auto X = [](const Knoepfe& q) { return q.spiel.spezial; };
         auto Y = [](const Knoepfe& q) { return q.zusatz; };
         auto P = [](const Knoepfe& q) { return q.start; };
+        auto R = [](const Knoepfe& q) { return q.schulterR; };
         auto M = [](const Knoepfe& q) { return q.minus; };
         auto einer = [&](auto f) {
             bool j = false;
@@ -3250,8 +3300,10 @@ int main(int c, char** v) {
                 w.sp[i].computer = platz[i].computer;
                 if (!platz[i].dabei) continue;
                 w.sp[i].engel = platz[i].engel && stufe != Stufe::Hardcore;
-                int g = st.platz[i].wahl[platz[i].held];  // was der Held im Abenteuer schon gelernt hat
+                if (!platz[i].computer) st.platz[i].held = platz[i].held;
+                int g = st.waffe(i);  // aus der Rüstkammer
                 if (platz[i].computer) g = plan.nummer == "1-1" ? -1 : i % 3;
+                else w.sp[i].waffen = st.waffen(platz[i].held);
                 if (g >= 0) w.sp[i].gelernt = true, w.sp[i].wahl = g;
                 if (arena && arenaPlatz)  // beim Weiterspielen gilt, was dieser Held sich ausgesucht hat
                     if (const auto weg = st.arenaPfad(int(stufe), platz[i].held); weg[0] + weg[1] + weg[2] == w.pfadWelle - w.zyklus) w.pfadSetzen(i, weg);
@@ -3264,6 +3316,7 @@ int main(int c, char** v) {
                     auto& t = st.platz[i];
                     if (!st.geschafft("1-1")) t.tasche[0] = std::max(t.tasche[0], 1);  // einer zum Kennenlernen, danach muss man ihn finden
                     w.sp[i].tasche = t.tasche, w.sp[i].item = t.item;
+                    for (size_t n = 0; n < t.mit.size(); n++) w.sp[i].mit[n] = t.mit[n] < 0 ? -2 : t.mit[n];
                 }
             w.edel = st.torStand(0).offen && mini < 0, edelGut = geerntet = 0;
             for (int i = 0; i < 4 && w.edel; i++)
@@ -3289,7 +3342,7 @@ int main(int c, char** v) {
             }
             viewEreignisse(w);
             viewKamera(w, true);
-            pause = frage = false;
+            pause = frage = tauscht = false;
             tafel = 0, tafelPlatz = -1;
             for (auto& q : still) q = 0;
             gefragt = -1;
@@ -3375,7 +3428,7 @@ int main(int c, char** v) {
                             }
                     }
                 }
-                if (!testAuf && imSpiel) pause = false;
+                if (!testAuf && imSpiel) pause = tauscht = false;
                 for (int i = 0; i < 4; i++) {
                     k[i] = a[i] = ruhe(k[i]);
                     if (!testAuf) w.sp[i].vorher = roh[i].spiel;
@@ -3418,6 +3471,16 @@ int main(int c, char** v) {
             karteNeu = true;
             if (st.torPruefen()) torAb = jetzt, sichern(), ton::spiel(ton::K::Motiv);
         };
+        auto ruesten = [&] {  // im Dorf: Waffe und Kraftsteine anlegen, damit man beides an der Puppe ausprobieren kann
+            for (int i = 0; i < 4; i++) {
+                auto& p = w.sp[i];
+                if (!platz[i].dabei || platz[i].computer) continue;
+                st.platz[i].held = platz[i].held;
+                p.waffen = st.waffen(platz[i].held);
+                if (const int g = st.waffe(i); g >= 0) p.gelernt = true, p.wahl = g, p.kombo = p.ladung = 0, p.voll = p.halten = false;
+                w.steineTragen(i, st.stufen(platz[i].held));
+            }
+        };
         auto insDorf = [&] {
             wo = Bildschirm::Dorf;
             dorfPlanJetzt = dorfJetzt(st);
@@ -3428,17 +3491,102 @@ int main(int c, char** v) {
             w.starteLevel(werte, dorfPlanJetzt, Stufe::Leicht, h, uint32_t(jetzt * 1000) | 1);
             for (int i = 0; i < 4; i++) {
                 w.sp[i].computer = platz[i].computer;
-                if (int g = platz[i].dabei ? st.platz[i].wahl[platz[i].held] : -1; g >= 0 && !platz[i].computer)
-                    w.sp[i].gelernt = true, w.sp[i].wahl = g;
                 w.sp[i].vorher = k[i].spiel;
             }
+            ruesten();
             viewKamera(w, true);
             rest = 0, seiteAb = jetzt;
         };
-        auto gelernt = [&] {  // Richtungen aus dem Abenteuer merken
+        auto gelernt = [&] {  // die Waffe merken: nach dem Level, aus der Pause und vom Üben an der Puppe
             for (int i = 0; i < 4; i++)
                 if (platz[i].dabei && !platz[i].computer && w.sp[i].gelernt)
                     st.platz[i].wahl[platz[i].held] = w.sp[i].wahl;
+        };
+        // ---------- Rüstkammer ----------
+        auto tauschGeht = [&] {  // Waffenwahl in der Pause: im Abenteuer einmal je Level, in der Arena zwischen zwei Karten
+            if (mini >= 0 || !w.level || w.gewonnen || w.verloren || (arena && w.kampf >= 0)) return false;
+            for (int i = 0; i < 4; i++)
+                if (platz[i].dabei && !platz[i].computer && w.sp[i].gelernt && w.sp[i].held != Held::Schnitzer && w.sp[i].waffen > 1) return true;
+            return false;
+        };
+        auto kammerBild = [&] {  // alles aus dem Spielstand, die Zeiger bleiben, wo sie sind
+            kammer.plaetze = st.plaetze(), kammer.stufe = st.steine;
+            for (int n = 0; n <= KOSTUEME; n++) kammer.frei[size_t(n)] = st.kleidFrei(n);
+            for (int i = 0; i < 4; i++) {
+                auto& p = kammer.p[size_t(i)];
+                const auto& q = st.platz[i];
+                p.dabei = platz[i].dabei, p.computer = platz[i].computer, p.held = platz[i].held;
+                if (!p.dabei) continue;
+                if (p.computer) {  // nur zum Ansehen
+                    p.waffe = i % 3, p.waffen = 3, p.traegt = {-1, -1, -1}, p.mit = {-1, -1}, p.tasche = {}, p.kostuem = 0;
+                    continue;
+                }
+                p.waffen = st.waffen(p.held), p.traegt = st.traegt[size_t(p.held)], p.mit = q.mit, p.tasche = q.tasche, p.kostuem = platz[i].kostuem;
+                if (!kammer.nurWaffe) p.waffe = std::max(0, st.waffe(i));
+            }
+        };
+        auto kammerAuf = [&](Bildschirm zurueck, bool nurWaffe) {
+            for (int i = 0; i < 4; i++) st.platz[i].held = platz[i].dabei && !platz[i].computer ? platz[i].held : st.platz[i].held;
+            kammer = {}, kammer.nurWaffe = nurWaffe, kammer.arenaPause = nurWaffe && arena;
+            kammerBild();
+            if (nurWaffe) {
+                tauscht = true;
+                for (int i = 0; i < 4; i++) {
+                    auto& p = kammer.p[size_t(i)];
+                    p.waffe = w.sp[i].wahl, p.verbraucht = w.sp[i].getauscht && !w.waffenRuhe(), p.fertig = p.dabei && (p.computer || w.sp[i].held == Held::Schnitzer);
+                }
+            } else {
+                kammerZurueck = zurueck, wo = Bildschirm::Kammer, st.gesehen = st.kleider();
+            }
+            seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
+        };
+        auto kammerSchritt = [&] {  // Eingaben aller Spieler, jeder in seinem Feld. Ja: alle sind fertig
+            auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
+            auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
+            auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.5f || q.spiel.kreuz == 0; };
+            auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .5f || q.spiel.kreuz == 2; };
+            if (jetzt - seiteAb < .3) return false;
+            bool alle = true;
+            for (int i = 0; i < 4; i++) {
+                auto& p = kammer.p[size_t(i)];
+                if (!p.dabei || p.computer || fort[i] > .5) continue;
+                const int quer = neu(i, re) - neu(i, li), laengs = kammer.nurWaffe ? 0 : neu(i, runter) - neu(i, hoch);
+                const bool a_ = neu(i, A), b_ = neu(i, B);
+                if (p.fertig) {
+                    if ((quer || laengs || a_) && !(kammer.nurWaffe && p.held == int(Held::Schnitzer))) p.fertig = false, ton::spiel(ton::K::Knopf, .6f);
+                } else if (b_)
+                    p.fertig = true, ton::spiel(ton::K::Bereit, .7f);
+                else if (laengs)
+                    p.zeile = std::clamp(p.zeile + laengs, 0, 3), ton::spiel(ton::K::Knopf, .6f);
+                else if (p.zeile == 0 && (quer || a_)) {
+                    const int hin = a_ ? (p.waffe + 1) % std::max(1, p.waffen) : p.waffe + quer;
+                    if (p.held == int(Held::Schnitzer) || p.verbraucht || hin < 0 || hin >= p.waffen || hin == p.waffe) ton::spiel(ton::K::Leer);
+                    else {
+                        p.waffe = hin, ton::spiel(ton::K::Wandel, .7f);
+                        if (!kammer.nurWaffe) st.platz[i].wahl[size_t(p.held)] = hin;
+                    }
+                } else if (p.zeile == 1 && a_) {
+                    const int ging = st.anlegen(p.held, p.stein);
+                    ton::spiel(ging == 1 ? ton::K::Bereit : ging ? ton::K::Blatt : ton::K::Leer);
+                } else if (p.zeile == 1 && quer && kammer.plaetze)
+                    p.stein = (p.stein + quer + KRAFTSTEINE) % KRAFTSTEINE, ton::spiel(ton::K::Knopf, .6f);
+                else if (p.zeile == 2 && a_)
+                    ton::spiel(st.packe(i, p.item) ? ton::K::Bereit : ton::K::Blatt);
+                else if (p.zeile == 2 && quer)
+                    p.item = (p.item + quer + ITEMS) % ITEMS, ton::spiel(ton::K::Knopf, .6f);
+                else if (p.zeile == 3 && (quer || a_)) {
+                    auto& kleid = st.platz[i].kleid[size_t(p.held)];
+                    const int war = p.kostuem, um = quer < 0 ? KOSTUEME : 1;
+                    kleid = war;
+                    do kleid = (kleid + um) % (KOSTUEME + 1);
+                    while (!st.kleidFrei(kleid));
+                    platz[i].kostuem = viewKostuem[i] = kleid;
+                    ton::spiel(kleid != war ? ton::K::Wandel : ton::K::Leer, .7f);
+                }
+                alle &= p.fertig;
+            }
+            kammerBild();
+            return alle || einer(P);
         };
         auto blaettern = [&](const std::vector<Seite>& b, Bildschirm danach) {
             if (einer(P) || b.empty())
@@ -3588,13 +3736,15 @@ int main(int c, char** v) {
                       !offenesDorf                ? 0
                       : st.kleider() > st.gesehen ? 2
                                                   : 1, float(jetzt - schlossAb), float(jetzt - torAb));
-            bool los = !karteNeu && einer(A), weg = !karteNeu && einer(B), dorf = !karteNeu && offenesDorf && einer(Y);
+            bool los = !karteNeu && einer(A), weg = !karteNeu && einer(B), dorf = !karteNeu && offenesDorf && einer(Y), ruest = !karteNeu && offenesDorf && einer(R);
             karteNeu = false;
             if (weiter) weiter = false, station += station + 1 < int(f.size()) && f[size_t(station) + 1].offen;  // vom geschafften Level zum nächsten laufen
             if (weg)
                 zumMenue();
             else if (dorf)
                 insDorf();
+            else if (ruest)
+                kammerAuf(Bildschirm::Karte, false);
             else if (los && f[station].offen) {
                 waehle(f[station].nummer);
                 st.zuletzt = f[station].nummer;
@@ -3781,13 +3931,28 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Arena) {
             if (einer(X)) stufe = Stufe((int(stufe) + 1) % STUFEN), ton::spiel(ton::K::Knopf);
             const int halt = st.arenaWeiter(int(stufe));
-            viewArena(st.arena(int(stufe)), halt ? halt / 10 / 7 * 31 + halt / 10 % 7 * 5 + 1 : 0, halt % 10, stufe, float(jetzt));
+            viewArena(st.arena(int(stufe)), halt ? halt / 10 / 7 * 31 + halt / 10 % 7 * 5 + 1 : 0, halt % 10, stufe, float(jetzt), st.geschafft("1-1"));
             const bool weiter = einer(A), neuAb = halt && einer(Y);
             if (jetzt - seiteAb > .3 && einer(B))
                 zumMenue();
             else if (jetzt - seiteAb > .3 && (weiter || neuAb)) {
                 arenaPlatz = neuAb ? 0 : halt / 10, arenaLeben = neuAb ? 0 : halt % 10;
                 waehle("A"), start(), wo = Bildschirm::Spiel;
+            } else if (jetzt - seiteAb > .3 && st.geschafft("1-1") && einer(R))
+                kammerAuf(Bildschirm::Arena, false);
+        } else if (wo == Bildschirm::Kammer) {
+            const bool zu = kammerSchritt();
+            viewKammer(kammer, e, float(jetzt));
+            if (zu) {
+                sichern(), wo = kammerZurueck, seiteAb = jetzt;
+                if (wo == Bildschirm::Karte) viewBuehne(&karte.plan), karteNeu = true;
+                if (wo == Bildschirm::Dorf) {
+                    ruesten(), viewKamera(w, true);
+                    for (int n = 0; n < 4; n++) {
+                        w.sp[size_t(n)].vorher = k[n].spiel;
+                        if (platz[n].dabei) viewUmziehen(w, n);
+                    }
+                }
             }
         } else if (wo == Bildschirm::ArenaErgebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
@@ -3820,15 +3985,10 @@ int main(int c, char** v) {
                     else
                         ton::spiel(ton::K::Leer);
                 }
-                if (was == DorfOrt::Schrank) {
-                    auto& kleid = st.platz[i].kleid[platz[i].held];
-                    const int war = kleid;
-                    do kleid = (kleid + 1) % (KOSTUEME + 1);
-                    while (!st.kleidFrei(kleid));
-                    if (kleid != war) viewUmziehen(w, i), ton::spiel(ton::K::Wandel, .7f), umgezogen[i] = true;
-                    platz[i].kostuem = viewKostuem[i] = kleid;
+                if (was == DorfOrt::Kammer) {
+                    kammerAuf(Bildschirm::Dorf, false);
+                    break;
                 }
-                if (was == DorfOrt::Schrank && st.gesehen != st.kleider()) st.gesehen = st.kleider();
                 if (was == DorfOrt::Laden) laden.held = platz[i].held, laden.erklaert = !st.ladenGesehen, kaufAb = -99, wo = Bildschirm::Laden, seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
             }
             if (dorfBild.lied >= 0) {
@@ -3855,8 +4015,7 @@ int main(int c, char** v) {
                 ruettel::takt(w);
             }
             viewDorf(w, e, platz, dorfBild, float(jetzt - seiteAb));
-            for (int i = 0; i < 4; i++)  // speichern, sobald jemand fertig umgezogen ist
-                if (umgezogen[i] && w.dorfOrt(i).first != DorfOrt::Schrank) umgezogen[i] = false, sichern();
+            gelernt();  // wer an der Puppe eine Waffe lieb gewinnt, nimmt sie auch mit
             if (wo == Bildschirm::Dorf && einer(P) && jetzt - seiteAb > .4) sichern(), zurKarte();
         } else if (wo == Bildschirm::Laden) {
             auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
@@ -3897,7 +4056,7 @@ int main(int c, char** v) {
             for (int n = 0; n < KRAFTSTEINE; n++) laden.preis[size_t(n)] = st.preis(n);
             viewLaden(laden, float(jetzt));
             if (bereit && !laden.erklaert && (einer(B) || einer(P))) {
-                sichern(), wo = Bildschirm::Dorf, seiteAb = jetzt;
+                sichern(), ruesten(), wo = Bildschirm::Dorf, seiteAb = jetzt;  // Neues wirkt gleich an der Puppe
                 for (int n = 0; n < 4; n++) w.sp[size_t(n)].vorher = k[n].spiel;
             }
         } else if (wo == Bildschirm::Vorher) {
@@ -3917,6 +4076,19 @@ int main(int c, char** v) {
                 zurKarte();
             }
         } else if (wo == Bildschirm::Spiel) {
+            if (tauscht) {  // die Waffenwahl liegt über der Pause
+                bHalten = -1;  // B erst loslassen, sonst führt „fertig“ gleich aus dem Level
+                if (kammerSchritt()) {
+                    tauscht = false;
+                    for (int i = 0; i < 4; i++)
+                        if (platz[i].dabei && !platz[i].computer) w.tausche(i, kammer.p[size_t(i)].waffe);
+                    gelernt(), sichern();
+                }
+                for (int i = 0; i < 4; i++) k[i] = a[i] = ruhe(k[i]);
+            } else if (pause && !frage && !tafel && !hilfe && einer(A) && tauschGeht()) {
+                kammerAuf(Bildschirm::Spiel, true);
+                for (int i = 0; i < 4; i++) k[i] = a[i] = ruhe(k[i]);
+            }
             for (int i = 0; i < 4; i++) {
                 if (frage && !pause) {  // A und B kurz sperren, im Kampf drückt man die ständig
                     if (jetzt - frageAb < .8 || !(neu(i, A) || neu(i, B))) continue;
@@ -3962,12 +4134,12 @@ int main(int c, char** v) {
             }
             // Zum Menü nur mit gehaltenem B: B ist im Kampf die Abwehr, ein Druck darf das Level nicht beenden
             bool bGedrueckt = false;
-            for (auto& q : k) bGedrueckt |= B(q);
+            for (auto& q : roh) bGedrueckt |= B(q);  // auch wenn das Menü davor die Taste verschluckt hat
             if (!pause)
                 bHalten = -1;  // wer beim Pausieren gerade abwehrt, muss erst loslassen
             else if (!bGedrueckt)
                 bHalten = 0;
-            else if (bHalten >= 0)
+            else if (bHalten >= 0 && !tauscht)
                 bHalten += dt;
             if (pause && einer(X)) {
                 ton::musikAn(!ton::musikAn());
@@ -3978,7 +4150,7 @@ int main(int c, char** v) {
             if (bHalten > 1) {
                 bHalten = 0;
                 if (arena)
-                    ernten(), sichern(), zurArena();
+                    ernten(), gelernt(), sichern(), zurArena();
                 else if (mini >= 0)
                     zurAuswahl();
                 else
@@ -4007,7 +4179,10 @@ int main(int c, char** v) {
                 w.tick(in);
                 if (w.taschen && !arena)  // was verbraucht oder gefunden ist, bleibt es auch nach einem Abbruch
                     for (int i = 0; i < 4; i++)
-                        if (platz[i].dabei && !platz[i].computer) st.platz[i].tasche = w.sp[i].tasche, st.platz[i].item = w.sp[i].item;
+                        if (platz[i].dabei && !platz[i].computer) {
+                            st.platz[i].tasche = w.sp[i].tasche, st.platz[i].item = w.sp[i].item;
+                            for (size_t n = 0; n < w.sp[i].mit.size(); n++) st.platz[i].mit[n] = std::max(w.sp[i].mit[n], -1);
+                        }
                 viewEreignisse(w);
                 viewTakt(w);
                 tonEreignisse(w, viewMitte());
@@ -4046,7 +4221,7 @@ int main(int c, char** v) {
                 if (wert != arenaLief && (karten || w.verloren)) {
                     for (auto& p : w.sp)
                         if (p.aktiv && stand::Stand::neueKarte(arenaLief, wert)) st.arenaPfad(int(stufe), int(p.held), p.pfad);
-                    arenaLief = wert, st.arenaHalt(int(stufe), wert);
+                    arenaLief = wert, st.arenaHalt(int(stufe), wert), gelernt();
                     ernten(), gespeichert = sichern();
                 }
             }
@@ -4103,7 +4278,8 @@ int main(int c, char** v) {
             viewZeichne(w, e, true);
             viewRuhig = false;
             if (pause) {
-                viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt));
+                if (tauscht) viewKammer(kammer, e, float(jetzt));
+                else viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt), tauschGeht());
             }
             if (pause) frageAb = jetzt;
             if (frage && !pause) viewFrage(float(jetzt - frageAb));
@@ -4154,7 +4330,7 @@ int main(int c, char** v) {
                 ton::leiser(wo == Bildschirm::Spiel ? 1 : .8f);
                 if (wo != Bildschirm::Spiel)
                     ton::musik(wo == Bildschirm::Messung ? ton::M::Aus
-                               : wo == Bildschirm::Dorf || wo == Bildschirm::Laden ? ton::M::Dorf
+                               : wo == Bildschirm::Dorf || wo == Bildschirm::Laden || (wo == Bildschirm::Kammer && kammerZurueck == Bildschirm::Dorf) ? ton::M::Dorf
                                                          : ton::M::Schlaflied);
             }
             tonWo = wo;

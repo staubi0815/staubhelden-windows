@@ -9,7 +9,7 @@ static void arenaHimmel(float zeit) {
         DrawCircleV({x + 12 * sinf(zeit * .6f + i), y}, 2.f + i % 3, {190, 160, 240, uint8_t(36 + 18 * (i % 3))});
     }
 }
-void viewArena(int best, int weiter, int leben, Stufe s, float zeit) {
+void viewArena(int best, int weiter, int leben, Stufe s, float zeit, bool kammer) {
     static Texture2D bilder{};  // tools/spielbilder.py: sechs Bilder, drei nebeneinander
     if (!bilder.id) bilder = lade("runden.png");
     arenaHimmel(zeit);
@@ -43,7 +43,7 @@ void viewArena(int best, int weiter, int leben, Stufe s, float zeit) {
         viewText(TextFormat("%s. Nach jeder fünften Welle wird gespeichert.", V[int(s)]), 640, 600, 32, {255, 222, 120, 255}, 1);
         viewTasten("A Los geht's!", 640, 638, 34, WHITE);
     }
-    viewTasten(TextFormat("X %s      B zurück", SN[int(s)]), 640, 680, 28, {225, 220, 240, 255});
+    viewTasten(TextFormat("X %s%s      B zurück", SN[int(s)], !kammer ? "" : *viewHalbe ? "      R oder SR Rüstkammer" : "      R Rüstkammer"), 640, 680, 28, {225, 220, 240, 255});
 }
 void viewArenaErgebnis(const Welt& w, const Einstellung& e, float zeit, int best, int vorher) {
     viewZeichne(w, e, false);
