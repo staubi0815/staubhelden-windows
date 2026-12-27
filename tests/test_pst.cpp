@@ -65,6 +65,7 @@ static E4 rechner(const Welt& x, float k) {
     return e;
 }
 static void leer(Welt& x) {
+    x.keinerKommt();
     for (auto& g : x.ge)
         if (!steht(g.art)) g.lebt = false;
 }
@@ -207,16 +208,15 @@ static void igel() {
             const int i = Pruefer::neu(x, Art::Igel, m);
             x.ge[size_t(i)].z = GZ::Laeuft;
             Pruefer::hau(x, i, 5, {1, 0}, 0);
-            const int l = x.sp[0].leben;
             int seit = -1;
             for (int t = 0; t < 160; t++) {
                 E4 e{};
                 if (x.ge[size_t(i)].zahl == 3 && seit < 0) seit = t;
                 e[0].hoch = spr && seit >= 0 && t - seit < 14;
                 x.sp[1].schutz = 5;
-                nur(x, i), x.tick(e);
+                const int vor = x.sp[0].schutz;
+                nur(x, i), x.tick(e), traf[spr] += x.sp[0].schutz > vor;  // auf Leicht tut nicht jeder Treffer weh
             }
-            traf[spr] = l - x.sp[0].leben;
         }
         PRUEFE(traf[0] > 0 && traf[1] == 0, "Stufe %d: stehend %d, springend %d", st, traf[0], traf[1]);
     }

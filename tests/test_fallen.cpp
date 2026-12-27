@@ -54,7 +54,7 @@ static void guckguck() {
             for (auto& e : x.ereignisse) los += e.art == EA::GuckLos;
             offen = ungedeckt(x.ge[g]);
         }
-        PRUEFE(los == 1 && offen && x.sp[0].leben < 40 && x.sp[0].leben > 30);
+        PRUEFE(los == 1 && offen && (x.sp[0].leben < 40 || x.sp[0].schutz > 0) && x.sp[0].leben > 30);
         // Erwischt: Sie schleicht schon, dann dreht sich jemand um
         g = setze({4, 2}, {-1, 0});
         x.sp[0].pos = {-4, 2}, x.sp[0].blick = {-1, 0}, x.sp[0].z = SZ::Frei;

@@ -28,7 +28,7 @@ using E4 = std::array<Eingabe, 4>;
 static Welt leer(const Werte& w, std::array<int, 4> h, Stufe s = Stufe::Mittel) {
     Welt x;
     x.starte(w, s, h, 5);
-    x.warteschlange.clear();
+    x.keinerKommt();
     x.wellenPause = 1 << 30;
     return x;
 }
@@ -773,8 +773,8 @@ int main() {
         a.starte(w, Stufe::Leicht, {0, -1, -1, -1}, 1);
         b.starte(w, Stufe::Schwer, {0, -1, -1, -1}, 1);
         c.starte(w, Stufe::Leicht, {0, 1, 2, 0}, 1);
-        PRUEFE(a.warteschlange.size() < b.warteschlange.size());
-        PRUEFE(a.warteschlange.size() < c.warteschlange.size());
+        PRUEFE(a.kommenNoch().size() < b.kommenNoch().size());
+        PRUEFE(a.kommenNoch().size() < c.kommenNoch().size());
     }
     puts("Steuerkreuz lernt um, aber nur in Ruhe");
     {
@@ -848,7 +848,7 @@ int main() {
             Welt x;
             x.starteLevel(w, p44, Stufe::Leicht, {h, (h + 1) % HELDEN, -1, -1}, 5);
             x.lerne(LERNEN);
-            x.kampf = 0, x.warteschlange.clear(), x.wellenPause = 1 << 20;
+            x.kampf = 0, x.keinerKommt(), x.wellenPause = 1 << 20;
             for (int i = 0; i < 2; i++) x.sp[i].pos = x.feldMitte() + V2{float(i) * 2, 0}, x.sp[i].energie = 100;
             bool kam[KANN] = {}, soll[KANN] = {};
             for (Kann k : LERNT[h]) soll[int(k)] = true;
@@ -1107,7 +1107,7 @@ int main() {
         lauf(x, e, 60);
         PRUEFE(x.sp[0].pos.x >= 24.4f);
         x.welle = int(x.wellen().size()) - 1;
-        x.warteschlange.clear();
+        x.keinerKommt();
         for (auto& g : x.ge)
             if (g.art != Art::Haufen) g.lebt = false;
         x.wellenPause = 0;
@@ -1348,7 +1348,7 @@ int main() {
     {
         auto x = nv({0, 1, -1, -1});
         while (x.wellenPause > 0) x.tick({});
-        x.warteschlange.clear();
+        x.keinerKommt();
         for (auto& g : x.ge) g.lebt = false;
         for (int i = 0; i < 2; i++) x.sp[i].schutz = 1 << 30;
         lauf(x, {}, TAKT * 60);
@@ -1451,7 +1451,7 @@ int main() {
         PRUEFE(x.pech == 2 && x.versuche == 2);
         x.helfer = true;
         x.sp[0].leben = 1;
-        x.warteschlange.clear();
+        x.keinerKommt();
         x.wellenPause = 0;
         for (auto& d : x.dinge)
             if (d.platz == 0) d.fertig = true;

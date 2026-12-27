@@ -46,7 +46,7 @@ static Welt neu(int wo, int n, Stufe st, uint32_t saat = 5, bool freunde = false
 }
 static void leer(Welt& x) {
     for (auto& g : x.ge) g.lebt = false;
-    x.warteschlange.clear();
+    x.keinerKommt();
 }
 static int loeweIn(Welt& x, V2 o, bool sitzt = true) {
     leer(x);

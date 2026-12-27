@@ -70,7 +70,7 @@ static void psSchafe(const Welt& w) {
 // ---------- Kristalligel ----------
 static void psIgel(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    const float T = w.takt + i * 23, dreh = atan2f(g.blick.x, g.blick.z), neu = g.z == GZ::Entsteht ? std::min(1.f, g.t / 34.f) : 1, mal = 1.22f;
+    const float T = w.takt + i * 23, dreh = atan2f(g.blick.x, g.blick.z), neu = entsteht(g) ? std::min(1.f, g.t / 34.f) : 1, mal = 1.22f;
     const Toenung t = toenung(g);
     const float unten = -1.3f * (1 - neu);
     if (g.zahl == 1) {  // zusammengerollt: Er zittert immer stärker, bis alles losfliegt
@@ -81,7 +81,7 @@ static void psIgel(const Welt& w, int i) {
         return void(leuchte(g.pos, 3.2f, .5f + .5f * u));
     }
     const bool nackt = g.zahl == 3, schlaeft = g.z == GZ::Betaeubt;
-    const float lauf = g.z == GZ::Laeuft && !nackt ? 1.f : 0.f, wippt = .05f * fabsf(sinf(T * .3f)) * lauf, roll = nackt ? .05f * sinf(T * .9f) : .06f * sinf(T * .3f) * lauf + (schlaeft ? .06f * sinf(T * .06f) : 0);
+    const float lauf = rennt(g) && !nackt ? 1.f : 0.f, wippt = .05f * fabsf(sinf(T * .3f)) * lauf, roll = nackt ? .05f * sinf(T * .9f) : .06f * sinf(T * .3f) * lauf + (schlaeft ? .06f * sinf(T * .06f) : 0);
     stelle(nackt ? T_PS_IGELNACKT : T_PS_IGEL, g.pos, unten + wippt, dreh, mal, 0, t.c, t.s).form[3] = roll;
     float waechst = 1;
     if (nackt) waechst = std::clamp((40 - float(g.dauer - g.t)) / 40, 0.f, .55f);  // sie sprießen schon wieder

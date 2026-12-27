@@ -138,7 +138,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         if (g.art == Art::Teil && (!x.bossKampf() || x.boss.leben <= 0 || x.boss.leben > x.boss.maxLeben))
             return "Boss: Leben falsch";
         if (g.leben <= 0 || g.leben > g.maxLeben) return "Gegner: Leben falsch";
-        if (!steht(g.art) && g.z != GZ::Schlaeft && x.kampf >= 0 &&
+        if (!steht(g.art) && !g.kommt && g.z != GZ::Schlaeft && x.kampf >= 0 &&
             !(g.art == Art::Teil && x.boss.heu && x.boss.luft) && !x.plan.kampf[x.kampf].f.drin(g.pos, -1.6f))
             return "Gegner außerhalb";
         bool lauert = std::any_of(x.dinge.begin(), x.dinge.end(),

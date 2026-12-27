@@ -74,7 +74,7 @@ static void pgRiese(const Welt& w) {
 }
 static void pgSchnecke(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    if (g.z == GZ::Entsteht || g.zahl == 0) return;  // oben an der Decke, man sieht nur den Schatten
+    if (entsteht(g) || g.zahl == 0) return;  // oben an der Decke, man sieht nur den Schatten
     const float T = w.takt + i * 13, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.12f;
     const Toenung t = toenung(g);
     float y = SN_STEHT, streckt = 1;
@@ -198,7 +198,7 @@ static void pgBoden(const Welt& w) {
     for (int i = 0; i < MAX_GEGNER; i++) {
         const auto& g = w.ge[size_t(i)];
         if (!g.lebt || g.art != Art::Schnecke || !imBlick(g.pos, 34)) continue;
-        const float neu = g.z == GZ::Entsteht ? std::min(1.f, g.t / 40.f) : 1, voll = g.zahl == 1 ? std::min(1.f, float(g.frist) / std::max(1, g.dauer)) : 0;
+        const float neu = entsteht(g) ? std::min(1.f, g.t / 40.f) : 1, voll = g.zahl == 1 ? std::min(1.f, float(g.frist) / std::max(1, g.dauer)) : 0;
         const Color s{34, 20, 58, 255};
         if (g.zahl == 0) kreis(g.pos, .045f, .85f * neu + .05f * sinf(T * .1f + i), s, .16f, .42f * neu);
         if (g.zahl == 1) kreis(g.pos, .05f, .85f + (SN_R - .85f) * voll, s, .2f, .5f + .25f * voll);

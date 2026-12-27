@@ -13,7 +13,7 @@ static bool pyEreignis(const Welt& w, const Ereignis& e), pyZeile(const Welt& w)
 static const char* pyPose(const Welt& w, int i);
 static bool stEreignis(const Welt& w, const Ereignis& e), stDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool tpFliegt(const Welt& w) { return w.tpLaeuft() && w.spiel.t > 0 && w.teppich.fertig < TP_LAND; }
-static float wsTief(const Gegner& g) { return g.sand > 0 ? .36f * kopf(g) * std::min(1.f, float(g.sand) / 14.f) : 0; }
+static float wsTief(const Gegner& g) { return g.sand > 0 ? .36f * kopf(g) * std::min(1.f, float(g.sand) / 14.f) : -anHopp(g); }  // beim Hereinlaufen hüpfen sie über den Rand
 static float wsDeck(const Welt& w, int i) {
     if (tpFliegt(w)) return w.teppich.ein ? 0 : .08f;
     const auto& p = w.sp[size_t(i)];
@@ -53,7 +53,7 @@ static void wsTier(const Welt& w, int i) {
     if (g.art == Art::Mumie) return mumieTier(w, i);
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt, t = schritt[4 + i] * .9f + i;
     const auto ton = toenung(g);
-    const float da = 1.12f * (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1), an = std::min(1.f, float(g.t) / std::max(1, g.dauer));
+    const float da = 1.12f * (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1), an = std::min(1.f, float(g.t) / std::max(1, g.dauer));
     if (g.z == GZ::Ansage && g.zahl == 3 && g.eis <= 0) {
         if (g.rutscht) return void(stelle(T_WU_RAD, g.pos, .8f * da, dreh, da, fmodf(g.rad / .72f, 2 * PI), ton.c, ton.s));
         if (an < .3f) return skorpionLage(g.pos, .1f + an, dreh, da, 1.2f * an / .3f, 1.1f, -.9f * an / .3f, ton);
@@ -64,7 +64,7 @@ static void wsTier(const Welt& w, int i) {
     }
     if (g.zahl == 4 && g.z == GZ::Betaeubt) return skorpionLage(g.pos, .82f * da, dreh, da, 0, 1, PI, ton, .16f * sinf(T * .32f + i), 1 + .05f * sinf(T * .6f));
     float kipp = .1f * sinf(T * .07f + i), lang = 1 + .04f * sinf(T * .1f + i), quer = 0, y = 0, hoch = 1;
-    if (g.z == GZ::Laeuft && g.eis <= 0) quer = .07f * sinf(t * 2), y = .05f * fabsf(sinf(t * 2));
+    if (rennt(g) && g.eis <= 0) quer = .07f * sinf(t * 2), y = .05f * fabsf(sinf(t * 2));
     if (g.z == GZ::Ansage && g.zahl == 1) {  // holt weit nach hinten aus, dann schnellt der Schwanz vor
         float vor, weit;
         skorpionSticht(g, da, vor, weit);

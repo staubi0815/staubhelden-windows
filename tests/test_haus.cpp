@@ -129,7 +129,7 @@ static void fuesse() {
     stelle(z, wegBei(plan.kampf[2].f.mitte()), 2, plan.kampf[2].f.mitte());
     int platt = 0;
     for (int t = 0; t < 60 * TAKT; t++) {
-        for (auto& p : z.sp) p.leben = 9;
+        for (auto& p : z.sp) p.leben = 9, p.pos.x = plan.kampf[2].f.mitte().x + (t / 300 % 2 ? 8.f : -8.f);  // mal hüben, mal drüben: Sie laufen hinterher, quer durch seine Schritte
         z.tick(E4{});
         for (auto& q : z.ereignisse) platt += q.art == EA::StapfPlatt && q.wert < 0;
     }

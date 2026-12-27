@@ -53,9 +53,9 @@ static void glTier(const Welt& w, int i) {
     const auto& g = w.ge[i];
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt, t = schritt[4 + i] * .7f + i;
     const auto ton = toenung(g);
-    const bool laeuft = g.z == GZ::Laeuft && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
+    const bool laeuft = rennt(g) && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
     const float an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / g.dauer) : 0, hops = hopsHoch(g);
-    const float da = (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1);
+    const float da = (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1);
     if (g.art == Art::Murmel) {
         static const float GR[4] = {0, .8f, 1.16f, 1.6f};
         const int gr = std::clamp(g.stapel, 1, 3);

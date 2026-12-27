@@ -52,7 +52,7 @@ static void knLeibBild(const KnLeib& l, float T, float da, Toenung t, bool fest)
 static void knTier(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
     const auto* l = w.knLeib(i);
-    const float T = w.takt + i * 9, da = g.z == GZ::Entsteht ? std::min(1.f, .3f + g.t / 45.f) : 1;
+    const float T = w.takt + i * 9, da = entsteht(g) ? std::min(1.f, .3f + g.t / 45.f) : 1;
     const bool fest = knotenFest(g);
     const Toenung t = toenung(g);
     if (l) knLeibBild(*l, T, da, t, fest);
@@ -70,7 +70,7 @@ static void knTier(const Welt& w, int i) {
         maul = true, y = .62f + .3f * u, kipp = -.35f * u;
         if (g.t < g.dauer) p = p + g.blick * (-.45f * stGlatt(u));
         else kipp = .15f, y = .6f;
-    } else if (g.z == GZ::Laeuft)
+    } else if (rennt(g))
         y += .07f * sinf(T * .16f), dreh += .12f * sinf(T * .16f);
     if (g.z == GZ::Betaeubt && !fest) auge = T_KN_WIRR;
     const float gr = 1.12f * da * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
@@ -81,7 +81,7 @@ static void knTier(const Welt& w, int i) {
 // ---------- Nebelgeister ----------
 static void nbTier(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    const float T = w.takt + i * 13, gr = (g.gross ? 1.75f : 1.12f) * (g.z == GZ::Entsteht ? std::min(1.f, g.t / 40.f) : 1), da = nbSieht[size_t(i)];
+    const float T = w.takt + i * 13, gr = (g.gross ? 1.75f : 1.12f) * (entsteht(g) ? std::min(1.f, g.t / 40.f) : 1), da = nbSieht[size_t(i)];
     const float dreh = atan2f(g.blick.x, g.blick.z), y = .12f + .1f * sinf(T * .07f);
     const Toenung t = toenung(g);
     if (da < .3f) {  // im Dunkeln blinzeln nur die Augen
@@ -191,7 +191,7 @@ static void nbBoden(const Welt& w) {
     if (!w.plan.nebel) return;
     const float T = w.takt;
     for (auto& g : w.ge) {
-        if (!g.lebt || g.art != Art::Knoten || g.z == GZ::Entsteht) continue;
+        if (!g.lebt || g.art != Art::Knoten || entsteht(g)) continue;
         if (knotenFest(g)) kreis(g.pos, .06f, 1.7f + .08f * sinf(T * .2f), GOLDGELB, .14f, .2f + .1f * sinf(T * .2f));
         else if (g.jagt >= 0 && w.sp[size_t(g.jagt)].aktiv) kreis(w.sp[size_t(g.jagt)].pos, .055f, 1.05f + .07f * sinf(T * .25f), KNGRUEN, .12f, .12f);
     }
@@ -221,7 +221,7 @@ static void nbTakt(const Welt& w) {
         }
         if (g.art == Art::Nebelgeist) s += std::clamp((nebelFest(g) ? 1.f : float(g.zahl) / NEBEL_FEST * .5f) - s, -.06f, .16f);
         if (g.art == Art::Knoten && knotenFest(g) && w.takt % 12 == 0) plus(FA::Stern, g.pos + V2{.9f * sinf(w.takt * .1f), .9f * cosf(w.takt * .1f)}, 2.2f, .4f, 26, WHITE, {0, .015f, 0}, zf() * 360);
-        if (g.art == Art::Knoten && g.z == GZ::Laeuft && w.takt % 6 == 0 && imBlick(g.pos, 24)) plus(FA::Staub, g.pos, .1f, .5f, 24, {150, 176, 120, 255}, {0, .02f, 0}, zf() * 360);
+        if (g.art == Art::Knoten && rennt(g) && w.takt % 6 == 0 && imBlick(g.pos, 24)) plus(FA::Staub, g.pos, .1f, .5f, 24, {150, 176, 120, 255}, {0, .02f, 0}, zf() * 360);
         if (g.art == Art::Nebelgeist && s > .5f && w.takt % 7 == 0) plus(FA::Staub, g.pos + V2{(zf() - .5f) * .8f, .2f}, .2f, .5f, 34, NBWEISS, {(zf() - .5f) * .02f, .02f, 0}, zf() * 360);
     }
     for (size_t n = 0; n < w.irr.size(); n++)
@@ -296,7 +296,7 @@ static void nbTasten(const Welt& w) {
         const Gegner* jagt = nullptr;
         const Gegner* fest = nullptr;
         for (auto& g : w.ge) {
-            if (!g.lebt || g.art != Art::Knoten || g.z == GZ::Entsteht) continue;
+            if (!g.lebt || g.art != Art::Knoten || entsteht(g)) continue;
             if (knotenFest(g)) {
                 if (laenge(g.pos - p.pos) < 5) fest = &g;
             } else if (g.jagt == i)

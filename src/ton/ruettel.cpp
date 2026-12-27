@@ -83,6 +83,8 @@ void takt(const Welt& w) {
             // Der Held selbst
             case EA::PerfekterBlock: dort(e.pos, .25f, .5f, 7); break;
             case EA::Block: dort(e.pos, .2f, .1f, 5); break;
+            case EA::SperreZu: alle(.3f, .2f, 9); break;
+            case EA::Countdown: alle(0, e.wert ? .16f : .4f, e.wert ? 3 : 9); break;
             case EA::Voll: nur(e.wert, 0, .28f, 4); break;
             case EA::Bereit: nur(e.wert, 0, .32f, 5); break;
             case EA::Sturzhieb: dort(e.pos, e.nach.z == 1 ? .8f : .5f, .25f, e.nach.z == 1 ? 18 : 11); break;

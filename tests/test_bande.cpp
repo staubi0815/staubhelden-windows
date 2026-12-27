@@ -21,7 +21,7 @@ static std::string lies(const std::string& n) {
 static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}, Stufe st = Stufe::Mittel) {
     Welt x;
     x.starte(w, st, h, 7);
-    x.warteschlange.clear();
+    x.keinerKommt();
     x.wellenPause = 1 << 28;
     for (auto& p : x.sp) p.leben = p.maxLeben = 200;
     return x;
@@ -327,7 +327,7 @@ int main() {
                     for (auto& q : x.ereignisse) neuStart |= q.art == EA::Neustart;
                 }
                 PRUEFE(neuStart);
-                PRUEFE(!x.warteschlange.empty() && int(x.warteschlange.back()) == neuer);
+                PRUEFE(!x.kommenNoch().empty() && int(x.kommenNoch()[0]) == neuer);
             }
         }
     }

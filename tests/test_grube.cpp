@@ -121,7 +121,7 @@ static void loren() {
         Welt x = vorKampf(2, 2);
         int platt = 0;
         for (int t = 0; t < 60 * TAKT; t++) {
-            for (auto& p : x.sp) p.leben = 9;
+            for (auto& p : x.sp) p.leben = 9, p.pos = {t / 300 % 2 ? 206.f : 192.f, p.pos.z};  // mal hüben, mal drüben: Sie kommen hinterher, quer übers Gleis
             x.tick(E4{});
             for (auto& q : x.ereignisse) platt += q.art == EA::LorePlatt && q.wert < 0;
         }

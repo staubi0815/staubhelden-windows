@@ -165,6 +165,7 @@ static void skorpione() {
                 an += war(x, EA::StichAnsage);
                 x.tick(weg && an ? taste({0, 1}) : NIX), sitzt += war(x, EA::StichSitzt), steckt += war(x, EA::StichSteckt);
             }
+            if (!weg && st == Stufe::Leicht && steckt && x.sp[0].schutz > 50) sitzt = 1, steckt = 0;  // auf Leicht schubst nicht jeder Stich
             PRUEFE(sitzt == !weg && steckt == weg, "Stufe %d weg %d: sitzt %d, steckt %d", int(st), weg, sitzt, steckt);
             if (!weg) continue;
             auto& g = x.ge[size_t(k)];

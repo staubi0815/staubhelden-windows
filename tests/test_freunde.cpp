@@ -89,13 +89,14 @@ static void feuerwerk() {
     {  // Niemand tut etwas: Die Lichter gehen aus, dann beginnt die Welle leichter von vorn
         Welt x = neu(FEUERWERK, 2, Stufe::Hardcore);
         auto& s = x.feuerwerk;
-        const int zuerst = s.kommt;
+        const int zuerst = s.ganz;
         int aus = 0, nochmal = 0;
         for (int t = 0; t < 120 * TAKT && !nochmal; t++) {
             aus += war(x, EA::FwHaus);
+            x.sp[0].regt = x.takt;  // dabei ist er, er trifft nur nichts. Wer gar nicht spielt, dem wird es auch nicht leichter gemacht
             x.tick(NIX), nochmal += war(x, EA::FwNochmal);
         }
-        PRUEFE(aus >= 6 && nochmal == 1 && s.versuch == 1 && (x.spiel.runde > 1 || s.kommt < zuerst) && s.licht[0] && x.sp[0].leben == x.sp[0].maxLeben, "%d Häuser, %d-mal neu, %d statt %d", aus, nochmal, s.kommt, zuerst);
+        PRUEFE(aus >= 6 && nochmal == 1 && s.versuch == 1 && (x.spiel.runde > 1 || s.ganz < zuerst) && s.licht[0] && x.sp[0].leben == x.sp[0].maxLeben, "%d Häuser, %d-mal neu, %d statt %d", aus, nochmal, s.ganz, zuerst);
     }
     {  // Jeder steht am Golem in seiner Farbe, allein in der Mitte. Kein Goldregen ohne vollen Topf, und knapp zu früh wird gemerkt
         Welt x = neu(FEUERWERK, 1, Stufe::Mittel), y = neu(FEUERWERK, 4, Stufe::Mittel);

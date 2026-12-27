@@ -45,6 +45,7 @@ balance 20 9-5
 balance 20 tabelle
 balance 30 helden 1-3
 test_jux
+test_ansturm
 test_arena 1
 test_armbrust
 test_ball

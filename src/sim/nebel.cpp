@@ -213,10 +213,12 @@ void Welt::knotenTakt() {
         for (int s = 0; s < MAX_SPIELER; s++) {  // der Leib ist im Weg, drüberspringen geht
             auto& p = sp[size_t(s)];
             if (!p.aktiv || p.z == SZ::Blase || p.y > .4f || p.z == SZ::Luft || p.z == SZ::Rolle || g.z == GZ::Entsteht) continue;
+            const V2 da = p.pos;
             for (size_t k = 3; k < l->spur.size(); k++) {
                 const V2 d = p.pos - l->spur[k];
                 if (const float q = laenge(d); q < KN_DICK) p.pos = p.pos + (q > .02f ? norm(d) : V2{0, 1}) * std::min(.1f, KN_DICK - q);
             }
+            if (const V2 weg = p.pos - da; laenge(weg) > .15f) p.pos = da + norm(weg) * .15f;  // wer mitten in den Schlingen landet, wird hinausgeschoben, nicht hinausgeworfen
             imFeld(p.pos, .5f);
         }
     }

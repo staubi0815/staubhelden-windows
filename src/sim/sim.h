@@ -1422,6 +1422,17 @@ V2 hofWegOrt(const Flaeche& f, int weg, float s);
 float hofWegBei(const Flaeche& f, int weg, V2 p);
 V2 krOrtAuf(const Flaeche& f, int k);  // hier steht der Kristall auf diesem Platz
 inline V2 eulenOrt(const Flaeche& f, int k) { return {f.a.x + BUSCH_AB + 9 + k * (BUSCH_RUNDE / 2), f.a.z - 1.2f}; }
+// ---------- Ansturm (ansturm.cpp) ----------
+constexpr int SEITEN = 4, SPERRE_ZU = 26;  // rechts, links, hinten, vorn. Ticks, bis eine Sperre steht
+constexpr int COUNTDOWN = 5 * TAKT;        // Wellenmodus: vor jeder Welle
+struct Schub {
+    int nach = 0, seite = 0, seite2 = -1, welle = 0;  // Ticks nach dem vorigen Schub, woher, zu welcher Schar im Level er gehört
+    std::vector<Art> wer, grosse;                     // grosse: Starke der Arena
+};
+struct Luecke {  // hier geht der Weg am Rand eines Platzes weiter. von, bis: ab der Mitte dieser Seite
+    int seite = 0;
+    float von = 0, bis = 0;
+};
 struct ArenaWelle {  // was an dieser Welle besonders ist
     BA boss = BA::Keiner;
     float wucht = 1;         // so hart hauen in dieser Welle alle, zum Ausgleich
@@ -2227,6 +2238,7 @@ struct Spieler {
     int zeiger = 0;
     bool gewaehlt = false;
     // Eigene Punkte und wofür es sie gab, nur für Auszeichnungen
+    int haute = 0;  // so viel Schaden hat er in diesem Level ausgeteilt
     int punkte = 0, besiegt = 0, geblockt = 0, befreit = 0, geheilt = 0, kombis = 0, fallen = 0, verloren = 0, pfahl = 0;
     SZ z = SZ::Frei;
     bool laeuft = false;
@@ -2279,6 +2291,7 @@ struct Gegner {
     int gleich = 0, gleichVon = -1;           // purzelt noch ein Stück und zerfällt dann
     int geschubst = -1;                       // wer ihn zuletzt angestoßen hat
     int spuelt = 0, flutNr = 0;                           // so lange trägt ihn die Flutwelle noch
+    int kommt = 0;                            // läuft gerade vom Rand herein, von → nach in dauer Ticks. Solange trifft ihn nichts
     int hops = 0;                             // so lange fliegt er noch, vom Dampfschlot oder vom Hammer hochgeworfen
     int wurfRuhe = 0;                         // so lange wirft ihn keine Druckwelle mehr hoch, sonst käme er nie auf die Beine
     int sand = 0, sandRuhe = 0;               // steckt bis zum Hals im Treibsand, danach hält der ihn eine Weile nicht
@@ -2316,6 +2329,8 @@ inline bool ungedeckt(const Gegner& g) {  // Topfling oder Guckguck ohne Deckung
 inline bool fliegt(const Gegner& g) {
     return g.art == Art::Flatterling && g.eis <= 0 && g.netz <= 0 && (g.z == GZ::Laeuft || g.z == GZ::Ansage);
 }
+inline bool entsteht(const Gegner& g) { return g.z == GZ::Entsteht && !g.kommt; }  // taucht gerade an Ort und Stelle auf
+inline bool rennt(const Gegner& g) { return g.z == GZ::Laeuft || g.kommt; }
 inline bool loeweSitzt(const Gegner& g) { return g.art == Art::Loewe && g.zahl >= 1 && g.zahl <= 3; }  // im Trichter, gepanzert
 V2 dreht(V2 a, float w);
 V2 mumieEnde(const Gegner& g);         // hier schleift ihr loses Band
@@ -3121,10 +3136,12 @@ enum class EA : uint16_t {
     DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
-    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
+    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe,
     KeAuf,     // Kegeln: Nach der Umarmung steht eine gefallene Mumie wieder auf
     WinkNein,  // Minispiel: Diese Taste ging hier nicht oder etwas ging schief. wert: Held, nach.x: Wink, warum
+    SchubWarnt,  // Ansturm: Staub am Rand. wert: 1 der letzte, nach.x: Seite, nach.z: 1 zweite Stelle
+    NeuDa, Drin, Countdown, SperreZu, SperreAuf,  // Countdown: wert 5 bis 1, 0 los
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
 };
@@ -3677,7 +3694,16 @@ struct Welt {
     std::vector<Art> starke;         // Arena: diese Starken kommen in der Welle noch
     int zyklus = 0, leben = 0;       // Arena: so oft schon alle Wellen geschafft. leben: so viele Versuche sind noch übrig
     bool zweiter = false;            // der zweite Boss der Welle ist dran
-    int schub = 0, schuebe = 0;      // Arena: So oft kommt in dieser Welle noch Nachschub, und so oft insgesamt
+    void keinerKommt() { warteschlange.clear(), starke.clear(), schuebe.clear(), schub = schubWarnt = 0; }
+    std::vector<Art> kommenNoch() const;  // alle, die noch draußen warten, der nächste zuerst
+    std::vector<Schub> schuebe;      // so kommen die Gegner dieser Welle oder dieses Platzes, schub: der nächste davon
+    int schub = 0, schubUhr = 0, schubLeer = 0, schubWarnt = 0, schubNr = 0, buch = -1;
+    float schubBreit = 2;
+    std::array<int, 2> schubSeite{0, -1};
+    std::array<V2, 2> schubOrt{};    // dort kommen sie herein
+    bool bossWartet = false;         // Arena: Er kommt erst nach dem Countdown
+    std::vector<Luecke> luecken;     // Abenteuer: hier steht im Kampf eine Sperre
+    int sperre = 0, sperreAuf = 0, sperreVorn = -1;  // 0 offen bis SPERRE_ZU. sperreAuf: so lange räumt sie sich schon weg. sperreVorn: dort geht es weiter
     int portalZeit = 0, passiert = 0;  // so lange steht schon jemand im Portal, durch so viele sind sie schon gegangen
     bool torGlanz() const;  // Sternenglanz schützt auch das Tor
     int bremsen() const { return 3 + 2 * spielerzahl(); }  // so viele Treffer werfen den Anklopfer um
@@ -3695,9 +3721,17 @@ struct Welt {
     bool keinerDa() const;    // nur Menschen, und keiner drückt etwas: dann spielt sich ein Minispiel nicht von selbst zu Ende
     bool gelenkt() const;     // ein Mensch oder ein Computerfreund ist dabei. Fährt der Karren ganz allein, kommt er nicht heil unten an
     bool spieltMit(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 20 * TAKT); }
+    int begleiter() const;       // so viele Computerfreunde begleiten in der Arena einen Menschen
+    int begleitet(int i) const;  // Arena: Computerfreund neben einem Menschen, der mitspielt. Zurück kommt dessen Nummer, sonst -1
     bool mitgemacht() const;  // jemand hat gerade eben noch mitgespielt. Nur dann wird es nach einem Fehlversuch leichter
     bool dabei(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 40 * TAKT); }
     int gegnerzahl() const;
+    bool kommtNoch() const;            // in dieser Welle oder auf diesem Platz sind noch nicht alle da
+    int schubGrenze() const;           // so viele sind höchstens zugleich auf dem Platz
+    float schubKraft(const Schub& s) const;
+    int countdown() const;             // Arena: 5 bis 1 vor einer Welle, sonst 0
+    bool sperrt() const;               // Abenteuer: der Weg ist zu, solange gekämpft wird
+    V2 raus(int seite) const, lueckeOrt(const Luecke& l, float weit) const;
     int erzeuge(Art a, V2 pos, bool einzeln = false);  // eine Socke bringt die andere gleich mit
     float teamZiel() const { return float(w.auf.erste + (teamStufe - 1) * w.auf.mehr); }
     float anteil(Art a) const {  // Teampunkte eines Gegners
@@ -4280,7 +4314,10 @@ private:
     void schiesse(GA a, V2 pos, V2 v, int ttl, int schaden, int besitzer, int durch, El el = El::Kein,
                   bool voll = false);
     int zielFuer(V2 pos, V2 blick, float weit, float kegel, bool haufen = true) const;
-    void welleStarten(int n), warteschlangeFuellen(float mal), nachschubStarten();
+    void welleStarten(int n), schuebePlanen(), schuebeAus(std::vector<Art> wer, std::vector<Art> grosse, int nr, bool erste), schlussStark(), schubTakt(), scharWeiter(int n), lueckenSuchen(), sperrTakt();
+    std::vector<Art> schar(int n, float mal);  // so viele von jeder Art, gemischt
+    int laeuftHerein(Art a, int seite, V2 ort, bool gross = false), seiteWaehlen(int nicht), lueckeVorn() const;
+    bool laeuftEin(int i);
     void geschosseUndZonen();
     void ablauf();
     void unterwegs();

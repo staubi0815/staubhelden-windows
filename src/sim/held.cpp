@@ -237,8 +237,15 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);
-    if (art != Ha::Neben || von < 0) melde(EA::Zahl, g.pos, float(schaden), el, {float(i), ksGross ? 1.f : art == Ha::Neben ? 2.f : 0.f});
+    const int chef = begleitet(held);
+    if (chef >= 0) {  // der Mensch ist der Held: Seine Computerfreunde hauen sanfter zu, je mehr es sind. Der Rest hinter dem Komma ist Glück
+        constexpr float HAUT[4] = {1, .8f, .54f, .36f};
+        schaden = int(float(schaden) * HAUT[begleiter()] + zufall.f(0, 1));
+    }
+    if (chef >= 0 && (ganz || g.gross || riesig(g.art)) && laenge(sp[size_t(chef)].pos - g.pos) < 9 && zufall.n() % 12) schaden = std::min(schaden, (ganz ? boss.leben : g.leben) - 1);  // den letzten Schlag am Großen lassen sie meist ihm
+    if ((art != Ha::Neben || von < 0) && schaden > 0) melde(EA::Zahl, g.pos, float(schaden), el, {float(i), ksGross ? 1.f : art == Ha::Neben ? 2.f : 0.f});
     if (!g.matt) gutschrift(held, std::min(schaden, ganz ? boss.leben : g.leben));
+    if (held >= 0) sp[size_t(held)].haute += std::min(schaden, ganz ? boss.leben : g.leben);
     if (!ganz) g.leben -= schaden;
     if (ganz && taumel) boss.treffer++;
     if (g.dieb == 3 && held >= 0) g.dieb = 0, g.frist = 200;  // wendet sich vom Tor ab

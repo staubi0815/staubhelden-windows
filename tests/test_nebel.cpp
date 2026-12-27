@@ -162,7 +162,7 @@ static Welt kampf(int n, Stufe st, uint32_t saat, size_t platz) {
     const V2 m = plan.kampf[platz].f.mitte();
     stelle(x, m);
     x.kampfZahl = x.kampf = int(platz), x.wellenPause = 0;
-    x.warteschlange.clear();
+    x.keinerKommt();
     return x;
 }
 static void schlange() {
@@ -180,7 +180,7 @@ static void schlange() {
                 e[0].weg = norm(V2{r.z, -r.x} * (1 / std::max(.3f, laenge(r))) + r * (laenge(r) > 1.9f ? -.5f : .5f));
                 x.knotenHopp(0, e[0]);
                 x.sp[0].leben = x.sp[0].maxLeben;
-                x.warteschlange.clear();
+                x.keinerKommt();
                 x.tick(e);
                 if (zaehl(x, EA::KnKnoten)) {
                     fest++, sek += t / 60;

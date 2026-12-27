@@ -52,7 +52,7 @@ int main() {
         if (p.kampf[i].boss == BA::Schleimkoenig) nr = int(i);
     puts("Wer in der Mitte steht und rechtzeitig weggeht, lässt die beiden zusammenknallen");
     for (int st = 0; st < 4; st++) {
-        Welt x = koenig(1, Stufe(st), 3);
+        Welt x = koenig(1, Stufe(st), 1);
         nimm(x, 0);
         while (x.boss.z == BZ::Wanken) x.tick({});
         PRUEFE(x.boss.z == BZ::Klau);

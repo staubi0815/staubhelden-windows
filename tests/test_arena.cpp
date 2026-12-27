@@ -42,7 +42,7 @@ static Welt gegen(BA wen, std::array<int, 4> h, Stufe st, uint32_t saat) {
         for (int i = 0; i < 4; i++) x.sp[size_t(i)].pos = V2{q.kampf[0].f.a.x + 3.f, -1.5f + i};
         x.tick({});
     }
-    for (int t = 0; t < 300 && x.boss.z != BZ::Laeuft; t++) x.tick({});
+    for (int t = 0; t < 700 && x.boss.z != BZ::Laeuft; t++) x.tick({});
     PRUEFE(x.boss.art == wen && x.boss.z == BZ::Laeuft);
     return x;
 }
@@ -134,19 +134,21 @@ int main(int argc, char** argv) {
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
         PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
     }
-    for (int st = 0; st < STUFEN; st++) {  // Nachschub: in Welle 1 zweimal, in Welle 3 dreimal, mit dem Boss einmal
+    for (int st = 0; st < STUFEN; st++) {  // jede Welle kommt in Schüben, der letzte ist angesagt. Sein Gefolge bringt der Boss in höchstens zweien
         Welt x;
         x.starteLevel(w, p, Stufe(st), {0, 1, -1, -1}, 7);
         for (auto& q : x.sp) q.computer = q.aktiv;
-        std::array<int, 8> schub{};
+        std::array<int, 8> schub{}, letzter{};
         for (int t = 0; t < 60 * 60 * 9 && x.kampfZahl < 1; t++) {
             E4 e{};
             for (int i = 0; i < 2; i++) e[size_t(i)] = computerspieler(x, i, .8f), x.sp[size_t(i)].leben = x.sp[size_t(i)].maxLeben;
-            const int nr = x.kampf >= 0 ? x.arenaWelle() : 0;
+            const size_t nr = size_t(std::min(x.kampf >= 0 ? x.arenaWelle() : 0, 7));
             x.tick(e);
-            schub[size_t(std::min(nr, 7))] += gab(x, EA::Nachschub);
+            for (auto& q : x.ereignisse)
+                if (q.art == EA::SchubWarnt && !q.nach.z) schub[nr]++, letzter[nr] += q.wert > 0;
         }
-        PRUEFE(x.kampfZahl == 1 && schub[1] == 2 && schub[2] == 2 && schub[3] == 3 && schub[4] == 3 && schub[5] <= 1);
+        PRUEFE(x.kampfZahl == 1 && schub[5] <= 2 && letzter[5] <= 1);
+        for (size_t n = 1; n < 5; n++) PRUEFE(schub[n] >= 2 && schub[n] <= 5 && letzter[n] == 1);
     }
     {  // später einsteigen: Welle zählt richtig, die Punkte sind nachgeholt
         Welt x;

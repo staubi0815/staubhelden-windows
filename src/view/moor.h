@@ -57,9 +57,9 @@ static void moTier(const Welt& w, int i) {
     const float T = w.takt + i * 9;
     MoKroko h;
     h.dreh = atan2f(g.blick.x, g.blick.z), h.t = toenung(g), h.beine = 1, h.auge = 1;
-    h.gr = 1.12f * (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .08f * sinf(g.blitz * .39f) : 1);
+    h.gr = 1.12f * (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .08f * sinf(g.blitz * .39f) : 1);
     h.wedelt = .3f * sinf(T * .06f);
-    if (g.z == GZ::Laeuft) h.schritt = T * .22f, h.kopf = .12f * sinf(T * .11f), h.wedelt = .42f * sinf(T * .11f), h.y = .04f;
+    if (rennt(g)) h.schritt = T * .22f, h.kopf = .12f * sinf(T * .11f), h.wedelt = .42f * sinf(T * .11f), h.y = .04f;
     if (g.z == GZ::Betaeubt) h.auge = 2, h.roll = .1f * sinf(g.t * .16f), h.kopf = .2f * sinf(g.t * .12f);
     if (g.z == GZ::Ansage && g.zahl == 1) {
         const float u = std::min(1.f, float(g.t) / std::max(1, g.dauer));

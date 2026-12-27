@@ -107,15 +107,15 @@ static void bandeBild(const Welt& w, int i) {
     auto& g = w.ge[i];
     float dreh = atan2f(g.blick.x, g.blick.z), t = schritt[4 + i] * .5f + i, T = w.takt;
     auto ton = toenung(g);
-    const bool laeuft = g.z == GZ::Laeuft && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
+    const bool laeuft = rennt(g) && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
     const float an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / g.dauer) : 0,
-                da = g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1;
+                da = entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1;
     auto gross = [&](Lage& l, float s) { l.skal *= da * s; };
     const float ruck = g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1;
     switch (g.art) {
         case Art::Topfling: {
             static float deckel[MAX_GEGNER];
-            float will = ungedeckt(g) || g.z == GZ::Entsteht ? 0.f : 1.f;
+            float will = ungedeckt(g) || entsteht(g) ? 0.f : 1.f;
             deckel[i] += (will - deckel[i]) * .22f;
             float vor = an <= 0 ? 0 : an < .85f ? -.22f * an : .35f;  // holt aus und stößt zu
             auto& l = topflingLage(g.pos, dreh, t, laeuft, deckel[i], vor, ton, 1.12f * da);
@@ -161,7 +161,7 @@ static void bandeBild(const Welt& w, int i) {
                 kipp = stuerzt ? .8f : -.35f * an;
                 if (stuerzt) schlag = .9f;
             }
-            if (g.z == GZ::Entsteht) will = .4f + g.t / 45.f, hoch[i] = will;
+            if (entsteht(g)) will = .4f + g.t / 45.f, hoch[i] = will;
             hoch[i] += (will - hoch[i]) * (g.z == GZ::Ansage ? .2f : .14f);
             if (!laeuft && g.z != GZ::Ansage && g.z != GZ::Entsteht) schlag = -.35f + .1f * sinf(T * .1f + i);
             auto& l = flatterlingLage(g.pos, hoch[i], dreh, schlag, kipp, ton, 1.15f * da * ruck);

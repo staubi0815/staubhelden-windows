@@ -1611,6 +1611,7 @@ static bool rollWeg();  // ging der Versuch verloren, weil die Kugel schmolz?
 static bool torNeu();   // ging der Versuch verloren, weil das Tor brach?
 static char banner[96], banner2[128];
 static float bannerZeit = 0;
+static Font schriftGross;  // nur die Zeichen des Countdowns
 static int herzHuepft = 0;       // das Herz neben der Leiste freut sich
 static bool bannerOben = false;  // stellt einen neuen Gegner vor, ohne ihn zu verdecken
 struct Wort {                    // kurzer Text über dem Geschehen
@@ -1653,9 +1654,10 @@ int viewKostuem[4] = {}, viewGold[5] = {};
 static void kfLeeren();  // kraftlauf.h
 static void wgLeeren();  // wege.h
 static void sdLeeren();  // schild.h
+static void anLeeren();  // ansturm.h
 static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     noten.clear(), eff.clear(), worte.clear(), scherben.clear();
-    kfLeeren(), wgLeeren(), sdLeeren();
+    kfLeeren(), wgLeeren(), sdLeeren(), anLeeren();
     meldungZeit = kreisZeit = 0;
     bannerZeit = 0;
     torBrach = pfahlTipp = wechselTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
@@ -1997,6 +1999,9 @@ static void glockenTakt(const Welt& w);
 static bool yetiEreignis(const Welt& w, const Ereignis& e);
 static bool arenaEreignis(const Welt& w, const Ereignis& e);  // arena.h
 static void arenaWelleBanner(const Welt& w);
+static void anLeeren(), ansturmTakt(const Welt& w), sperrenBild(const Welt& w), ansturmZeichen(const Welt& w);  // ansturm.h
+static bool ansturmEreignis(const Welt& w, const Ereignis& e), countdownBild(const Welt& w);
+static float anHopp(const Gegner& g);
 static void arenaTaktBild(const Welt& w);
 static void arenaKopf(const Welt& w);
 static bool juEreignis(const Welt& w, const Ereignis& e);  // jux.h
@@ -2026,6 +2031,17 @@ static void ballSpur(const Welt& w);
 static void antwortEreignis(const Welt& w, const Ereignis& e);
 static void antwortTakt(const Welt& w);
 static void antwortLeer();
+static void neuVorstellen(const Welt& w) {  // wer zum ersten Mal mitkommt, wird vorgestellt
+    const int n = w.kampf >= 0 ? w.plan.kampf[size_t(w.kampf)].neu : -1;
+    if (n < 0 || !w.wellen()[size_t(w.welle)][size_t(n)]) return;
+    for (int k = 0; k < w.welle; k++)
+        if (w.wellen()[size_t(k)][size_t(n)]) return;
+    const auto v = vorstellung(n);
+    if (!w.dunkel()) snprintf(banner, 64, "%s", v.name);
+    if (w.dunkel()) snprintf(banner2, sizeof banner2, "Und %s Raus aus dem roten Kreis!", v.name);
+    else snprintf(banner2, sizeof banner2, "%s", v.rat);
+    bannerZeit = w.dunkel() ? 170 : 280, bannerOben = !w.dunkel();
+}
 void viewEreignisse(const Welt& w) {
     for (auto& e : w.ereignisse) antwortEreignis(w, e);
     for (auto& e : w.ereignisse) switch (e.art) {
@@ -2542,6 +2558,7 @@ void viewEreignisse(const Welt& w) {
             case EA::Entsteht:
                 plus(FA::Staub, e.pos, .2f, 1.6f, 34, {170, 140, 210, 255});
                 break;
+            case EA::NeuDa: neuVorstellen(w); break;
             case EA::Welle:
                 if (w.parade.z != PZ::Aus) break;  // die Parade hat ihre eigene Überschrift
                 if (w.spiel.art != SA::Keins) {
@@ -2678,9 +2695,9 @@ void viewEreignisse(const Welt& w) {
                 if (std::any_of(w.ereignisse.begin(), w.ereignisse.end(),
                                 [](auto& q) { return q.art == EA::Neustart; }))
                     break;  // „Noch einmal!" erklärt, was passiert ist, und bleibt stehen
-                snprintf(banner, 64, "Welle %d", int(e.wert));
-                bannerZeit = 110, banner2[0] = 0, bannerOben = false;
-                if (w.level && e.wert < 2 && !w.arenaDa())
+                if (w.arenaDa()) snprintf(banner, 64, "Welle %d", w.arenaWelle()), bannerZeit = 110, banner2[0] = 0, bannerOben = false;
+                else if (w.level && e.wert < 2) {
+                    bannerZeit = 110, banner2[0] = 0, bannerOben = false;
                     snprintf(banner, 64,
                              w.dunkel()                            ? "Zündet die Laternen an!"
                              : w.fahnenZahl()                      ? "Holt die Fahnen!"
@@ -2690,21 +2707,10 @@ void viewEreignisse(const Welt& w) {
                              : !w.wellen()[0][int(Art::Knochling)] ? "Vorsicht, da kommt jemand!"
                              : w.kampf                          ? "Vorsicht, Knochlinge!"
                                                                 : "Da klappert etwas!");
+                }
                 if (w.arenaDa()) staubWeg[std::clamp(w.kampf, 0, SCHLEIER - 1)] = true;  // zum Turnier wird aufgeräumt
                 arenaWelleBanner(w);
-                if (int n = w.kampf >= 0 ? w.plan.kampf[w.kampf].neu : -1; n >= 0 && w.wellen()[w.welle][n]) {
-                    bool schonDa = false;
-                    for (int k = 0; k < w.welle; k++) schonDa |= w.wellen()[k][n] > 0;
-                    if (!schonDa) {
-                        auto v = vorstellung(n);
-                        if (!w.dunkel()) snprintf(banner, 64, "%s", v.name);
-                        if (w.dunkel())
-                            snprintf(banner2, sizeof banner2, "Und %s Raus aus dem roten Kreis!", v.name);
-                        else
-                            snprintf(banner2, sizeof banner2, "%s", v.rat);
-                        bannerZeit = w.dunkel() ? 170 : 280, bannerOben = !w.dunkel();
-                    }
-                }
+                neuVorstellen(w);
                 break;
             case EA::Sieg:
                 snprintf(banner, 64, w.frist() ? "Die Zeit ist um!" : "Geschafft!");
@@ -2755,13 +2761,13 @@ void viewEreignisse(const Welt& w) {
                          : w.spiel.art == SA::Krake     ? "Der Krake taucht wieder auf. Diesmal klappt es!"
                          : w.spiel.art == SA::Ritt      ? "Zurück auf die Schleime. Diesmal klappt es!"
                          : w.spiel.art != SA::Keins     ? "Weiter geht's an derselben Stelle"
-                         : !bossDa(w)                   ? "Alle steckten in Blasen, die Welle beginnt neu"
+                         : !bossDa(w)                   ? w.arenaDa() ? "Alle steckten in Blasen, die Welle beginnt neu" : "Alle steckten in Blasen. Gleich weiter!"
                          : w.haltepunkt                 ? "Der halbe Staub ist schon ab. Weiter geht's!"
                                                         : "Alle steckten in Blasen, der Kampf beginnt neu");
                 break;
             default:
                 if (!wgEreignis(w, e) && !sdEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
-                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
+                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !ansturmEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
                     !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e))
@@ -2881,7 +2887,7 @@ void viewTakt(const Welt& w) {
     ballSpur(w);
     katapultSpur(w);
     fahrtSpur(w), schlSpur(w), schneeSpur(w), lichtTakt(w), rollenTakt(w), schlachtTakt(w), glockenTakt(w), fussTakt(w), wuTakt(w), dsTakt(w), gwTakt(w), kuTakt(w), teTakt(w), loTakt(w), mbTakt(w), gaTakt(w), skTakt(w), ogTakt(w), hofTakt(w), abTakt(w),
-        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
+        yetiTaktBild(w), bruchTaktBild(w), arenaTaktBild(w), ansturmTakt(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
     rucksackTaktBild(w);
     rittSpur(w);
     krakeSpur(w);
@@ -3243,6 +3249,8 @@ void viewStart(const std::string& d) {
     for (int i = 0xC0; i < 0x100; i++) cp[c++] = i;  // Umlaute, dazu Buchstaben aus anderen Sprachen für Kontonamen
     for (int i : {0x2013, 0x201E, 0x201C, 0x2026}) cp[c++] = i;
     schrift = LoadFontEx((d + "schrift.ttf").c_str(), 84, cp, c);
+    schriftGross = LoadFontEx((d + "schrift.ttf").c_str(), 240, std::array{'1' + 0, '2' + 0, '3' + 0, '4' + 0, '5' + 0, 'L' + 0, 'o' + 0, 's' + 0, '!' + 0}.data(), 9);  // Countdown
+    SetTextureFilter(schriftGross.texture, TEXTURE_FILTER_BILINEAR);
     GenTextureMipmaps(&schrift.texture);  // groß genug für Full HD, verkleinert für kleine Texte
     SetTextureFilter(schrift.texture, TEXTURE_FILTER_TRILINEAR);
     viewSpur("Schrift");
@@ -3490,6 +3498,7 @@ struct MoSpuck {
 };
 static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade ausgespuckt hat, über den Wolken Flitz
 #include "wolken.h"
+#include "ansturm.h"
 #include "moor.h"
 #include "nebel.h"
 #include "haus.h"
@@ -5122,12 +5131,12 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             if (haut && g.art == Art::Knochling) pose(f, b, A("Throw"), std::clamp(9 + rel * 1.1f, 0.f, 22.f), false, .6f);
             else if (haut) pose(f, b, A(zaubert ? "Spellcast_Shoot" : "1H_Melee_Attack_Chop"), zaubert ? (rel < 0 ? 8.f * float(g.t) / float(g.dauer) : 8 + rel * .6f) : gegnerHieb(rel, g.z == GZ::Ansage ? g.dauer : 40), false);
             else if (g.z == GZ::Betaeubt || (g.z == GZ::Pause && g.dauer < 30)) pose(f, b, A("Hit_A"), 5 + sinf(g.t * .2f) * 2, false);
-            else if (g.z == GZ::Entsteht || g.z == GZ::Pause || g.z == GZ::Schlaeft) pose(f, b, A("Idle"), w.takt * .4f + i * 5, true);
+            else if (entsteht(g) || g.z == GZ::Pause || g.z == GZ::Schlaeft) pose(f, b, A("Idle"), w.takt * .4f + i * 5, true);
             else pose(f, b, A("Running_A"), schritt[4 + i] * .8f + i * 5, true);
         } else if (g.z == GZ::Schlaeft) {  // liegt halb in der Erde und klappert im Schlaf
             int a = A("Spawn_Ground_Skeletons");
             pose(f, b, a, f.a[a].n * (.3f + .012f * sinf(w.takt * .05f + i)), false);
-        } else if (g.z == GZ::Entsteht) {
+        } else if (entsteht(g)) {
             int a = A("Spawn_Ground_Skeletons");
             pose(f, b, a, f.a[a].n * g.t / 46.f, false);
         } else if (g.z == GZ::Ansage) {
@@ -5180,6 +5189,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     klTeile(w), kfTeile(w);
     pfahlBild(w), kraftBild(w), rollBild(w);
     if (w.level) {
+        sperrenBild(w);
         dingeBild(w);
         rittBild(w);
         buschBild(w);
@@ -5329,10 +5339,9 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         else if (w.arenaDa() && !bossDa(w))
             arenaKopf(w);
         else if (w.amTor() && !bossDa(w))
-            viewText(TextFormat("Haltet das Tor!  Welle %d von %d", w.welle + 1, int(w.wellen().size())), 640, 8, 30,
-                     WHITE, 1);
-        else if (!bossDa(w))
-            viewText(TextFormat("Welle %d von %d", w.welle + 1, int(w.wellen().size())), 640, 8, 30, WHITE, 1);
+            viewText("Haltet das Tor!", 640, 8, 30, WHITE, 1);
+        else if (w.level && !bossDa(w))
+            viewText(TextFormat("%s  %s", w.plan.nummer.c_str(), w.plan.name.c_str()), 640, 8, 30, WHITE, 1);
         if (w.wertung.an && !w.gewonnen) {
             wertKopf(w);
         } else if (w.level && !w.gewonnen && !w.plan.arena) {  // gemeinsame Ziele: Staubhaufen und Notenblatt
@@ -5368,7 +5377,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             schilder(w), truhenBild(w), kuchenZeichen(w), waldZeichen(w), torZeichen(w), katapultZeichen(w),
                 fahrtZeichen(w), rittZeichen(w), krakeZeichen(w), buschZeichen(w), brueckeZeichen(w), tauZeichen(w),
                 schlZeichen(w), kroneZeichen(w), lichtZeichen(w), rollenZeichen(w), schlachtZeichen(w),
-                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
+                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), ansturmZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
         totemZeichen(w);
         lastZeichen(w);
         ratZeichen(w);
@@ -5405,6 +5414,8 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         ordenBild(w);
         viewText("Geschafft!", 640, 170, 104, {255, 244, 190, 255}, 1);
         viewTasten("Weiter mit A", 640, 290, 36, WHITE, 1);
+    } else if (countdownBild(w)) {
+        ;  // die Überschrift steht klein unter der Zahl
     } else if (bannerZeit > 0 && !w.wahlZeit && !viewRuhig) {
         float a = std::min(1.f, bannerZeit / 20.f);
         int ju = 0;

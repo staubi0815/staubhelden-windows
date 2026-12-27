@@ -106,7 +106,7 @@ static void gbFracht(const Welt& w) {
 // ---------- Karrenmaulwurf ----------
 static void gbMaulwurf(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    const float T = w.takt + i * 17, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.18f, neu = g.z == GZ::Entsteht ? std::min(1.f, g.t / 34.f) : 1;
+    const float T = w.takt + i * 17, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.18f, neu = entsteht(g) ? std::min(1.f, g.t / 34.f) : 1;
     const Toenung t = toenung(g);
     const V2 v = g.blick, quer{v.z, -v.x};
     const float y = -1.6f * (1 - neu);
@@ -221,7 +221,7 @@ static void gbBoden(const Welt& w) {
         }
     }
     for (auto& g : w.ge) {
-        if (!g.lebt || g.art != Art::Maulwurf || g.z == GZ::Entsteht || !imBlick(g.pos, 30)) continue;
+        if (!g.lebt || g.art != Art::Maulwurf || entsteht(g) || !imBlick(g.pos, 30)) continue;
         if (g.zahl == 3) kreis(g.pos, .05f, 1.25f + .08f * sinf(T * .2f), GOLDGELB, .08f, .08f);
     }
     if (w.boss.art != BA::Berta || !bossDa(w) || w.boss.z == BZ::Befreit) return;

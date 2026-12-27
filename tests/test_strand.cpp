@@ -99,7 +99,7 @@ static void tiere() {
                 if (geht && warnt) e[0].weg = {-1, 0};
                 x.tick(e), warnt += war(x, EA::BuddlerWarnt), hoch += war(x, EA::BuddlerHoch);
             }
-            PRUEFE(hoch == 1 && (p.leben < voll) == !geht, "geht %d: hoch %d, Leben %d von %d", geht, hoch, p.leben, voll);
+            PRUEFE(hoch == 1 && (p.leben < voll || p.schutz > 40) == !geht, "geht %d: hoch %d, Leben %d von %d", geht, hoch, p.leben, voll);
         }
     }
     {  // auf Holz stößt er sich

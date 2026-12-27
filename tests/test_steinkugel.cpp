@@ -151,7 +151,8 @@ int main(int c, char** v) {
             int bumm = 0;
             for (int t = 0; t < 420; t++) {
                 std::array<Eingabe, 4> e{};
-                if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {0, wie == 2 ? x.skLochOrt(x.steinkugel.dinge[0]).z + 1.1f : x.skLochOrt(x.steinkugel.dinge[0]).z};
+                if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {0, x.skLochOrt(x.steinkugel.dinge[0]).z + (wie != 2 ? 0 : x.steinkugel.v.z > 0 ? -1.1f : 1.1f)};  // rollt sie schräg, kommt das Loch von der anderen Seite
+                if (x.steinkugel.dinge.size() > 1) x.steinkugel.dinge.resize(1);  // nur dieses eine
                 if (wie == 2) PRUEFE(!x.skRuft(0), "ruft neben dem Loch");
                 e[0].hoch = springt && std::fabs(x.steinkugel.pos.x + x.steinkugel.v.x * .3f - x.steinkugel.dinge[0].pos.x) < .1f;
                 x.tick(e);

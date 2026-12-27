@@ -216,7 +216,7 @@ int main() {
         const int k = stelle(x, Art::Hexe, {20, 0});
         int kessel = -1, spuckt = 0, wirft = 0;
         auto rest = [&] {
-            x.warteschlange.assign(1, Art::Knochling), x.sp[0].leben = x.sp[0].maxLeben, x.sp[0].schutz = 9, x.sp[0].pos = {14, 7};
+            x.warteschlange.assign(1, Art::Knochling), x.sp[0].leben = x.sp[0].maxLeben, x.sp[0].schutz = 9, x.sp[0].pos = {15, 6};
             for (auto& q : x.ge)
                 if (q.art != Art::Hexe && q.art != Art::Kessel && q.art != Art::Schleim) q.lebt = false;
             x.tick({}), spuckt += war(x, EA::KesselSpuckt), wirft += war(x, EA::HexeWirft);

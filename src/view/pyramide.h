@@ -31,7 +31,7 @@ static void mumieTier(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt + i * 7, t = schritt[4 + i] * .9f + i;
     const auto ton = toenung(g);
-    const float da = 1.12f * (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
+    const float da = 1.12f * (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
     if (g.zahl == 5) {  // ausgewickelt, verlegen und schwindlig
         const float a = T * .16f;
         kleinLage(g.pos + V2{sinf(a), cosf(a)} * .12f, .06f * fabsf(sinf(T * .3f)), dreh + .5f * sinf(a), da * 1.05f, .1f * cosf(a), .2f * sinf(T * .22f), ton);
@@ -57,7 +57,7 @@ static void mumieTier(const Welt& w, int i) {
         kipp = 1.38f, y = .42f * da, quer = 0, armL = 1.6f + .4f * sinf(T * .4f), armR = 1.6f - .4f * sinf(T * .4f);
         mumieLage(T_PY_MUMIE, g.pos - e * (.9f * da), y, dreh + .08f * sinf(T * .25f), da, kipp, quer, armL, armR, ton);
     } else {
-        const bool lauf = g.z == GZ::Laeuft;
+        const bool lauf = rennt(g);
         quer = lauf ? .13f * sinf(t) : .03f * sinf(T * .05f), y = lauf ? .07f * fabsf(sinf(t)) : 0;
         armL = 1 - .1f * sinf(t), armR = 1 + .1f * sinf(t) - .1f;
         armL = std::min(armL, 1.f), armR = std::min(armR, 1.f);
@@ -75,7 +75,7 @@ static void mumieTier(const Welt& w, int i) {
         }
         mumieLage(T_PY_MUMIE, g.pos, y, dreh, da, kipp, quer, armL, armR, ton);
     }
-    if (g.flach || g.z == GZ::Entsteht) return;
+    if (g.flach || entsteht(g)) return;
     if (zieht >= 0) {  // straff bis in die Hände
         const auto& p = w.sp[size_t(zieht)];
         return bandLage(hinten, .75f * da, p.pos + p.blick * .35f, .75f, GOLDGELB, .35f + .2f * sinf(T * .5f), 1.2f);
@@ -83,7 +83,7 @@ static void mumieTier(const Welt& w, int i) {
     bandLage(hinten, .12f, mumieEnde(g), .03f, GOLDGELB, blinkt, 1.25f);
 }
 static void mumieBoden(const Welt& w, const Gegner& g) {  // Hier kann man ziehen
-    if (!mumieZiehbar(g) || g.z == GZ::Entsteht) return;
+    if (!mumieZiehbar(g) || entsteht(g)) return;
     const float T = w.takt;
     kreis(mumieEnde(g), .05f, .55f + .06f * sinf(T * .14f), g.rad > 0 ? WHITE : GOLDGELB, .08f, .12f + .4f * g.rad);
 }

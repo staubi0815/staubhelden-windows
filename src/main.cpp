@@ -2292,7 +2292,7 @@ static int bilder() {
     }
     // Goldene Kugel: kommt an, fliegt zurück, der Zauberer ist benommen
     w.starte(werte, Stufe::Mittel, {0, 1, -1, -1}, 13);
-    w.warteschlange.clear();
+    w.keinerKommt();
     w.wellenPause = 1 << 28;
     const int zau = w.erzeuge(Art::Zauberer, {3, -3});
     w.ge[zau].leben = w.ge[zau].maxLeben = 900, w.ge[zau].zahl = 1;
@@ -2358,7 +2358,7 @@ static int ablaeufe(const std::string& nur) {
         Welt w;
         w.starte(werte, Stufe::Mittel, {f.held, f.taste == 'r' ? 0 : -1, -1, -1}, 5);
         bool geladen = false;
-        w.warteschlange.clear();
+        w.keinerKommt();
         w.wellenPause = 1 << 20;
         w.sp[0].pos = {0, 0};
         richte(w, {f.wahl, -1, -1, -1});
@@ -2576,6 +2576,55 @@ static int filmBilder(std::string nr) {
     }
     return 0;
 }
+// So kommen sie: Sperre, Staub am Rand, Einlaufen und Weiter-Pfeil im Level, Countdown und letzter Schub im Wellenmodus. Aufruf --ansturm 4-1 oder 4-1.2 (dritter Platz), A.4
+static int ansturmBilder(std::string nr) {
+    Einstellung e;
+    static Welt w;
+    int platz = -1;
+    if (const size_t d = nr.find('.'); d != std::string::npos) platz = atoi(nr.c_str() + d + 1), nr = nr.substr(0, d);
+    waehle(nr);
+    const char *wieviele = getenv("SPIELER"), *wieSchwer = getenv("STUFE");
+    const int n4 = std::clamp(wieviele ? atoi(wieviele) : 2, 1, 4);
+    std::array<int, 4> wer{-1, -1, -1, -1}, artig{-1, -1, -1, -1};
+    for (int i = 0; i < n4; i++) wer[size_t(i)] = i, artig[size_t(i)] = 0, viewArt[i] = 1;
+    w.starteLevel(werte, plan, Stufe(std::clamp(wieSchwer ? atoi(wieSchwer) : 1, 0, 3)), wer, 11);
+    richte(w, artig);
+    for (auto& p : w.sp) p.gelernt = p.aktiv;
+    for (auto& p : w.sp) p.computer = p.aktiv;
+    if (platz > 0 && plan.arena) w.arenaAb(platz);
+    std::map<std::string, int> war;
+    std::string merk;
+    int warten = -1;
+    const std::string kurz = "ansturm-" + nr + (platz > 0 ? "." + std::to_string(platz) : "") + "-" + std::to_string(n4) + "p-";
+    auto bald = [&](const std::string& n, int takte) {
+        if (warten < 0 && !war[n]) war[n] = 1, merk = n, warten = takte;
+    };
+    for (int t = 0; t < 60 * 300 && !w.gewonnen && war.size() < 9; t++) {
+        std::array<Eingabe, 4> ein{};
+        for (int i = 0; i < n4; i++) ein[size_t(i)] = computerspieler(w, i, .8f);
+        if (w.wahlZeit)
+            for (auto& u : ein) u.ok = t % 20 < 3;
+        for (auto& p : w.sp)
+            if (p.aktiv && p.leben > 0) p.leben = p.maxLeben;
+        w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+        const bool hier = plan.arena || (w.kampf >= 0 && (platz < 0 ? w.sperrt() : w.kampf == platz)) || w.sperreAuf;
+        for (auto& q : w.ereignisse) {
+            if (q.art == EA::Countdown && (q.wert == 5 || q.wert == 2 || !q.wert)) bald(q.wert == 5 ? "zahl5" : q.wert ? "zahl2" : "los", 14);
+            if (!hier) continue;
+            if (q.art == EA::SperreZu) bald("zu", 34);
+            if (q.art == EA::SchubWarnt) bald(q.wert > 0 ? "letzter-staub" : "staub", 38);
+            if (q.art == EA::SperreAuf && war.contains("zu")) bald("auf", 9), war["weiter"] = 0;
+        }
+        for (auto& g : w.ge)
+            if (hier && g.lebt && g.kommt > g.dauer / 2 && g.kommt < g.dauer - 4) {
+                if (war.contains("letzter-staub")) bald("letzter", 24);
+                else bald("herein", 14);
+            }
+        if (war.contains("weiter") && w.kampf < 0) bald("weiter", 45);
+        if (warten >= 0 && !warten--) zweimal((kurz + merk).c_str(), [&] { viewZeichne(w, e, true); }), printf("%s%s: Takt %d, %d Dreiecke, %d Aufrufe, %d Lücken\n", kurz.c_str(), merk.c_str(), t, viewDreiecke, viewAufrufe, int(w.luecken.size()));
+    }
+    return 0;
+}
 // Spielt eine Aufnahme nach und wertet sie aus, bei einem Ordner die Übersicht. WANN="600 1200" zeichnet dazu diese Takte, ALTER="Runa=6,Pimm=10" schreibt
 // das Alter dazu. Ohne Fenster kann das auch test_aufnahme
 static int abspielen(const std::string& datei) {
@@ -2644,7 +2693,7 @@ static int wegeBilder() {
             for (int i = 0; i < 4; i++) w.sp[size_t(i)].pfad = WEG[s][size_t(i)], w.sp[size_t(i)].wahl = i % 3;
             if (s == 2) w.welle = int(w.wellen().size()) - 1;
             for (int t = 0; t < 400 && !w.wahlZeit; t++) {  // keiner mehr da: Die Welle ist geschafft
-                w.warteschlange.clear(), w.starke.clear();
+                w.keinerKommt();
                 for (auto& g : w.ge) g.lebt = false;
                 w.tick({}), viewEreignisse(w), viewTakt(w);
             }
@@ -2664,7 +2713,7 @@ static int wegeBilder() {
             for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = m + V2{-6.f + 4 * i, 1.5f};
             w.tick({});
         }
-        w.warteschlange.clear(), w.starke.clear();
+        w.keinerKommt();
         for (auto& g : w.ge) g.lebt = false;
         for (int i = 0; i < 4; i++) {
             w.pfadSetzen(i, z.weg), w.sp[size_t(i)].energie = 100;
@@ -2691,7 +2740,7 @@ static int wegeBilder() {
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, -1, -1}, 5);
         const V2 m = plan.kampf[0].f.mitte();
         for (int t = 0; t < 900 && (w.kampf < 0 || w.wellenPause > 0); t++) w.sp[0].pos = m, w.sp[1].pos = m + V2{-7, 3}, w.tick({});
-        w.warteschlange.clear(), w.starke.clear();
+        w.keinerKommt();
         for (auto& g : w.ge) g.lebt = false;
         w.sp[0].wahl = wahl, w.sp[0].blick = {0, 1};
         for (int n = 0; n < 7; n++)
@@ -2730,7 +2779,7 @@ static int totemBilder() {
             for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = m + ORT[i];
             w.tick({});
         }
-        w.warteschlange.clear();
+        w.keinerKommt();
         for (auto& g : w.ge) g.lebt = false;
         for (int n = 0; n < 6; n++)
             if (const int g = w.erzeuge(n == 2 ? Art::Krieger : Art::Knochling, m + V2{-4.f + 1.6f * n, -2.4f - .7f * (n % 2)}); g >= 0) w.ge[size_t(g)].leben = w.ge[size_t(g)].maxLeben = 400;
@@ -3142,11 +3191,12 @@ int main(int c, char** v) {
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
-    std::string willLevel, nurAblauf, willFilm, willAbspiel;
+    std::string willLevel, nurAblauf, willFilm, willAnsturm, willAbspiel;
     bool willSmiley = false;
     for (int i = 1; i < c; i++) {
         willBilder |= !strcmp(v[i], "--bilder");
         if (!strcmp(v[i], "--film") && i + 1 < c) willFilm = v[i + 1];
+        if (!strcmp(v[i], "--ansturm") && i + 1 < c) willAnsturm = v[i + 1];
         if (!strcmp(v[i], "--level")) willLevel = i + 1 < c ? v[i + 1] : "1-1";
         if (!strcmp(v[i], "--abspiel") && i + 1 < c) willAbspiel = v[i + 1];
         willSmiley |= !strcmp(v[i], "--smiley");
@@ -3224,6 +3274,7 @@ int main(int c, char** v) {
     if (willLauf) return kraftlaufBilder();
     if (willWolken) return wolkenBilder();
     if (!willFilm.empty()) return filmBilder(willFilm);
+    if (!willAnsturm.empty()) return ansturmBilder(willAnsturm);
     if (!willAbspiel.empty()) return abspielen(willAbspiel);
     if (willSmiley) return smileyBilder();
     if (willWege) return wegeBilder();

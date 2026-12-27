@@ -27,7 +27,7 @@ static Welt leer(std::array<int, 4> h, Stufe st = Stufe::Mittel) {
         for (int i = 0; i < 4; i++) x.sp[size_t(i)].pos = V2{p.kampf[0].f.a.x + 4.f, -1.5f + i};
         x.tick({});
     }
-    x.warteschlange.clear(), x.starke.clear(), x.wellenPause = 1 << 28;
+    x.keinerKommt(), x.wellenPause = 1 << 28;
     for (auto& g : x.ge) g.lebt = false;
     const V2 m = p.kampf[0].f.mitte();
     for (int i = 0; i < 4; i++) x.sp[size_t(i)].pos = m + V2{-4, -3.f + 2 * i}, x.sp[size_t(i)].blick = {1, 0};
@@ -65,7 +65,7 @@ int main() {
         for (int welle = 1; welle <= 3; welle++) {
             for (int t = 0; t < 4000 && !x.wahlZeit; t++) {
                 if (x.kampf < 0) x.sp[0].pos = p.kampf[0].f.mitte();
-                if (x.kampf >= 0 && !x.wellenPause && x.warteschlange.size() < 900) x.warteschlange.clear(), x.starke.clear();
+                if (x.kampf >= 0 && !x.wellenPause) x.keinerKommt();
                 if (x.kampf >= 0 && !x.wellenPause)
                     for (auto& g : x.ge) g.lebt = false;
                 PRUEFE(x.offen == 0);

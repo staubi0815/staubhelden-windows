@@ -35,18 +35,20 @@ static Welt platz(const LevelPlan& p, int k, int n, std::array<int, 4> h, Stufe 
     x.tick({});
     // bis zur gewünschten Welle weiterspringen
     for (int i = 0; i < 4000 && x.kampf >= 0 && x.welle < n; i++) {
-        x.warteschlange.clear();
+        if (std::any_of(x.schuebe.begin(), x.schuebe.end(), [&](auto& s) { return s.welle >= n; })) std::erase_if(x.schuebe, [&](auto& s) { return s.welle < n; }), x.warteschlange.clear(), x.schub = 0;
+        else x.keinerKommt();
         for (auto& g : x.ge)
             if (g.lebt && !steht(g.art)) g.lebt = false;
         x.teamPunkte = 0;
         x.tick({});
     }
+    for (int i = 0; i < 400 && x.bossWartet; i++) x.tick({});  // im Wellenmodus tritt er erst nach dem Countdown auf
     return x;
 }
 static Welt arena(std::array<int, 4> h) {
     Welt x;
     x.starte(w, Stufe::Mittel, h, 7);
-    x.warteschlange.clear();
+    x.keinerKommt();
     x.wellenPause = 1 << 28;
     for (auto& p : x.sp) p.leben = p.maxLeben = 200;
     return x;
@@ -229,7 +231,7 @@ int main() {
     {
         Welt x;
         x.starte(w, Stufe::Mittel, {0, 1, -1, -1}, 7);
-        x.warteschlange.clear(), x.wellenPause = 1 << 28;
+        x.keinerKommt(), x.wellenPause = 1 << 28;
         for (auto& g : x.ge) g.lebt = false;
         x.sp[0].kraft = Kr::Stern, x.sp[0].kraftZeit = x.sp[0].kraftVoll = 500;
         x.sp[1].z = SZ::Spezial, x.sp[1].t = 8;
@@ -275,6 +277,7 @@ int main() {
             auto x = platz(p, kp, 0, {0, 1, 2, -1}, Stufe::Mittel, 5);
             x.torVoll = x.torHalt = 100000;
             x.haltepunkt = 1, x.boss.phase = 1, x.boss.zahl = ab ? 5 : 0;
+            if (x.boss.art == BA::Schleimkoenig && x.boss.teil[1] < 0) x.boss.teil[1] = setze(x, Art::Teil, x.ge[x.boss.teil[0]].pos + V2{3, 0});  // zur zweiten Hälfte gehört sein Zwilling
             for (int i = 0; i < 300; i++) x.tick({});
             x.boss.leben = 1;
             bool kugel = false;

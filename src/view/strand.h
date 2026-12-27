@@ -227,8 +227,8 @@ static void strandTier(const Welt& w, int i) {
     const auto& g = w.ge[i];
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt, t = schritt[4 + i] * .7f + i;
     const auto ton = toenung(g);
-    const bool laeuft = g.z == GZ::Laeuft && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
-    const float an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / g.dauer) : 0, da = (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1);
+    const bool laeuft = rennt(g) && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
+    const float an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / g.dauer) : 0, da = (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1);
     if (g.art == Art::Krabbe) {
         const bool haelt = g.jagt >= 0;
         const float hub = laeuft ? .09f * fabsf(sinf(t * 1.6f)) : 0;

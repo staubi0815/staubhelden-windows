@@ -62,7 +62,7 @@ constexpr float SP_FALL = 1.6f;  // von hier plumpst sie
 static bool woTierBild(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
     if (g.art != Art::Spinne) return false;
-    const float T = w.takt + i * 37, neu = g.z == GZ::Entsteht ? std::min(1.f, g.t / 34.f) : 1, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.15f;
+    const float T = w.takt + i * 37, neu = entsteht(g) ? std::min(1.f, g.t / 34.f) : 1, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.15f;
     Toenung t = toenung(g);
     if (t.s < .05f) t.c = {70, 186, 214, 255}, t.s = .62f;  // himmelblau, damit sie zwischen den Knochen auffällt
     const bool liegt = g.zahl == 2;

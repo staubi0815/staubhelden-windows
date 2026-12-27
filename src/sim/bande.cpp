@@ -86,7 +86,7 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
                 if (k == i || !o.lebt || steht(o.art) || o.z == GZ::Schlaeft || o.art == Art::Trommelmaus) continue;
                 if (float d = laenge(o.pos - g.pos); d < nah) nah = d, freund = k;
             }
-            g.bange = freund < 0 && warteschlange.empty();
+            g.bange = freund < 0 && !kommtNoch();
             if (g.bange) return true;  // niemand mehr da, für den sie trommeln könnte: sie bibbert nur noch
             if (weit < 4.4f) {
                 V2 fort = norm(g.pos - dort), best = fort;
