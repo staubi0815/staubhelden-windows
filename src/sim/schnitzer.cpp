@@ -112,26 +112,15 @@ void Welt::schlagPfahl(int k, int von) {
     }
 }
 
-// Trommelschlag: Steht kein Totem in der Nähe und kommt ein Gegner, baut er eins. Sonst schlägt sein nächstes Totem zu, auch von
-// weitem. Voll aufgeladen antworten alle seine Totems, egal wie weit weg
+// Trommelschlag: trifft alles ringsum, und sein nächstes Totem schlägt mit zu, auch von weitem. Voll aufgeladen antworten alle seine
+// Totems, egal wie weit weg, und eines rollt geradeaus los. Gebaut wird nur mit der Abwehrtaste
 void Welt::trommeln(int i) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
     const float st = p.voll ? ladKraft(i) : 1.f;
     const float r = (p.voll ? w.k.trommel_radius : h.reichweite) * (1 + ksWert(i, KS::Weit));
     melde(EA::Trommelschlag, p.pos, r, El::Kein, {p.voll ? 1.f : 0.f, 0});
-    int k = totemNah(i);
-    bool fehlt = true;  // Steht das gewählte noch nicht, baut derselbe Schlag es dazu
-    for (auto& q : pf) fehlt &= !(q.lebt && q.besitzer == i && q.sorte == pfahlArt(i) && laenge(q.pos - p.pos) < w.k.pfahl_weit);
-    if (fehlt && p.abwehrPause == 0) {
-        float nah = w.k.pfahl_weit;
-        for (auto& g : ge)
-            if (g.lebt && g.z != GZ::Schlaeft && !steht(g.art)) nah = std::min(nah, abstand(g, p.pos));
-        if (nah < w.k.pfahl_weit) {
-            setzePfahl(i, std::clamp(nah - .5f, 1.2f, 3.5f));
-            p.abwehrPause = abwehrZeit(i);
-        }
-    }
+    const int k = totemNah(i);
     for (int g = 0; g < MAX_GEGNER; g++)
         if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], p.pos) < r + .3f)
             schadeGegner(g, mal((p.voll ? w.k.trommel_schaden : h.schaden) * st), ge[g].pos - p.pos, p.voll ? 8.f : 4.f,
@@ -142,10 +131,10 @@ void Welt::trommeln(int i) {
             schlagPfahl(n, i);
         }
     pfaehleTreffen(p.pos, r, i);
-    if (!p.voll) return;  // der Bär unten im Totem wacht auf und stürmt geradeaus los. Totems auf seinem Weg weckt er noch einmal
-    schiesse(GA::Zauber, p.pos + p.blick * .5f, p.blick * BAER_TEMPO, int(w.k.baer_weit / BAER_TEMPO * 60), mal(w.k.baer_schaden * st), i, 99, El::Kein, true);
+    if (!p.voll) return;  // Ein Totem rollt geradeaus durch alle hindurch und wirft sie um. Totems auf seinem Weg weckt es noch einmal
+    schiesse(GA::Zauber, p.pos + p.blick * .8f, p.blick * TOTEM_ROLLT, int(w.k.roll_weit / TOTEM_ROLLT * 60), mal(w.k.roll_schaden * st), i, 99, El::Kein, true);
     for (auto& s : gs)
-        if (s.lebt && s.besitzer == i && s.durch == 99 && s.art == GA::Zauber) s.baer = true;
+        if (s.lebt && s.besitzer == i && s.durch == 99 && s.art == GA::Zauber) s.rollt = true;
 }
 
 // X: Ein Riesentotem wächst aus dem Boden und schlägt von selbst: Gewitter, Heilkreis oder doppelte Kraft, je nachdem, was gewählt ist

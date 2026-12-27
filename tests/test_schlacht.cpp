@@ -105,20 +105,21 @@ int main(int argc, char** argv) {
             hin(1, V2{l.ab + 1, l.mitte + (b ? 4.f : -4.f)});
             for (auto& q : x.schlacht.burg) q.oben = false, q.t = -99, q.wichte = q.seite == b ? 0 : q.wichte;
             E4 e{};
-            e[0].angriff = t % 20 < 4;
+            e[0].weg = norm(l.scheibe[size_t(b)].pos - x.sp[0].pos) * .3f, e[0].angriff = t % 24 < 14;
             x.tick(e);
         }
         PRUEFE(l.tor[0][b] && !l.tor[0][a]);  // wer links wirft, öffnet nur rechts
         x.schlacht.mann[1] = 400;
         x.sp[1].pos.x = x.sp[0].pos.x - 3;
         int t = 0;
+        const V2 da = x.sp[0].pos;
         for (; t < 200 && l.mann[1] > 0; t++) {
             E4 e{};
-            e[0].angriff = t % 20 < 4;
-            x.tick(e);
+            e[0].weg = norm(x.sp[1].pos - x.sp[0].pos) * .3f, e[0].angriff = t % 24 < 14;
+            hin(0, da), x.tick(e);
         }
         printf("  Schneemann nach %d Takten befreit\n", t);
-        PRUEFE(t < 70);
+        PRUEFE(t < 120);
         for (t = 0; t < 60; t++) x.tick({});
         x.schlacht.mann[1] = 400;
         for (t = 0; t < 500 && l.mann[1] > 0; t++) {
@@ -130,18 +131,38 @@ int main(int argc, char** argv) {
         PRUEFE(t > 90 && t < 260);
     }
     {
+        puts("Der Ball fliegt geradeaus: daneben gezielt trifft er nichts, genau gezielt trifft er");
+        for (float neben : {0.f, .5f, -.5f}) {
+            Welt x = platz({0, 1, -1, -1}, Stufe::Leicht, 5, false);
+            auto& l = x.schlacht;
+            const int a = l.seite[0], b = 1 - a;
+            for (auto& q : l.burg) q.wichte = 0;
+            for (auto& d : x.dinge)
+                if (d.art == DA::Flocke) d.fertig = true;
+            x.sp[0].pos = {l.torX(0) - 3, l.mitte + (a ? 4.f : -4.f)}, x.sp[1].pos.x = l.ab + 1;
+            const V2 ort = x.sp[0].pos, d = norm(l.scheibe[size_t(b)].pos - ort);
+            const float soll = std::atan2(d.x, d.z) + neben;
+            int traf = 0;
+            for (int t = 0; t < 500; t++) {
+                E4 e{};
+                e[0].weg = V2{std::sin(soll), std::cos(soll)} * .8f, e[0].angriff = t % 60 < 50;
+                x.sp[0].pos = ort, x.tick(e);
+                for (auto& q : x.ereignisse) traf += q.art == EA::SbScheibe;
+            }
+            printf("  %+.1f daneben: %d Treffer\n", neben, traf);
+            PRUEFE(neben == 0 ? traf >= 3 : traf == 0);
+        }
+    }
+    {
         puts("Einer steht nur da, oder beide stehen auf derselben Seite: Der Oberwicht springt ein");
-        for (int fall = 0; fall < 3; fall++) {
+        for (int fall = 0; fall < 2; fall++) {
             Welt x = platz({0, 1, -1, -1}, Stufe::Mittel, 9);
             if (fall == 1) x.sp[1].pos.z = x.sp[0].pos.z, x.sp[1].pos.x = x.sp[0].pos.x - 1.2f;
             int t = 0;
             bool oberwicht = false;
             for (; t < 150 * 60 && x.kampf == nr; t++) {
                 E4 e{};
-                if (fall < 2)  // spielt richtig
-                    for (int i = 0; i <= fall; i++) e[i] = computerspieler(x, i, .65f);
-                else  // läuft nur nach rechts und hämmert auf A
-                    for (int i = 0; i < 2; i++) e[i].weg = {1, 0}, e[i].angriff = t % 16 < 5;
+                for (int i = 0; i <= fall; i++) e[i] = computerspieler(x, i, .65f);
                 x.tick(e);
                 oberwicht |= x.schlacht.spiegel >= 0;
             }

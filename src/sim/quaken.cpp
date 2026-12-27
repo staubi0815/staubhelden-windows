@@ -331,7 +331,11 @@ bool Welt::bsSpiel() {
         if (!p.aktiv || p.z == SZ::Luft || nass[q] || hopser.fliegt[q]) continue;
         if (k > .12f && p.z != SZ::Schild) p.pos = p.pos + s.kipp * (BS_RUTSCHT[st] * DT);
         if (laenge(p.pos - o) < BS_R + .15f) continue;
-        nass[q] = 1, p.z = SZ::Frei, p.graebt = 0, p.schub = {}, s.plumps += !s.fertig;
+        if (p.z == SZ::Blase) {  // eine Blase bleibt am Rand hängen
+            p.pos = o + norm(p.pos - o) * (BS_R + .1f);
+            continue;
+        }
+        nass[q] = 1, p.z = SZ::Frei, p.graebt = 0, p.schub = {}, p.schutz = std::max(p.schutz, 3), s.plumps += !s.fertig;
         const float a = float(i) * 1.57f;
         sicher[q] = o + V2{std::sin(a), std::cos(a)} * 1.8f;
         melde(EA::TeichPlumps, p.pos, float(i));

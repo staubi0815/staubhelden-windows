@@ -32,6 +32,25 @@ static float kfHoch(const Welt& w, int i) {  // Tamo steht oben auf dem Stamm un
     const auto& p = w.sp[i];
     return p.kraftlauf && p.z == SZ::Rolle && p.held == Held::Schnitzer ? 2 * KF_STAMM * std::min(1.f, p.kraftlauf / 7.f) + .05f * fabsf(sinf(p.kraftlauf * .4f)) : 0;
 }
+// Tamos rollendes Totem: Voll aufgeladen liegt es schon vor ihm, dann rollt es quer geradeaus und zerfällt am Ende in Späne
+static void rollTotem(V2 o, V2 r, float gross, float roll, float hoch, int sorte, float durch) {
+    const float d = atan2f(r.x, r.z);
+    auto& l = stelle(T_PFAHL, o + V2{r.z, -r.x} * (1.2f * gross), KF_STAMM * gross + hoch, d, 1.4f * gross, roll, pfahlFarbe(sorte), .12f);
+    l.form[3] = PI / 2, l.durch = durch;
+}
+static void rollBild(const Welt& w) {
+    for (auto& s : w.gs)
+        if (s.lebt && s.rollt) {
+            const float weg = w.w.k.roll_weit / TOTEM_ROLLT * 60 - s.ttl, auf = std::min(1.f, .5f + weg / 10);
+            rollTotem(s.pos, norm(s.v), auf, weg * TOTEM_ROLLT / 60 / KF_STAMM, .07f * fabsf(sinf(weg * .35f)), w.pfahlArt(s.besitzer), std::max(0.f, 1 - s.ttl / 6.f) * .8f);
+        }
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        auto& p = w.sp[i];
+        if (!p.aktiv || p.held != Held::Schnitzer || p.z != SZ::Frei) continue;
+        if (const float voll = std::min(1.f, float(p.ladung - w.ladezeit(i)) / 14.f); voll > 0)
+            rollTotem(p.pos + p.blick * 1.15f, p.blick, .75f * voll, .12f * sinf(w.takt * .25f), .35f * (1 - voll), w.pfahlArt(i), 0);
+    }
+}
 static void kfTeile(const Welt& w) {
     for (auto& p : w.sp)
         if (p.aktiv && p.kraftlauf && p.z == SZ::Rolle && p.held == Held::Schnitzer) {
@@ -47,6 +66,12 @@ static void kfTeile(const Welt& w) {
 }
 static void kfTakt(const Welt& w) {  // einmal je Takt
     for (auto& k : kfKnochen) k.t += 1;
+    for (auto& s : w.gs)
+        if (s.lebt && s.rollt) {
+            const V2 r = norm(s.v), q{r.z, -r.x};
+            if (w.takt % 2) plus(FA::Staub, s.pos + q * (zf() * 2 - 1) - r * .4f, .1f, .55f, 22, {222, 190, 146, 240}, {r.x * -.03f, .03f, r.z * -.03f}, zf() * 360);
+            if (s.ttl == 2) ringsum(FA::Staub, s.pos, .5f, 12, .6f, 26, {214, 172, 120, 255}, .09f, .05f), ringsum(FA::Funke, s.pos, .6f, 8, .4f, 24, pfahlFarbe(w.pfahlArt(s.besitzer)), .08f, .06f);
+        }
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || !p.kraftlauf || p.z != SZ::Rolle) continue;

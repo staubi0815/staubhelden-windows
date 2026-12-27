@@ -122,15 +122,31 @@ int main() {
         x.schlagPfahl(0, 0);
         PRUEFE(x.ge[g].z == GZ::Betaeubt);
     }
-    puts("A ohne Totem in der Nähe baut eins, aber nur, wenn ein Gegner kommt. Der nächste Schlag weckt es");
+    puts("A trommelt nur. Ein Totem baut erst die Abwehrtaste, der nächste Schlag weckt es");
     {
         auto x = neu({3, -1, -1, -1});
         stelle(x, 0, {0, 0}, {0, 1});
-        PRUEFE(!hau(x, 0)[EA::PfahlSteht]);
         int g = steif(x, {0, 4});
-        PRUEFE(hau(x, 0)[EA::PfahlSteht] == 1 && x.ge[g].leben == 60);
-        auto z = hau(x, 0);
+        for (int k = 0; k < 5; k++) PRUEFE(!hau(x, 0)[EA::PfahlSteht]);
+        PRUEFE(x.ge[g].leben == 60);
+        auto z = lauf(x, 60, [](int t, auto& e) { e[0].abwehr = t < 3; });
+        PRUEFE(z[EA::PfahlSteht] == 1);
+        z = hau(x, 0);
         PRUEFE(z[EA::PfahlSteht] == 0 && z[EA::PfahlRuf] == 1 && z[EA::PfahlWelle] == 1 && x.ge[g].leben < 60);
+    }
+    puts("Voll geladen rollt ein Totem geradeaus: Es wirft Kleine um, weckt Totems auf dem Weg und lässt keins stehen");
+    {
+        auto x = neu({3, -1, -1, -1});
+        stelle(x, 0, {0, 5}, {0, -1});
+        const int a = steif(x, {0, 1}, 600), b = steif(x, {0, -2}, 600), c = steif(x, {4, 0}, 600);
+        x.ge[a].z = x.ge[b].z = GZ::Pause, x.ge[a].dauer = x.ge[b].dauer = 999;
+        bool rollt = false, um = false;
+        auto z = lauf(x, 160, [&](int t, auto& e) {
+            e[0].angriff = t < 70;
+            for (auto& s : x.gs) rollt |= s.lebt && s.rollt;
+            um |= x.ge[a].z == GZ::Betaeubt;
+        });
+        PRUEFE(rollt && um && x.ge[a].leben < 600 && x.ge[b].leben < 600 && x.ge[c].leben == 600 && !z[EA::PfahlSteht]);
     }
     puts("Trommeln wirkt aus der Ferne, aber nicht beliebig weit, und nur auf eigene Totems");
     for (float weg : {7.f, 11.f}) {
@@ -273,20 +289,20 @@ int main() {
             for (auto& q : x.pf) da += q.lebt;
             PRUEFE(da == 2 && x.sp[0].z == SZ::Frei);
         }
-    puts("Wechsel mitten im Kampf: Jedes Totem bleibt, was es ist, und A baut das gewählte dazu");
+    puts("Wechsel mitten im Kampf: Jedes Totem bleibt, was es ist, und die Abwehrtaste baut das gewählte dazu");
     {
         auto x = neu({3, 0, -1, -1});
         PRUEFE(x.sp[0].gelernt && x.sp[0].wahl == DONNER);
         stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1, 1}, {0, 1});
         steif(x, {0, 4}, 9000);
-        hau(x, 0);
-        auto z = lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].angriff = t == 60; });
+        lauf(x, 80, [](int t, auto& e) { e[0].abwehr = t < 3; });
+        auto z = lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].abwehr = t == 60; });
         PRUEFE(z[EA::Wechsel] == 1 && x.sp[0].wahl == HERZ);
         int art[3] = {};
         for (auto& q : x.pf)
             if (q.lebt) art[q.sorte]++;
         PRUEFE(art[DONNER] == 1 && art[HERZ] == 1 && !art[KRAFT]);
-        lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].angriff = t == 60; });
+        lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].abwehr = t == 60; });
         art[0] = art[1] = art[2] = 0;
         for (auto& q : x.pf)
             if (q.lebt) art[q.sorte]++;

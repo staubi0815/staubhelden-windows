@@ -320,7 +320,7 @@ bool Welt::eiComputer(int i, float koennen, Eingabe& e) const {
     auto hin = [&](V2 z) {  // hinlaufen, mit freien Händen oder leerem Eimer auch hüpfen
         const V2 d = z - o;
         e.weg = laenge(d) > .3f ? norm(d) : d;
-        if (o.x > EI_STROM - 1.6f && p.z != SZ::Luft) {  // am Strom und auf der Brücke von Zelle zu Zelle
+        if (o.x > EI_STROM - 1.6f && std::max(o.x, z.x) > EI_STROM && p.z != SZ::Luft) {  // am Strom und auf der Brücke von Zelle zu Zelle
             const auto& feld = z.x > EI_STROM - 1.5f ? s.hin : s.heim;
             const int k0 = s.kr.zelle(o);
             int k = -1;

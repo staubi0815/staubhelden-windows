@@ -102,7 +102,7 @@ void Welt::teichTakt() {
             continue;
         }
         if ((p.z == SZ::Rolle && !p.graebt) || p.z == SZ::Kegeln || (nassKante[n] >= 0 && ++nassKante[n] < KANTE)) continue;  // wer rollt, flitscht über das Wasser
-        nass[n] = 1, nassKante[n] = 0, p.graebt = 0, p.z = SZ::Frei, p.t = 0;
+        nass[n] = 1, nassKante[n] = 0, p.graebt = 0, p.z = SZ::Frei, p.t = 0, p.schutz = std::max(p.schutz, 3);  // sonst trifft ihn noch im selben Takt etwas
         melde(EA::TeichPlumps, p.pos, float(i));
         for (size_t k = 0; k < plan.blatt.size(); k++)
             if (const int l = plan.blatt[k].licht; l >= 0 && laenge(plan.blatt[k].pos - p.pos) < plan.blatt[k].r + 1) {

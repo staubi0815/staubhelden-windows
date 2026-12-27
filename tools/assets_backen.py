@@ -3113,17 +3113,8 @@ def drache():
     L += [ast((v * .1, 1.86, .1), (v * .24, 1.9, .1), .035, .05, HO, 6) for v in (-1, 1)] + [ast((v * .025 * 1.6, .3, .21), (v * .02, 1.84, .17), .008, .008, WE, 4) for v in (-1, 1)] + [ast((v * .24, .52, .15), (v * .2, .8, .15), .02, .02, GD, 5) for v in (-1, 1)] + [ei((v * .13, 1.02, .15), (.05, .06, .02), DU, 7) for v in (-1, 1)] + mund(.86, .15, .09)
     bau('df_geige', L + [ast((.78, .1, .1), (.5, 2.0, .16), .035, .03, GD, 6), ast((.73, .1, .16), (.45, 2.0, .22), .012, .012, WE, 4)])
 
-def geisterbaer():
-    """Der Bär unten aus Tamos Totem als Geist: im Sprung, Blick nach +z."""
+def zauberkugel():
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
-    F, D, H, GO = (150, 226, 236), (104, 188, 214), (226, 252, 250), (255, 222, 120)
-    L = [ei((0, .82, -.1), (.46, .44, .72), F, 14), ei((0, .92, .42), (.42, .42, .42), F, 12), ei((0, .7, 0), (.34, .3, .6), H, 10), ei((0, 1.12, .86), (.36, .33, .34), F, 14), ei((0, 1.02, 1.16), (.19, .15, .18), H, 10), ei((0, 1.1, 1.33), (.08, .06, .05), (60, 60, 96), 8), ei((0, .92, -.86), (.13, .13, .13), H, 8)]
-    for v in (-1, 1):
-        L += [ei((v * .27, 1.4, .8), (.13, .14, .08), F, 9), ei((v * .27, 1.4, .85), (.075, .08, .05), GO, 7)]
-        L += [ast((v * .26, .78, .5), (v * .3, .5, 1.12), .2, .16, F, 9), ei((v * .3, .46, 1.2), (.17, .13, .19), H, 9)]
-        L += [ast((v * .27, .74, -.5), (v * .31, .4, -1.1), .23, .16, F, 9), ei((v * .31, .36, -1.18), (.17, .13, .19), D, 9)]
-        L += [ast((v * .43, .98, .1 - .28 * k), (v * .4, .62, .16 - .28 * k), .035, .035, GO, 5) for k in range(3)]  # goldene Streifen wie am Totem
-    bau('geisterbaer', L + augen(.14, 1.22, 1.13, .075, 'böse', (70, 60, 110)) + mund(.93, 1.28, .08, 'offen'))
     # Zauberkugel (Radius 1, Farbe kommt im Spiel) mit drei Wirbelbändern, dazu der große Lichtpfeil
     L = [ei((0, 0, 0), (.94, .94, .94), (236, 236, 244), 18)]
     for b in range(3):
@@ -4860,4 +4851,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); ruestkammer(); sturm()

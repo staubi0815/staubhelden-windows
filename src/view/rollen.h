@@ -47,8 +47,7 @@ static Dreh3 kDreh;
 static std::vector<Klebt> klebtDran;
 static std::vector<Flug> fluege;
 static V2 kVorher;
-static float kGross = 0, kHeldW[4] = {};
-static Vector3 kHeld[4];      // hier steckt der Held, in der Kugel gerechnet
+static float kGross = 0;
 static int kGeschmolzen = 0;  // vor so vielen Takten, läuft ab
 static bool gerollt = false;  // einmal geschoben, dann weiß man, wie es geht
 struct Turmteil {
@@ -92,16 +91,15 @@ static Vector3 kugelPunkt(const Welt& w, Vector3 n) {  // Weltpunkt auf der Kuge
     const auto& k = w.roll;
     return {k.pos.x + n.x * k.r, k.r + n.y * k.r, k.pos.z + n.z * k.r};
 }
-// Der Held steckt oben oder an der Seite heraus, nie ganz darunter
+// Wen die Kugel mitnimmt, der sitzt obenauf und bleibt dort, die Kugel dreht sich unter ihm weg. Mehrere sitzen nebeneinander
 static bool rollSitzt(const Welt& w, int i, V2& wo, float& y) {
     if (w.roll.klebt[i] <= 0 || !w.roll.da) return false;
-    Vector3 n = kDreh.vor(kHeld[i]);
-    if (n.y < .3f) {
-        const float l = std::max(.05f, sqrtf(n.x * n.x + n.z * n.z)), s = .954f / l;
-        n = {n.x * s, .3f, n.z * s};
-    }
-    const Vector3 p = kugelPunkt(w, n);
-    wo = {p.x, p.z}, y = p.y - .35f;
+    int n = 0, da = 0;
+    for (int k = 0; k < 4; k++)
+        if (w.sp[k].aktiv && w.roll.klebt[k] > 0) n += k < i, da++;
+    const float x = da < 2 ? 0 : (n - (da - 1) * .5f) * std::min(.62f, .5f / w.roll.r);
+    const Vector3 p = kugelPunkt(w, {sinf(x), cosf(x), 0});
+    wo = {p.x, p.z + .02f * n}, y = p.y - .1f + .03f * sinf(w.takt * .1f + i);
     return true;
 }
 static void kugelRollt(const Welt& w) {
@@ -117,7 +115,7 @@ static void kugelRollt(const Welt& w) {
         const Dreh3 d = kDreh.mal(q.lage);
         const Vector3 n = d.vor({0, 1, 0}), p = kugelPunkt(w, {n.x * .93f, n.y * .93f, n.z * .93f});
         if (p.y < .25f) continue;
-        const float zappelt = .5f * sinf(w.takt * .5f + q.t);
+        const float zappelt = q.was == T_BEIN ? .2f * sinf(w.takt * .12f + q.lage.m[0][1] * 9) : 0;  // baumelt nur, dreht sich mit der Kugel
         for (int s : {-1, 1}) {
             if (q.was != T_BEIN && s > 0) break;
             auto& b =
@@ -350,11 +348,12 @@ static void rollenZeichen(const Welt& w) {
     }
     for (int i = 0; i < 4; i++) {
         if (k.klebt[i] <= 0 || !viewArt[i]) continue;
-        V2 o;
-        float y = 0;
-        rollSitzt(w, i, o, y);
-        const Vector2 m = bildOrt({o.x, y + 2.f, o.z}, kam);
-        tastenRing({std::clamp(m.x, 80.f, 1200.f), std::clamp(m.y - 30, 140.f, 560.f)},
+        int n = 0, da = 0;
+        for (int j = 0; j < 4; j++)
+            if (k.klebt[j] > 0 && viewArt[j]) n += j < i, da++;
+        // Unter der Kugel, sonst verdeckt der Hinweis den, der obenauf sitzt
+        const Vector2 m = bildOrt({k.pos.x, 0, k.pos.z + k.r}, kam);
+        tastenRing({std::clamp(m.x + (float(n) - float(da - 1) * .5f) * 150, 80.f, 1200.f), std::clamp(m.y + 75, 200.f, 560.f)},
                    1 - float(k.klebt[i]) / RO_KLEBT, viewArt[i] == 2, "strampeln!", w.takt * 2, false, true);
     }
 }
@@ -445,7 +444,7 @@ static bool rollenEreignis(const Welt& w, const Ereignis& e) {
                                                             : T_BEIN,
                                      aufrecht(v), HAUT[std::clamp(a, 0, 3)], int(zf() * 60)});
             }
-            if (klebtDran.size() > 22) klebtDran.erase(klebtDran.begin(), klebtDran.end() - 22);
+            if (klebtDran.size() > 12) klebtDran.erase(klebtDran.begin(), klebtDran.end() - 12);
             stiebt(o, 7, .7f, .06f);
             plus(FA::Ring, o, .5f, 1.6f, 14, GOLDGELB);
             sagt(n > 1 ? "Alle auf einmal!" : "Happs!", o, GOLDGELB);
@@ -486,9 +485,6 @@ static bool rollenEreignis(const Welt& w, const Ereignis& e) {
             sagt("Rumms!", o, {190, 226, 255, 255});
             return true;
         case EA::RollHeld: {
-            const int i = std::clamp(int(e.wert), 0, 3);
-            const V2 d = norm(o - w.roll.pos);
-            kHeld[i] = kDreh.zurueck({d.x * .97f, .24f, d.z * .97f});
             stiebt(o, 8, .7f, .06f);
             sagt("Huch!", o, {255, 170, 190, 255});
             return true;

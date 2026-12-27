@@ -806,16 +806,17 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         if (w.spiel.art == SA::Rollen) {
             auto& k = w.roll;
             const bool an = w.wellenPause <= 0 && w.spiel.runde > 0, mitte = k.pos.x > k.platz && k.v.x > 2;
+            if (an && k.nr > 0 && k.gefangen > 3 && w.takt % 200 == 0 && !da[230]) k.klebt[0] = k.klebt[1] = RO_KLEBT;  // damit man auch das sieht
             mach(220, "e0-bereit", w.wellenPause == 40);
             mach(221, "e1-los", an && !k.schiebt && k.zeit == 20);
             mach(222, "e2-rollt", an && k.nr == 0 && mitte && k.r > 1.05f);
-            mach(223, "e3-klebt", an && k.gefangen > 4 && mitte && w.takt % 30 == 0);
+            mach(223, "e3-klebt", an && k.gefangen > 4 && k.v.x > 1 && w.takt % 30 == 0);
             mach(224, "e4-passt", an && k.nr == 0 && w.rollPasst() && w.rollMauer(0) - k.pos.x < 9);
             mach(227, "e7-gross", k.nr == 2 && k.r > 2.3f && mitte);
             mach(228, "e8-schmilzt", an && k.frist && k.zeit == k.frist + 60);
             mach(229, "e9-durch", k.fertig == 50);
             for (int i = 0; i < 4; i++)
-                if (k.klebt[i] == 60 && !da[230]) {
+                if (k.klebt[i] > 20 && k.klebt[i] < 60 && !da[230]) {
                     const int alt = std::exchange(viewArt[i], 1);
                     mach(230, "f0-steckt", true);
                     viewArt[i] = alt;
@@ -835,8 +836,13 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             for (auto& q : l.wurf) flug += q.lebt, eis += q.lebt && q.wer < 0 && q.t * 2 > q.dauer;
             mach(240, "g0-bereit", w.wellenPause == 40);
             mach(241, "g1-los", an && l.nr == 0 && w.spiel.t == 80);
-            mach(242, "g2-wirft", an && l.nr == 0 && flug > 1 && w.spiel.t > 150);
-            mach(243, "g3-laedt", an && laden);
+            for (int n : {242, 243, 238})  // mit der Ziellinie, wie ein Mensch sie sieht
+                if (n == 242 ? an && l.nr == 0 && flug > 1 && w.spiel.t > 150 : an && laden && (n == 243 || l.nr == 2) && !da[size_t(n)]) {
+                    const auto alt = std::array{viewArt[0], viewArt[1], viewArt[2], viewArt[3]};
+                    for (int i = 0; i < 4; i++) viewArt[i] = 1;
+                    mach(n, n == 242 ? "g2-wirft" : n == 243 ? "g3-laedt" : "g3b-laedt", true);
+                    for (int i = 0; i < 4; i++) viewArt[i] = alt[size_t(i)];
+                }
             mach(244, "g4-wichte", an && eis && l.nr == 1);
             mach(245, "g5-schicht", an && schnee > 1);
             mach(246, "g6-offen", an && l.nr == 1 && l.scheibe[0].offen && l.scheibe[1].offen);
@@ -2304,6 +2310,7 @@ static int ablaeufe(const std::string& nur) {
                        {"s-mut", 't', 3, 2, 2, 4, 18, Art::Knochling, 2.6f},
                        {"t-trommelwirbel", 's', 3, 0, 2, 5, 18, Art::Knochling, 2.4f},
                        {"u-tamo-rolle", 'y', 3, 0, 0, 2, 12, Art::Knochling, 6.f},
+                       {"w-totem-rollt", 'l', 3, 0, 44, 5, 18, Art::Knochling, 4.f},
                        {"v-tamo-befreit", 'r', 3, 0, 10, 6, 12, Art::Knochling, 2.3f}};
     Einstellung e;
     for (auto& f : F) {

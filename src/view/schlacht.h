@@ -97,8 +97,8 @@ static void schlachtBild(const Welt& w) {
     for (auto& s : l.wurf) {
         if (!s.lebt) continue;
         const float f = float(s.t) / s.dauer, weit = laenge(s.nach - s.von);
-        const float ab = s.wer < 0 ? 2.f : 1.5f, an = s.art == SB::Scheibe ? 1.75f : s.wer < 0 ? .3f : .9f;
-        const float y = ab + (an - ab) * f + (s.wer < 0 ? 1.5f : .8f + weit * .16f) * 4 * f * (1 - f);
+        // Die Wichte werfen im hohen Bogen, die Helden geradeaus
+        const float y = s.wer < 0 ? 2 - 1.7f * f + (1.5f + weit * .16f) * 4 * f * (1 - f) : 1.5f + .012f * s.t - .0005f * s.t * s.t;
         const V2 o = s.von + (s.nach - s.von) * f;
         if (s.gross)
             stelle(T_ROLLKUGEL, o, y, T * .2f, .5f, T * .3f);
@@ -137,10 +137,32 @@ static void schlachtBild(const Welt& w) {
         }
     }
 }
+// Dorthin fliegt der Ball: Punkte bis zum Ziel, ein Ring um das, was er trifft, sonst ein Kreuz im Schnee
+static void sbLinie(const Welt& w, V2 von, V2 blick, int wer, Color c, bool zielt, bool gross) {
+    SB art;
+    V2 nach;
+    const int z = w.schlachtBahn(von, blick, wer, gross, art, nach);
+    const float weit = laenge(nach - von), lauf = zielt ? fmodf(w.takt * .05f, .9f) : 0;
+    for (float l = 1.2f + lauf; l < weit - .4f; l += .9f) kreis(von + blick * l, .058f, zielt ? .15f : .1f, mitA(c, zielt ? .95f : .5f), .05f, 1);
+    if (z < 0) {
+        const V2 q{blick.z, -blick.x};
+        for (float s : {-1.f, 1.f}) {
+            const V2 e = norm(blick + q * s) * .42f, f = norm(blick - q * s) * .09f;
+            viereck(nach - e - f, nach - e + f, nach + e - f, nach + e + f, .062f, mitA(c, zielt ? .95f : .5f));
+        }
+        return;
+    }
+    const V2 o = w.schlachtOrt(art, z);
+    const float r = (art == SB::Burg ? 1.5f : art == SB::Flocke ? .7f : 1.05f) + (wer % 4) * .07f;
+    kreis(o, .062f + wer * .004f, r, c, .1f, .08f);
+    for (int k = 0; k < 4; k++) {
+        const float a = w.takt * .04f + k * PI / 2 + wer * .4f;
+        kreis(o + V2{sinf(a), cosf(a)} * (r + .22f), .07f, .17f, c, .06f, 1);
+    }
+}
 static void schlachtBoden(const Welt& w) {
     const auto& l = w.schlacht;
     if (!schlachtLaeuft(w) || w.wellenPause > 0) return;
-    const float T = w.takt;
     for (auto& b : l.burg)
         if (b.wichte > 0) flach(zei(6), b.pos, .04f, 1.5f, 0, {70, 90, 150, 90});
     for (auto& s : l.wurf)
@@ -155,16 +177,8 @@ static void schlachtBoden(const Welt& w) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.z == SZ::Blase || l.mann[i] > 0) continue;
         if (l.ladung[i] > 5) kreis(p.pos, .055f, 1.05f, l.ladung[i] >= SB_GROSS ? GOLDGELB : WHITE, .09f, .05f);
-        SB art;
-        const int z = w.schlachtZiel(p.pos, p.blick, w.schlachtSeite(p.pos), i, art);
-        if (z < 0) continue;
-        const V2 o = w.schlachtOrt(art, z);
-        const float r = art == SB::Burg ? 1.5f : art == SB::Flocke ? .7f : 1.05f;
-        kreis(o, .062f + i * .004f, r + i * .07f, SPF[i], .1f, .08f);
-        for (int k = 0; k < 4; k++) {
-            const float a = T * .04f + k * PI / 2 + i * .4f;
-            kreis(o + V2{sinf(a), cosf(a)} * (r + .22f + i * .07f), .07f, .17f, SPF[i], .06f, 1);
-        }
+        if (viewArt[i]) sbLinie(w, p.pos, p.blick, i, SPF[i], l.ladung[i] > 5, l.ladung[i] >= SB_GROSS);
+        if (l.spiegel == i) sbLinie(w, l.ober, l.oberBlick, 4, SPF[i], l.ladung[i] > 5, l.ladung[i] >= SB_GROSS);
     }
 }
 static void schlachtTakt(const Welt& w) {
@@ -220,7 +234,7 @@ static void schlachtZeichen(const Welt& w) {
         if (schon) continue;
         schon = true;
         const Vector2 m = schirm(p.pos, 2.6f);
-        tastenRing({m.x, m.y - 24}, 0, quer, "werfen!", int(T), false, true);
+        tastenRing({m.x, m.y - 24}, 0, quer, "halten: zielen, loslassen!", int(T), false, true);
     }
 }
 static void schlachtZeile(const Welt& w) {
@@ -266,7 +280,7 @@ static bool schlachtEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::SbPaff:
             stiebt(o, e.wert == 0 ? 6 : 8, .6f, .05f, e.wert == 0 ? .3f : 1.3f);
-            if (e.wert == 1 && sbHinweis[0]++ < 4) sagt("Geduckt! A halten: große Kugel", o, WHITE);
+            if (e.wert == 1 && sbHinweis[0]++ < 4) sagt("Geduckt! Lange zielen: große Kugel", o, WHITE);
             if (e.wert == 2 && sbHinweis[1]++ < 5)
                 sagt(w.schlacht.scheibe[o.z > w.schlacht.mitte].zu ? "Noch bewacht!" : "Zu früh!", o, WHITE);
             if (e.wert == 3) sagt("Geblockt!", o, {150, 210, 255, 255});

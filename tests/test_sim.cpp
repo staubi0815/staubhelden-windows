@@ -398,7 +398,7 @@ int main() {
         x.tick(e);
         PRUEFE(x.sp[0].anvisiert == -1);
     }
-    puts("Aufgeladen: Pimms Kugel platzt bei jedem Element, Finn schießt drei Pfeile oder einen dicken, Tamos Bär rennt durch alle hindurch");
+    puts("Aufgeladen: Pimms Kugel platzt bei jedem Element, Finn schießt drei Pfeile oder einen dicken, Tamos Totem rollt durch alle hindurch");
     for (int h : {1, 2, 3})
         for (int wahl = -1; wahl < 3; wahl++) {
             auto x = leer(w, {h, -1, -1, -1});
@@ -407,14 +407,14 @@ int main() {
             const int a = setze(x, Art::Krieger, {0, 0}), b = setze(x, Art::Krieger, {.9f, -1.2f}), c = setze(x, Art::Krieger, {0, -2.6f});
             for (int g : {a, b, c}) x.ge[g].leben = 500, x.ge[g].z = GZ::Betaeubt, x.ge[g].dauer = 9999;
             E4 e{};
-            int knall = 0, kraft = 0, pfeile = 0, baer = 0;
+            int knall = 0, kraft = 0, pfeile = 0, rollt = 0;
             float quer = 0;
             for (int t = 0; t < 180; t++) {
                 e[0].angriff = t < 60;
                 x.tick(e);
                 int n = 0;
                 for (auto& s : x.gs)
-                    if (s.lebt && s.besitzer == 0) n++, baer += s.baer, quer = std::max(quer, fabsf(s.pos.x));
+                    if (s.lebt && s.besitzer == 0) n++, rollt += s.rollt, quer = std::max(quer, fabsf(s.pos.x));
                 pfeile = std::max(pfeile, n);
                 for (auto& q : x.ereignisse) knall += q.art == EA::Explosion, kraft += q.art == EA::Kraftschlag;
             }
@@ -423,7 +423,7 @@ int main() {
             PRUEFE(kraft == 1 && da > 0);
             if (h == 1) PRUEFE(knall == 1 && db > 0 && quer < .05f);
             if (h == 2) PRUEFE(pfeile == (scharf ? 1 : 3) && dc > 0 && (scharf ? quer < .05f : quer > .5f));
-            if (h == 3) PRUEFE(baer > 30 && dc > 0 && quer < .05f);
+            if (h == 3) PRUEFE(rollt > 30 && dc > 0 && quer < .05f);
         }
     puts("Anvisieren gehalten: bleibt beim selben Gegner, auch wenn andere näher kommen, und endet beim Loslassen");
     for (int h : {0, 1, 2, 3, 4}) {

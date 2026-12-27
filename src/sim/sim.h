@@ -127,7 +127,7 @@ struct WaffeWerte {
     X(schild_fenster)                                                                                                  \
     X(schild_betaeubt)                                                                                                 \
     X(schild_schutz)                                                                                                   \
-    X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(baer_schaden) X(baer_weit) \
+    X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(roll_schaden) X(roll_weit) X(roll_betaeubt) \
         X(feuer_brand) X(feuer_radius) X(feuer_schaden) X(eis_langsam) X(eis_treffer) X(eis_dauer) X(eis_radius)       \
             X(eis_schaden) X(licht_treffer) X(licht_radius) X(licht_heilt) X(kuppel_radius) X(kuppel_dauer)            \
                 X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
@@ -412,7 +412,7 @@ struct Rollkugel {
 };
 // Zwei Wege: Eine Schlucht teilt die Gruppe, und mit Schneebällen helfen sich beide Seiten hinüber. Was auf der eigenen Seite im
 // Weg ist, erreichen nur die Freunde drüben: Zielscheiben an den Toren und Wichte hinter Schneeburgen
-constexpr float SB_AB = 9, SB_RUNDE = 26, SB_LANG = 2 * SB_AB + 3 * SB_RUNDE, SB_TIEF = 2.4f, SB_WEIT = 13, SB_TRIFFT = 1.15f, SB_SPRENGT = 2.3f;
+constexpr float SB_AB = 9, SB_RUNDE = 26, SB_LANG = 2 * SB_AB + 3 * SB_RUNDE, SB_TIEF = 2.4f, SB_WEIT = 15, SB_TRIFFT = 1.15f, SB_SPRENGT = 2.3f;
 constexpr int SB_GROSS = 34, SB_MANN = 480;  // so lange hält man A für die große Kugel, so lange ist man höchstens Schneemann
 enum class SB : uint8_t { Nichts, Burg, Scheibe, Freund, Flocke };  // was ein Schneeball treffen kann
 struct Schneeburg {
@@ -2284,7 +2284,7 @@ constexpr float ROBBE_TEMPO = 9.5f;
 inline float abstand(const Gegner& g, V2 p) { return laenge(g.pos - p) - g.dick; }  // bis zur Haut
 enum class GA : uint8_t { Pfeil, Zauber, Feind, Arm };
 constexpr int ARME = 2;
-constexpr float BAER_TEMPO = 10.5f;
+constexpr float TOTEM_ROLLT = 10;
 struct Geschoss {
     bool lebt = false;
     GA art = GA::Pfeil;
@@ -2292,7 +2292,7 @@ struct Geschoss {
     int ttl = 0, schaden = 0, besitzer = 0, durch = 0;
     bool magisch = false, voll = false;  // voll: aufgeladen
     float hoch = 0;                      // fürs Bild: Finns Pfeilregen kommt von oben
-    bool baer = false;                   // Tamos Geisterbär, rennt durch alle hindurch
+    bool rollt = false;                  // Tamos rollendes Totem, wirft alle um
     bool klinge = false;                 // Runas Schwertwelle, geht durch alle hindurch
     bool extra = false;  // Klapper: ein geliehener Arm vom dritten Schlag, der eigene bleibt dran
     bool gold = false;                   // dicke Zauberkugel, jeder Schlag schickt sie zurück
@@ -3717,7 +3717,8 @@ struct Welt {
     bool rollComputer(int i, float koennen, Eingabe& e) const;
     void rollTest(float r, V2 v = {}) { roll.r = r, roll.v = v; }  // nur für Tests und Prüfbilder
     int schlachtSeite(V2 p) const { return p.z > schlacht.mitte; }
-    int schlachtZiel(V2 von, V2 blick, int seite, int wer, SB& art) const;
+    int schlachtStreift(V2 o, int seite, int wer, bool gross, SB& art) const;
+    int schlachtBahn(V2 von, V2 blick, int wer, bool gross, SB& art, V2& nach) const;
     V2 schlachtOrt(SB art, int nr) const;
     bool schlachtComputer(int i, float koennen, Eingabe& e) const;
     V2 glockenOrt(int k) const;  // Platte

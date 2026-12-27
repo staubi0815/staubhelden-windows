@@ -10,6 +10,7 @@ V2 glockeOrt(const Ding& d, int takt) {
 void Welt::weck(int i) {
     auto& g = ge[i];
     if (!g.lebt || g.z != GZ::Schlaeft) return;
+    if (kampf >= 0 && !plan.kampf[size_t(kampf)].f.drin(g.pos)) return;  // neben dem Kampfplatz schläft er weiter, auch wenn die Glocke läutet
     g.z = GZ::Pause, g.t = 0, g.dauer = 34;  // reibt sich erst die Augen
     melde(EA::Wach, g.pos);
 }

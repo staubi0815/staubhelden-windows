@@ -94,6 +94,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= x.gkLaeuft() || vor.gkLaeuft();
             ok |= x.buLaeuft() || vor.buLaeuft();  // von der Seite gesehen gelten andere Orte
             ok |= x.fmLaeuft() && x.spiel.t <= 3;  // steigt auf seinen Frosch
+            ok |= x.lzLaeuft() && x.spiel.t <= 3;  // steigt auf sein Pferd
             ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
             ok |= x.fracht.wer == i || vor.fracht.wer == i;  // steigt in die Lore oder heraus
             ok |= x.wurfHoch(i) > 0 || vor.wurfHoch(i) > 0;  // wird hochgehoben und geworfen

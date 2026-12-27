@@ -307,7 +307,6 @@ enum {
     T_KNOTEN,
     T_TROMMEL,
     T_PFAHL,
-    T_GEISTERBAER,
     T_ZAUBERKUGEL,
     T_LICHTPFEIL,
     T_TOPFLING,
@@ -1174,7 +1173,6 @@ static void ladeDinge() {
                              "knoten",
                              "trommel",
                              "pfahl",
-                             "geisterbaer",
                              "zauberkugel",
                              "lichtpfeil",
                              "topfling",
@@ -3534,7 +3532,7 @@ static void pfahlBild(const Welt& w) {
 static void kraftBild(const Welt& w) {
     const float T = w.takt;
     for (auto& s : w.gs) {
-        if (!s.lebt || !s.voll || s.baer) continue;
+        if (!s.lebt || !s.voll || s.rollt) continue;
         const float dreh = atan2f(s.v.x, s.v.z);
         if (s.art == GA::Zauber)
             stelle(T_ZAUBERKUGEL, s.pos, 1.f, T * .25f, .7f + .04f * sinf(T * .5f), .4f, tief(s.el), .5f);
@@ -3561,25 +3559,6 @@ static void kraftBild(const Welt& w) {
                 stelle(T_LICHTPFEIL, p.pos + V2{sinf(a), cosf(a)} * (1.15f + .35f * v), .95f, a, (scharf ? 1.5f : .9f) * v * puls, 0, {255, 214, 90, 255}, .25f);
             }
         }
-    }
-}
-// Tamos Geisterbär: guckt voll aufgeladen schon hinter ihm hervor, dann galoppiert er in großen Sätzen geradeaus
-static void baerBild(const Welt& w) {
-    const Color geist{70, 190, 255, 255};
-    for (auto& s : w.gs)
-        if (s.lebt && s.baer) {
-            const float satz = s.ttl * .3f, auf = std::min(1.f, (w.w.k.baer_weit / BAER_TEMPO * 60 - s.ttl) / 8.f), ab = std::min(1.f, s.ttl / 8.f);
-            auto& l = stelle(T_GEISTERBAER, s.pos, .1f + .35f * fabsf(sinf(satz)), atan2f(s.v.x, s.v.z), 1.45f * (.5f + .5f * auf), -.3f * cosf(satz) * (sinf(satz) < 0 ? -1.f : 1.f),
-                             geist, .3f);
-            l.form[2] = 1 + .12f * fabsf(sinf(satz)), l.durch = .1f + .75f * (1 - ab);
-        }
-    for (int i = 0; i < MAX_SPIELER; i++) {
-        auto& p = w.sp[i];
-        if (!p.aktiv || p.held != Held::Schnitzer || p.z != SZ::Frei) continue;
-        const float voll = std::min(1.f, float(p.ladung - w.ladezeit(i)) / 14.f);
-        if (voll <= 0) continue;
-        auto& l = stelle(T_GEISTERBAER, p.pos - p.blick * 1.05f, .25f + .5f * voll + .05f * sinf(w.takt * .15f), atan2f(p.blick.x, p.blick.z), .95f * voll, -.35f, geist, .3f);
-        l.durch = .2f;
     }
 }
 // Schein und Funken dazu
@@ -3833,12 +3812,7 @@ static void effekte(const Welt* w) {
                     klArmSpur(*w, s);
                     continue;
                 }
-                if (s.baer) {  // Lichtschein und Spur hinter dem Geisterbären
-                    const V2 r = norm(s.v);
-                    for (int i = 6; i >= 0; i--)
-                        steht({s.pos.x - r.x * i * .33f, .9f, s.pos.z - r.z * i * .33f}, 2.5f - .22f * i, 0, zuv(6), {120, 225, 255, (unsigned char)(95 - 13 * i)});
-                    continue;
-                }
+                if (s.rollt) continue;
                 if (s.voll && s.art == GA::Zauber) {  // dicke aufgeladene Kugel: Schweif, Hof, heller Kern, zwei Funken kreisen
                     const float T = w->takt, puls = 1 + .1f * sinf(T * .5f);
                     const Color c = farbe(s.el), satt = tief(s.el);
@@ -4469,7 +4443,7 @@ static void spielerBild(const Welt& w, int i) {
     } else if (p.last >= 0 || w.gmTraegt(i) >= 0 || w.nbTraegt() == i || w.wurfTraegt(i) >= 0 || w.hofTraegt(i) >= 0 || (w.suLaeuft() && w.suppe.traegt[size_t(i)] >= 0) || (w.teLaeuft() && w.teller.traegt[size_t(i)] > 0) || (w.sgLaeuft() && w.strandgut.traegt[size_t(i)] >= 0) || (w.taLaeuft() && w.tauchen.traegt[size_t(i)] >= 0) || (w.lfLaeuft() && w.feuer.traegt[size_t(i)]) || w.eiTraegt(i) >= 0 || w.zgTraegt(i) >= 0)
         pose(f, b, A("Cheer"), 9, false, .3f);  // Arme hoch
     else if (w.roll.klebt[i] > 0)
-        pose(f, b, A("Cheer"), w.takt * .9f + i * 9, true, .3f);  // rudert mit den Armen
+        pose(f, b, A(p.vorher.angriff ? "Cheer" : "Sit_Floor_Idle"), w.takt * .4f + i * 9, true, .2f);  // sitzt oben auf der Schneekugel, reckt die Arme
     else if (const char* q = glPose(w, i))
         pose(f, b, A(q), w.takt * .6f + i * 9, true, .3f);
     else if (const char* t = wsPose(w, i))
@@ -4739,18 +4713,20 @@ static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int t
     DrawCircleV(m, r + 12, unten ? Color{84, 170, 96, 245} : Color{40, 30, 62, 235});
     DrawRing(m, r, r + 9, 0, 360, 40, {100, 92, 128, 255});
     DrawRing(m, r - 1, r + 10, -90, -90 + 360 * std::min(1.f, voll), 40, {130, 255, 150, 255});
-    if (quer)
+    if (welche == 3)  // Schultertaste
+        viewText(quer ? "SR" : "ZL", m.x, m.y - 21, 40, WHITE, 1);
+    else if (quer)
         punkte(m.x, m.y, welche == 2 ? 2 : 1 - welche, WHITE, 1.4f);
     else
         viewText(welche == 2 ? "B" : welche ? "A" : "Y", m.x, m.y - 24, 48, WHITE, 1);
     viewText(text, m.x, m.y - r - 48, 32, {190, 255, 200, 255}, 1);
 }
-// Tamo erklärt sich beim Spielen: Wann A ein Totem baut, wann es eins weckt, und dass Freunde draufhauen dürfen
+// Tamo erklärt sich beim Spielen: Womit er ein Totem baut, wann Trommeln es weckt, und dass Freunde draufhauen dürfen
 static void totemZeichen(const Welt& w) {
     if (w.wahlZeit || w.wellenPause > 0 || !w.gegnerzahl()) return;
-    auto ring = [](V2 pos, float hoch, int i, const char* text, int takt) {
+    auto ring = [](V2 pos, float hoch, int i, const char* text, int takt, int welche = 1) {
         const Vector2 m = bildOrt({pos.x, hoch, pos.z}, kam);
-        tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 26, 190.f, 560.f)}, 0, viewArt[i] == 2, text, takt, false, 1);
+        tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 26, 190.f, 560.f)}, 0, viewArt[i] == 2, text, takt, false, welche);
     };
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
@@ -4764,10 +4740,8 @@ static void totemZeichen(const Welt& w) {
                 nah |= g.lebt && g.z != GZ::Schlaeft && g.z != GZ::Entsteht && !steht(g.art) && laenge(g.pos - p.pos) < w.w.k.pfahl_weit;
             if (!nah) continue;
             const int k = w.totemNah(i);
-            bool fehlt = true;  // das gewählte steht noch nicht: A baut es
-            for (auto& q : w.pf) fehlt &= !(q.lebt && q.besitzer == i && q.sorte == w.pfahlArt(i) && laenge(q.pos - p.pos) < w.w.k.pfahl_weit);
-            const bool baut = fehlt && !p.abwehrPause;
-            if (baut) ring(p.pos, 2.7f, i, "Totem bauen", int(w.takt));
+            const bool baut = k < 0 && !p.abwehrPause;  // noch keins da
+            if (baut) ring(p.pos, 2.7f, i, "Totem bauen", int(w.takt), 3);
             if (!baut && k >= 0 && w.pf[size_t(k)].ruhe <= 0) ring(p.pos, 2.7f, i, "trommeln!", int(w.takt));
         } else if (totemHiebe[i] < 3)
             for (auto& q : w.pf)
@@ -5146,7 +5120,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     takteSeit = 0;
     lagen.clear();
     klTeile(w), kfTeile(w);
-    pfahlBild(w), kraftBild(w), baerBild(w);
+    pfahlBild(w), kraftBild(w), rollBild(w);
     if (w.level) {
         dingeBild(w);
         rittBild(w);
@@ -5375,7 +5349,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     }
 }
 void viewHilfe(const Welt& w) {
-    const char* ab[HELDEN] = {"Schild, dazu A: Stoß", "Schutzkuppel", "Bombe zielen, werfen", "noch ein Totem bauen", "halten: lockt alle an"};
+    const char* ab[HELDEN] = {"Schild, dazu A: Stoß", "Schutzkuppel", "Bombe zielen, werfen", "Totem bauen", "halten: lockt alle an"};
     const char* hu[HELDEN] = {"Ansturm, halten: rennen", "Teleport, halten: rennen", "Rolle, halten: rennen",
                               "Rolle, halten: rennen", "graben, halten: weiter"};
     const char* luft[HELDEN] = {"springen, +A: Sturzhieb", "springen, lang: schweben", "springen, +A: Pfeilhagel", "springen, +A: Stampfer", "springen, +A: Hüpfkopf"};
@@ -5391,7 +5365,7 @@ void viewHilfe(const Welt& w) {
         const bool tamo = w.sp[i].held == Held::Schnitzer;
         const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", tamo ? "Kreuz" : "L", "ZR"};
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
-        const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
+        const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "trommeln, halten: laden" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
                               ab[h], tamo ? "anderes Totem" : "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);

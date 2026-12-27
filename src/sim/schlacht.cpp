@@ -6,7 +6,7 @@
 #include "sim.h"
 namespace sim {
 constexpr int RUHE = 21, RUHE_GROSS = 30, FERTIG = 190, DREHT = 55, SCHICHTEN = 3, AUF = 40;
-constexpr float BURG_WEIT = 24, SCHEIBE_WEIT = 18;  // so weit hilft das Zielen
+constexpr float FLUG = .42f;  // so weit fliegt ein Ball je Takt
 constexpr float NAH_BURG = 1.15f, GRUPPE = 15;
 static V2 drueben(V2 p, float mitte) { return {p.x, 2 * mitte - p.z}; }
 
@@ -61,47 +61,43 @@ V2 Welt::schlachtOrt(SB art, int nr) const {
            : art == SB::Flocke  ? dinge[size_t(nr)].pos
                                 : V2{};
 }
-// Leichtes Anvisieren: Freunde zuerst, dann was offen ist, dann was in Blickrichtung liegt
-int Welt::schlachtZiel(V2 von, V2 blick, int seite, int wer, SB& art) const {
+// Was ein Ball hier trifft, der gerade an o vorbeikommt: Freunde im Schneemann, Wichte und Scheibe drüben, Flocken
+int Welt::schlachtStreift(V2 o, int seite, int wer, bool gross, SB& art) const {
     const auto& l = schlacht;
+    const float hilft[STUFEN] = {.45f, .2f, .05f, 0}, mehr = hilft[int(stufe)] + (hart() ? 0 : std::min(pech, 4) * .1f) + (gross ? .5f : 0) + (wer == 4 ? .5f : 0);
     int best = -1;
-    float wert = -1e9f;
+    float nah = 1e9f;
     art = SB::Nichts;
-    auto da = [&](SB a, int nr, float plus) {
-        const V2 d = schlachtOrt(a, nr) - von;
-        const float weit = laenge(d), w = punkt(norm(d), blick) * 1.4f - weit * .09f + plus;
-        if (weit < (a == SB::Burg ? BURG_WEIT : a == SB::Scheibe ? SCHEIBE_WEIT : SB_WEIT) && w > wert)
-            wert = w, best = nr, art = a;
+    auto da = [&](SB a, int nr, float r) {
+        if (const float d = laenge(schlachtOrt(a, nr) - o) - r - mehr; d < 0 && d < nah) nah = d, best = nr, art = a;
     };
     for (int k = 0; k < MAX_SPIELER; k++)
-        if (k != wer && sp[k].aktiv && l.mann[k] > 0) da(SB::Freund, k, 2.2f);
+        if (k != wer && sp[k].aktiv && l.mann[k] > 0) da(SB::Freund, k, .9f);
     if (spiel.art == SA::Schlacht && spiel.runde && !l.fertig) {
         const int s = 1 - seite;
-        if (!l.tor[l.nr][s] && !l.scheibe[s].an && !l.scheibe[s].zu)
-            da(SB::Scheibe, s, l.scheibe[s].offen ? .9f : -.5f);
+        if (!l.tor[l.nr][s]) da(SB::Scheibe, s, .85f);
         for (size_t k = 0; k < l.burg.size(); k++)
-            if (auto& b = l.burg[k]; b.seite == s && b.wichte > 0) da(SB::Burg, int(k), b.oben ? .5f : -.7f);
+            if (auto& b = l.burg[k]; b.seite == s && b.wichte > 0) da(SB::Burg, int(k), 1.05f);
     }
     for (size_t k = 0; k < dinge.size(); k++)
-        if (dinge[k].art == DA::Flocke && !dinge[k].fertig) da(SB::Flocke, int(k), .1f);
+        if (dinge[k].art == DA::Flocke && !dinge[k].fertig) da(SB::Flocke, int(k), .6f);
     return best;
+}
+// Ein Ball fliegt geradeaus, wohin man schaut. Was trifft er, wenn sich nichts bewegt, und wo landet er?
+int Welt::schlachtBahn(V2 von, V2 blick, int wer, bool gross, SB& art, V2& nach) const {
+    for (float l = .8f; l < SB_WEIT; l += .2f)
+        if (const int nr = schlachtStreift(nach = von + blick * l, schlachtSeite(von), wer, gross, art); nr >= 0) return nr;
+    nach = von + blick * SB_WEIT;
+    return -1;
 }
 void Welt::schlachtWurf(int wer, bool gross) {
     auto& l = schlacht;
     const bool ober = wer == 4;
     if (!ober) l.ruhe[wer] = gross ? RUHE_GROSS : RUHE, l.warf[wer] = 16;
-    const V2 von = ober ? l.ober : sp[wer].pos;
-    V2& blick = ober ? l.oberBlick : sp[wer].blick;
-    Schneewurf s;
-    s.nr = schlachtZiel(von, blick, schlachtSeite(von), wer, s.art);
-    if (ober && s.art == SB::Freund) return;  // er lacht erst einmal, siehe schlachtSpiegel
-    s.nach = s.nr >= 0 ? schlachtOrt(s.art, s.nr) : von + blick * 9;
-    if (s.nr >= 0) blick = norm(s.nach - von);
-    s.lebt = true, s.gross = gross, s.von = von, s.wer = wer;
-    s.dauer = 13 + int(laenge(s.nach - von) * 1.1f) + (gross ? 8 : 0);
+    const V2 von = ober ? l.ober : sp[wer].pos, blick = ober ? l.oberBlick : sp[wer].blick;
     for (auto& w : l.wurf)
         if (!w.lebt) {
-            w = s;
+            w = Schneewurf{true, gross, von, von + blick * SB_WEIT, 0, int(SB_WEIT / FLUG), wer, SB::Nichts, -1};
             break;
         }
     melde(EA::SbWurf, von, float(wer), El::Kein, {gross ? 1.f : 0.f, 0});
@@ -129,23 +125,25 @@ bool Welt::schlachtHeld(int i, Eingabe& e, bool neuA) {
     if (l.schicht[i] && ++l.schmilzt[i] > 420) l.schicht[i]--, l.schmilzt[i] = 0;
     if (l.ruhe[i] > 0) l.ruhe[i]--;
     if (p.z != SZ::Frei || l.fertig) return l.ladung[i] = 0, false;
-    if (neuA && l.ruhe[i] <= 6) {
-        schlachtWurf(i, false), l.ladung[i] = 1;
-        if (l.spiegel == i) l.spWarf = 7, l.spGross = 0;
-    } else if (e.angriff && l.ladung[i]) {
+    // A halten zielt: Er bleibt stehen und dreht sich langsam mit dem Stick. Loslassen wirft, lange gehalten eine große Kugel
+    if (e.angriff && (l.ladung[i] || l.ruhe[i] <= 0 || (neuA && l.ruhe[i] <= 6))) {
         if (++l.ladung[i] == SB_GROSS) melde(EA::SbVoll, p.pos, float(i));
-        if (l.ladung[i] > SB_GROSS + 25) {  // wer nicht loslässt, wirft trotzdem
-            schlachtWurf(i, true), l.ladung[i] = 1;
-            if (l.spiegel == i) l.spWarf = 7, l.spGross = 1;
-        }
-    } else if (!e.angriff) {
-        if (l.ladung[i] >= SB_GROSS) {
-            schlachtWurf(i, true);
-            if (l.spiegel == i) l.spWarf = 7, l.spGross = 1;
+    } else {
+        if (l.ladung[i]) {
+            const bool gross = l.ladung[i] >= SB_GROSS;
+            schlachtWurf(i, gross);
+            if (l.spiegel == i) l.spWarf = 7, l.spGross = gross;
         }
         l.ladung[i] = 0;
     }
-    if (l.ladung[i] > 10) e.weg = e.weg * .5f, e.renn = false;
+    if (l.ladung[i] > 5) {
+        if (laenge(e.weg) > .2f) {
+            const float soll = std::atan2(e.weg.x, e.weg.z), ist = std::atan2(p.blick.x, p.blick.z), d = std::remainder(soll - ist, 6.2832f);
+            const float neu = ist + std::clamp(d * .14f, -.07f, .07f);
+            p.blick = {std::sin(neu), std::cos(neu)};
+        }
+        e.weg = {}, e.renn = false;
+    }
     return false;
 }
 // Was passiert, wenn ein Ball der Helden dieses Ziel erreicht
@@ -225,7 +223,7 @@ void Welt::schlachtLandet(Schneewurf& s) {
         return;
     }
     bool traf = false;
-    if (s.art != SB::Nichts && laenge(schlachtOrt(s.art, s.nr) - s.nach) < 1.2f)
+    if (s.art != SB::Nichts && laenge(schlachtOrt(s.art, s.nr) - s.nach) < 2.6f)
         schlachtTrifft(s, s.art, s.nr), traf = true;
     if (s.gross) {  // spritzt weit: trifft alles ringsum
         for (size_t k = 0; k < l.burg.size(); k++)
@@ -414,9 +412,10 @@ bool Welt::schlachtSpiel() {
     }
     for (auto& w : l.wurf)
         if (w.lebt) {
-            if (w.wer >= 0 && w.art == SB::Scheibe)
-                w.nach = l.scheibe[size_t(w.nr)].pos;  // sie fährt, der Ball trifft trotzdem
-            if (++w.t >= w.dauer) schlachtLandet(w);
+            w.t++;
+            if (const V2 o = w.von + (w.nach - w.von) * (float(w.t) / w.dauer); w.wer >= 0 && w.art == SB::Nichts && w.t > 1)
+                if (w.nr = schlachtStreift(o, schlachtSeite(w.von), w.wer, w.gross, w.art); w.nr >= 0) w.nach = o, w.dauer = w.t;
+            if (w.t >= w.dauer) schlachtLandet(w);
         }
     if (l.fertig > 0) return ++l.fertig < FERTIG;
     schlachtScheiben();
@@ -481,8 +480,21 @@ bool Welt::schlachtComputer(int i, float koennen, Eingabe& e) const {
     }
     const int s = l.seite[i];
     if (s < 0) return true;
-    SB art;
-    int nr = schlachtZiel(p.pos, p.blick, s, i, art);
+    // Was lohnt sich? Freunde zuerst, dann was offen ist, dann das Nächste
+    SB art = SB::Nichts;
+    int nr = -1;
+    float wert = -1e9f;
+    auto da = [&](SB a, int k, float plus, float weit) {
+        const V2 d = schlachtOrt(a, k) - p.pos;
+        if (const float q = punkt(norm(d), p.blick) * .6f - laenge(d) * .09f + plus; laenge(d) < weit && q > wert) wert = q, nr = k, art = a;
+    };
+    for (int k = 0; k < MAX_SPIELER; k++)
+        if (k != i && sp[k].aktiv && l.mann[k] > 0) da(SB::Freund, k, 2.2f, SB_WEIT);
+    if (const auto& c = l.scheibe[size_t(1 - s)]; !l.tor[l.nr][1 - s] && !c.an && !c.zu) da(SB::Scheibe, 1 - s, c.offen ? .9f : -.5f, 18);
+    for (size_t k = 0; k < l.burg.size(); k++)
+        if (auto& b = l.burg[k]; b.seite != s && b.wichte > 0) da(SB::Burg, int(k), b.oben ? .5f : -.7f, 24);
+    for (size_t k = 0; k < dinge.size(); k++)
+        if (dinge[k].art == DA::Flocke && !dinge[k].fertig) da(SB::Flocke, int(k), .1f, SB_WEIT);
     // Erst die Wichte drüben, dann die Scheibe am Tor
     const float seite = s ? 1.f : -1.f;
     V2 stelle{l.torX(l.nr) - 4.2f - (i / 2) * 1.8f, l.mitte + seite * 3.6f};
@@ -496,13 +508,15 @@ bool Welt::schlachtComputer(int i, float koennen, Eingabe& e) const {
         nr = -1;
     if (nr >= 0 && burg >= 0 && l.burg[size_t(burg)].seite != s && art == SB::Scheibe)
         art = SB::Burg, nr = burg;  // noch halten Wichte das Brett davor
-    if (l.spiegel == i &&
-        std::fabs(p.pos.x - stelle.x) < 6) {  // Wirft er, wirft auch der Oberwicht: Lohnt es sich für den?
-        const auto& hier = l.scheibe[size_t(s)];
-        bool lohnt = !l.tor[l.nr][s] && hier.offen && !hier.an;
-        for (auto& b : l.burg) lohnt |= b.seite == s && b.wichte > 0 && b.oben && std::fabs(b.pos.x - p.pos.x) < 7;
-        if (lohnt && (nr < 0 || (h >> 11) % 2)) return e.angriff = wach && l.ruhe[i] <= 0 && !p.vorher.angriff, true;
+    // Wirft er, wirft auch der Oberwicht. Lohnt es sich für den, zielt er spiegelverkehrt
+    int sp4 = -1;
+    SB fuer = SB::Nichts;
+    if (l.spiegel == i && std::fabs(p.pos.x - stelle.x) < 6 && (nr < 0 || (h >> 11) % 2 || l.ladung[i])) {
+        if (const auto& hier = l.scheibe[size_t(s)]; !l.tor[l.nr][s] && hier.offen && !hier.an) sp4 = s, fuer = SB::Scheibe;
+        for (size_t k = 0; k < l.burg.size(); k++)
+            if (auto& b = l.burg[k]; b.seite == s && b.wichte > 0 && b.oben && std::fabs(b.pos.x - p.pos.x) < 7) sp4 = int(k), fuer = SB::Burg;
     }
+    if (sp4 >= 0) nr = sp4, art = fuer;
     if (nr < 0) {
         V2 d = stelle - p.pos;
         if (laenge(d) > .6f) e.weg = norm(d);
@@ -511,7 +525,7 @@ bool Welt::schlachtComputer(int i, float koennen, Eingabe& e) const {
         return true;
     }
     if (!wach) return true;
-    const V2 d = schlachtOrt(art, nr) - p.pos;
+    const V2 ort = schlachtOrt(art, nr), d = (sp4 >= 0 ? drueben(ort, l.mitte) : ort) - p.pos;
     if (laenge(d) > SB_WEIT - 2.5f)
         e.weg = norm(V2{d.x, 0});
     else
@@ -519,8 +533,12 @@ bool Welt::schlachtComputer(int i, float koennen, Eingabe& e) const {
     const bool offen = art == SB::Scheibe ? l.scheibe[size_t(nr)].offen
                        : art == SB::Burg  ? l.burg[size_t(nr)].oben
                                           : true;
-    if (l.ladung[i])  // angefangene große Kugel fertig machen
-        e.angriff = koennen > .6f && !offen && l.ladung[i] <= SB_GROSS;
+    SB was;
+    V2 wo;
+    const int trifft = sp4 >= 0 ? schlachtBahn(l.ober, l.oberBlick, 4, false, was, wo) : schlachtBahn(p.pos, p.blick, i, false, was, wo);
+    const bool passt = was == art && trifft == nr;
+    if (l.ladung[i])  // zielt, bis es passt, und macht eine angefangene große Kugel fertig
+        e.angriff = l.ladung[i] < 60 && (!passt || (koennen > .6f && !offen && l.ladung[i] <= SB_GROSS));
     else if (offen || koennen > .6f)
         e.angriff = l.ruhe[i] <= 0 && !p.vorher.angriff && float((h >> 3) % 100) / 100 < .5f + .5f * koennen;
     return true;

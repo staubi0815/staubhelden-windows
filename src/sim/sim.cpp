@@ -442,8 +442,8 @@ void Welt::geschosseUndZonen() {
             s.lebt = false;
         };
         ksVoll = s.voll && s.art != GA::Feind;
-        bool stern = s.voll && s.art == GA::Zauber && !s.baer;
-        const float dick = s.klinge ? .8f : s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.baer ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
+        bool stern = s.voll && s.art == GA::Zauber && !s.rollt;
+        const float dick = s.klinge ? .8f : s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.rollt ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
         if (s.art == GA::Arm) {
             if (s.lebt = armFliegt(s); !s.lebt) continue;
         } else
@@ -505,8 +505,9 @@ void Welt::geschosseUndZonen() {
                 ge[g].markiert = int(w.k.markiert_dauer);
                 ge[g].markVon = s.besitzer;
             }
-            schadeGegner(g, s.schaden, s.v, s.baer ? 9.f : s.voll && ge[g].art == Art::Wicht ? 10.f : 3.f, s.besitzer,
+            schadeGegner(g, s.schaden, s.v, s.rollt ? 9.f : s.voll && ge[g].art == Art::Wicht ? 10.f : 3.f, s.besitzer,
                          s.art != GA::Zauber ? Ha::Pfeil : Ha::Zauber, s.el);
+            if (s.rollt && ge[g].lebt && !schwer(ge[g].art) && !steht(ge[g].art)) betaeube(g, int(w.k.roll_betaeubt)), ge[g].haltVon = s.besitzer;
             if (s.art == GA::Arm) armGreift(s, g);
             if (s.gold && ge[g].art != Art::Teil) betaeube(g, 90);
             if (s.el == El::Feuer)
