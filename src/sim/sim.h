@@ -73,6 +73,7 @@ enum class Art : uint8_t {
     Schnecke,    // Tropfsteinschnecke: klebt an der Decke, fällt Haus voran und steckt dann kopfüber fest
     Maulwurf,    // Karrenmaulwurf: schiebt eine Schubkarre voll Steine, rennt geradeaus und kippt um
     Igel,        // Kristalligel: schießt seine Stacheln ab, danach ist er nackt
+    Spinne,      // Ballonspinne: schwebt am Faden, sinkt herab und wickelt ein. Aus der Luft oder mit einem Schuss plumpst sie auf den Rücken
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -81,7 +82,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 37;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 38;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -160,7 +161,7 @@ constexpr int LERNEN = 6;
 constexpr const char* LERN_NACH[LERNEN] = {"1-3", "2-3", "3-3", "4-3", "5-3", "6-3"};
 inline int lernZahl(const std::string& nummer) {  // so viel hat man gelernt, wenn man in diesem Level ankommt
     int n = 0;
-    for (const char* l : LERN_NACH) n += nummer < "A" && l < nummer;  // Arena „A", Menüspiele „S": nichts
+    for (const char* l : LERN_NACH) n += nummer[0] == 'W' || (nummer < "A" && l < nummer);  // Arena „A", Menüspiele „S": nichts. Wolken: alles
     return n;
 }
 constexpr Kann LERNT[HELDEN][LERNEN] = {{Kann::Dritter, Kann::Dornen, Kann::Groesser, Kann::Rueckenwind, Kann::Meister, Kann::Freund},
@@ -1457,12 +1458,18 @@ struct Kampfplatz {
     int neu = -1;  // diese Gegnerart taucht hier zum ersten Mal auf und wird kurz erklärt
 };
 // Welt 8, moor.cpp
+enum class Gold : uint8_t { Schuhe, Handschuhe, Ruestung, Helm, Waffe };  // Lohn der fünf Wolken, in ihrer Reihenfolge
+constexpr int GOLDTEILE = 5;
+constexpr float GOLD_SCHNELLER = 1.04f;
+constexpr int FEDERN = 5;            // wolke.cpp: so viele Fehler verzeiht eine Wolke
+constexpr float WIND_HOCH = 3.4f;   // so hoch trägt der Aufwind
 struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
     V2 pos;
     float r = 1.35f;
     bool bluete = false;
     int licht = -1;  // Welt 9: Stein dieser Lichtbrücke, nur bei Licht da
     bool pilz = false;  // 9-2: Leuchtpilz, federt jeden hoch
+    bool wind = false;  // Wolken: Aufwind, hier gibt es keinen Boden
     bool schaf = false;  // 9-4: Traumschäfchen, schwimmt zwischen a und b hin und her. vor: Anteil der Runde, den es voraus ist
     V2 a, b;
     float vor = 0;
@@ -1613,6 +1620,17 @@ struct Herde {
     int t = 0;
     float s = -1;  // so weit ist das erste, -1: keine da
 };
+// W-1, wolke.cpp: drei Wolken an einem Balken. kipp: -1 ganz links unten, 1 ganz rechts unten
+constexpr float WA_R = 1.35f, WA_GERADE = .3f;
+constexpr int WA_SCHWUNG = 3;
+struct Waage {
+    std::array<int, 3> wer{-1, -1, -1};
+    float kipp = 0, seite = 1, stoss = 0;
+    int laeuft = 0, schwung = 0, ruhe = 0, t = 0, wartet = 0;
+    bool bereit = false;  // seit dem letzten Schwung ist jemand richtig gesprungen
+    std::array<bool, MAX_SPIELER> oben{}, druck{}, war{};
+    bool gerade() const { return kipp < WA_GERADE && kipp > -WA_GERADE; }
+};
 struct Decke {
     std::array<float, 2> s{}, zieht{};  // so weit ist jeder Zipfel
     std::array<int, 2> wer{-1, -1};
@@ -1639,6 +1657,7 @@ struct Pst {
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 9 Wolkenwaage: griffe die linke und die rechte Wolke, dazwischen die mittlere, ort Mitte der Wolkenbrücke dahinter
     // 8 Decke: griffe die beiden Zipfel, ort der eisige Atem dahinter
     // 7 Fracht: griff[0] hier steht die Lore, griff[1] vor dem Felsen, ort der Fels
     // 6 Riesenpilz: griff[0] seine Mitte vor der Schlucht, griff[1] wo sie landen, ort Mitte der Schlucht
@@ -2007,6 +2026,7 @@ struct LevelPlan {
     bool moor = false;                 // Welt 8: Moos und Sumpfwasser
     float moorAb = 1e9f;               // nur Levelkarte: hier beginnt das Moor
     float hoehleAb = 1e9f;             // nur Levelkarte: hier beginnt die Funkelhöhle
+    float wolkeAb = 1e9f;              // nur Levelkarte: ab hier geht es über den Wolken weiter
     std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
     bool nebel = false;                // Schwaden über dem Boden
     std::vector<GleisPlan> gleis;      // 9-3: hier rollen Loren
@@ -2024,6 +2044,12 @@ struct LevelPlan {
     std::vector<Lichtsteg> steg9;
     int bruecken = 0;
     bool pilze = false;                // es gibt Leuchtpilze
+    bool wolke = false;                // W-1 bis W-6: Himmel statt Wasser, Aufwind, Federn, nur eine Stufe
+    struct Boe {
+        float a = 0, b = 0, dahin = 1;  // von a bis b weht es nach oben (-1) oder unten (1)
+        int alle = 270, lang = 105, ab = 0;
+    };
+    std::vector<Boe> boe;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
     std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
@@ -2116,6 +2142,7 @@ struct Spieler {
     // huepf: Klappers Hüpfkopf, so oft schon. schwebt: Pimm, Takte schon
     float sturz = 0;
     int hagel = 0, huepf = 0, schwebt = 0;
+    int traegt = 0;                     // Wolken: der letzte Aufwind in diesem Sprung, seine Nummer plus eins
     bool gehagelt = false;
     int kraftlauf = 0;                  // Kraft-Sprint: so viele Takte schon, 0: keiner
     int graebt = 0, grabPause = 0;      // Klapper unter der Erde: so viele Takte schon, und so lange geht es danach nicht
@@ -2170,6 +2197,7 @@ struct Spieler {
     V2 echoOrt;
     int echoArt = 0;                          // Tamo: welches Totem da nachklingt
     bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
+    int gold = 0;                             // goldene Rüstung aus den Wolken: je Teil ein Bit, siehe Gold
     int huelleZeit = 0, freundZeit = 0;
     int zeiger = 0;
     bool gewaehlt = false;
@@ -2276,6 +2304,8 @@ bool igelStachlig(const Gegner& g);  // jetzt piekst er nur
 inline bool igelNacktIst(const Gegner& g) { return g.art == Art::Igel && g.zahl == 3 && g.z == GZ::Pause; }
 inline bool karreHin(const Gegner& g) { return g.art == Art::Maulwurf && g.zahl == 3 && g.z == GZ::Pause; }  // umgekippt, er bleibt sitzen
 inline bool wehrlos(const Gegner& g) { return karreHin(g) || igelNacktIst(g); }  // ein Treffer kürzt das nicht ab
+bool spinneOben(const Gegner& g);   // zu hoch für einen Schlag vom Boden
+float spinneHoch(const Gegner& g);  // so hoch hängt sie gerade
 bool schneckeOben(const Gegner& g);  // hängt an der Decke oder ist auf dem Weg
 bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
@@ -3022,6 +3052,9 @@ enum class EA : uint16_t {
     SchwarmPackt, SchwarmZaust, SchwarmLos, SchwarmFaellt, SchwarmHoch,  // wert = Gegner. Packt und Zaust: wert = Held
     BuRunde, BuGraebt, BuWeg, BuFund, BuKlonk, BuWackelt, BuRums, BuPlatt, BuStampft, BuBricht, BuHopp, BuLandet, BuHolt, BuFertig,  // Buddelschacht. nach.x = Höhe. Weg: wert = Farbe, nach.z = wie viele. Stampft: nach.z = wie viele zugleich, 0 = noch zu wenige Edelsteine
     PilzHuepf,  // wert = Held, nach = {1 mit B, welcher Pilz}
+    WaageLos, WaageHopp, WaageFalsch, WaageSchwung, WaageKippt,  // Los: wert = Seite, sonst Held. Schwung: nach.x = der wievielte
+    SpinneSinkt, SpinnePlumpst, SpinneSteigt, SpinneZuHoch,  // wert = Gegner, SpinneZuHoch: Held
+    WindTraegt, FederWeg, FederDa,  // Wolken. wert = Held, nach.x = welcher Aufwind. FederWeg: nach.x = so viele noch, FederDa: wert = so viele
     RiesenDruck, RiesenLandet, RiesenAllein, RiesenFliegt,  // Druck: wert = Held, nach.x 1 zur rechten Zeit. Landet: wert = wie viele. Allein: wert = wer. Fliegt: nach = wohin
     SchneckeLos, SchneckeFaellt, SchneckePlatt, SchneckeHoch,  // wert = Gegner
     LoreKlingelt, LoreRollt, LoreWeg, LorePlatt, WeicheKlackt,  // wert = Gleis. Platt: wert = Held oder -1. Klackt: wert = Held, nach = {umgelegt, Gleis}
@@ -3199,6 +3232,13 @@ struct Welt {
     V2 frHebel(int k, int j) const, frOrt(int k) const;
     std::vector<Herde> herde;  // schaefchen.cpp
     Decke decke;
+    Waage waage;
+    V2 waOrt(int k, int g) const { return plan.zwei[size_t(k)].griff[0] + (plan.zwei[size_t(k)].griff[1] - plan.zwei[size_t(k)].griff[0]) * (.5f * float(g)); }
+    float waHoch(int g) const { return (g == 1 ? .12f * waage.stoss : (g ? -1.f : 1.f) * .42f * waage.kipp); }  // so hoch schwebt die Wolke gerade
+    bool waageHeld(int i, const Eingabe& e);
+    float boeBei(V2 p, float vor = 0) const;  // Seitenwind an dieser Stelle, -1 bis 1. vor: so viele Takte später
+    bool waageComputer(int i, int k, float koennen, Eingabe& e) const;
+    void waageTakt(int k);
     int schafUhr = 0;
     std::array<int, 4> schafMit{-1, -1, -1, -1};
     V2 schafEnde(int k, V2 bei) const, herdeOrt(int k, int nr) const, dkZipfel(int k, int g) const;
@@ -3239,6 +3279,14 @@ struct Welt {
     std::vector<KlangLage> klang;
     std::vector<int> brueckeT, brueckeNass;  // so lange leuchtet sie noch, so oft plumpste hier schon jemand hinein
     Buddel buddel;  // buddeln.cpp
+    // wolke.cpp
+    int federn = FEDERN, federRuhe = 0;
+    bool gold(int i, Gold t) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold >> int(t) & 1); }  // die eine Stelle, die fragt, ob ein goldenes Teil wirkt
+    int wolkeWeit() const;  // so weit sind sie gekommen, in Prozent
+    int windBei(V2 p, float rand = 0) const;
+    bool windTraegt(int i, bool haelt), windComputer(int i, int dort, Eingabe& e) const;
+    void federWeg(V2 wo, int wer), federDazu(V2 wo), wolkeTakt(), federnTakt();
+    V2 uferPunkt(int u, V2 q, float rein) const;  // moor.cpp: der nächste Punkt an diesem Ufer
     // pilze.cpp
     int pilzBei(V2 p, float rand) const, riesenPilz(V2 p) const;
     float riesenHoch(int k) const;
@@ -4344,6 +4392,8 @@ private:
     bool hebelHeld(int i, bool neuY), frachtHeld(int i, const Eingabe& e, bool neuY, bool neuB), maulwurfTreffer(int i, int held, V2 richtung, Ha art);
     void schafTakt(), herdeTakt(), einschlaefern(int e, int dauer), traumTreffer(int i, float& f), stachelTakt(), deckeTakt(int k);  // schaefchen.cpp
     void igel(int i, int ziel, float weit), igelSagtAn(int i), igelRollt(int i), igelNackt(int i);
+    void spinne(int i, int ziel, float weit), spinnePlumpst(int i, int held);  // wolke.cpp
+    bool spinneTreffer(int i, int held, Ha art);
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
     bool psHeld(int i, const Eingabe& e), psSpiel();

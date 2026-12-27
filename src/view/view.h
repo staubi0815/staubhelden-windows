@@ -38,6 +38,8 @@ struct KartenFeld {  // eine Station auf der Levelkarte
     std::array<bool, 3> ziele{};
     std::array<std::string, 3> text;
     int bild = 7, stufe = -1;  // bild: Zeichen fürs dritte Ziel
+    bool wolke = false;        // W-1 bis W-6: eine feste Stufe
+    int weit = 0;              // dort: bester Versuch in Prozent
     TorBild tor;
 };
 // Levelkarte. wo: Weg der Gruppe in Metern, stellt sich beim Zeichnen auf die gewählte Station ein
@@ -94,19 +96,21 @@ struct KammerPlatz {  // ein Feld in der Rüstkammer
     std::array<int, 3> traegt{-1, -1, -1};
     std::array<int, 2> mit{-1, -1};
     std::array<int, sim::ITEMS> tasche{};
+    int gold = 0, teil = 0;  // goldene Rüstung: was er trägt, je Teil ein Bit, und wo der Zeiger steht
 };
 struct KammerBild {
     std::array<KammerPlatz, 4> p;
     std::array<int, sim::KRAFTSTEINE> stufe{};  // gekaufte Kraftsteine
     std::array<bool, KOSTUEME + 1> frei{};
     int plaetze = 0, gelernt = 0;  // gelernt: so viele aus LERNT
+    int goldDa = 0;                // gewonnene Teile, 0: Die Zeile gibt es noch nicht
     bool nurWaffe = false, arenaPause = false;  // aus der Pause heraus. arenaPause: zwischen zwei Karten, da zählt keiner mit
 };
 void viewKammer(const KammerBild& d, const Einstellung& e, float zeit);
 // „Hat etwas gelernt!": held -1: Platz frei. nr: die wievielte Fähigkeit aus LERNT
 struct LernBild {
     std::array<int, 4> held{-1, -1, -1, -1}, kostuem{}, waffe{};
-    int nr = 0;
+    int nr = 0, gold = -1;  // gold: stattdessen ein goldenes Teil für alle
 };
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit);
 struct LadenBild {  // Fips' Laden
@@ -126,6 +130,7 @@ void viewText(const char* t, float x, float y, float gr, Color f, int ausrichtun
 void viewTasten(const char* t, float x, float y, float gr, Color f, int ausrichtung = 1, int art = 0);
 float viewMitte();                // Bildmitte in Metern, für die Seite eines Klangs
 bool viewImBild(sim::V2 p);       // liegt der Punkt im sichtbaren Bereich über der Anzeige?
+extern int viewGold[5];           // goldene Teile je Spieler, auf der Karte und in der Rüstkammer. Zuletzt: alle gewonnenen
 extern int viewKostuem[4];        // Kostüm je Spieler
 void viewKleider(int seite);      // alle Kostüme, zum Prüfen. ab 3: die besonderen, eins je Seite allein ab 10
 extern const char *viewHalbe, *viewBrummt;  // Hinweise, die nur auf manchen Geräten gelten

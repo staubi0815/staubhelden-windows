@@ -3,7 +3,7 @@
 Was wir vorhaben, in dieser Reihenfolge. Termine gibt es keine, es ist ein Feierabendprojekt.
 
 ## Als Nächstes
-1. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
+1. **Vier weitere Wolkenlevel und das große Finale:** für alle, die es wirklich schwer mögen
 2. **Version 1.0**
 
 ## Dabei könnt ihr helfen

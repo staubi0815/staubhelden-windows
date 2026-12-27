@@ -51,7 +51,7 @@ static void stelle(Welt& x, int k, Stufe st, int n, uint32_t saat) {
     const V2 o = x.wegNr > 0 ? plan.weg[size_t(x.wegNr - 1)] : plan.start;
     x.kampfZahl = k;
     if (x.karren.da) x.karren.pos = o, x.karren.nr = x.wegNr;
-    for (int i = 0; i < n; i++) x.sp[i].pos = o + V2{0, i * .8f - 1.2f}, x.imFeld(x.sp[i].pos, .5f);
+    for (int i = 0; i < n; i++) x.sp[i].pos = o + V2{0, i * .8f - 1.2f}, x.imFeld(x.sp[i].pos, .5f), x.sicher[size_t(i)] = x.stand[size_t(i)] = x.sp[i].pos;
 }
 // Der Computerspieler wartet unterwegs auf Nachzügler. Ein Mensch läuft los, deshalb sieht er hier die Untätigen neben sich
 static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis) {
@@ -89,7 +89,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -113,7 +113,7 @@ int main(int c, char** v) {
             continue;
         }
         if (teil == "weg") {
-            for (int n = 2; n <= 4; n++)
+            for (int n = plan.wolke ? 3 : 2; n <= 4; n++)
                 for (int wer = 0; wer < 2; wer++) {  // der Erste oder der Letzte spielt
                     const int spielt = wer ? n - 1 : 0;
                     Welt x;
@@ -124,7 +124,10 @@ int main(int c, char** v) {
                     int geholt = 0, neu = 0;
                     while (!x.gewonnen && x.takt < 60 * 60 * (nr == "A" ? 90 : 25)) {
                         std::array<Eingabe, 4> e;
-                        e[spielt] = vorwaerts(x, spielt, .6f, 0, 4);
+                        const bool wach = plan.wolke && x.takt > 45 * TAKT;  // über den Wolken braucht es drei: Wie im Spiel übernimmt nach 45 Sekunden der Computer
+                        for (int i = 0; i < n && wach; i++) x.sp[i].computer = i != spielt;
+                        for (int i = 0; i < n; i++)
+                            if (i == spielt || wach) e[i] = vorwaerts(x, i, .6f, 0, wach ? 0 : 4);
                         if (x.wahlZeit)  // die Auswahl trifft jeder, sonst nur Warten
                             for (int i = 0; i < n; i++) e[i].ok = x.takt % 20 < 3;
                         x.tick(e);
@@ -186,7 +189,7 @@ int main(int c, char** v) {
                 puts("");
                 continue;
             }
-            for (int n = teil == "blase" || plan.zuZweit() ? 2 : 1; n <= 4; n++)
+            for (int n = plan.wolke ? 3 : teil == "blase" || plan.zuZweit() ? 2 : 1; n <= 4; n++)
                 for (int faul = n == 1 ? 0 : teil == "blase" ? 1 : 0; faul < (teil == "blase" ? 2 : n); faul++) {
                     double sek = 0, lang = 0;
                     int fertig = 0, neu = 0;
@@ -203,12 +206,18 @@ int main(int c, char** v) {
                                     if (p.aktiv) printf(" (%.1f %.1f z%d L%d)", double(p.pos.x), double(p.pos.z), int(p.z), p.leben);
                             }
                             std::array<Eingabe, 4> e;
-                            for (int i = faul; i < n; i++) e[i] = vorwaerts(x, i, .55f, 0, faul);
+                            const int ab = plan.wolke && x.takt > 45 * TAKT ? 0 : faul;  // über den Wolken übernimmt dann der Computer wie im Spiel
+                            for (int i = 0; i < faul && !ab; i++) x.sp[i].computer = true;
+                            for (int i = ab; i < n; i++) e[i] = vorwaerts(x, i, .55f, 0, ab);
                             if (x.wahlZeit)
                                 for (int i = 0; i < n; i++) e[i].ok = x.takt % 20 < 3;
                             if (teil == "blase" && x.kampf >= 0 && x.wellenPause <= 0 && x.takt % 180 == 0)
                                 if (auto& p = x.sp[0]; p.z == SZ::Frei) p.z = SZ::Blase, p.leben = 0, p.rettung = 0, p.t = 0;
                             x.tick(e);
+                            if (plan.wolke && x.verloren) {  // alle Federn weg: Im Spiel geht es am Anfang weiter, hier wieder vor dem Kampf
+                                const int t = x.takt, m = x.versuche;
+                                stelle(x, k, Stufe::Mittel, n, 7 * r + 2 + m), x.takt = t, x.versuche = m + 1;
+                            }
                             if (x.pech >= 2) x.helfer = true;
                             seit += x.kampf == k;
                             if (!heil(x)) {

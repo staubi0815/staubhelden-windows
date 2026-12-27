@@ -324,7 +324,7 @@ static Eingabe laufen(const Welt& w, int i) {
             (mensch < 0 || md < 9) && w.begehbar(d.pos)) {
             hin(d.pos, .6f);
             e.weg = e.weg * (weit(d.pos) < 1.7f ? .3f : 1.f);
-            e.angriff = w.takt % 12 < 4;
+            e.angriff = w.takt % 12 < 4 && (p.held != Held::Schnitzer || weit(d.pos) < 1.7f);
             return e;
         }
         if (mensch < 0 && w.kampf < 0 && w.begehbar(d.pos) &&
@@ -355,7 +355,7 @@ static Eingabe laufen(const Welt& w, int i) {
             if (d.art == DA::Bruch && !d.fertig && d.wer >= 0 && weit(d.pos) < 4.5f && w.beimKarren(d.pos) && w.begehbar(d.pos, .1f)) {  // hinter einer geschlossenen Wand nicht
                 hin(d.pos, .6f);
                 e.weg = e.weg * (weit(d.pos) < 1.5f ? .3f : 1.f);
-                e.angriff = w.takt % 12 < 4;
+                e.angriff = w.takt % 12 < 4 && (p.held != Held::Schnitzer || weit(d.pos) < 1.6f);  // beim Trommeln steht er, also erst hin
                 return e;
             }
     if (w.karren.da) {  // Staub vor dem Karren wegfegen, sonst nebenher laufen und schieben
@@ -664,6 +664,11 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (hatDeckel(q.art) && !ungedeckt(q) && punkt(norm(d) * -1.f, q.blick) > .2f && zf < .25f + k) {
         V2 quer{d.z, -d.x};  // um den Deckel herum
         e.weg = norm(norm(quer) * (punkt(quer, mitte - p.pos) > 0 ? 1.f : -1.f) + norm(d) * (weit > 2.2f ? .5f : -.2f));
+    }
+    if (spinneOben(q) && (ritter || tamo || klapper) && weit < 2.4f && zf < .25f + k) {  // zu hoch: springen und in der Luft zuschlagen
+        e.weg = norm(d) * std::min(1.f, laenge(d)), e.hoch = p.z == SZ::Frei && w.takt % 10 < 3;
+        e.angriff = p.z == SZ::Luft && p.y > .6f && w.takt % 6 < 3;
+        return e;
     }
     // Pfähle: bereit und mit Gegnern drumherum? Dann hin und draufhauen, egal wem er gehört
     int pfahl = -1, beim = 0;

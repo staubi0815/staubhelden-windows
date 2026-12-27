@@ -11,7 +11,7 @@ void Welt::springen(int i) {
     p.vy = doppelt ? std::max(p.vy, w.k.luft_doppelt * hoch) : w.k.luft_ab * hoch;  // der Dampf trägt weiter als der zweite Sprung
     p.luft = doppelt ? p.luft + 1 : 1;
     p.hMerken = 0, p.schlag = false;
-    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = 0, p.nochSaus = mehrSpurts(i);
+    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = p.traegt = 0, p.nochSaus = mehrSpurts(i);
     p.saust = p.hagel = 0, p.sturz = 0;
     if (!doppelt) p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = false;
     melde(EA::Sprung, p.pos, float(i), El::Kein, {doppelt ? 1.f : 0.f, 0});
@@ -29,6 +29,7 @@ void Welt::luftsprint(int i, V2 weg) {
 void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     auto& p = sp[i];
     if (p.kante > 0) p.kante--;
+    if (plan.wolke && windBei(p.pos, .15f) >= 0) neuH = false;  // hier heißt B: tragen lassen
     if (neuH && plan.pilze && p.vy < 0 && p.y < 2.6f && pilzBei(p.pos, .4f) >= 0)  // gleich landet er auf einem Leuchtpilz: Das B ist für den gemeint
         p.hMerken = 16;
     else if (neuH && p.luft < maxSpruenge(i) && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
@@ -74,7 +75,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     const float zieht = p.schlag ? 62 : p.vy > 0 && !e.hoch && p.luft < 2 && !p.puff ? w.k.luft_schwer / w.k.luft_kurz
                         : p.vy < 0 && e.hoch && ksStufe(i, KS::Wolken) > 1        ? w.k.luft_schwer * .6f  // mit dem Wolkenstein sinkt er langsamer, solange B gedrückt bleibt
                                                                                   : w.k.luft_schwer;
-    p.vy -= zieht * DT;
+    if (!windTraegt(i, e.hoch)) p.vy -= zieht * DT;
     p.y += p.vy * DT;
     const float boden = unter(p.pos, p.y - std::min(0.f, p.vy) * DT);
     if (p.y > boden || p.vy > 0) return;
@@ -90,7 +91,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         if (darfGraben(i)) eingraben(i, p.rolle);
         else p.grabPause = int(w.k.grab_pause * (1 - .15f * float(ksStufe(i, KS::Wind))));
     }
-    p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = 0;
+    p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = p.traegt = 0;
 }
 // Mit dem Hammer aus dem Doppelsprung: die große Druckwelle
 bool Welt::hammerWelle(int i) const { return sp[i].sturz > 0 && sp[i].luft >= 2 && ist(i, Held::Ritter, HAMMER); }

@@ -1700,6 +1700,42 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::IgelPieks:
                 s(K::Klonk, .5f, 1.8f * z), s(K::Tick, .5f, 1.4f);
                 break;
+            case EA::WaageLos:
+                s(K::Klangstab, .5f, .9f), s(K::Schwung, .4f, .8f);
+                break;
+            case EA::WaageHopp:
+                s(K::Klangstab, .5f, 1.4f * z);
+                break;
+            case EA::WaageSchwung:
+                s(K::Klangstab, .7f, 1.f + .25f * e.nach.x), s(K::Schwung, .6f, 1.1f);
+                break;
+            case EA::WaageFalsch:
+                s(K::Frage, .4f, .6f);
+                break;
+            case EA::WaageKippt:
+                s(K::Pfft, .7f, .7f), s(K::Kichern, .3f, 1.f);
+                break;
+            case EA::SpinneSinkt:
+                s(K::Frage, .3f, .8f), s(K::Rascheln, .35f, 1.5f);
+                break;
+            case EA::SpinnePlumpst:
+                s(K::Pfft, .6f, 1.2f), s(K::Kichern, .4f, 1.5f * z);
+                break;
+            case EA::SpinneSteigt:
+                s(K::Schwung, .35f, 1.5f);
+                break;
+            case EA::SpinneZuHoch:
+                s(K::Schwung, .3f, 1.8f);
+                break;
+            case EA::WindTraegt:
+                s(K::Schwung, .4f, .7f), s(K::Klangstab, .25f, 1.2f * z);
+                break;
+            case EA::FederWeg:
+                s(K::Frage, .5f, .7f), s(K::Rascheln, .5f, 1.1f);
+                break;
+            case EA::FederDa:
+                s(K::Klangstab, .6f, 1.5f), s(K::Kichern, .3f, 1.4f);
+                break;
             case EA::IgelWieder:
                 s(K::Klangstab, .35f, 1.6f);
                 break;

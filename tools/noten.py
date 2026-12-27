@@ -101,6 +101,23 @@ S["grotte"]=st(8,
  ("geigen",K,.22,-.3,"0.1.2.1.0.1.2.3.|3.2.1.0.1.2.1.0.",dict(ab=57)),
  ("posaun",K,.26,.2,"x..x..x.........|x..x..x...x.x...",dict(ab=48)),
  ("tromp",H,.28,-.2,"......x..x..x...|x..x......x.x.x.",dict(ab=60)),*KR)
+S["himmel"]=st(8,
+ ("kick",I,.74,0,"x...x...x...x...|x...x...x.x.x...",dict(f8="x...x...x.x.x.x.",still=True)),
+ ("snare",I,.40,.05,"....x.......x..o",dict(f4="....x..o....x.xx",f8="x.xxx.x.x.xxxxxx")),
+ ("schellen",I,.24,.35,"o.x.o.x.o.x.o.xo",dict(still=True)),
+ ("hut",W,.15,-.35,"..x...x...x...xo"),
+ ("bass",I,.68,-.04,"0..0..5.0..5..8.|0..0..5.8..5..n.",dict(ab=31,bass=True,still=True)),
+ ("zupf",I,.26,-.3,"0.1.2.3.4.3.2.1.|0.2.1.3.2.4.3.2.",dict(ab=55)),
+ ("glockspl",W,.12,.4,"4...3...2...3...|4.3.....2.3.4...",dict(ab=74,teile="AC")),
+ ("gitarre",W,.20,.3,"x..x..x.x..x..x.",dict(ab=57,teile="BC")),
+ ("klatsch",I,.28,.1,"....x.......x...|....x.......x.x.",dict(teile="BC",still=True)),
+ ("snare",K,.46,.05,"....x..o.o..x..o",dict(f4="....x.o..o..x.xx",f8="x.xx.xx.x.xxxxxx")),
+ ("hut",K,.20,.35,"xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."),
+ ("tomt",K,.26,-.2,"......x..x....x.|......x..x..x.x."),
+ ("chug",K,.30,.3,"g.gg..g.g.gg..g.",dict(ab=40)),
+ ("celli",K,.24,-.3,"0.0.1.0.2.0.1.0.",dict(ab=45)),
+ ("posaun",K,.26,.2,"x.....x...x.....|x..x..x...x.x...",dict(ab=48)),
+ ("tromp",H,.28,-.2,"x..x..x...x.....|......x.x.x.x...",dict(ab=62)),*KR)
 S["uhrwerk"]=st(8,
  ("kick",I,.74,0,"x.....x.x.......|x.....x.x...x...",dict(still=True)),
  ("snare",I,.46,.05,"....x..o....x.oo",dict(f4="....x..o..o.x.xx",f8="x.x.xxx.x.xxxxxx")),
@@ -448,6 +465,11 @@ lied("hoehle",148,"grotte","glockspl floete-12","trompl-12 xylo","A A B A C B A+
 A=("e5 g5 b5 e6 ~ b5 g5 - | -.2 b5 e6 - g5 b5 - | d5 g5 b5 d6 ~ b5 g5 - | -.2 a5 d6 - f#5 a5 - | c6.2 g5 e5 ~ g5 c6 e6 | d6.2 a5 f#5 ~ a5 d6 f#6 | g6 e6 b5 g5 ~ e5 g5 b5 | a5 f#5 d#5 b4 ~.2 -.2 |","Em Em G D C D Em B7"),
 B=("e6.3 c6.3 g5.2 | f#6.3 d6.3 a5.2 | g6.3 d6.3 b5.2 | e6 b5 g5 b5 ~.2 -.2 | c6.2 e6 c6 ~ a5 e5 a5 | d6.2 f#6 d6 ~ a5 f#5 a5 | e6 c6 g5 e5 g5 c6 e6 g6 | f#6 d#6 b5 a5 f#5.2 -.2 |","C D G Em Am D C B7"),
 C=("e5 e5 - g5 ~ b5 e5.2 | c#6 a5 e5 a5 ~ c#6 a5.2 | g5 g5 - b5 ~ e6 b5.2 | c#6 e6 c#6 a5 ~ e5 a5.2 | g5 c6 e6 c6 ~ g5 e5.2 | d6 b5 g5 b5 ~ d6 g6.2 | a5 c6 e6 a5 ~ c6 e6.2 | d#6 b5 a5 f#5 b5.2 -.2 |","Em A Em A C G Am B7")),eile=.06)
+# Wolken: weite Sprünge nach oben, und jeder Schluss bleibt in der Luft hängen
+lied("wolken",158,"himmel","geigenl floete","trompl-12 xylo","A A B A C B A+2 B+2",dict(
+A=("d5 f#5 a5 d6.3 a5.2 | c#6.3 a5.3 e5.2 | b4 d5 f#5 b5.3 f#5.2 | b5.2 a5 g5 ~.2 -.2 | d5 f#5 a5 d6.3 f#6.2 | e6.3 c#6.3 a5.2 | b5 d6 g5 b5 ~ a5 g5 b5 | a5.3 c#6 e6.2 -.2 |","D A Bm G D A G A"),
+B=("g6.3 d6.3 b5.2 | e6.3 c#6.3 a5.2 | f#5 a5 c#6 f#6.3 c#6.2 | d6.4 b5.2 -.2 | b5 d6 g6 d6 ~ b5 g5 b5 | a5 d6 f#6 d6 ~ a5.2 f#5 | e5 g5 b5 e6.3 g5.2 | e6 c#6 a5 e5 a5.2 -.2 |","G A F#m Bm G D Em A"),
+C=("c6.2 e6 g6 ~ e6 c6.2 | b5.2 d6 g6 ~ d6 b5.2 | a5 d6 f#6 a5 d6 f#6 d6 a5 | f#6.4 a5.2 -.2 | e6.2 c6 g5 ~ c6 e6.2 | d6.2 b5 g5 ~ b5 d6.2 | c#6 e6 a5 c#6 e6 c#6 a5 e5 | a5.4 e6.2 -.2 |","C G D D C G A A")),eile=.06)
 DR={"kick","snare","hut","hutauf","ride","crash","tomh","tomm","tomt","klatsch","stampf","rand","marsch","conga","djembe","bongo","glocke","rassel","klave","guiro","schlitz","rahmen","amboss","schellen"}
 for v in S.values():
     for q in v["spuren"]:
@@ -459,7 +481,7 @@ for v in S.values():
         if v is S["dorf"] and k==1.75: k=2.6
         if v is S["krimi"] and n in("gitarre","xylo"): k=3
         q[2]=round(q[2]*k,2)
-Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,jux=.9,bossritter=.88,strand=.92,glut=.92,wueste=.92,hoehle=.95,lied=.62,glockenlied=.62,schlaflied=.8)
+Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,jux=.9,bossritter=.88,strand=.92,glut=.92,wueste=.92,hoehle=.95,wolken=.92,lied=.62,glockenlied=.62,schlaflied=.8)
 for n,v in L.items(): v["pegel"]=Z[n]
 for n in ("wander","pop"):
     for q in S[n]["spuren"]:

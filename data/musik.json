@@ -150,6 +150,27 @@
       ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
       ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
     ]},
+    "himmel": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.59, 0, "x...x...x...x...|x...x...x.x.x...", {"f8": "x...x...x.x.x.x.", "still": true}],
+      ["snare", "immer", 0.44, 0.05, "....x.......x..o", {"f4": "....x..o....x.xx", "f8": "x.xxx.x.x.xxxxxx"}],
+      ["schellen", "immer", 0.26, 0.35, "o.x.o.x.o.x.o.xo", {"still": true}],
+      ["hut", "weg", 0.21, -0.35, "..x...x...x...xo"],
+      ["bass", "immer", 0.68, -0.04, "0..0..5.0..5..8.|0..0..5.8..5..n.", {"ab": 31, "bass": true, "still": true}],
+      ["zupf", "immer", 0.26, -0.3, "0.1.2.3.4.3.2.1.|0.2.1.3.2.4.3.2.", {"ab": 55}],
+      ["glockspl", "weg", 0.24, 0.4, "4...3...2...3...|4.3.....2.3.4...", {"ab": 74, "teile": "AC"}],
+      ["gitarre", "weg", 0.4, 0.3, "x..x..x.x..x..x.", {"ab": 57, "teile": "BC"}],
+      ["klatsch", "immer", 0.31, 0.1, "....x.......x...|....x.......x.x.", {"teile": "BC", "still": true}],
+      ["snare", "kampf", 0.51, 0.05, "....x..o.o..x..o", {"f4": "....x.o..o..x.xx", "f8": "x.xx.xx.x.xxxxxx"}],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."],
+      ["tomt", "kampf", 0.29, -0.2, "......x..x....x.|......x..x..x.x."],
+      ["chug", "kampf", 0.34, 0.3, "g.gg..g.g.gg..g.", {"ab": 40}],
+      ["celli", "kampf", 0.28, -0.3, "0.0.1.0.2.0.1.0.", {"ab": 45}],
+      ["posaun", "kampf", 0.3, 0.2, "x.....x...x.....|x..x..x...x.x...", {"ab": 48}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x...x.....|......x.x.x.x...", {"ab": 62}],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
     "uhrwerk": {"takt": 8, "spuren": [
       ["kick", "immer", 0.59, 0, "x.....x.x.......|x.....x.x...x...", {"still": true}],
       ["snare", "immer", 0.51, 0.05, "....x..o....x.oo", {"f4": "....x..o..o.x.xx", "f8": "x.x.xxx.x.xxxxxx"}],
@@ -994,6 +1015,23 @@
       "C": {
         "melodie": "e5 e5 - g5 ~ b5 e5.2 | c#6 a5 e5 a5 ~ c#6 a5.2 | g5 g5 - b5 ~ e6 b5.2 | c#6 e6 c#6 a5 ~ e5 a5.2 | g5 c6 e6 c6 ~ g5 e5.2 | d6 b5 g5 b5 ~ d6 g6.2 | a5 c6 e6 a5 ~ c6 e6.2 | d#6 b5 a5 f#5 b5.2 -.2 |",
         "akkorde": "Em A Em A C G Am B7"
+      }
+    }
+  },
+  "wolken": {
+    "tempo": 158, "takt": 8, "tonart": 0, "stil": "himmel", "stimme": "geigenl floete", "kampfstimme": "trompl-12 xylo", "folge": "A A B A C B A+2 B+2", "eile": 0.06, "pegel": 0.92,
+    "teile": {
+      "A": {
+        "melodie": "d5 f#5 a5 d6.3 a5.2 | c#6.3 a5.3 e5.2 | b4 d5 f#5 b5.3 f#5.2 | b5.2 a5 g5 ~.2 -.2 | d5 f#5 a5 d6.3 f#6.2 | e6.3 c#6.3 a5.2 | b5 d6 g5 b5 ~ a5 g5 b5 | a5.3 c#6 e6.2 -.2 |",
+        "akkorde": "D A Bm G D A G A"
+      },
+      "B": {
+        "melodie": "g6.3 d6.3 b5.2 | e6.3 c#6.3 a5.2 | f#5 a5 c#6 f#6.3 c#6.2 | d6.4 b5.2 -.2 | b5 d6 g6 d6 ~ b5 g5 b5 | a5 d6 f#6 d6 ~ a5.2 f#5 | e5 g5 b5 e6.3 g5.2 | e6 c#6 a5 e5 a5.2 -.2 |",
+        "akkorde": "G A F#m Bm G D Em A"
+      },
+      "C": {
+        "melodie": "c6.2 e6 g6 ~ e6 c6.2 | b5.2 d6 g6 ~ d6 b5.2 | a5 d6 f#6 a5 d6 f#6 d6 a5 | f#6.4 a5.2 -.2 | e6.2 c6 g5 ~ c6 e6.2 | d6.2 b5 g5 ~ b5 d6.2 | c#6 e6 a5 c#6 e6 c#6 a5 e5 | a5.4 e6.2 -.2 |",
+        "akkorde": "C G D D C G A A"
       }
     }
   }

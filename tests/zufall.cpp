@@ -193,10 +193,11 @@ static void wild(int r) {
     uint32_t s = 7919u * (r + 1);
     auto z = [&](int n) { return s = s * 1664525u + 1013904223u, int((s >> 10) % n); };
     int n = 1 + r % 4;
+    if (n < 3 && plan.wolke) n = 3;
     if (n < 2 && plan.zuZweit()) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = z(HELDEN);
-    x.starteLevel(w, plan, Stufe(r / 4 % STUFEN), h, s);
+    x.starteLevel(w, plan, plan.wolke ? Stufe::Hardcore : Stufe(r / 4 % STUFEN), h, s);
     if (r % 3)  // sonst meint das Spiel, es wären nur Menschen da
         for (int i = 1; i < n; i++) x.sp[i].computer = z(2);
     x.taschen = r / 4 % 2;  // jede zweite Runde mit Rucksack
@@ -349,6 +350,7 @@ static std::vector<int> schritte(const Welt& x, V2 von) {
 static void sammler(int r) {
     Welt x;
     int n = 1 + r % 4;
+    if (n < 3 && plan.wolke) n = 3;
     if (n < 2 && plan.zuZweit()) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
@@ -363,6 +365,8 @@ static void sammler(int r) {
         for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && (plan.zwei[k].art == 2 || plan.zwei[k].art == 4) && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
         bool riese = false;  // auf dem Riesenpilz hüpft er mit den anderen im Takt
         for (size_t k = 0; k < x.zwei.size(); k++) riese |= plan.zwei[k].art == 6 && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 12 && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
+        for (size_t k = 0; k < x.zwei.size(); k++)  // auf der Wolkenwaage ist er der Dritte
+            riese |= plan.zwei[k].art == 9 && !x.zwei[k].offen && x.sp[0].pos.x > plan.zwei[k].griff[0].x - 7 && x.sp[0].pos.x < plan.zwei[k].ort.x && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
         wurf |= riese;
         x.sp[0].computer = x.kampf >= 0 || wurf;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
@@ -491,7 +495,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

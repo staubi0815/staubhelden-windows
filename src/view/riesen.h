@@ -428,7 +428,7 @@ static float zeigerEnde(const Welt& w, const Gefahr& f, V2 e) {
 }
 static void riesenGefahr(const Welt& w) {
     for (auto& p : w.sp)
-        if (p.aktiv && p.fest > 0 && w.spiel.art != SA::Krake)
+        if (p.aktiv && p.fest > 0 && w.spiel.art != SA::Krake && !w.plan.wolke)
             for (int i = 0; i < 6; i++) {
                 float a = i * 1.047f + .3f, h = std::min(1.f, .35f + p.fest / 200.f);
                 auto& l = stelle(T_WURZELSPITZE, p.pos + V2{sinf(a), cosf(a)} * 1.f, 0, a + PI, 1.7f,
@@ -437,7 +437,7 @@ static void riesenGefahr(const Welt& w) {
             }
     for (auto& f : w.gf) {
         if (!f.lebt) continue;
-        if (f.haelt && !f.wirkt() && w.spiel.art != SA::Krake) {
+        if (f.haelt && !f.wirkt() && w.spiel.art != SA::Krake && !w.plan.wolke) {
             float v = float(f.t) / f.ansage;
             for (int i = 0; i < 10; i++) {
                 float a = i * .628f + f.pos.x;

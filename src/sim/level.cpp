@@ -233,7 +233,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : was == "waage" ? 9 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
@@ -242,6 +242,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (z.art == 6 && laenge(z.griff[0] - z.griff[1]) > 16) throw std::runtime_error("riesenpilz: Die Schlucht ist zu breit " + x.dump());
             if (z.art == 8 && (std::fabs(z.griff[0].x - z.griff[1].x) > .01f || z.griff[1].z - z.griff[0].z < 4 || z.griff[1].z - z.griff[0].z > 7 || !frei(z.griff[0] + V2{DK_LANG + .5f, -.4f}) || !frei(z.griff[1] + V2{DK_LANG + .5f, .4f}) || z.ort.x < z.griff[0].x + DK_LANG + 1))
                 throw std::runtime_error("decke: Zipfel übereinander, 4 bis 7 m auseinander, und 11 m gerade Strecke bis vor den Atem " + x.dump());
+            if (z.art == 9 && (std::fabs(z.griff[0].z - z.griff[1].z) > .01f || z.griff[1].x - z.griff[0].x < 7 || z.griff[1].x - z.griff[0].x > 10)) throw std::runtime_error("waage: links und rechts nebeneinander, 7 bis 10 m auseinander " + x.dump());
             if (z.art == 7)
                 for (float s = 0; s < 27; s += 1)
                     for (float q : {-2.6f, 0.f, 2.8f})
@@ -257,6 +258,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 if (x[k].is_number()) b.r = x[k];
                 else if (const std::string q = x[k]; q[0] == 'l') b.licht = std::stoi(q.substr(1)), b.r = x.size() < 4 ? 1.15f : b.r;  // "l0": Stein der Lichtbrücke 0
                 else if (q == "p") b.pilz = p.pilze = true;
+                else if (q == "w") b.wind = true;  // Aufwind
                 else b.bluete = true;
             if (b.bluete && x.size() < 4) b.r = 1.8f;
             p.blatt.push_back(b);
@@ -269,6 +271,13 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         }
         for (auto& x : j.value("herde", json::array())) p.herde.push_back({ort(x.at(0)), ort(x.at(1))});
         p.teichNetz(), p.brueckenNetz();
+        p.wolke = j.value("wolke", false);
+        for (auto& x : j.value("boe", json::array())) {  // von x, bis x, Richtung und bei Bedarf der Versatz im Takt
+            LevelPlan::Boe b{x.at(0), x.at(1), x.at(2)};
+            if (x.size() > 3) b.ab = x.at(3);
+            if (b.b <= b.a || !p.wolke) throw std::runtime_error("boe: von links nach rechts, und nur in den Wolken " + x.dump());
+            p.boe.push_back(b);
+        }
         p.hoehle = j.value("hoehle", false);
         for (auto& x : j.value("klang", json::array())) {  // x, z und die Brücke
             p.klang.push_back({ort(x), x.size() > 2 ? int(x[2]) : -1});
@@ -310,8 +319,10 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             p.gabel.push_back(g);
         }
         for (size_t k = 0; k < p.blatt.size(); k++)
-            if ((p.uferBei(p.blatt[k].pos) >= 0 && !p.blatt[k].pilz) || !frei(p.blatt[k].pos) || p.netz[k][p.blatt.size()] == 255) throw std::runtime_error("Das Blatt liegt nicht im Wasser oder zu weit weg: " + std::to_string(k));
+            if ((p.uferBei(p.blatt[k].pos) >= 0 && !p.blatt[k].pilz && !p.blatt[k].wind) || !frei(p.blatt[k].pos) || (p.wolke ? p.netz[p.blatt.size()][k] : p.netz[k][p.blatt.size()]) == 255) throw std::runtime_error("Das Blatt liegt nicht im Wasser oder zu weit weg: " + std::to_string(k));
         if (p.moor && (p.uferBei(p.ziel) < 0 || p.netz[p.blatt.size()][p.blatt.size() + size_t(p.uferBei(p.ziel))] == 255)) throw std::runtime_error("Über die Blätter kommt man nicht bis zum Ziel");
+        for (int u = 0; u < p.ufer && p.wolke; u++)  // auch von jeder Geheiminsel führt ein Weg zurück
+            if (p.netz[p.blatt.size() + size_t(u)][p.blatt.size() + size_t(p.uferBei(p.ziel))] == 255) throw std::runtime_error("Von Ufer " + std::to_string(u) + " kommt man nicht mehr weg");
         for (auto& f : p.boden)
             if (f.nachZwei >= int(p.zwei.size())) throw std::runtime_error("nach zwei: den gibt es nicht");
         p.sturm = j.value("sturm", false);
@@ -576,7 +587,7 @@ Karte Karte::lade(const std::string& text, const std::string& datei) {
         k.plan.uhr = true;
         k.plan.waldAb = j.value("wald_ab", 1e9f);
         k.plan.schneeAb = j.value("schnee_ab", 1e9f);
-        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f), k.plan.hoehleAb = j.value("hoehle_ab", 1e9f), k.plan.moorAb = j.value("moor_ab", 1e9f);
+        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f), k.plan.hoehleAb = j.value("hoehle_ab", 1e9f), k.plan.moorAb = j.value("moor_ab", 1e9f), k.plan.wolkeAb = j.value("wolke_ab", 1e9f);
         for (auto& x : j.value("haeuser", json::array()))
             k.plan.haeuser.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
         k.plan.uhrOrt = ort(j.at("uhr"));
@@ -763,7 +774,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
-    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, granit = {}, loreLauf = 0, herde.assign(plan.herde.size(), {}), decke = {}, pst = {}, dorfnot = {}, schafUhr = 0, schafMit.fill(-1);
+    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, granit = {}, loreLauf = 0, herde.assign(plan.herde.size(), {}), decke = {}, waage = {}, pst = {}, dorfnot = {}, schafUhr = 0, schafMit.fill(-1);
     for (size_t k = 0; k < blatt.size(); k++)
         if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});
@@ -794,7 +805,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     auto v = [&](V2& q) { x(q.x); };
     auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
     v(ziel), v(uhrOrt), v(kammer), v(puppe), v(ball), v(laden);
-    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &hoehleAb, &tischAb, &tischBis}) x(*q);
+    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &hoehleAb, &wolkeAb, &tischAb, &tischBis}) x(*q);
     for (auto* l : {&boden, &eis, &meer, &watt, &steg})
         for (auto& q : *l) f(q);
     for (auto* l : {&weg, &schlote, &portale})

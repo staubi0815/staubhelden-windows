@@ -221,7 +221,8 @@ static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setzt, G 
         if (gbFrei(p, x, y) && psFrei(p, x, y) && grFrei(p, x, y)) setzt(p.pilze ? pgStatt(n, z.n()) : p.schafe ? psStatt(n, z.n()) : p.gleis.empty() ? n : gbStatt(n, z.n()), x, y, dreh, gr, hoch);
     };
     const auto L = strandLand(p);
-    const float ab = p.hoehleAb < 1e8f ? p.hoehleAb : -1e9f;
+    const float ab = p.hoehleAb < 1e8f ? p.hoehleAb : -1e9f, bis = p.wolkeAb < 1e8f ? p.wolkeAb - 2 : 1e9f;
+    b.x = std::min(b.x, bis);
     auto verdeckt = [&](float x, float y, float hoch) {
         for (float d = 0; d < hoch; d += .8f)
             if (geh(x, y - d, d < 1 ? 1.1f : .3f)) return true;
@@ -251,7 +252,7 @@ static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setzt, G 
             setz("hl_geroell", x, y, w, s, 0.f);
     }
     for (auto& f : p.boden) {
-        if (f.nass || f.nachZwei >= 0 || f.a.x < ab) continue;
+        if (f.nass || f.nachZwei >= 0 || f.a.x < ab || f.a.x > bis) continue;
         for (float x = f.a.x + 1; x < f.b.x; x += 3.1f) {  // hinten steht die Felswand
             const float o = x + z.f(-.5f, .5f), y = f.a.z - z.f(2.5f, 3.3f), s = z.f(.9f, 1.2f), w = z.f(-.3f, .3f);
             if (!geh(o, y, 1.6f) && landTiefe(L, {o, y}) > .4f && !verdeckt(o, y, 4.4f)) setz("hl_wand", o, y, w, s, 0.f);

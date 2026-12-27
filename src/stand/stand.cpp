@@ -28,7 +28,7 @@ bool Stand::geschafft(const std::string& nummer) const {
     return l != level.end() && l->second.geschafft;
 }
 void Stand::allesOffen(const std::string& nummer) {
-    if (nummer.size() != 3 || nummer[0] < '1' || nummer[0] > '9') return;
+    if (nummer.size() != 3 || ((nummer[0] < '1' || nummer[0] > '9') && nummer[0] != 'W')) return;
     auto& l = level[nummer];
     alleKleider = true;
     l.geschafft = true, l.je[0] |= 1;
@@ -36,6 +36,12 @@ void Stand::allesOffen(const std::string& nummer) {
     if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
 }
 int Stand::gelernt() const { return int(std::count_if(std::begin(sim::LERN_NACH), std::end(sim::LERN_NACH), [&](const char* n) { return geschafft(n); })); }
+bool Stand::goldDa(int teil) const { return geschafft("W-" + std::to_string(teil + 1)); }
+int Stand::goldTraegt(int held) const {
+    int n = 0;
+    for (int t = 0; t < GOLDTEILE; t++) n |= int(goldDa(t) && !(goldAus[size_t(held)] >> t & 1)) << t;
+    return n;
+}
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
 int Stand::waffen(int held) const { return alleWaffen || held >= 3 || geschafft("2-5") ? 3 : geschafft("1-5") ? 2 : 1; }  // Tamo und Klapper kommen erst später dazu
 int Stand::waffe(int p) const {
@@ -117,7 +123,7 @@ Stand::Weg Stand::kleidWeg(int k) const {
     if (k == 1) return {geschafft("1-5"), 1};
     if (k == 2) return {geschafft("2-5"), 1};
     if (k == 3) return {noten(), NOTEN_FUER_STERNE};
-    if (k == 4) return {std::any_of(level.begin(), level.end(), [](auto& l) { return l.second.stufe == 3; }), 1};
+    if (k == 4) return {std::any_of(level.begin(), level.end(), [](auto& l) { return l.second.stufe == 3 && l.first[0] != 'W'; }), 1};
     if (k >= 5 && k <= 8)  // die Geschichte bis zum Drachen, spätere Welten zählen nicht: So bleibt das Ziel, wo es ist
         return {int(std::count_if(level.begin(), level.end(), [&](auto& l) { return l.first[0] >= '1' && l.first[0] <= '6' && (l.second.auf(k - 5) & 1); })), KLEID_LEVEL};
     if (k == 9) {
@@ -196,7 +202,7 @@ static std::string summe(const std::string& t) {  // FNV-1a
 }
 std::string alsText(const Stand& s) {
     json j{{"fassung", FASSUNG},   {"zaehler", s.zaehler}, {"stufe", s.stufe},        {"musik", s.musik},
-           {"zuletzt", s.zuletzt}, {"gesehen", s.gesehen}, {"waffen", s.alleWaffen}, {"level", json::object()}, {"platz", json::array()}};
+           {"zuletzt", s.zuletzt}, {"gesehen", s.gesehen}, {"waffen", s.alleWaffen}, {"gold_aus", s.goldAus}, {"level", json::object()}, {"platz", json::array()}};
     for (auto& [n, l] : s.level) j["level"][n] = {{"geschafft", l.geschafft}, {"ziele", l.ziele}, {"stufe", l.stufe}, {"je", l.je}};
     for (auto& p : s.platz)
         j["platz"].push_back({{"held", p.held}, {"wahl", p.wahl}, {"engel", p.engel}, {"kleid", p.kleid}, {"tasche", p.tasche}, {"item", p.item}, {"mit", p.mit}});
@@ -273,6 +279,8 @@ std::optional<Stand> ausText(const std::string& t) {
                     if (n != p.item && p.tasche[size_t(n)]) p.mit[1] = n;
             if (p.mit[0] == p.mit[1]) p.mit[1] = -1;
         }
+        if (auto g = j.find("gold_aus"); g != j.end())  // seit 0.71
+            for (size_t n = 0; n < g->size() && n < s.goldAus.size(); n++) s.goldAus[n] = g->at(n).get<int>() & 31;
         s.alleWaffen = j.value("waffen", std::any_of(s.platz.begin(), s.platz.end(), [](auto& p) { return std::any_of(p.wahl.begin(), p.wahl.end(), [](int g) { return g >= 0; }); }));
         return s;
     } catch (const std::exception&) {

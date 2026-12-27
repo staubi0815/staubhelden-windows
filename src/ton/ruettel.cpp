@@ -445,6 +445,13 @@ void takt(const Welt& w) {
             case EA::NbHusch: alle(.1f, .2f, 10); break;
             case EA::NbFertig: alle(.3f, .12f, 18); break;
             case EA::TeichPlumps: nur(e.wert, .35f, .15f, 14); break;
+            case EA::WindTraegt: nur(e.wert, .04f, .15f, 14); break;
+            case EA::WaageHopp: nur(e.wert, .15f, .15f, 8); break;
+            case EA::WaageFalsch: nur(e.wert, .3f, .05f, 10); break;
+            case EA::WaageSchwung: alle(.15f, .3f, 12); break;
+            case EA::WaageKippt: alle(.4f, .1f, 16); break;
+            case EA::SpinnePlumpst: rings(e.pos, 3.5f, .3f, .15f, 9); break;
+            case EA::FederWeg: alle(.3f, .1f, 12); break;
             case EA::TeichSpuckt: nur(e.wert, .1f, .3f, 10); break;
             case EA::WippeFliegt: nur(e.wert, .35f, .3f, 14); break;
             case EA::WippeLeer: nur(e.wert, .1f, .03f, 8); break;

@@ -82,7 +82,7 @@ static bool klGraebt(const Welt& w, int i, Figur& f, Bild& b) {
     const auto& p = w.sp[i];
     if (p.held != Held::Klapper || !p.graebt) return false;
     const float t = float(p.graebt);
-    if (t < 9) ein(f, b, p.pos, -.24f * t, {sinf(t * .9f), cosf(t * .9f)}, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1;
+    if (t < 9) ein(f, b, p.pos, -.24f * t, {sinf(t * .9f), cosf(t * .9f)}, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1, auf.back().gold = p.gold;
     if (w.takt % 2 == 0) plus(FA::Staub, p.pos + p.rolle * .5f, .2f, .26f + .2f * zf(), 20, {196, 146, 104, 255}, {(zf() - .5f) * .08f, .07f + .05f * zf(), (zf() - .5f) * .08f}, zf() * 360);
     heldOrt[i] = {p.pos.x, p.y - .9f, p.pos.z}, heldTakt[i] = w.takt;
     return true;
@@ -104,7 +104,7 @@ static bool klKegelt(const Welt& w, int i, Figur& f, Bild& b) {
     }
     klEin(f, b, 0, 0);
     const V2 z = p.pos - p.ziel;
-    ein(f, b, p.ziel, w.unter(p.ziel, 3), laenge(z) > .5f ? norm(z) : p.blick, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1;
+    ein(f, b, p.ziel, w.unter(p.ziel, 3), laenge(z) > .5f ? norm(z) : p.blick, .92f * p.gross, SPF[i], 0, viewKostuem[i]).wer = i + 1, auf.back().gold = p.gold;
     klRoll[i] += .34f * std::max(1, takteSeit);
     const float hops = klHops(w, i);
     heldOrt[i] = {p.pos.x, p.y + hops - .9f, p.pos.z}, heldTakt[i] = w.takt;

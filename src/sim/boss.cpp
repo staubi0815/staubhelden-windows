@@ -68,10 +68,11 @@ void Welt::gefahrenTakt() {
         f.t++;
         const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
         if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
-            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Igel)) {  // getroffen: fällt aus
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Spinne)) {  // getroffen: fällt aus
             auto& g = ge[f.von];
             if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
-            if (!g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
+            if (wer == Art::Spinne && (g.eis > 0 || (f.haelt && f.getroffen))) f.lebt = false;  // eingefroren fesselt sie niemanden, sonst genau einen
+            if (!f.lebt || !g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : wer == Art::Spinne ? g.zahl != 1 && g.zahl != 4 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
                 f.lebt = false;
                 continue;
             }
@@ -98,6 +99,7 @@ void Welt::gefahrenTakt() {
                 }
                 p.fest = 180, p.ladung = 0, p.rennt = false;
                 melde(EA::Fest, p.pos, float(i));
+                if (wer == Art::Spinne) f.dauer = 0, f.getroffen = 255;
                 continue;
             }
             // Was von oben kommt, hält ein erhobener Schild immer. Sonst zählt die Seite, von der es kommt.

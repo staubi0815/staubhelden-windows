@@ -33,7 +33,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g) || schneckeOben(g) || wehrlos(g) || (g.art == Art::Igel && g.zahl == 1)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g) || schneckeOben(g) || spinneOben(g) || wehrlos(g) || (g.art == Art::Igel && g.zahl == 1)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -216,7 +216,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (igelNacktIst(g)) f *= 1.6f;
     if (g.art == Art::Maulwurf && g.zahl == 3) f *= 1.7f;  // sitzt neben seiner Karre
     if (g.art == Art::Troll) f *= trollOffen(g) ? 1.4f : .8f;  // jetzt steckt seine Keule fest
-    if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
+    if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4) || (g.art == Art::Spinne && g.zahl == 2)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
     if (g.art == Art::Kroko) f *= krokoHaelt(g);
     if (g.art == Art::Knoten) f *= knotenHaelt(g);
@@ -787,7 +787,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
-    if (!zwei.empty() && deckeHeld(i, e)) return;
+    if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e))) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
@@ -997,7 +997,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix && !(tamo && neuN), neuN && !tamo);  // quer gehalten wechselt dieselbe Taste sein Totem
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
-    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
+    float tempo = h.tempo * (gold(i, Gold::Schuhe) ? GOLD_SCHNELLER : 1.f) * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? 1 + (w.k.mut_tempo - 1) * std::min(1.35f, (p.mutMal - 1) / (w.k.mut_kraft - 1)) : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo

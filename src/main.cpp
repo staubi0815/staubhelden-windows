@@ -135,6 +135,11 @@ static std::vector<KartenFeld> felder(const stand::Stand& s) {
             k.tor = {true, t.offen, nr, t.sterne, stand::TOR_STERNE[nr], t.schwer, stand::TOR_LEVEL[nr], t.fehlt};
         }
         k.offen = k.gebaut && offen && (!k.tor.da || k.tor.offen);
+        if (k.wolke = q.nummer[0] == 'W'; k.wolke) {  // die fünf Wolken gehen in jeder Reihenfolge, das Finale erst mit der ganzen Rüstung
+            bool ganz = true;
+            for (int t = 0; t < stand::GOLDTEILE; t++) ganz &= s.goldDa(t);
+            k.offen = k.gebaut && (q.nummer == "W-6" ? ganz : s.geschafft("9-5")), k.weit = s.wert("wolke_" + q.nummer + "_p", 0);
+        }
         if (k.gebaut) {
             k.text = l->second.ziele;
             k.bild = viewZeichen(l->second.sammeln);
@@ -182,7 +187,7 @@ static ErfolgBild erfolge(const std::vector<MiniSpiel>& m, const stand::Stand& s
             if (karte.stationen[i].welt != welt) b.zeilen.push_back({"", welt = karte.stationen[i].welt, true, true, {}, {}});
             ErfolgZeile z{f[i].nummer, f[i].name, false, f[i].offen, {}, {}};
             if (auto l = s.level.find(f[i].nummer); l != s.level.end())
-                for (int k = 0; k < STUFEN; k++) z.sterne[size_t(k)] = l->second.auf(k);
+                for (int k = 0; k < STUFEN; k++) z.sterne[size_t(k)] = l->second.auf(f[i].wolke ? 0 : k);  // eine Wolke hat nur eine Stufe
             b.zeilen.push_back(z);
         }
     } else if (reiter == 1)
@@ -349,6 +354,15 @@ static int dorfBilder() {
     lb.held = {-1, 3, -1, -1}, lb.nr = 5;
     zweimal("d38-lernt-allein", [&] { viewLernt(lb, {}, 9.3f); });
     zweimal("d32-kammer-fertig", [&] { viewKammer(q, {}, 9.4f); });
+    // Die goldene Rüstung: Zeile in der Kammer, und die Seite, wenn es ein Teil gibt
+    q.goldDa = 1, q.p[1].computer = q.p[3].fertig = false;
+    for (int i = 0; i < 4; i++) q.p[size_t(i)].zeile = i == 1 ? 0 : 4, q.p[size_t(i)].gold = i != 2, q.p[size_t(i)].teil = i == 3 ? 2 : 0, viewGold[i] = 1;
+    zweimal("d39-kammer-gold", [&] { viewKammer(q, {}, 9); });
+    lb.held = {0, 1, 2, 3}, lb.kostuem = {}, lb.nr = 0, lb.gold = 0, viewGold[4] = 1;
+    zweimal("d40-gold", [&] { viewLernt(lb, {}, 9); });
+    lb.held = {4, 1, 0, 2}, lb.kostuem = {0, 3, 2, 5}, lb.gold = 3, viewGold[4] = 15;
+    zweimal("d41-gold", [&] { viewLernt(lb, {}, 9); });
+    for (int& g : viewGold) g = 0;
     {
         waehle("1-2");
         Welt w;
@@ -452,6 +466,13 @@ static int kartenBilder() {
     s.merke("8-5", {true, true, false}, 1), s.tor[2] = false, mach("k21-tor3-zu", 39, 60);
     s.tor[2] = true, torAuf = 1.4f, mach("k21-tor3-auf", 39, 70), torAuf = 99;
     mach("k22-karte-hoehle", 40, 60);
+    for (auto* q : {"8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5"}) s.merke(q, {true, true, true}, 1);
+    s.tor = {true, true, true};
+    for (int& g : viewGold) g = 1;
+    s.punkte("wolke_W-1", 0, 63), mach("k30-karte-wolken", 45, 90);
+    s.merke("W-1", {true, false, true}, 2), schloss = .35f, mach("k31-karte-wolken", 45, 60), schloss = 99;
+    mach("k32-karte-hoehle-ende", 44, 60), mach("k33-karte-wolken-mitte", 48, 60);
+    for (int& g : viewGold) g = 0;
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -2431,6 +2452,86 @@ static int kraftlaufBilder() {
     }
     return 0;
 }
+// Das erste Wolkenlevel: Aufwind, Gleiten, Absturz mit Flitz, Federn
+static int wolkenBilder() {
+    Einstellung e;
+    static Welt w;
+    waehle("W-1");
+    const LevelPlan& p = plan;
+    w.starteLevel(werte, p, Stufe::Schwer, {0, 1, 2, -1}, 5);
+    richte(w, {0, 0, 0, -1});
+    viewArt[0] = viewArt[1] = viewArt[2] = 1;
+    auto zeige = [&](const char* n) {
+        viewKamera(w, true);
+        for (int i = 0; i < 2; i++) {
+            BeginDrawing();
+            viewZeichne(w, e, true);
+            if (i) bildSpeichern(n);
+            EndDrawing();
+        }
+        printf("%s: %d Dreiecke, %d Aufrufe\n", n, viewDreiecke, viewAufrufe);
+    };
+    auto stelle = [&](V2 o) {
+        for (int i = 0; i < 3; i++) w.sp[size_t(i)].pos = w.sicher[size_t(i)] = w.stand[size_t(i)] = o + V2{-1.3f * float(i), i == 1 ? 1.4f : i == 2 ? -1.2f : 0.f};
+        for (size_t k = 0; k < p.weg.size(); k++)
+            if (laenge(p.weg[k] - o) < laenge(p.weg[size_t(w.wegNr)] - o)) w.wegNr = int(k);
+        w.kampfZahl = 0;
+        for (auto& k : p.kampf) w.kampfZahl += k.f.mitte().x < o.x;
+        w.kampf = -1, viewKamera(w, true), viewEreignisse(w);
+    };
+    auto laufe = [&](int takte, V2 weg, bool hoch) {
+        for (int t = 0; t < takte; t++) {
+            std::array<Eingabe, 4> ein{};
+            ein[0].weg = weg, ein[0].hoch = hoch;
+            w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+        }
+    };
+    stelle({4, 1}), laufe(60, {}, false), zeige("w1-start");
+    stelle({10, -3.4f}), laufe(20, {}, false), zeige("w1-vor-dem-wind");
+    laufe(30, {.7f, 0}, true), laufe(40, {}, true), zeige("w1-im-wind");
+    stelle({66.2f, -1}), w.sp[0].z = SZ::Luft, w.sp[0].y = 2, w.sp[0].luft = 1, w.sp[0].traegt = 3;
+    w.sp[1].pos = {57, 3}, w.sp[2].pos = {56.6f, 1}, laufe(50, {.5f, 0}, true), zeige("w1-saeule");
+    laufe(26, {1, .5f}, true), zeige("w1-gleiten");
+    laufe(12, {}, false);
+    while (!w.nass[0] && w.takt < 100000 && w.sp[0].z == SZ::Luft) laufe(1, {}, false);
+    stelle({86.4f, 1}), w.sp[0].pos = {84.6f, 1.5f};
+    for (int t = 0; t < 60 && !w.nass[0]; t++) laufe(1, {}, false);
+    laufe(8, {}, false), zeige("w1-fall");
+    laufe(16, {}, false), zeige("w1-flitz");
+    laufe(12, {}, false), zeige("w1-flitz-hoch");
+    laufe(18, {}, false), zeige("w1-wurf");
+    stelle({126, 2}), laufe(30, {}, false), zeige("w1-inseln");
+    laufe(1, {}, false);
+    for (int t = 0; t < 400 && w.boeBei({120, 0}) == 0; t++) laufe(1, {}, false);
+    w.sp[0].pos = {118, 1}, laufe(40, {}, false), zeige("w1-boe");
+    w.sp[0].gold = w.sp[1].gold = w.sp[2].gold = 1;
+    stelle({183, 4}), laufe(20, {}, false), zeige("w1-waage-leer");
+    for (int g = 0; g < 3; g++) w.sp[size_t(g)].pos = w.waOrt(0, g);
+    laufe(100, {}, false), zeige("w1-waage-kippt");
+    w.waage.kipp = 0, w.waage.schwung = 2, w.waage.bereit = true, laufe(2, {}, false), zeige("w1-waage-schwung");
+    w.zwei[0].offen = true, w.zwei[0].t = 0, laufe(70, {}, false), zeige("w1-waage-offen");
+    stelle({45, 1}), w.kampfZahl = 0, rechne(w, 260), zeige("w1-kampf");
+    for (size_t k = 0; k < p.kampf.size(); k++)
+        if (std::any_of(p.kampf[k].wellen.begin(), p.kampf[k].wellen.end(), [](auto& q) { return q[size_t(Art::Spinne)] > 0; })) {
+            stelle(p.kampf[k].f.mitte()), w.kampfZahl = int(k), rechne(w, 300);
+            for (int i = 0; i < 3; i++) w.sp[size_t(i)].leben = 99;
+            bool liegt = false, sinkt = false, fest = false;
+            for (int t = 0; t < 3000 && !(liegt && sinkt && fest); t++) {
+                laufe(1, {}, false);
+                for (int i = 0; i < 3; i++) w.sp[size_t(i)].leben = 9;
+                for (auto& g : w.ge) {
+                    if (!g.lebt || g.art != Art::Spinne) continue;
+                    if (!sinkt && g.zahl == 1 && g.frist == 40) sinkt = true, zeige("w1-spinne-sinkt");
+                    if (!liegt && g.zahl == 2 && g.frist == 40) liegt = true, zeige("w1-spinne-liegt");
+                }
+                for (int i = 0; i < 3; i++)
+                    if (!fest && w.sp[size_t(i)].fest > 30) fest = true, zeige("w1-eingewickelt");
+            }
+            break;
+        }
+    stelle({233, 5}), w.sp[0].pos = w.sp[1].pos = w.sp[2].pos = {219, 2}, laufe(20, {}, false), zeige("w1-ende");
+    return 0;
+}
 // Die drei Wege der Arena: Karten, Zahlen und alles, was jede dritte Stufe sichtbar macht
 static int wegeBilder() {
     Einstellung e;
@@ -2950,7 +3051,7 @@ static int titelBilder() {
 int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
-         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willTitel = false;
+         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
     std::string willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
@@ -2960,6 +3061,7 @@ int main(int c, char** v) {
         willKarte |= !strcmp(v[i], "--karte");
         willSpiele |= !strcmp(v[i], "--spielbilder");
         willLauf |= !strcmp(v[i], "--kraftlauf");
+        willWolken |= !strcmp(v[i], "--wolken");
         willWege |= !strcmp(v[i], "--wege");
         willTotem |= !strcmp(v[i], "--totem");
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
@@ -2994,7 +3096,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3027,6 +3129,7 @@ int main(int c, char** v) {
     if (willTitel) return titelBilder();
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
+    if (willWolken) return wolkenBilder();
     if (willWege) return wegeBilder();
     if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);
@@ -3140,7 +3243,7 @@ int main(int c, char** v) {
         alt.zaehler = st.zaehler;
         if (st.level == alt.level && st.platz == alt.platz && st.stufe == alt.stufe && st.musik == alt.musik &&
             st.zuletzt == alt.zuletzt && st.gesehen == alt.gesehen && st.best == alt.best && st.wunsch == alt.wunsch && st.tor == alt.tor &&
-            st.diamanten == alt.diamanten && st.steine == alt.steine && st.traegt == alt.traegt && st.ladenGesehen == alt.ladenGesehen)
+            st.goldAus == alt.goldAus && st.diamanten == alt.diamanten && st.steine == alt.steine && st.traegt == alt.traegt && st.ladenGesehen == alt.ladenGesehen)
             return true;
         bool gut = ablage.sichere(st);
         if (gut)
@@ -3171,7 +3274,8 @@ int main(int c, char** v) {
     LadenBild laden;
     double kaufAb = -99;
     int geerntet = 0;       // Diamanten aus diesem Durchgang, für die Schlussseite
-    int freund = -1;        // Platz des Computerfreunds, der ab Level 31 von selbst dazukommt
+    std::array<bool, 4> freunde{};  // Plätze der Computerfreunde, die ab Level 31 von selbst dazukommen
+    int neuGold = -1;       // goldenes Teil, das es gerade gab
     int edelGut = 0;        // so viele davon liegen schon in der Kasse
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
@@ -3292,28 +3396,35 @@ int main(int c, char** v) {
             return j;
         };
         auto ernten = [&] {  // Gesammelte Diamanten in die Kasse. Auch wer abbricht oder verliert, behält sie
+            if (w.level && w.plan.wolke && w.takt) st.punkte("wolke_" + w.plan.nummer, 0, w.wolkeWeit());  // der beste Versuch steht auf der Karte
             if (w.edel) st.diamanten += w.diaKasse() - edelGut, geerntet += w.diaKasse() - edelGut, edelGut = w.diaKasse();
+        };
+        auto freundHeim = [&] {  // die Computerfreunde waren nur für dieses Level da
+            for (size_t i = 0; i < 4; i++)
+                if (std::exchange(freunde[i], false) && platz[i].computer) platz[i] = {};
         };
         auto start = [&] {  // Spiel aufbauen
             ernten();
             kleidMerken();
             // Ab Level 31 geht es nur zu zweit: Wer allein ist, bekommt einen Computerfreund, und davor geht der wieder heim
-            if (freund >= 0 && platz[freund].computer) platz[freund] = {};
-            freund = -1;
-            const auto da = std::count_if(platz.begin(), platz.end(), [](auto& q) { return q.dabei; });
-            if (mini < 0 && !arena && da == 1 && plan.nummer >= "7-1" && plan.nummer < "S")
-                for (int i = 0; i < 4 && freund < 0; i++)
+            freundHeim();
+            const auto da = int(std::count_if(platz.begin(), platz.end(), [](auto& q) { return q.dabei; }));
+            const int soll = mini >= 0 || arena ? 0 : plan.nummer == "W-6" ? 4 : plan.wolke ? 3 : plan.nummer >= "7-1" && plan.nummer < "S" ? 2 : 0;  // in den Wolken zu dritt, im Finale zu viert
+            for (int n = da; da && n < soll; n++)
+                for (int i = 0; i < 4; i++)
                     if (!platz[i].dabei) {
                         int held = 0;
                         while (std::any_of(platz.begin(), platz.end(), [&](auto& q) { return q.dabei && q.held == held; })) held++;
-                        platz[i] = {true, true, true, held}, freund = i;
+                        platz[i] = {true, true, true, held}, freunde[size_t(i)] = true;
+                        break;
                     }
             std::array<int, 4> h;
             for (int i = 0; i < 4; i++) h[i] = platz[i].dabei ? platz[i].held : -1;
             uint32_t saat = uint32_t(jetzt * 1000) | 1;
             if (mini >= 0) plan.laenger(minis[size_t(mini)].platz, int(stufe));  // schwerer heißt auch länger
             viewBuehne(&plan);
-            w.starteLevel(werte, plan, stufe, h, saat);
+            const Stufe gilt = plan.wolke ? Stufe::Hardcore : stufe;  // die Wolken haben nur eine Stufe, ohne Schutzengel
+            w.starteLevel(werte, plan, gilt, h, saat);
             if (arena) {
                 w.arenaAb(arenaPlatzVon(plan, arenaPlatz)), arenaVor = st.arena(int(stufe)), arenaLief = arenaPlatz * 10 + arenaLeben;
                 if (arenaPlatz) w.leben = arenaLeben;
@@ -3321,7 +3432,8 @@ int main(int c, char** v) {
             for (int i = 0; i < 4; i++) {
                 w.sp[i].computer = platz[i].computer;
                 if (!platz[i].dabei) continue;
-                w.sp[i].engel = platz[i].engel && stufe != Stufe::Hardcore;
+                w.sp[i].engel = platz[i].engel && gilt != Stufe::Hardcore && !plan.wolke;
+                w.sp[i].gold = st.goldTraegt(platz[i].held);
                 if (!platz[i].computer) st.platz[i].held = platz[i].held;
                 int g = st.waffe(i);  // aus der Rüstkammer
                 if (platz[i].computer) g = plan.nummer == "1-1" ? -1 : i % 3;
@@ -3374,10 +3486,6 @@ int main(int c, char** v) {
             rest = siegZeit = verlorenZeit = 0;
             seite = 0;
             seiteAb = jetzt;
-        };
-        auto freundHeim = [&] {  // der Computerfreund war nur für dieses Level da
-            if (freund >= 0 && platz[freund].computer) platz[freund] = {};
-            freund = -1;
         };
         auto zumMenue = [&] {
             freundHeim();
@@ -3492,6 +3600,7 @@ int main(int c, char** v) {
             mini = -1, modus = 0, arena = false;  // ab hier ist es sicher das Abenteuer
             viewBuehne(&karte.plan);
             karteNeu = true;
+            for (int i = 0; i < 4; i++) viewGold[i] = st.goldTraegt(platz[i].held);
             if (st.torPruefen()) torAb = jetzt, sichern(), ton::spiel(ton::K::Motiv);
         };
         auto ruesten = [&] {  // im Dorf: Waffe und Kraftsteine anlegen, damit man beides an der Puppe ausprobieren kann
@@ -3502,6 +3611,7 @@ int main(int c, char** v) {
                 p.waffen = st.waffen(platz[i].held), p.lernt = st.gelernt();
                 if (const int g = st.waffe(i); g >= 0) p.gelernt = true, p.wahl = g, p.kombo = p.ladung = 0, p.voll = p.halten = false;
                 w.steineTragen(i, st.stufen(platz[i].held));
+                p.gold = st.goldTraegt(platz[i].held);
             }
         };
         auto insDorf = [&] {
@@ -3535,11 +3645,14 @@ int main(int c, char** v) {
         auto kammerBild = [&] {  // alles aus dem Spielstand, die Zeiger bleiben, wo sie sind
             kammer.gelernt = st.gelernt(), kammer.plaetze = st.plaetze(), kammer.stufe = st.steine;
             for (int n = 0; n <= KOSTUEME; n++) kammer.frei[size_t(n)] = st.kleidFrei(n);
+            kammer.goldDa = 0;
+            for (int t = 0; t < stand::GOLDTEILE; t++) kammer.goldDa |= int(st.goldDa(t)) << t;
             for (int i = 0; i < 4; i++) {
                 auto& p = kammer.p[size_t(i)];
                 const auto& q = st.platz[i];
                 p.dabei = platz[i].dabei, p.computer = platz[i].computer, p.held = platz[i].held;
                 if (!p.dabei) continue;
+                p.gold = viewGold[i] = st.goldTraegt(p.held);
                 if (p.computer) {  // nur zum Ansehen
                     p.waffe = i % 3, p.waffen = 3, p.traegt = {-1, -1, -1}, p.mit = {-1, -1}, p.tasche = {}, p.kostuem = 0;
                     continue;
@@ -3580,7 +3693,7 @@ int main(int c, char** v) {
                 } else if (b_)
                     p.fertig = true, ton::spiel(ton::K::Bereit, .7f);
                 else if (laengs)
-                    p.zeile = std::clamp(p.zeile + laengs, 0, 3), ton::spiel(ton::K::Knopf, .6f);
+                    p.zeile = std::clamp(p.zeile + laengs, 0, kammer.goldDa ? 4 : 3), ton::spiel(ton::K::Knopf, .6f);
                 else if (p.zeile == 0 && (quer || a_)) {
                     const int hin = a_ ? (p.waffe + 1) % std::max(1, p.waffen) : p.waffe + quer;
                     if (p.held == int(Held::Schnitzer) || p.verbraucht || hin < 0 || hin >= p.waffen || hin == p.waffe) ton::spiel(ton::K::Leer);
@@ -3605,6 +3718,13 @@ int main(int c, char** v) {
                     while (!st.kleidFrei(kleid));
                     platz[i].kostuem = viewKostuem[i] = kleid;
                     ton::spiel(kleid != war ? ton::K::Wandel : ton::K::Leer, .7f);
+                }
+                else if (p.zeile == 4 && quer)
+                    p.teil = (p.teil + quer + stand::GOLDTEILE) % stand::GOLDTEILE, ton::spiel(ton::K::Knopf, .6f);
+                else if (p.zeile == 4 && a_) {
+                    const bool da = st.goldDa(p.teil);
+                    if (da) st.goldAus[size_t(p.held)] ^= 1 << p.teil;
+                    ton::spiel(!da ? ton::K::Leer : st.goldTraegt(p.held) >> p.teil & 1 ? ton::K::Bereit : ton::K::Blatt);
                 }
                 alle &= p.fertig;
             }
@@ -3894,7 +4014,7 @@ int main(int c, char** v) {
                     u.tafeln = !u.tafeln;
                 else if (dazu && optZeile == O_ZAHLEN)
                     u.zahlen = std::clamp(u.zahlen + dazu, 0, 2);
-                else if (optZeile == O_ENGEL && stufe != Stufe::Hardcore) {
+                else if (optZeile == O_ENGEL && stufe != Stufe::Hardcore && !(imSpiel && plan.wolke)) {
                     for (int i = 0; i < 4; i++)
                         if (neu(i, A) && bereit && mitspieler(i)) {
                             platz[i].engel = st.platz[i].engel = !(platz[i].dabei ? platz[i].engel : st.platz[i].engel);
@@ -3938,7 +4058,7 @@ int main(int c, char** v) {
             }
             OptBild o;
             o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln, o.zahlen = u.zahlen;
-            o.imSpiel = imSpiel, o.hart = stufe == Stufe::Hardcore, o.platz = platz, o.konten = int(konten.size());
+            o.imSpiel = imSpiel, o.hart = stufe == Stufe::Hardcore || (imSpiel && plan.wolke), o.platz = platz, o.konten = int(konten.size());
             for (int i = 0; i < 4; i++)
                 if (!platz[i].dabei && mitspieler(i)) o.platz[i] = {true, false, false, st.platz[i].held, st.platz[i].engel};
             o.konto = konten[size_t(optZeile == O_STAND ? optKonto : konto)].name, o.anderes = optZeile == O_STAND && optKonto != konto;
@@ -4085,15 +4205,16 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Vorher) {
             blaettern(plan.vor, Bildschirm::Spiel);
         } else if (wo == Bildschirm::Nachher) {
-            blaettern(plan.nach, neuGelernt >= 0 ? Bildschirm::Lernt : Bildschirm::Ergebnis);
+            blaettern(plan.nach, neuGelernt >= 0 || neuGold >= 0 ? Bildschirm::Lernt : Bildschirm::Ergebnis);
             if (wo == Bildschirm::Lernt) dorfPlanJetzt = dorfJetzt(st), viewBuehne(&dorfPlanJetzt), ton::spiel(ton::K::Motiv);
         } else if (wo == Bildschirm::Lernt) {
             LernBild l;
-            l.nr = neuGelernt;
+            l.nr = neuGelernt, l.gold = neuGold, viewGold[4] = 0;
+            for (int t = 0; t < stand::GOLDTEILE; t++) viewGold[4] |= int(st.goldDa(t)) << t;
             for (int i = 0; i < 4; i++)
-                if (platz[i].dabei) l.held[size_t(i)] = platz[i].held, l.waffe[size_t(i)] = w.sp[i].wahl, l.kostuem[size_t(i)] = platz[i].kostuem;
+                if (platz[i].dabei) viewGold[i] = st.goldTraegt(platz[i].held), l.held[size_t(i)] = platz[i].held, l.waffe[size_t(i)] = w.sp[i].wahl, l.kostuem[size_t(i)] = platz[i].kostuem;
             viewLernt(l, e, float(jetzt - seiteAb));
-            if (jetzt - seiteAb > 2 && einer(A)) neuGelernt = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
+            if (jetzt - seiteAb > 2 && einer(A)) neuGelernt = neuGold = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
         } else if (wo == Bildschirm::Ergebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewErgebnis(w, e, float(jetzt - seiteAb), gespeichert, frisch, neuerHeld, neuesKleid);
@@ -4198,7 +4319,7 @@ int main(int c, char** v) {
                     std::find(erklaert.begin(), erklaert.end(), n) == erklaert.end())
                     tafel = n, tafelAb = jetzt, erklaert.push_back(n);
             }
-            if (w.pech >= 2 && !arena && !w.helfer && !pause && !tafel && w.kampf >= 0 && gefragt != w.kampf)
+            if (w.pech >= 2 && !arena && !plan.wolke && !w.helfer && !pause && !tafel && w.kampf >= 0 && gefragt != w.kampf)
                 frage = true, frageAb = jetzt, gefragt = w.kampf;
             rest = std::min(rest + dt, .1);
             while (rest >= 1. / TAKT) {
@@ -4275,12 +4396,13 @@ int main(int c, char** v) {
                     return l == st.level.end() ? 0 : int(std::count(l->second.ziele.begin(), l->second.ziele.end(), true));
                 };
                 const int hatte = sterne(), konnte = st.gelernt();
-                st.merke(plan.nummer, w.ziele(), int(stufe));
-                neuGelernt = -1;
+                const bool hatteGold = plan.wolke && st.geschafft(plan.nummer);
+                st.merke(plan.nummer, w.ziele(), int(w.stufe));
+                neuGelernt = -1, neuGold = plan.wolke && !hatteGold && plan.nummer < "W-6" ? plan.nummer[2] - '1' : -1;
                 for (int n = 0; n < sim::LERNEN && st.gelernt() > konnte; n++)
                     if (plan.nummer == sim::LERN_NACH[n]) neuGelernt = n;
                 if (w.edel) {  // Schwer und Hardcore bringen mehr, und jeder neue Stern noch etwas dazu
-                    const int mehr = w.diaKasse() * (stufe == Stufe::Hardcore ? 2 : stufe == Stufe::Schwer ? 1 : 0) / 2 + (sterne() - hatte) * EDEL_LEVELSTERN;
+                    const int mehr = w.diaKasse() * (w.stufe == Stufe::Hardcore ? 2 : w.stufe == Stufe::Schwer ? 1 : 0) / 2 + (sterne() - hatte) * EDEL_LEVELSTERN;
                     ernten(), st.diamanten += mehr, geerntet += mehr;
                 }
                 neuerHeld = !kannte && st.frei(int(Held::Schnitzer)) ? "Tamo, der Totem-Hexer" : !kannte2 && st.frei(int(Held::Klapper)) ? "Klapper, der Knochling" : "";
@@ -4296,7 +4418,7 @@ int main(int c, char** v) {
             if (verlorenZeit > 3 && arena)  // alle Versuche verbraucht: So weit seid ihr gekommen
                 ernten(), sichern(), wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt, verlorenZeit = 0;
             else if (verlorenZeit > 3)
-                start(), hilfe = false, verlorenZeit = 0;  // Hardcore: alles auf Anfang
+                start(), hilfe = false, verlorenZeit = 0, sichern();  // Hardcore und Wolken: alles auf Anfang
             if (arena) {  // auch die Arena läuft als Level, darum zuerst fragen
                 if (siegZeit > 4) wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt;
             } else if (mini >= 0 && siegZeit > 2) {

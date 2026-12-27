@@ -9,7 +9,7 @@
 namespace sim {
 namespace {
 constexpr int KANTE = 7, FROSCHMAUL = 40, SPUCKT = 48, GEDRAENGE = 2;
-constexpr float SPRUNG_BLATT = 2.3f, SPRUNG_UFER = 2.1f, SPRUNG_PILZ = 3.7f;  // so breit darf die Lücke sein, von Rand zu Rand
+constexpr float SPRUNG_BLATT = 2.3f, SPRUNG_UFER = 2.1f, SPRUNG_PILZ = 3.7f, SPRUNG_WIND = 5.6f;  // so breit darf die Lücke sein, von Rand zu Rand
 constexpr float ROLL_LANG = 7.5f, ROLL_TEMPO = 7.2f, ROLL_HALB = 1.35f, SCHNAPP_WEIT = 2.7f, SCHNAPP_BREIT = .75f, HAELT_R = 1.45f;
 constexpr int KROKO_RUHE[STUFEN] = {130, 105, 85, 66}, MAUL_ZU[STUFEN] = {230, 185, 150, 120}, MAX_HALTEN[STUFEN] = {330, 270, 220, 180};
 }  // namespace
@@ -48,6 +48,10 @@ void LevelPlan::teichNetz() {
         const auto& q = blatt[size_t(a)];
         for (int b = a + 1; b < n; b++)
             if (const float l = luecke(q, blatt[size_t(b)]); l <= SPRUNG_BLATT) nah(a, b);
+            else if (l <= SPRUNG_WIND && (q.wind || blatt[size_t(b)].wind)) {  // vom Aufwind aus gleitet man weit
+                if (q.wind) netz[size_t(a)][size_t(b)] = 1;
+                if (blatt[size_t(b)].wind) netz[size_t(b)][size_t(a)] = 1;
+            }
             else if (l <= SPRUNG_PILZ) {  // vom Pilz aus kommt man weiter als zum Pilz hin
                 if (q.pilz) netz[size_t(a)][size_t(b)] = 1;
                 if (blatt[size_t(b)].pilz) netz[size_t(b)][size_t(a)] = 1;
@@ -57,7 +61,7 @@ void LevelPlan::teichNetz() {
             float l = 1e9f;
             for (V2 x : enden(q)) l = std::min(l, laenge(V2{std::clamp(x.x, f.a.x, f.b.x), std::clamp(x.z, f.a.z, f.b.z)} - x) - q.r);
             if (l <= SPRUNG_UFER) nah(a, n + f.ufer);
-            else if (q.pilz && l <= SPRUNG_PILZ) netz[size_t(a)][size_t(n + f.ufer)] = 1;
+            else if ((q.pilz && l <= SPRUNG_PILZ) || (q.wind && l <= SPRUNG_WIND)) netz[size_t(a)][size_t(n + f.ufer)] = 1;
         }
     }
     for (int m = 0; m < alle; m++)  // kürzeste Wege zwischen allen
@@ -76,7 +80,7 @@ bool Welt::imTeich(V2 p) const {
 }
 int Welt::blattBei(V2 p, float rand) const {  // welches Blatt hier gerade trägt
     for (size_t k = 0; k < plan.blatt.size() && k < blatt.size(); k++)
-        if (blatt[k].weg <= 0 && laenge(plan.blatt[k].pos - p) < plan.blatt[k].r + rand) return int(k);
+        if (blatt[k].weg <= 0 && !plan.blatt[k].wind && laenge(plan.blatt[k].pos - p) < plan.blatt[k].r + rand) return int(k);
     return -1;
 }
 int Welt::blattTraegt() const { return BLATT_TRAEGT[int(stufe)]; }
@@ -120,7 +124,7 @@ void Welt::teichTakt() {
             continue;
         }
         const bool wer = std::count(auf.begin(), auf.end(), int(k)) > 0;
-        if (plan.blatt[k].licht >= 0 || plan.blatt[k].pilz) continue;  // hoehle.cpp, pilze.cpp
+        if (plan.blatt[k].licht >= 0 || plan.blatt[k].pilz || plan.blatt[k].wind) continue;  // hoehle.cpp, pilze.cpp
         if (plan.blatt[k].bluete) {
             b.last = wer ? std::min(b.last + 1, 20) : std::max(0, b.last - 1);
             continue;
@@ -146,6 +150,16 @@ bool Welt::teichHeld(int i) {  // sitzt im Froschmaul und tut sonst nichts
     melde(EA::TeichSpuckt, p.pos, float(i), El::Kein, sicher[size_t(i)]);
     return true;
 }
+V2 Welt::uferPunkt(int u, V2 q, float rein) const {
+    V2 best = q;
+    float nah = 1e9f;
+    for (auto& f : plan.boden) {
+        if (f.nass || f.ufer != u || !flaecheOffen(f)) continue;
+        const V2 r{std::clamp(q.x, f.a.x + rein, f.b.x - rein), std::clamp(q.z, f.a.z + rein, f.b.z - rein)};
+        if (laenge(r - q) < nah) nah = laenge(r - q), best = r;
+    }
+    return best;
+}
 // Computerfreunde: von Blatt zu Blatt dorthin. Falsch: Bis dahin ist gar kein Wasser im Weg
 bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
     const int n = int(plan.blatt.size());
@@ -163,18 +177,10 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
         return b;
     };
     auto weit = [&](int a, int b) { return int(plan.netz[size_t(a)][size_t(b)]); };
-    auto land = [&](int u, V2 q, float rein) {  // der nächste Punkt an diesem Ufer
-        V2 best = q;
-        float nah = 1e9f;
-        for (auto& f : plan.boden) {
-            if (f.nass || f.ufer != u || !flaecheOffen(f)) continue;
-            const V2 r{std::clamp(q.x, f.a.x + rein, f.b.x - rein), std::clamp(q.z, f.a.z + rein, f.b.z - rein)};
-            if (laenge(r - q) < nah) nah = laenge(r - q), best = r;
-        }
-        return best;
-    };
+    auto land = [&](int u, V2 q, float rein) { return uferPunkt(u, q, rein); };
     const int dort = ort(nach);
     V2 z{};
+    if (luft && plan.wolke && (p.traegt || windBei(p.pos) >= 0) && windComputer(i, dort, e)) return true;
     if (luft) {  // zum nächsten Halt lenken
         float gut = 1e9f, fehlt = 0;
         const float g = w.k.luft_schwer, kommt = 4.6f * (p.vy + std::sqrt(std::max(0.f, p.vy * p.vy + 2 * g * p.y))) / g;  // so weit trägt dieser Sprung noch

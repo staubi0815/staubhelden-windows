@@ -21,6 +21,9 @@ static void puppeZahl(const Welt& w) {  // so viel hat sie gerade abbekommen
     viewText(t.c_str(), m.x, m.y + 4, 30, mitA({255, 238, 170, 255}, a), 1);
 }
 static void kaSchloss(float x, float y, float g) { DrawTexturePro(tWelt, wfeld(11), {x - g / 2, y - g / 2, g, g}, {}, 0, WHITE); }
+constexpr int S_GOLD = 48;
+static const char* const GOLDNAME[GOLDTEILE] = {"Goldene Schuhe", "Goldene Handschuhe", "Goldene Rüstung", "Goldener Helm", "Goldene Waffe"};
+static const char* const GOLDTUT[GOLDTEILE] = {"Du läufst ein bisschen schneller", "Du befreist Freunde schneller", "Ein halbes Herz mehr", "Ein halbes Herz mehr", "Du schlägst ein bisschen stärker"};
 static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, float y, float zeit) {
     const Color F = SPF[i], still{190, 182, 212, 255};
     DrawRectangleRounded({x, y, 292, d.nurWaffe ? 176.f : 350.f}, .08f, 8, {40, 30, 62, 238}), DrawRectangleRounded({x, y, 292, 10}, 1, 6, F);
@@ -30,30 +33,33 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
     else if (p.fertig) viewText("Fertig!", x + 278, y + 15, 28, {160, 255, 160, 255}, 2);
     else if (!d.nurWaffe)  // was der Held schon gelernt hat, der Rest wartet noch
         for (int n = 0; n < LERNEN; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[p.held][n])), {x + 128 + float(n) * 26, y + 16, 25, 25}, {}, 0, n < d.gelernt ? WHITE : Color{120, 110, 160, 70});
-    static const char* const NAME[4] = {"Waffe", "Kraftsteine", "Rucksack", "Kostüm"};
+    static const char* const NAME[5] = {"Waffe", "Kraftsteine", "Rucksack", "Kostüm", "Gold"};
+    const int zeilen = d.nurWaffe ? 1 : d.goldDa ? 5 : 4;
+    const float hoch = zeilen == 5 ? 46.f : 57.f;
+    const bool eng = zeilen == 5;
     Spieler q;
     q.held = Held(p.held), q.gelernt = true;
     const bool tamo = q.held == Held::Schnitzer;
     std::string kopf, was;
-    for (int z = 0; z < (d.nurWaffe ? 1 : 4); z++) {
-        const float zy = y + 50 + float(z) * 57;
+    for (int z = 0; z < zeilen; z++) {
+        const float zy = y + 50 + float(z) * hoch;
         const bool hier = z == p.zeile && !p.fertig && !p.computer;
-        if (hier) DrawRectangleRounded({x + 6, zy, 280, 55}, .25f, 8, mitA(F, .5f));
+        if (hier) DrawRectangleRounded({x + 6, zy, 280, hoch - 2}, .25f, 8, mitA(F, .5f));
         const Color c = p.computer ? mitA(WHITE, .5f) : WHITE;
         auto rahmen = [&](float mx, float my, float r, bool drin, bool zeiger) {  // hell umrandet: ist angelegt. Pulsiert: hier steht der Zeiger
             if (drin) DrawCircleV({mx, my}, r + 3, {255, 220, 96, 255}), DrawCircleV({mx, my}, r, {72, 56, 110, 255});
             if (zeiger && hier) DrawRing({mx, my}, r + 4, r + 7 + 1.5f * sinf(zeit * 6), 0, 360, 24, WHITE);
         };
-        viewText(NAME[z], x + 14, zy + 2, 18, hier ? WHITE : still);
-        const float my = zy + 34;
+        viewText(NAME[z], x + 14, zy + (eng ? 0 : 2), eng ? 16 : 18, hier ? WHITE : still);
+        const float my = zy + (eng ? 30.f : 34.f), rk = eng ? 11.f : 14.f, wy = zy + (hoch - 1) / 2;
         if (z == 0) {
             for (int n = 0; n < 3; n++) {
-                const float mx = x + 128 + float(n) * 56, g = !tamo && n == p.waffe ? 42.f : 34.f;
+                const float mx = x + 128 + float(n) * 56, g = (!tamo && n == p.waffe ? 42.f : 34.f) * (zeilen == 5 ? .84f : 1.f);
                 q.wahl = n;
-                rahmen(mx, zy + 28, 22, tamo || n == p.waffe, !tamo && n == p.waffe);
+                rahmen(mx, wy, zeilen == 5 ? 18 : 22, tamo || n == p.waffe, !tamo && n == p.waffe);
                 const bool auf = tamo || n < p.waffen;
-                DrawTexturePro(tSymbol, sym(symbolWahl(q)), {mx - g / 2, zy + 28 - g / 2, g, g}, {}, 0, auf ? c : mitA(WHITE, .25f));
-                if (!auf) kaSchloss(mx + 9, zy + 38, 26);
+                DrawTexturePro(tSymbol, sym(symbolWahl(q)), {mx - g / 2, wy - g / 2, g, g}, {}, 0, auf ? c : mitA(WHITE, .25f));
+                if (!auf) kaSchloss(mx + 9, wy + 10, 26);
             }
             if (hier || d.nurWaffe) {
                 kopf = tamo ? "Alle drei Totems" : WEG[p.held][p.waffe].name;
@@ -69,8 +75,8 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
                 for (int n = 0; n < KRAFTSTEINE; n++) {
                     const bool hat = d.stufe[size_t(n)] > 0, drin = std::find(p.traegt.begin(), p.traegt.end(), n) != p.traegt.end();
                     da += hat;
-                    rahmen(x + 24 + float(n) * 35, my + 1, 14, drin, n == p.stein);
-                    ksZeichen(n, x + 24 + float(n) * 35, my + 1, 11, hat);
+                    rahmen(x + 24 + float(n) * 35, my + 1, rk, drin, n == p.stein);
+                    ksZeichen(n, x + 24 + float(n) * 35, my + 1, eng ? 9 : 11, hat);
                 }
                 if (hier) {
                     const int s = d.stufe[size_t(p.stein)];
@@ -82,21 +88,32 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
             for (int n = 0; n < ITEMS; n++) {
                 const float mx = x + 28 + float(n) * 47;
                 const bool drin = p.mit[0] == n || p.mit[1] == n;
-                rahmen(mx, my + 2, 14, drin, n == p.item);
-                DrawTexturePro(tSymbol, sym(S_ITEM + n), {mx - 14, my - 12, 28, 28}, {}, 0, p.tasche[size_t(n)] ? c : mitA(WHITE, .3f));
+                rahmen(mx, my + (eng ? 0 : 2), rk, drin, n == p.item);
+                DrawTexturePro(tSymbol, sym(S_ITEM + n), {mx - rk, my - (eng ? 11 : 12), 2 * rk, 2 * rk}, {}, 0, p.tasche[size_t(n)] ? c : mitA(WHITE, .3f));
                 viewText(TextFormat("%d", p.tasche[size_t(n)]), mx + 13, my + 3, 19, p.tasche[size_t(n)] ? WHITE : still, 1);
             }
             if (hier) kopf = ITEM_NAMEN[p.item], was = std::string(ITEM_WAS[p.item]) + "\n" + (p.mit[0] == p.item || p.mit[1] == p.item ? "Kommt mit" : "Bleibt in der Truhe");
-        } else {
+        } else if (z == 3) {
             for (int n = 0; n <= KOSTUEME; n++) {
                 const float mx = x + 24 + float(n) * 24.4f;
-                DrawCircleV({mx, my + 1}, n == p.kostuem ? 12 : 9, !d.frei[size_t(n)] ? Color{84, 76, 116, 255} : n == p.kostuem ? Color{255, 220, 96, 255} : Color{214, 204, 240, 255});
+                DrawCircleV({mx, my + 1}, n == p.kostuem ? (eng ? 11 : 12) : 9, !d.frei[size_t(n)] ? Color{84, 76, 116, 255} : n == p.kostuem ? Color{255, 220, 96, 255} : Color{214, 204, 240, 255});
                 if (!d.frei[size_t(n)]) viewText("?", mx, my - 9, 19, {170, 160, 200, 255}, 1);
             }
             if (hier) kopf = KLEID[p.held][p.kostuem], was = "Welche es gibt, steht im\nHauptmenü unter „Erfolge\"";
+        } else {
+            for (int n = 0; n < GOLDTEILE; n++) {
+                const float mx = x + 90 + float(n) * 44;
+                const bool da = d.goldDa >> n & 1;
+                rahmen(mx, wy, 16, p.gold >> n & 1, n == p.teil);
+                DrawTexturePro(tSymbol, sym(S_GOLD + n), {mx - 15, wy - 15, 30, 30}, {}, 0, da ? c : Color{70, 62, 104, 160});
+            }
+            if (hier) {
+                const bool da = d.goldDa >> p.teil & 1;
+                kopf = GOLDNAME[p.teil], was = da ? std::string(GOLDTUT[p.teil]) + (p.gold >> p.teil & 1 ? "\nAngezogen, A zieht aus" : "\nAusgezogen, A zieht an") : TextFormat("Wartet in den Wolken,\nin Level W-%d", p.teil + 1);
+            }
         }
     }
-    const float u = y + (d.nurWaffe ? 108 : 279);
+    const float u = y + (d.nurWaffe ? 108 : 281);
     if (p.fertig && kopf.empty()) return viewText("Auf geht's!", x + 146, u + 14, 32, {160, 255, 160, 255}, 1);
     if (kopf.empty()) return;
     const auto t = was.find('\n');
@@ -109,13 +126,13 @@ static void kaBuehne() {  // leere Bühne im Dorf, die Kamera von vorn
     rucksackLeer(), meldungZeit = 0;
     kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
 }
-static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch) {
+static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, int gold = 0) {
     auto& f = held == int(Held::Ritter) && waffe ? fig[5 + waffe] : figurVon(held);
     static int alt[4] = {-1, -1, -1, -1};
     const int jetzt = held * 4 + (held == int(Held::Ritter) ? waffe : 0);
     if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
     pose(f, bSp[i], f.finde(tut), zeit * 24 + float(i) * 7, true);
-    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, WHITE, 0, kostuem);
+    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, WHITE, 0, kostuem).gold = gold;
 }
 static void kaSzene(const Einstellung& e) {
     lagen.clear(), uhr(), lampenZahl = 0;
@@ -132,7 +149,7 @@ void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
     } else {
         kaBuehne();
         for (int i = 0; i < 4; i++)
-            if (const auto& p = d.p[size_t(i)]; p.dabei) kaFigur(i, p.held, p.waffe, p.kostuem, p.fertig ? "Cheer" : "Idle", zeit, 0);
+            if (const auto& p = d.p[size_t(i)]; p.dabei) kaFigur(i, p.held, p.waffe, p.kostuem, p.fertig ? "Cheer" : "Idle", zeit, 0, p.gold);
         kaSzene(e);
         DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
         viewText("Rüstkammer", 640, 2, 54, {255, 238, 170, 255}, 1);
@@ -146,8 +163,26 @@ void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit) {
     kaBuehne();
     for (int i = 0; i < 4; i++)
-        if (d.held[size_t(i)] >= 0) kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, 0);
+        if (d.held[size_t(i)] >= 0) kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, 0, viewGold[i]);
     kaSzene(e);
+    if (d.gold >= 0) {  // ein Teil der goldenen Rüstung, es gehört allen
+        const float g = std::clamp((zeit - .4f) * 2.5f, 0.f, 1.f), gr = 190 * g + 30 * sinf(g * PI) + 5 * sinf(zeit * 3);
+        DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
+        viewText((std::string(GOLDNAME[d.gold]) + "!").c_str(), 640, 8, 72, {255, 226, 110, 255}, 1);
+        DrawRectangleRounded({250, 404, 780, 252}, .12f, 8, {40, 30, 62, 240}), DrawRectangleRounded({250, 404, 780, 10}, 1, 6, {255, 206, 70, 255});
+        for (int n = 0; n < 12; n++) {
+            const float a = float(n) * PI / 6 + zeit * .5f;
+            DrawTriangle({384, 532}, {384 + 150 * g * sinf(a + .12f), 532 + 116 * g * cosf(a + .12f)}, {384 + 150 * g * sinf(a - .12f), 532 + 116 * g * cosf(a - .12f)}, {255, 226, 110, 60});
+        }
+        DrawTexturePro(tSymbol, sym(S_GOLD + d.gold), {384 - gr / 2, 532 - gr / 2, gr, gr}, {}, 0, WHITE);
+        viewText(GOLDTUT[d.gold], 500, 432, 34, {255, 244, 200, 255});
+        viewText("Es passt allen fünf Helden. An und", 500, 486, 28, WHITE), viewText("ausziehen könnt ihr es in der Rüstkammer.", 500, 518, 28, WHITE);
+        int alle = 0;
+        for (int n = 0; n < GOLDTEILE; n++) alle += viewGold[4] >> n & 1, DrawTexturePro(tSymbol, sym(S_GOLD + n), {500 + float(n) * 62, 572, 54, 54}, {}, 0, viewGold[4] >> n & 1 ? WHITE : Color{70, 62, 104, 200});
+        viewText(TextFormat("%d von 5", alle), 830, 584, 32, {255, 226, 110, 255});
+        if (zeit > 2) viewTasten("A weiter", 640, 686, 27, WHITE, 1);
+        return;
+    }
     int da = 0, wer = 0;
     for (int h : d.held)
         if (h >= 0) da++, wer = h;

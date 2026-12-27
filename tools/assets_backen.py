@@ -100,8 +100,8 @@ def pfahl():
     bau('pfahl', L)
 
 def symbole():
-    """Symbole 6 x 8 zu je 128 px: Klinge Hammer Speer Feuer Eis Licht / Bombe Netz Stoß Kuppel Schild Fadenkreuz / Aufladen Herz Stiefel Stern Abwehr Flügel / Team Wirbel Kombi Heilkreis Bogen Kugel."""
-    k = 512; bl = Image.new('RGBA', (768, 1024))
+    """Symbole 6 x 9 zu je 128 px: Klinge Hammer Speer Feuer Eis Licht / Bombe Netz Stoß Kuppel Schild Fadenkreuz / Aufladen Herz Stiefel Stern Abwehr Flügel / Team Wirbel Kombi Heilkreis Bogen Kugel."""
+    k = 512; bl = Image.new('RGBA', (768, 1152))
     def neu(): im = Image.new('RGBA', (k, k)); return im, ImageDraw.Draw(im)
     def ab(i, im):  # dunkler Rand um die ganze Form, damit das Symbol auf jedem Grund lesbar ist
         a = im.getchannel('A').filter(ImageFilter.MaxFilter(25)); r = Image.new('RGBA', (k, k), (44, 30, 62, 255)); r.putalpha(a); r.alpha_composite(im); bl.paste(r.resize((128, 128), Image.LANCZOS), (i % 6 * 128, i // 6 * 128))
@@ -241,6 +241,17 @@ def symbole():
     im, d = neu(); d.ellipse((46, 46, 466, 466), (120, 206, 255)); d.ellipse((84, 84, 428, 428), (190, 236, 255)); schild(d, 256, .86); d.arc((74, 74, 438, 438), 190, 250, WS, 34); d.ellipse((330, 104, 384, 158), WS); ab(45, im)
     im, d = neu(); stern(d, 256, 256, 236, (110, 190, 90), .66, 10); schild(d, 256, .9); ab(46, im)
     im, d = neu(); herz(d, 256, 236, 216, G); d.ellipse((112, 116, 190, 182), (255, 246, 190)); stern(d, 256, 236, 100, WS); ab(47, im)
+    # Goldene Rüstung: 48 Schuhe, 49 Handschuhe, 50 Rüstung, 51 Helm, 52 Waffe
+    G1, G2, G3 = (255, 206, 70), (255, 236, 150), (214, 146, 34)
+    im, d = neu(); d.polygon([(170, 70), (330, 70), (338, 300), (440, 330), (470, 400), (464, 430), (160, 430)], G1); d.pieslice((330, 296, 478, 470), 180, 360, G1); d.rounded_rectangle((146, 404, 486, 452), 20, G3); d.rounded_rectangle((148, 58, 352, 122), 24, G2); d.polygon([(196, 140), (240, 140), (244, 400), (196, 400)], G2)
+    for q in range(3): d.polygon([(166, 200 + q * 58), (28 + q * 26, 150 + q * 62), (60 + q * 26, 214 + q * 58), (166, 262 + q * 50)], WS)
+    ab(48, im)
+    im, d = neu(); d.rounded_rectangle((150, 196, 392, 372), 60, G1); [d.rounded_rectangle((150 + q * 61, 84 - (20 if q in (1, 2) else 0), 206 + q * 61, 280), 27, G1) for q in range(4)]; d.line([(400, 330), (440, 240)], G1, 58); d.ellipse((411, 206, 469, 264), G1); d.rounded_rectangle((138, 352, 404, 452), 26, G3); d.rounded_rectangle((138, 352, 404, 392), 18, G2); [d.rounded_rectangle((164 + q * 61, 96 - (20 if q in (1, 2) else 0), 180 + q * 61, 200), 8, G2) for q in range(4)]; stern(d, 270, 286, 50, WS); ab(49, im)
+    im, d = neu(); d.polygon([(120, 90), (196, 66), (256, 120), (316, 66), (392, 90), (452, 200), (384, 236), (376, 430), (256, 464), (136, 430), (128, 236), (60, 200)], G1); d.polygon([(256, 120), (316, 66), (392, 90), (452, 200), (384, 236), (376, 430), (256, 464)], G3); d.polygon([(120, 90), (170, 74), (150, 226), (128, 236), (60, 200)], G2); d.line([(136, 372), (256, 402), (376, 372)], G2, 22); stern(d, 256, 262, 84, WS); ab(50, im)
+    im, d = neu(); d.pieslice((86, 70, 426, 500), 180, 360, G1); d.rectangle((86, 280, 426, 400), G1); d.pieslice((256 - 170, 70, 256 + 60, 500), 180, 262, G2); d.rounded_rectangle((60, 268, 452, 320), 22, G3); d.rounded_rectangle((226, 268, 286, 430), 20, G3); [d.rounded_rectangle((256 + s * 90 - 46, 330, 256 + s * 90 + 46, 372), 18, (52, 40, 66)) for s in (-1, 1)]; d.ellipse((216, 24, 296, 116), (236, 60, 90)); ab(51, im)
+    im, d = neu(); d.polygon(dreh([(214, 330), (214, 90), (256, 30), (298, 90), (298, 330)], w), G2); d.polygon(dreh([(256, 330), (256, 30), (298, 90), (298, 330)], w), G1); d.polygon(dreh([(154, 326), (358, 326), (358, 366), (154, 366)], w), G3); d.polygon(dreh([(232, 366), (280, 366), (280, 452), (232, 452)], w), H); d.ellipse([*(lambda c: (c[0] - 34, c[1] - 34, c[0] + 34, c[1] + 34))(dreh([(256, 468)], w)[0])], G1)
+    for x, y in ((90, 130), (400, 400), (150, 60)): stern(d, x, y, 40, WS, .35, 4)
+    ab(52, im)
     bl.save(f'{ZIEL}/symbole.png')
 
 def netz(g):
@@ -4849,10 +4860,50 @@ def granit():
     bau('gt_platte', L)
 
 
+def wolken():
+    """W-1 bis W-6: Kapitän Flitz der Mauersegler, Federn, Ballonspinne, Rand aus Watte."""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, GO, GD, RO, SW = (255, 252, 246), (250, 204, 84), (216, 158, 56), (226, 88, 86), (52, 40, 66)
+    # Watte am Wolkenrand: drei Formen, oben weiß, unten fliederfarben
+    W1, W2, W3 = (252, 252, 255), (226, 232, 250), (196, 204, 238)
+    def watte(t): return [ei((x, y, z), r, W3 if y < .05 else W2 if y < .3 else W1, 11) for x, y, z, r in t]
+    bau('wo_watte1', watte([(0, .32, 0, (.85, .5, .66)), (-.8, .16, .1, (.6, .4, .5)), (.82, .18, .05, (.62, .42, .52)), (.3, .5, -.2, (.5, .42, .44)), (0, -.12, .1, (1.15, .36, .7))]))
+    bau('wo_watte2', watte([(0, .22, 0, (.62, .42, .55)), (.52, .12, .12, (.44, .32, .4)), (-.46, .1, -.05, (.42, .3, .38)), (0, -.1, .05, (.8, .26, .52))]))
+    bau('wo_watte3', watte([(0, .5, 0, (.8, .62, .66)), (-.75, .24, .12, (.72, .46, .56)), (.8, .3, 0, (.7, .52, .56)), (1.45, .12, .1, (.5, .34, .44)), (-1.35, .1, 0, (.5, .32, .42)), (.1, -.14, .1, (1.6, .4, .74))]))
+    # Feder: liegt in x und y, der Kiel unten
+    L = [ast((0, -.5, 0), (.05, .42, 0), .035, .02, (236, 214, 160), 6)]
+    for q in range(9):
+        y = -.26 + q * .085; b = .27 * math.sin(math.pi * (q + 1.6) / 11) ** .7
+        for v in (-1, 1): L.append(ei((.02 + v * b * .5, y + .05, 0), (b * .62, .085, .03), WE if q % 3 else (232, 240, 255), 7))
+    bau('wo_feder', L + [ei((.05, .5, 0), (.07, .12, .03), WE, 7)])
+    # Kapitän Flitz: Mauersegler, schaut nach z. Rußbraun mit heller Kehle, Fliegerkappe, Brille, roter Schal, Gabelschwanz
+    F1, F2, F3 = (92, 82, 112), (120, 108, 142), (70, 62, 90)
+    L = [ei((0, 0, -.12), (.42, .38, .66), F1, 13), ei((0, -.08, .02), (.36, .32, .5), F2, 11), ei((0, .24, .5), (.38, .36, .36), F1, 13), ei((0, .1, .66), (.24, .18, .2), WE, 10)]
+    L += [ei((0, .36, .46), (.4, .3, .38), (150, 96, 62), 12), ei((0, .33, .72), (.37, .07, .16), (110, 70, 48), 10)] + [ei((v * .38, .2, .46), (.07, .17, .13), (150, 96, 62), 8) for v in (-1, 1)]
+    L += [ei((v * .17, .5, .74), (.15, .13, .07), GO, 10) for v in (-1, 1)] + [ei((v * .17, .5, .79), (.11, .095, .05), (170, 226, 246), 9) for v in (-1, 1)]
+    L += augen(.14, .26, .83, .095) + [ast((0, .14, .84), (0, .11, 1.02), .085, .02, GO, 7)]
+    L += [ei((0, .02, .42), (.36, .11, .3), RO, 11), ast((.2, .04, .2), (.5, .16, -.35), .1, .07, RO, 6), ast((.5, .16, -.35), (.62, .08, -.75), .08, .05, (200, 70, 76), 6)]
+    L += [ast((v * .1, .02, -.65), (v * .3, .04, -1.25), .11, .025, F3, 7) for v in (-1, 1)]
+    bau('wo_flitz', L)
+    bau('wo_fluegel', [ast((.0, 0, .05), (.55, .06, .16), .16, .13, F1, 8), ast((.55, .06, .16), (1.35, .0, -.3), .13, .03, F3, 8)] + [ei((.3 + q * .22, 0, -.1 - q * .07), (.2, .04, .24 - q * .02), (F2, F3)[q % 2], 8) for q in range(5)])
+    # Ballonspinne: flauschige Kugel mit Kulleraugen, acht Stummelbeine, Fadenballon einzeln
+    S1, S2, S3 = (236, 158, 120), (250, 196, 156), (196, 116, 92)
+    L = [ei((0, .5, -.18), (.52, .47, .55), S1, 13), ei((0, .44, .3), (.4, .36, .36), S2, 12)] + [ei((x, .84, z), (.13, .07, .13), WE, 7) for x, z in ((0, -.2), (.24, -.4), (-.24, -.4))]
+    L += augen(.14, .52, .6, .13) + augen(.33, .64, .46, .07) + mund(.32, .64, .1, 'froh')
+    for v in (-1, 1):
+        for q in range(4):
+            w = -.75 + q * .5; a = np.array((v * .36 * math.cos(w), .42, .12 + .36 * math.sin(w))); k = np.array((v * .82 * math.cos(w), .62, .12 + .8 * math.sin(w))); f = np.array((v * 1.02 * math.cos(w), .06, .12 + 1.0 * math.sin(w)))
+            L += [ast(a, k, .085, .075, S3, 6), ast(k, f, .075, .06, S1, 6), ei(f, (.1, .07, .1), S3, 6)]
+    bau('wo_spinne', L)
+    L = [ei((0, 0, 0), (.95, 1.0, .95), (246, 244, 255), 16), ei((0, .1, 0), (.8, 1.02, .8), WE, 14)] + [ast((math.cos(w) * .5, -.8, math.sin(w) * .5), (0, -1.75, 0), .025, .025, (220, 214, 240), 4) for k in range(6) for w in [k * math.tau / 6]]
+    bau('wo_ballon', L)
+    bau('wo_faden', [ast((0, 0, 0), (0, 1, 0), .03, .03, (232, 228, 248), 5)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); ruestkammer(); sturm()

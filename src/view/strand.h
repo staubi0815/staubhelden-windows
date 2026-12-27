@@ -18,6 +18,11 @@ static int flPlatz(const Welt& w) { return spielPlatz(w, SA::Floss); }
 // reicht er unten bis in die Dünen
 static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     std::vector<Flaeche> L;
+    if (p.wolke) {  // nur wo man gehen kann, ringsum ist Himmel
+        for (auto& f : p.boden)
+            if (!f.nass && f.nachZwei < 0) L.push_back({f.a - V2{.55f, .55f}, f.b + V2{.55f, .55f}});  // die Wolkenbrücke zeichnet wolken.h
+        return L;
+    }
     if (p.moor) {  // Welt 8: Das Ufer ist genau dort, wo man gehen kann. Oben und unten geht das Land weiter, außer dort liegt ein Teich
         for (auto& f : p.boden) {
             if (f.nass || (f.nachZwei >= 0 && (p.zwei[size_t(f.nachZwei)].art == 4 || p.zwei[size_t(f.nachZwei)].art == 6))) continue;  // hinter der Wippe liegt Wasser mit einer Knüppelbrücke
@@ -53,6 +58,7 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     if (p.wuesteAb < 1e8f) L.push_back({{p.wuesteAb - 6, -60}, {p.wuesteAb + 6, 60}});  // hinter dem Berg fängt der Sand an
     if (p.moorAb < 1e8f) L.push_back({{p.moorAb - 6, -60}, {p.moorAb + 5, 60}});       // und hier das Moor
     if (p.hoehleAb < 1e8f) L.push_back({{p.hoehleAb - 6, -60}, {p.hoehleAb + 5, 60}});  // und hier geht es hinunter
+    if (p.wolkeAb < 1e8f) L.push_back({{p.wolkeAb - 8, -60}, {p.wolkeAb - 1, 60}});  // hier beginnt die Leiter in den Himmel
     if (p.glutAb < 1e8f) L.push_back({{p.glutAb - 5, -60}, {p.glutAb + 5, 60}});       // und hier das Meer
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken)

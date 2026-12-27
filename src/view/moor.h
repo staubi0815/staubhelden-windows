@@ -4,12 +4,6 @@ static const Color MOGRUEN{150, 226, 120, 255}, MOHELL{206, 244, 160, 255}, MOWA
 static std::array<float, 48> moTief{};  // je Blatt: so weit ist es untergetaucht
 static std::array<float, 8> moBrett{};  // je Wippe: 1 hohes Ende oben, -1 heruntergeschlagen
 static std::array<float, 8> moSteg{};   // je Wippe: so weit ist die Knüppelbrücke aufgetaucht
-struct MoSpuck {
-    int seit = -999;
-    float dreh = 0;
-    V2 pos;
-};
-static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade ausgespuckt hat
 static float moZug(const Welt& w, int i) {  // so weit hinten sitzt er gerade im Froschmaul: 0 draußen, 1 verschluckt
     const int n = w.nass[size_t(i)];
     return n ? std::min(1.f, float(n) / 8) : 0;
@@ -17,6 +11,7 @@ static float moZug(const Welt& w, int i) {  // so weit hinten sitzt er gerade im
 static bool moReitet(const Welt& w) { return w.fmLaeuft() && w.spiel.t > 0; }
 static float moDeck(const Welt& w, int i) {
     if (!w.plan.moor) return 0;
+    if (w.plan.wolke) return woDeck(w, i);
     if (moReitet(w)) return .98f + .05f * fabsf(sinf(w.takt * .06f + i));
     if (const int t = w.hopser.fliegt[size_t(i)]; t) {
         const int b = w.blattBei(w.sp[size_t(i)].pos);
@@ -30,6 +25,7 @@ static float moDeck(const Welt& w, int i) {
 }
 static const char* moPose(const Welt& w, int i) {
     if (!w.plan.moor) return nullptr;
+    if (w.plan.wolke) return woPose(w, i);
     if (moReitet(w)) return w.frosch.fertig || w.frosch.z[size_t(i)].z == 3 ? "Cheer" : "Sit_Floor_Idle";
     return w.nass[size_t(i)] || w.hopser.fliegt[size_t(i)] ? "Cheer" : nullptr;
 }
@@ -217,11 +213,13 @@ static void moLibellen(const Welt& w) {  // schwirren über dem Wasser, nur Zier
 }
 static void moBild(const Welt& w) {
     if (!w.plan.moor) return;
+    if (w.plan.wolke) return woBild(w);
     moTeich(w), moWippe(w), moSpielBild(w);
     if (!w.plan.hoehle) moLibellen(w);
 }
 static void moBoden(const Welt& w) {
     if (!w.plan.moor) return;
+    if (w.plan.wolke) return woBoden(w);
     const float T = w.takt;
     for (auto& g : w.ge)
         if (g.lebt && g.art == Art::Kroko && imBlick(g.pos, 34)) moKrokoBoden(w, g);
@@ -251,6 +249,7 @@ static void moBoden(const Welt& w) {
 static void moTakt(const Welt& w) {
     if (!w.plan.moor) return;
     if (w.takt < 3) moTief = {}, moSteg = {}, moBrett.fill(1), moSpuck = {};
+    if (w.plan.wolke) return woTakt(w);
     for (size_t k = 0; k < w.blatt.size() && k < moTief.size(); k++) moTief[k] = std::clamp(moTief[k] + (w.blatt[k].weg > 8 ? .14f : -.12f), 0.f, 1.f);
     for (size_t k = 0; k < w.zwei.size() && k < moBrett.size(); k++) {
         const float ziel = w.zwei[k].schnapp > 18 ? -1.f : 1.f;
@@ -320,6 +319,7 @@ static void moTasten(const Welt& w) {
 }
 static void moZeichen(const Welt& w) {
     if (!w.plan.moor || w.wahlZeit || w.gewonnen) return;
+    if (w.plan.wolke) return woZeichen(w);
     moTasten(w);
     if (w.wellenPause > 0 || (bannerZeit > 0 && bannerOben) || !moReitet(w) || w.frosch.fertig) return;
     const auto& s = w.frosch;
@@ -343,6 +343,7 @@ static bool moZeile(const Welt& w) {
     return true;
 }
 static bool moDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
+    if (woDorf(wer, tut, p, dreh, zeit)) return true;
     const bool froh = tut == "jubelt" || tut == "wippt";
     const float hupf = froh ? .12f * fabsf(sinf(zeit * 4)) : 0;
     if (wer == "frosch") return moFrosch(T_MO_FROSCH, p, hupf, dreh, .95f, tut == "ruft" ? .5f + .5f * sinf(zeit * 5) : 0, .4f + .4f * sinf(zeit * 2.2f)), true;
@@ -356,6 +357,7 @@ static bool moDorf(const std::string& wer, const std::string& tut, V2 p, float d
 }
 static bool moEreignis(const Welt& w, const Ereignis& e) {
     if (!w.plan.moor) return false;
+    if (w.plan.wolke) return woEreignis(w, e);
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     auto platsch = [&](float gr, int n) { ringsum(FA::Funke, o, .2f, n, .45f * gr, 26, MOWASSER, .07f * gr, .1f), plus(FA::Ring, o, .07f, 2.2f * gr, 26, MOHELL), plus(FA::Ring, o, .07f, 1.2f * gr, 18, WHITE); };

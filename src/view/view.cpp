@@ -16,12 +16,13 @@ static const char* HN[HELDEN] = {"Runa", "Pimm", "Finn", "Tamo", "Klapper"};
 static const char* BERUF[HELDEN] = {"Ritterin", "Magier", "Schütze", "Hexer", "Knochling"};
 
 // ---------- Schattierer ----------
+// gold: goldene Rüstung. Alle Helden stehen in derselben Haltung im Modell, darum reicht der Ort der Ecke: Füße sind unten und hängen an den letzten Knochen
 static const char* V_FIG = R"(#version 330
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aB; layout(location=4) in vec4 aW;
-uniform mat4 vp; uniform vec4 ort; uniform float skal; uniform vec4 form; uniform vec2 rand; uniform vec4 kn[72]; uniform mat4 lvp; out vec3 ls; out vec2 u; out vec3 n; out vec3 p; out vec4 c; out float st;
+uniform mat4 vp; uniform vec4 ort; uniform float skal; uniform vec4 form; uniform vec2 rand; uniform vec4 kn[72]; uniform vec4 gold; uniform mat4 lvp; out vec3 ls; out vec2 u; out vec3 n; out vec3 p; out vec4 c; out float st;
 void main(){ st=0.; vec4 v=vec4(aP,1.); vec3 q=vec3(0.),m=vec3(0.);
  for(int i=0;i<4;i++){ int b=int(aB[i]+.5)*3; vec4 x=kn[b],y=kn[b+1],z=kn[b+2]; q+=aW[i]*vec3(dot(x,v),dot(y,v),dot(z,v)); m+=aW[i]*vec3(dot(x.xyz,aN),dot(y.xyz,aN),dot(z.xyz,aN)); }
- q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
+ q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.,1.,1.,gold.x*step(12.5,aB.x)*(1.-smoothstep(.17,.25,aP.y))); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
 // Teile mit eigener Lage: ort = Platz und Drehung, kipp = Neigung nach vorn (Truhendeckel: negativ), form = Streckung
 // je Achse und Neigung zur Seite. st = Staubschleier
 static const char* V_FEST = R"(#version 330
@@ -50,6 +51,11 @@ static const char* F_LICHT = F_KOPF R"(
 void main(){ if(durch>0.){ vec2 q=floor(gl_FragCoord.xy); if(fract((q.x+2.*q.y)*.2)<durch) discard; } vec3 L=vec3(-.3939,.8053,.4431); vec3 N=normalize(n); vec3 f=texture(bild,u).rgb*c.rgb; f*=f; float s=hell();
  float l=max(dot(N,L),0.)*s; vec3 V=normalize(auge-p); vec3 H=normalize(L+V); float g=dot(N,H); g*=g; g*=g; g*=g; g*=g; g*=g; float r=1.-max(dot(N,V),0.); r*=r*r;
  vec3 a=mix(vec3(.34,.30,.38),vec3(.56,.62,.78),N.y*.5+.5); vec3 e=f*nachts(a+l*vec3(1.7,1.5,1.2)+r*.4)+g*.22*s*(1.-dunkel*.8); o=vec4(mix(fertig(e),ton.rgb,ton.a),1.); })";
+// Figuren: dasselbe, dazu Gold, wo c.a es sagt
+static const char* F_FIGUR = F_KOPF R"(
+void main(){ if(durch>0.){ vec2 q=floor(gl_FragCoord.xy); if(fract((q.x+2.*q.y)*.2)<durch) discard; } vec3 L=vec3(-.3939,.8053,.4431); vec3 N=normalize(n); vec3 f=texture(bild,u).rgb; f=mix(f,vec3(1.,.74,.17)*(.72+.4*dot(f,vec3(.35,.5,.15))),c.a); f*=f; float s=hell();
+ float l=max(dot(N,L),0.)*s; vec3 V=normalize(auge-p); vec3 H=normalize(L+V); float g=dot(N,H); g*=g; g*=g; g*=g; g*=g; g*=g; float r=1.-max(dot(N,V),0.); r*=r*r;
+ vec3 a=mix(vec3(.34,.30,.38),vec3(.56,.62,.78),N.y*.5+.5); vec3 e=f*nachts(a+l*vec3(1.7,1.5,1.2)+r*.4)+g*(vec3(.22)+vec3(1.1,.8,.3)*c.a)*s*(1.-dunkel*.8); o=vec4(mix(fertig(e),ton.rgb,ton.a),1.); })";
 // Boden: zwei Kacheln, dazwischen eine grobe Wegkarte mit ausgefranstem Rand
 // Umriss der Helden in Spielerfarbe. durch: als Punktmuster auch dort, wo etwas davorsteht
 static const char* F_RAND = R"(#version 330
@@ -142,6 +148,25 @@ static std::string hoehlenProgramm() {
     }
     return s;
 }
+// Wolken (W-1 bis W-6): Watte statt Sand, statt des Meeres schaut man hinunter. tf ist die Stelle, die der Blick weit unten trifft, darum wandern Felder und Schleier langsamer mit
+static std::string himmelProgramm() {
+    std::string s = strandProgramm(false);
+    for (auto [alt, neu] : {std::pair{"vec3(.93,.82,.60),vec3(.985,.91,.72)", "vec3(.80,.85,.96),vec3(.95,.96,1.)"}, {"vec3(.78,.66,.47)", "vec3(1.,.92,.78)"},
+                            {"+.11*sin(p.x*1.7+p.z*1.3+zeit.x)+.10*k;", "+.34*abs(sin(p.x*1.15+.7*sin(p.z*.9)))+.30*abs(sin(p.z*1.3+.8*sin(p.x*.7)))-.12+.12*k;"},
+                            {"s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k));", "s-=vec3(.085,.065,.02)*smoothstep(.1,1.5,sin(p.x*.8+1.4*sin(p.z*.7))+sin(p.z*1.05+1.2*sin(p.x*.6))+.9*k);"},
+                            {"vec3(.60,.92,.86),vec3(.17,.66,.80)", "vec3(.50,.73,.95),vec3(.42,.67,.93)"}, {"vec3(.11,.50,.74)", "vec3(.36,.61,.91)"}, {"vec3(.15,.13,.09)*li", "vec3(0.)*li"},
+                            {"m=mix(m,du,wu);",
+                             "vec2 tf=(auge.xz+(p.xz-auge.xz)*(1.+34./max(auge.y,1.)))*.30; float la=sin(tf.x*.31+1.9*sin(tf.y*.23))+sin(tf.y*.37+1.6*sin(tf.x*.19)); vec3 fe=mix(vec3(.45,.70,.55),vec3(.66,.78,.52),smoothstep(-.2,.6,sin(tf.x*1.9)*sin(tf.y*2.3)));"
+                             " m=mix(m,vec3(.62,.84,.93),.6*smoothstep(.10,.45,la)); m=mix(m,fe,.62*smoothstep(.40,.55,la)); vec2 th=(auge.xz+(p.xz-auge.xz)*(1.+13./max(auge.y,1.)))*.42+vec2(zeit.x*.35,0.);"
+                             " float wo=sin(th.x*.55+1.8*sin(th.y*.6))+sin(th.y*.9+1.5*sin(th.x*.4))+.35*sin(th.x*2.1+1.2*sin(th.y*1.7)); m=mix(m,vec3(.90,.94,1.),.78*smoothstep(.55,1.5,wo));"},
+                            {"s=mix(g.rgb,s,", "s=mix(vec3(.92,.94,1.)+k*.06,s,"},
+                            {"e=mix(e,vec3(1.),.85*ufer*(1.-wu));", "e=mix(e,vec3(.66,.72,.93),.62*smoothstep(.50,.02,d)*smoothstep(-.05,.03,d));"}}) {
+        const size_t wo = s.find(alt);
+        if (wo == s.npos) TraceLog(LOG_WARNING, "Himmel: %s fehlt", alt);
+        else s.replace(wo, strlen(alt), neu);
+    }
+    return s;
+}
 // Glutberg: heller Fels mit Aschepfad statt Sand, Lava statt Meer. flut.x: Lavafront der Flucht, flut.y: ihr Anfang links, flut.z wie oben
 static const char* F_GLUT = F_KOPF R"(
 uniform sampler2D karte; uniform vec4 flut; uniform vec3 zeit;
@@ -165,13 +190,14 @@ static const char* F_ENDE = R"(#version 330
 in vec2 fragTexCoord; out vec4 o; uniform sampler2D texture0; uniform sampler2D weich; uniform float staerke; uniform float nacht; uniform float grau;
 void main(){ vec2 q=fragTexCoord-.5; vec3 c=texture(texture0,fragTexCoord).rgb; c=mix(c,texture(weich,fragTexCoord).rgb,smoothstep(.33,.5,abs(q.y))*staerke); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16); float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l*.94+.02)*vec3(1.,.98,1.04),grau*(1.-smoothstep(.34,.62,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))); c=mix(c,(c*.8+l*.35)*vec3(.50,.57,.88),max(nacht,0.)); c=mix(c,(c*.80+l*.16)*vec3(.34,.84,1.12),max(-nacht,0.)); o=vec4(c*(1.04-dot(q,q)*.38),1.); })";
 
-static unsigned pFig, pFest, pBoden, pBurg, pPyr, pStrand, pGlut, pWueste, pMoor, pHoehle, pFigS, pFestS;
+static unsigned pFig, pFest, pBoden, pBurg, pPyr, pStrand, pGlut, pWueste, pMoor, pHoehle, pHimmel, pFigS, pFestS;
 static Shader sWeich, sEnde;
-static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[7], uBurg, uPyr[3], uFlut[5], uZeit[5];
+static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[8], uBurg, uPyr[3], uFlut[6], uZeit[6];
 struct Orte {
     int vp, ort, skal, kn, lvp, auge, ton, ms, bild, sch, kipp, form, staub, dunkel, lichter, lampe, durch;
 };
-static Orte oFig, oFest, oBoden, oBurg, oPyr, oStrand, oGlut, oWueste, oMoor, oHoehle, oFigS, oFestS;
+static int uGold = -1;
+static Orte oFig, oFest, oBoden, oBurg, oPyr, oStrand, oGlut, oWueste, oMoor, oHoehle, oHimmel, oFigS, oFestS;
 static Orte orte(unsigned p) {
     auto g = [&](const char* n) { return rlGetLocationUniform(p, n); };
     return {g("vp"),    g("ort"),         g("skal"),   g("kn"),       g("lvp"),  g("auge"),
@@ -220,7 +246,7 @@ struct Block {  // Kulisse in Kacheln, damit nur gezeichnet wird, was im Bild is
     V2 a, b;
 };
 static std::vector<Block> kulisse;
-static Fest boden, bStrand, bGlut, bWueste, bMoor, bHoehle;  // bStrand: das Stück Küste auf der Levelkarte
+static Fest boden, bStrand, bGlut, bWueste, bMoor, bHoehle, bHimmel;  // bStrand: das Stück Küste auf der Levelkarte
 enum {
     T_HAUFEN,
     T_KRUG,
@@ -591,7 +617,7 @@ enum {
     T_BU_1, T_BU_2, T_BU_3, T_BU_4, T_BU_GEM, T_BU_HINTEN, T_BU_PLATTE, T_BU_RAND, T_BU_RISS, T_BU_STEIN, T_HL_DRUSE1, T_HL_DRUSE2, T_HL_DRUSE3, T_HL_FLUEGEL, T_HL_KRISTALL, T_HL_MAUS, T_HL_MAUSWEG, T_HL_OLLI, T_HL_SOCKEL, T_HL_STEIN, T_HL_STUMPF,
     T_PG_DICK, T_PG_GROSS1, T_PG_GROSS2, T_PG_HUT1, T_PG_HUT2, T_PG_HUT3, T_PG_HUT4, T_PG_HUTPLATT, T_PG_KIND, T_PG_KINDERHAUS, T_PG_KINDFLIEGT, T_PG_KINDSCHLAF, T_PG_MOOS, T_PG_MORCHEL, T_PG_RIESENHUT, T_PG_RIESENSTIEL, T_PG_BETT, T_PG_SCH_AUF, T_PG_SCH_ZU, T_PG_SCHIRM, T_PG_SN_HAUS, T_PG_SN_LEIB, T_PG_SN_WACH, T_PG_SN_WIRR, T_PG_STEG, T_PG_STIEL, T_PG_TRAGHUT,
     T_PS_AUGEAUF, T_PS_AUGEBLINZELT, T_PS_AUGEZU, T_PS_EIS, T_PS_FLICKEN1, T_PS_FLICKEN2, T_PS_FLICKEN3, T_PS_FLICKEN4, T_PS_GESICHT, T_PS_HAND, T_PS_HASE, T_PS_IGEL, T_PS_IGELKLEID, T_PS_IGELKUGEL, T_PS_IGELNACKT, T_PS_KOPFKISSEN, T_PS_MOOS, T_PS_MUNDAUF, T_PS_MUNDZU, T_PS_SAUM, T_PS_SCHAF, T_PS_SCHAFSEE, T_PS_STACHEL, T_PS_TEDDY, T_PS_WAERMFLASCHE, T_PS_Z, T_PS_ZIPFEL,
-    T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
+    T_WO_BALLON, T_WO_FADEN, T_WO_FEDER, T_WO_FLITZ, T_WO_FLUEGEL, T_WO_SPINNE, T_WO_WATTE1, T_WO_WATTE2, T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
     T_GB_BOHRER, T_GB_BROCKEN, T_GB_BRUMMEL, T_GB_BRUMMELBRILLE, T_GB_BT_BOESE, T_GB_BT_KLAPPE, T_GB_BT_LEIB, T_GB_BT_WACH, T_GB_BT_WIRR, T_GB_BT_ZU, T_GB_FELS, T_GB_FUHRE, T_GB_GLOCKE, T_GB_GLOCKEPLATT, T_GB_HEBELFUSS, T_GB_HEBELGRIFF, T_GB_HEU, T_GB_HUEGEL, T_GB_KARRE, T_GB_KARRELEER, T_GB_MW_LEIB, T_GB_MW_WIRR, T_GB_MW_ZU, T_GB_PFEIL, T_GB_RAHMEN, T_GB_SCHILD, T_GB_TOR, T_GB_TRUEMMER,
     T_QK_ARM, T_QK_BACKE, T_QK_BOESE, T_QK_GROSS, T_QK_HALM, T_QK_LEIB, T_QK_MAUL, T_QK_OMA, T_QK_PULT, T_QK_RIESE, T_QK_RUND, T_QK_SCHILD, T_QK_STEIN, T_QK_TON, T_QK_UNKE, T_QK_WACH, T_QK_WIRR, T_QK_ZU,
     T_HB_AUSLEGER, T_HB_FUSS, T_HB_GAEHN, T_HB_KNIE, T_HB_LEIB, T_HB_QUASTE, T_HB_SCHNUR, T_HB_SESSEL, T_HB_SOCKE, T_HB_SPUR, T_HB_STUBE, T_HB_WACH, T_HB_ZU, T_RP_FROH, T_RP_HAMMER, T_RP_LEIB, T_RP_SPITZE, T_RP_WACH, T_RP_WIRR, T_RP_ZEIGER, T_KN_BOESE, T_KN_GLIED, T_KN_KNOTEN, T_KN_KOPF, T_KN_MAUL, T_KN_RING, T_KN_SCHWANZ, T_KN_WACH, T_KN_WIRR, T_KN_ZU, T_KN_ZUNGE, T_NB_BLAU, T_NB_G_AUGEN, T_NB_G_BUH, T_NB_G_SCHRECK, T_NB_G_WACH, T_NB_GEIST, T_NB_GLUT, T_NB_GRUEN, T_NB_LATERNE, T_NB_MUHME, T_NB_ROSA,
@@ -775,6 +801,8 @@ static void strandKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G g
 template <class S, class G>
 static void wuesteKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh);  // wueste.h
 template <class S, class G>
+static void woKulisse(const LevelPlan& p, Zufall& z, S setz, G);  // wolken.h
+template <class S, class G>
 static void moorKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh);  // moor.h
 template <class S, class G>
 static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh);  // hoehle.h
@@ -795,6 +823,7 @@ void viewBuehne(const LevelPlan* plan) {
     if (bWueste.vao) rlUnloadVertexArray(bWueste.vao), rlUnloadVertexBuffer(bWueste.vbo), bWueste = {};
     if (bMoor.vao) rlUnloadVertexArray(bMoor.vao), rlUnloadVertexBuffer(bMoor.vbo), bMoor = {};
     if (bHoehle.vao) rlUnloadVertexArray(bHoehle.vao), rlUnloadVertexBuffer(bHoehle.vbo), bHoehle = {};
+    if (bHimmel.vao) rlUnloadVertexArray(bHimmel.vao), rlUnloadVertexBuffer(bHimmel.vbo), bHimmel = {};
     bLevel = plan != nullptr;
     bPlan = plan ? *plan : LevelPlan{};
     if (!bLevel)
@@ -833,7 +862,7 @@ void viewBuehne(const LevelPlan* plan) {
     LevelPlan kueste;  // auf der Levelkarte nur die Flächen am Strand
     const bool amMeer = bPlan.strandAb < 1e8f;
     if (amMeer) {
-        kueste.strandAb = bPlan.strandAb, kueste.glutAb = bPlan.glutAb, kueste.wuesteAb = bPlan.wuesteAb, kueste.moorAb = bPlan.moorAb, kueste.hoehleAb = bPlan.hoehleAb;
+        kueste.strandAb = bPlan.strandAb, kueste.glutAb = bPlan.glutAb, kueste.wuesteAb = bPlan.wuesteAb, kueste.moorAb = bPlan.moorAb, kueste.hoehleAb = bPlan.hoehleAb, kueste.wolkeAb = bPlan.wolkeAb;
         for (auto& f : F)
             if (f.a.x >= bPlan.strandAb) kueste.boden.push_back(f);
     }
@@ -913,7 +942,7 @@ void viewBuehne(const LevelPlan* plan) {
     if (bPlan.tischAb < 1e8f)  // tief unter der Tafel liegt der Küchenboden
         for (int z = 0; z < bz; z++)
             for (int x = std::max(0, int((bPlan.tischAb + 6 - a.x) * PX)); x < bx; x++) karte[(size_t(z) * bx + x) * 2 + 1] = 122;  // nur ein Schimmer
-    if (bPlan.strand) strandKarte(bPlan, karte, bx, bz, a, PX, bPlan.glut || bPlan.wueste || bPlan.moor ? &weg : nullptr);
+    if (bPlan.strand) strandKarte(bPlan, karte, bx, bz, a, PX, bPlan.glut || bPlan.wueste || bPlan.moor || bPlan.wolke ? &weg : nullptr);
     if (amMeer) strandKarte(kueste, karte, bx, bz, a, PX, &weg);
     Image im{karte.data(), bx, bz, 1, PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA};
     tKarte = LoadTextureFromImage(im);
@@ -925,7 +954,7 @@ void viewBuehne(const LevelPlan* plan) {
             for (float l = laenge(weg[i + 1] - weg[i]), t = rest; t < l || (rest = t - l, false); t += .85f)
                 if (const V2 p = weg[i] + (weg[i + 1] - weg[i]) * (t / l); !nass(p) && std::none_of(bPlan.gabel.begin(), bPlan.gabel.end(), [&](auto& g) { return p.x > g.a - 6 && p.x < g.b + 5; })) bSpuren.push_back(p);
     // Bodengitter: der Staubschleier wird je Ecke gerechnet
-    std::vector<FV> g, gs, gg, gw, gm, gh;
+    std::vector<FV> g, gs, gg, gw, gm, gh, gi;
     const float K = 2;
     for (float x = a.x; x < b.x; x += K)
         for (float z = a.z; z < b.z; z += K)
@@ -933,12 +962,12 @@ void viewBuehne(const LevelPlan* plan) {
                 float X = std::min(x + dx, b.x), Z = std::min(z + dz, b.z);
                 const float taut = std::clamp((X - bPlan.strandAb + 16) / 7, 0.f, 1.f);  // zum Meer hin schmilzt der Schnee, dann kommt Sand
                 float m = std::clamp((X - bPlan.waldAb) / 5, 0.f, 1.f) * (1 - taut);  // Moos: dunkler und blauer als die Wiese
-                (x >= bPlan.hoehleAb ? gh : x >= bPlan.moorAb ? gm : x >= bPlan.wuesteAb ? gw : x >= bPlan.glutAb ? gg : x >= bPlan.strandAb ? gs : g).push_back(
+                (x >= bPlan.wolkeAb ? gi : x >= bPlan.hoehleAb ? gh : x >= bPlan.moorAb ? gm : x >= bPlan.wuesteAb ? gw : x >= bPlan.glutAb ? gg : x >= bPlan.strandAb ? gs : g).push_back(
                     {{X, X > bPlan.tischAb + 2.5f ? -15.f : -bPlan.tief, Z},
                      {0, 1, 0},
                      {(X - a.x) / (b.x - a.x), (Z - a.z) / (b.z - a.z)},
                      {(unsigned char)(255 - 96 * m), (unsigned char)(255 - 50 * m), (unsigned char)(255 - 18 * m),
-                      (unsigned char)(x >= bPlan.hoehleAb ? 255 * std::clamp((X - bPlan.hoehleAb) / 6, 0.f, 1.f) : x >= bPlan.moorAb ? 255 * std::clamp((X - bPlan.moorAb) / 6, 0.f, 1.f) : x >= bPlan.wuesteAb ? 255 : x >= bPlan.glutAb ? 255 * std::clamp(std::min(X - bPlan.glutAb, bPlan.wuesteAb - X) / 6, 0.f, 1.f) : bPlan.glut ? 255 : x >= bPlan.strandAb ? 255 * std::clamp((X - bPlan.strandAb) / 6, 0.f, 1.f) : 255 - 255 * std::clamp((X - bPlan.schneeAb) / 4, 0.f, 1.f) * (1 - taut))}});
+                      (unsigned char)(x >= bPlan.wolkeAb ? 255 : x >= bPlan.hoehleAb ? 255 * std::clamp((X - bPlan.hoehleAb) / 6, 0.f, 1.f) : x >= bPlan.moorAb ? 255 * std::clamp((X - bPlan.moorAb) / 6, 0.f, 1.f) : x >= bPlan.wuesteAb ? 255 : x >= bPlan.glutAb ? 255 * std::clamp(std::min(X - bPlan.glutAb, bPlan.wuesteAb - X) / 6, 0.f, 1.f) : bPlan.glut ? 255 : x >= bPlan.strandAb ? 255 * std::clamp((X - bPlan.strandAb) / 6, 0.f, 1.f) : 255 - 255 * std::clamp((X - bPlan.schneeAb) / 4, 0.f, 1.f) * (1 - taut))}});
             }
     boden = fertig(g, tGras);
     if (!gs.empty()) bStrand = fertig(gs, tGras);
@@ -946,6 +975,7 @@ void viewBuehne(const LevelPlan* plan) {
     if (!gw.empty()) bWueste = fertig(gw, tGras);
     if (!gm.empty()) bMoor = fertig(gm, tGras);
     if (!gh.empty()) bHoehle = fertig(gh, tGras);
+    if (!gi.empty()) bHimmel = fertig(gi, tGras);
     // Kulisse
     const float KA = 16;
     int kx = int((b.x - a.x) / KA) + 1, kz = int((b.z - a.z) / KA) + 1;
@@ -982,7 +1012,10 @@ void viewBuehne(const LevelPlan* plan) {
     };
     if (bPlan.wueste || bPlan.wuesteAb < 1e8f) wuesteKulisse(bPlan, a, b, z, weit, geh);
     if (bPlan.hoehle || bPlan.hoehleAb < 1e8f) hoehleKulisse(bPlan.hoehle ? bPlan : kueste, a, b, z, weit, geh);
-    if ((bPlan.moor && !bPlan.hoehle) || bPlan.moorAb < 1e8f) moorKulisse(bPlan.moor ? bPlan : kueste, a, b, z, weit, geh);
+    if (bPlan.wolke || bPlan.wolkeAb < 1e8f) woKulisse(bPlan.wolke ? bPlan : kueste, z, weit, geh);
+    if (bPlan.wolke)
+        ;
+    else if ((bPlan.moor && !bPlan.hoehle) || bPlan.moorAb < 1e8f) moorKulisse(bPlan.moor ? bPlan : kueste, a, b, z, weit, geh);
     if ((bPlan.strand && !bPlan.wueste && !bPlan.moor) || amMeer)
         strandKulisse(amMeer ? kueste : bPlan, amMeer ? V2{bPlan.strandAb - 1, a.z} : a, b, z, [&](const char* n, float x, float y, float dreh, float s, float hoch) {
             teil(na[size_t(std::clamp(int((x - a.x) / KA), 0, kx - 1) + kx * std::clamp(int((y - a.z) / KA), 0, kz - 1))], n, x, y, dreh, s, hoch);
@@ -1456,7 +1489,7 @@ static void ladeDinge() {
                              "bu_1", "bu_2", "bu_3", "bu_4", "bu_gem", "bu_hinten", "bu_platte", "bu_rand", "bu_riss", "bu_stein", "hl_druse1", "hl_druse2", "hl_druse3", "hl_fluegel", "hl_kristall", "hl_maus", "hl_mausweg", "hl_olli", "hl_sockel", "hl_stein", "hl_stumpf",
                              "pg_dick", "pg_gross1", "pg_gross2", "pg_hut1", "pg_hut2", "pg_hut3", "pg_hut4", "pg_hutplatt", "pg_kind", "pg_kinderhaus", "pg_kindfliegt", "pg_kindschlaf", "pg_moos", "pg_morchel", "pg_riesenhut", "pg_riesenstiel", "pg_bett", "pg_sch_auf", "pg_sch_zu", "pg_schirm", "pg_sn_haus", "pg_sn_leib", "pg_sn_wach", "pg_sn_wirr", "pg_steg", "pg_stiel", "pg_traghut",
                              "ps_augeauf", "ps_augeblinzelt", "ps_augezu", "ps_eis", "ps_flicken1", "ps_flicken2", "ps_flicken3", "ps_flicken4", "ps_gesicht", "ps_hand", "ps_hase", "ps_igel", "ps_igelkleid", "ps_igelkugel", "ps_igelnackt", "ps_kopfkissen", "ps_moos", "ps_mundauf", "ps_mundzu", "ps_saum", "ps_schaf", "ps_schafsee", "ps_stachel", "ps_teddy", "ps_waermflasche", "ps_z", "ps_zipfel",
-                             "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
+                             "wo_ballon", "wo_faden", "wo_feder", "wo_flitz", "wo_fluegel", "wo_spinne", "wo_watte1", "wo_watte2", "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
                              "gb_bohrer", "gb_brocken", "gb_brummel", "gb_brummelbrille", "gb_bt_boese", "gb_bt_klappe", "gb_bt_leib", "gb_bt_wach", "gb_bt_wirr", "gb_bt_zu", "gb_fels", "gb_fuhre", "gb_glocke", "gb_glockeplatt", "gb_hebelfuss", "gb_hebelgriff", "gb_heu", "gb_huegel", "gb_karre", "gb_karreleer", "gb_mw_leib", "gb_mw_wirr", "gb_mw_zu", "gb_pfeil", "gb_rahmen", "gb_schild", "gb_tor", "gb_truemmer",
                              "qk_arm", "qk_backe", "qk_boese", "qk_gross", "qk_halm", "qk_leib", "qk_maul", "qk_oma", "qk_pult", "qk_riese", "qk_rund", "qk_schild", "qk_stein", "qk_ton", "qk_unke", "qk_wach", "qk_wirr", "qk_zu",
                              "hb_ausleger", "hb_fuss", "hb_gaehn", "hb_knie", "hb_leib", "hb_quaste", "hb_schnur", "hb_sessel", "hb_socke", "hb_spur", "hb_stube", "hb_wach", "hb_zu", "rp_froh", "rp_hammer", "rp_leib", "rp_spitze", "rp_wach", "rp_wirr", "rp_zeiger", "kn_boese", "kn_glied", "kn_knoten", "kn_kopf", "kn_maul", "kn_ring", "kn_schwanz", "kn_wach", "kn_wirr", "kn_zu", "kn_zunge", "nb_blau", "nb_g_augen", "nb_g_buh", "nb_g_schreck", "nb_g_wach", "nb_geist", "nb_glut", "nb_gruen", "nb_laterne", "nb_muhme", "nb_rosa",
@@ -1534,7 +1567,7 @@ static bool gmInnen(const Welt& w), zpTierBild(const Welt& w, int i), gmEreignis
 static bool qkTierBild(const Welt& w, int i), qkEreignis(const Welt& w, const Ereignis& e), qkZeile(const Welt& w), qkDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static void hlBild(const Welt& w), hlTakt(const Welt& w), hlKamera(const Welt& w, V2& ziel, float& weit);  // hoehle.h
 static float hlDeck(const Welt& w, int i);
-static bool hlTierBild(const Welt& w, int i), hlEreignis(const Welt& w, const Ereignis& e), hlDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static bool hlTierBild(const Welt& w, int i), hlEreignis(const Welt& w, const Ereignis& e), hlDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit), woDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool buInnen(const Welt& w), buKamera(const Welt& w), buZeile(const Welt& w);  // buddeln.h
 static float buMass(const Welt& w);
 static bool gkInnen(const Welt& w), vonVorn(const Welt& w), gkKamera(const Welt& w), gkZeile(const Welt& w);  // pilze.h
@@ -1546,6 +1579,7 @@ static void grBild(const Welt& w);  // granit.h
 static float grDeck(const Welt& w, int i);
 static const char* grPose(const Welt& w, int i);
 static bool dnInnen(const Welt& w), dnZeile(const Welt& w), grDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static bool woTierBild(const Welt& w, int i);
 static bool psTierBild(const Welt& w, int i), psDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit), psZeile(const Welt& w);
 static bool pgTierBild(const Welt& w, int i), pgEreignis(const Welt& w, const Ereignis& e), pgDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* buPose(const Welt& w, int i);
@@ -1617,7 +1651,7 @@ const char *viewHalbe = "", *viewBrummt = "";
 int viewPlus = 1;
 bool viewSchlaeft[4] = {};
 int viewArt[4] = {1, 1, 1, 1};
-int viewKostuem[4] = {};
+int viewKostuem[4] = {}, viewGold[5] = {};
 static void kfLeeren();  // kraftlauf.h
 static void wgLeeren();  // wege.h
 static void sdLeeren();  // schild.h
@@ -2684,6 +2718,7 @@ void viewEreignisse(const Welt& w) {
                     bannerOben = false;
                     snprintf(banner2, sizeof banner2,
                              w.plan.arena                   ? "Alle Versuche sind verbraucht"
+                             : w.plan.wolke                 ? "Alle Federn sind weg"
                              : torNeu()                     ? "Das Tor ist zerbrochen"
                              : w.spiel.art == SA::Talfahrt  ? "Der Karren ist umgekippt"
                              : w.spiel.art == SA::Schlitten ? "Die Schneekugel hat alle verschluckt"
@@ -2870,6 +2905,7 @@ struct Auftrag {
     float form[4] = {1, 1, 1, 0};  // Streckung je Achse
     int wer = 0;                   // Spielernummer ab 1: bekommt einen Umriss
     bool luft = false;             // Trugbild: wirft keinen Schatten
+    int gold = 0;                  // goldene Teile, je eines ein Bit
 };
 static std::vector<Auftrag> auf;
 static void pose(Figur& f, Bild& b, int anim, float bild, bool schleife, float blendTempo = .2f) {
@@ -2995,6 +3031,8 @@ static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  //
             rlActiveTextureSlot(0);
             rlEnableTexture((a.kleid && a.f->kleid[a.kleid - 1].id ? a.f->kleid[a.kleid - 1] : a.f->bild).id);
             rlSetUniform(o.ton, a.ton, RL_SHADER_UNIFORM_VEC4, 1);
+            const float gold[4] = {float(a.gold & 1), float(a.gold >> 1 & 1), float(a.gold >> 2 & 1), float(a.gold >> 3 & 1)};
+            rlSetUniform(uGold, gold, RL_SHADER_UNIFORM_VEC4, 1);
         }
         rlSetUniform(o.ort, a.ort, RL_SHADER_UNIFORM_VEC4, 1);
         rlSetUniform(o.skal, &a.skal, RL_SHADER_UNIFORM_FLOAT, 1);
@@ -3210,9 +3248,10 @@ void viewStart(const std::string& d) {
     GenTextureMipmaps(&schrift.texture);  // groß genug für Full HD, verkleinert für kleine Texte
     SetTextureFilter(schrift.texture, TEXTURE_FILTER_TRILINEAR);
     viewSpur("Schrift");
-    pFig = rlLoadShaderProgram(V_FIG, F_LICHT);
+    pFig = rlLoadShaderProgram(V_FIG, F_FIGUR);
+    uGold = rlGetLocationUniform(pFig, "gold");
     pFest = rlLoadShaderProgram(V_FEST, F_LICHT);
-    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pMoor = rlLoadShaderProgram(V_FEST, moorProgramm().c_str()), viewSpur("Farbprogramm Höhle"), pHoehle = rlLoadShaderProgram(V_FEST, hoehlenProgramm().c_str()), viewSpur("Farbprogramm Moor"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
+    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pMoor = rlLoadShaderProgram(V_FEST, moorProgramm().c_str()), viewSpur("Farbprogramm Höhle"), pHoehle = rlLoadShaderProgram(V_FEST, hoehlenProgramm().c_str()), pHimmel = rlLoadShaderProgram(V_FEST, himmelProgramm().c_str()), viewSpur("Farbprogramm Himmel"), viewSpur("Farbprogramm Moor"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
     pFigS = rlLoadShaderProgram(V_FIG, F_LEER);
     pRand = rlLoadShaderProgram(V_FIG, F_RAND);
     oRand = orte(pRand), uRand = rlGetLocationUniform(pRand, "rand"), uRandDurch = rlGetLocationUniform(pRand, "durch");
@@ -3223,9 +3262,9 @@ void viewStart(const std::string& d) {
     oBurg = orte(pBurg), oPyr = orte(pPyr);
     for (int i = 0; i < 2; i++) uWeg[i] = rlGetLocationUniform(i ? pBurg : pBoden, "weg"), uKarte[i] = rlGetLocationUniform(i ? pBurg : pBoden, "karte");
     uBurg = rlGetLocationUniform(pBurg, "burg"), uPyr[0] = rlGetLocationUniform(pPyr, "weg"), uPyr[1] = rlGetLocationUniform(pPyr, "karte"), uPyr[2] = rlGetLocationUniform(pPyr, "burg");
-    oStrand = orte(pStrand), oGlut = orte(pGlut), oWueste = orte(pWueste), oMoor = orte(pMoor), oHoehle = orte(pHoehle);
-    for (int i = 0; i < 5; i++) {
-        const unsigned q = i == 4 ? pHoehle : i == 3 ? pMoor : i == 2 ? pWueste : i ? pGlut : pStrand;
+    oStrand = orte(pStrand), oGlut = orte(pGlut), oWueste = orte(pWueste), oMoor = orte(pMoor), oHoehle = orte(pHoehle), oHimmel = orte(pHimmel);
+    for (int i = 0; i < 6; i++) {
+        const unsigned q = i == 5 ? pHimmel : i == 4 ? pHoehle : i == 3 ? pMoor : i == 2 ? pWueste : i ? pGlut : pStrand;
         uKarte[2 + i] = rlGetLocationUniform(q, "karte"), uFlut[i] = rlGetLocationUniform(q, "flut"), uZeit[i] = rlGetLocationUniform(q, "zeit");
     }
     oFigS = orte(pFigS);
@@ -3387,7 +3426,7 @@ int viewZeichen(DA d) {
 static Rectangle zei(int i) { return {i * 64.f, 0, 64, 64}; }
 static Rectangle zuv(int i) { return {i / 8.f + .002f, .02f, .121f, .96f}; }
 static Rectangle sym(int i) { return {i % 6 * 128.f, i / 6 * 128.f, 128, 128}; }
-static Rectangle suv(int i) { return {i % 6 / 6.f + .002f, i / 6 / 8.f + .0012f, .1626f, .1226f}; }
+static Rectangle suv(int i) { return {i % 6 / 6.f + .002f, i / 6 / 9.f + .0012f, .1626f, .1089f}; }
 static Rectangle wfeld(int i) { return {i % 4 * 128.f, i / 4 * 128.f, 128, 128}; }
 static Color mitA(Color c, float a) {
     c.a = (unsigned char)(c.a * std::clamp(a, 0.f, 1.f));
@@ -3446,6 +3485,13 @@ static Color kraftFarbe(Kr k);
 #include "oasen.h"
 #include "sturm.h"
 #include "pyramide.h"
+struct MoSpuck {
+    int seit = -999;
+    float dreh = 0;
+    V2 pos;
+};
+static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade ausgespuckt hat, über den Wolken Flitz
+#include "wolken.h"
 #include "moor.h"
 #include "nebel.h"
 #include "haus.h"
@@ -3723,7 +3769,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Igel)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Spinne)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -4047,17 +4093,19 @@ static void effekte(const Welt* w) {
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
 }
-static bool ohneBoden = false, ohneBurg = false, ohnePyr = false, ohneRand = false, ohneStrand = false, ohneGlut = false, ohneMoor = false, ohneHoehle = false;  // kann die Grafik der Konsole nicht
+static bool ohneBoden = false, ohneBurg = false, ohnePyr = false, ohneRand = false, ohneStrand = false, ohneGlut = false, ohneMoor = false, ohneHoehle = false, ohneHimmel = false;  // kann die Grafik der Konsole nicht
 bool (*viewWagt)(const char*) = [](const char*) { return true; };
 static float kartenZeit = 0;
-static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false, bool wueste = false, bool sumpf = false, bool fels = false) {
+static bool himmelProbe = false;
+static void strandMalen(const Matrix& vp, bool schatten, const float* staub, const Welt* w, const Fest& was, bool glut = false, bool wueste = false, bool sumpf = false, bool fels = false, bool oben = false) {
     glut = glut && !ohneGlut;
     const bool duenen = !glut && (w ? w->plan.wueste : wueste || bPlan.wueste);
     const bool hoehle = !glut && !duenen && !ohneHoehle && (fels || (w ? w->plan.hoehle : bPlan.hoehle));
-    const bool moor = !glut && !duenen && !hoehle && !ohneMoor && (w ? w->plan.moor : sumpf || bPlan.moor);
-    const int nr = hoehle ? 4 : moor ? 3 : duenen ? 2 : glut;
-    const Orte& o = hoehle ? oHoehle : moor ? oMoor : duenen ? oWueste : glut ? oGlut : oStrand;
-    licht(hoehle ? pHoehle : moor ? pMoor : duenen ? pWueste : glut ? pGlut : pStrand, o, vp, schatten);
+    const bool himmel = !ohneHimmel && (himmelProbe || oben || (w ? w->plan.wolke : bPlan.wolke));
+    const bool moor = !himmel && !glut && !duenen && !hoehle && !ohneMoor && (w ? w->plan.moor : sumpf || bPlan.moor);
+    const int nr = himmel ? 5 : hoehle ? 4 : moor ? 3 : duenen ? 2 : glut;
+    const Orte& o = himmel ? oHimmel : hoehle ? oHoehle : moor ? oMoor : duenen ? oWueste : glut ? oGlut : oStrand;
+    licht(himmel ? pHimmel : hoehle ? pHoehle : moor ? pMoor : duenen ? pWueste : glut ? pGlut : pStrand, o, vp, schatten);
     rlSetUniform(o.staub, staub, RL_SHADER_UNIFORM_VEC4, SCHLEIER);
     const float tiefer[4] = {0, -tuTief, 0, 0};
     lage(o, tiefer, 1, 0);
@@ -4107,6 +4155,7 @@ static void probe(const Matrix& vp, bool schatten) {
     if (ohneGlut = !viewWagt("glut"); !ohneGlut) strandMalen(vp, schatten, klar, nullptr, boden, true), viewWagt(nullptr);
     if (ohneMoor = !viewWagt("moor"); !ohneMoor) strandMalen(vp, schatten, klar, nullptr, boden, false, false, true), viewWagt(nullptr);
     if (ohneHoehle = !viewWagt("hoehle"); !ohneHoehle) strandMalen(vp, schatten, klar, nullptr, boden, false, false, false, true), viewWagt(nullptr);
+    if (ohneHimmel = !viewWagt("himmel"); !ohneHimmel) himmelProbe = true, strandMalen(vp, schatten, klar, nullptr, boden), himmelProbe = false, viewWagt(nullptr);
     if (ohneRand = !viewWagt("rand"); !ohneRand) {
         std::vector<int> wer;
         for (auto& a : auf) wer.push_back(a.wer), a.wer = 1;
@@ -4213,6 +4262,7 @@ static void szene(const Welt* w, const Einstellung& e) {
     if (bWueste.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bWueste, false, true);
     if (bMoor.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bMoor, false, false, true);
     if (bHoehle.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bHoehle, false, false, false, true);
+    if (bHimmel.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bHimmel, false, false, false, false, true);
     spur("Bild: Boden");
     if (!ohneRand) umrisse(vp);
     if (viewMisst) spur("Bild: Raender");
@@ -4493,7 +4543,7 @@ static void spielerBild(const Welt& w, int i) {
     if (const float v = klSatz(w, i); v < 1) y += .95f * sinf(PI * v) - .5f * (1 - std::min(1.f, v * 5));
     if (p.kraft == Kr::Stern || bald) {  // goldener Schimmer, am Ende blinkt es
         ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), bald ? WHITE : GLANZ,
-            bald ? .55f : .42f + .16f * sinf(w.takt * .35f), viewKostuem[i]).wer = i + 1;
+            bald ? .55f : .42f + .16f * sinf(w.takt * .35f), viewKostuem[i]).wer = i + 1, auf.back().gold = p.gold;
         heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;
         return;
     }
@@ -4501,7 +4551,7 @@ static void spielerBild(const Welt& w, int i) {
     const bool drin = w.plan.burg && !w.plan.pyramide;  // Rüstung auf Steinboden: in der Burg leuchtet jeder Held warm und hat einen dickeren Rand
     auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
                   blink ? .45f : drin ? .2f : 0, viewKostuem[i]);
-    a.wer = p.sinkt || w.nass[size_t(i)] ? 0 : i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;  // unter dem Sand hat er keinen Umriss
+    a.gold = p.gold, a.wer = p.sinkt || w.nass[size_t(i)] ? 0 : i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;  // unter dem Sand hat er keinen Umriss
     if (p.sinkt) a.ort[3] += .35f * float(p.sinkt);
     static float wippe[4] = {};  // streckt sich in der Luft, staucht sich beim Landen
     wippe[i] = p.z == SZ::Luft ? std::clamp(p.vy * .016f, -.05f, .13f) : wippe[i] < 0 ? wippe[i] * .8f : 0;
@@ -5172,7 +5222,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
                 wsTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art == Art::Kroko)
                 moTier(w, i);
-            else if (w.ge[i].lebt && (nbTierBild(w, i) || qkTierBild(w, i) || zpTierBild(w, i) || hlTierBild(w, i) || pgTierBild(w, i) || gbTierBild(w, i) || psTierBild(w, i))) {}
+            else if (w.ge[i].lebt && (nbTierBild(w, i) || qkTierBild(w, i) || zpTierBild(w, i) || hlTierBild(w, i) || pgTierBild(w, i) || gbTierBild(w, i) || psTierBild(w, i) || woTierBild(w, i))) {}
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Troll && w.ge[i].art <= Art::Schatz)
                 grosseTier(w, i);
             else if (w.ge[i].lebt && w.ge[i].art >= Art::Lunte && w.ge[i].art <= Art::Golem)
@@ -5336,7 +5386,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         ratBand(w);
         antwortBild(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) wgKarten(w);
     if (w.gewonnen && w.level) {
@@ -5694,7 +5744,7 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
         V2 r = laeuft ? norm(punktBei(wo + (links ? -.6f : .6f)) - punktBei(wo + (links ? .6f : -.6f))) : V2{0, 1};
         auto& g = figurVon(p[i].held);
         pose(g, bSp[i], g.finde(laeuft ? "Running_A" : "Idle"), zeit * (laeuft ? 26 : 24) + i * 7, true, .15f);
-        ein(g, bSp[i], o, 0, r, 1.15f, WHITE, 0, p[i].kostuem);
+        ein(g, bSp[i], o, 0, r, 1.15f, WHITE, 0, p[i].kostuem).gold = viewGold[i];
         n++;
     }
     uhr();
@@ -5724,7 +5774,7 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
                            s.gebaut ? WHITE : Color{200, 190, 225, 200});
             if (naechst) {
                 const bool tor = s.tor.da && !s.tor.offen && f[size_t(wahl)].ziele[0];
-                const std::string t = tor ? "Das Sterntor ist zu!" : "Erst " + f[size_t(wahl)].nummer + " schaffen!";
+                const std::string t = tor ? "Das Sterntor ist zu!" : !s.gebaut ? "Kommt bald!" : s.nummer == "W-6" ? "Erst alle fünf Goldteile!" : "Erst " + f[size_t(wahl)].nummer + " schaffen!";
                 const float x = std::clamp(m.x, 150.f, 1130.f), v = std::min(1.f, (2.4f - schloss) * 3), y = m.y < 180 ? m.y + 92 : m.y - 84;  // oben steht der Name der Welt
                 DrawRectangleRounded({x - 136, y, 272, 46}, .5f, 8, mitA({214, 88, 80, 255}, v * .95f));
                 viewText(t.c_str(), x, y + 6, 31, mitA(WHITE, v), 1);
@@ -5736,7 +5786,7 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
                              hier ? Color{255, 238, 170, 255} : WHITE);
         DrawRectangleRounded(
             {m.x - 40 * b, m.y - 21 * b, 80 * b, 40 * b}, .5f, 8,
-            s.stufe == 3 ? Color{176, 40, 52, 255} : Color{72, 56, 110, 255});  // rot: Hardcore geschafft
+            s.stufe == 3 && !s.wolke ? Color{176, 40, 52, 255} : Color{72, 56, 110, 255});  // rot: Hardcore geschafft
         viewText(s.nummer.c_str(), m.x, m.y - 19 * b, 34 * b, WHITE, 1);
         for (int z = 0; z < 3; z++)
             DrawTexturePro(tZeichen, zei(s.ziele[z] ? 3 : 4), {m.x + (z - 1.5f) * 26 * b, m.y + 18 * b, 26 * b, 26 * b},
@@ -5778,7 +5828,10 @@ void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const
         DrawRectangleRounded({640 - 236, 474, 472, 46}, .5f, 8, {92, 70, 150, 240});
         viewText("In der Rüstkammer hängt etwas Neues!", 640, 481 + 2 * sinf(zeit * 4), 29, {255, 238, 170, 255}, 1);
     }
-    if (s.offen && s.stufe >= 0)
+    if (s.wolke) {
+        viewText(s.nummer == "W-6" ? "Nur zu viert!" : "Nur zu dritt!", 174, 546, 26, {150, 214, 255, 255});
+        viewText(s.stufe >= 0 ? "geschafft!" : s.weit ? TextFormat("bester Versuch: %d %%", s.weit) : "noch nie versucht", 1106, 546, 26, s.stufe >= 0 ? Color{160, 255, 160, 255} : Color{255, 238, 170, 255}, 2);
+    } else if (s.offen && s.stufe >= 0)
         viewText(TextFormat("geschafft: %s", SN[s.stufe]), 1106, 546, 26,
                  s.stufe == 3 ? Color{255, 150, 120, 255} : Color{160, 255, 160, 255}, 2);
 }

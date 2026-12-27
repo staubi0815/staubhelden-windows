@@ -73,7 +73,7 @@ void viewOptionen(const OptBild& o, float zeit) {
             break;
         case O_ENGEL:
             a = "Mit Schutzengel tun Treffer nur halb so weh, und deine Blase platzt nach 5 Sekunden von selbst.";
-            b = o.hart ? "Auf Hardcore gibt es keine Schutzengel." : "Jeder schaltet seinen eigenen um.";
+            b = o.hart ? "Hier gibt es keine Schutzengel." : "Jeder schaltet seinen eigenen um.";
             tasten = o.hart ? "B fertig" : "A mein Schutzengel      B fertig";
             break;
         case O_STAND:

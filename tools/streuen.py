@@ -22,7 +22,7 @@ def streue(pfad):
     alt = [(n, o) for n, L in d.get('kaputt', {}).items() for o in L if len(o) > 2]
     da = [tuple(o[:2]) for _, o in alt]; aus = {}
     for n, o in alt: aus.setdefault(n, []).append(o)
-    art = ('krug', 'krug', 'fass', 'kiste') if d.get('hoehle') else WALD if d.get('moor') else WUESTE if d.get('wueste') else GLUT if d.get('glut') else STRAND if d.get('strand') else BURG if d.get('burg') else SCHNEE if d.get('schnee') else WALD if d.get('wald') else WIESE
+    art = ('krug', 'krug', 'fass', 'kiste') if d.get('hoehle') else ('krug', 'kiste', 'krug') if d.get('wolke') else WALD if d.get('moor') else WUESTE if d.get('wueste') else GLUT if d.get('glut') else STRAND if d.get('strand') else BURG if d.get('burg') else SCHNEE if d.get('schnee') else WALD if d.get('wald') else WIESE
     weg = [tuple(d['start'])] + [tuple(w) for w in d['weg']]
     for f in land:
         flaeche = (f['x'][1] - f['x'][0]) * (f['z'][1] - f['z'][0])

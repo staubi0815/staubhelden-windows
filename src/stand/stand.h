@@ -21,6 +21,7 @@ constexpr int NOTEN_FUER_STERNE = 6;
 constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
 constexpr int STEIN_PREIS[STEIN_STUFEN] = {40, 90, 180};
 constexpr int TOR_STERNE[3] = {65, 80, 100}, TOR_LEVEL[3] = {30, 5, 5};  // Sterntore vor Welt 7, 8 und 9: so viele Sterne, oder so viele Level auf Schwer
+constexpr int GOLDTEILE = 5;  // goldene Rüstung: eines je Wolke, W-1 bis W-5. Seit 0.71
 constexpr int TORE_DA = 3;  // so viele Sterntore stehen schon auf der Karte
 struct Tor {  // wie weit die Gruppe vor einem Sterntor ist
     int sterne = 0, schwer = 0;   // gesammelt, auf Schwer geschafft
@@ -65,6 +66,9 @@ struct Stand {
     int diamanten = 0;                     // gemeinsame Kasse
     std::array<int, STEINE> steine{};      // gekaufte Stufe je Kraftstein, gilt für alle Helden
     std::array<std::array<int, PLAETZE>, 5> traegt{{{-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}}};  // je Held die Steine in seinen Plätzen, -1: leer
+    std::array<int, 5> goldAus{};          // je Held die goldenen Teile, die er gerade nicht trägt, ein Bit je Teil
+    bool goldDa(int teil) const;           // gewonnen, gehört dann allen Helden
+    int goldTraegt(int held) const;        // ein Bit je Teil
     bool alleWaffen = false;               // Spielstand von vor der Rüstkammer: Da durfte jeder schon alle drei
     int waffen(int held) const;            // so viele Waffen hängen für diesen Helden am Ständer: eine, nach Welt 1 zwei, nach Welt 2 alle
     int waffe(int platz) const;            // die gewählte Waffe des Helden auf diesem Platz, -1: noch keine gelernt

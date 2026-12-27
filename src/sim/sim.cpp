@@ -54,7 +54,7 @@ void Welt::warteschlangeFuellen(float mal) {
         int m = wl[size_t(welle)][a] ? std::max(1, int(std::lround(wl[size_t(welle)][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
-        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel) m = std::min(m, 4);
+        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel || Art(a) == Art::Spinne) m = std::min(m, 4);
         if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
         if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));
@@ -611,7 +611,7 @@ void Welt::geschosseUndZonen() {
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
 void Welt::neuerVersuch() {
     versuche++;
-    if ((hart() && !frist()) || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
+    if ((hart() && !frist() && !(plan.wolke && federn > 0)) || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
         verloren = true;
         melde(EA::Neustart, {});
         return;
@@ -793,6 +793,7 @@ void Welt::ablauf() {
             const V2 hier = feldMitte();
             kampf = -1;
             kampfZahl++;
+            federDazu(hier);  // in den Wolken
             if (nurPlatz >= 0 || (plan.arena && kampfZahl >= int(plan.kampf.size()))) {  // in der Arena zählt der letzte Boss, nicht der Weg danach
                 gewonnen = true;
                 melde(EA::Sieg, hier);
@@ -1027,11 +1028,12 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (auto& p : sp)  // Netz für seltene Fälle: getroffen und im selben Takt versunken, verschluckt oder geworfen
         if (p.aktiv && p.leben <= 0 && p.z != SZ::Blase) p.leben = 0, p.z = SZ::Blase, p.t = p.ladung = 0, p.sinkt = 0, melde(EA::Blase, p.pos, float(&p - sp.data()));
+    federnTakt();
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && sp[i].energie / 50 > geladen[i]) melde(EA::Bereit, sp[i].pos, float(i));
     if (arenaDa()) arenaTakt();
