@@ -23,7 +23,7 @@ void Welt::mumie(int i, int ziel, float weit) {
     if (g.rad <= 0) g.blick = norm(g.blick + d * .06f);  // langsam: Wer flink ist, kommt allein nach hinten. Zieht jemand am Band, geht gar nichts mehr
     const bool vorn = punkt(g.blick, d) > .9f;
     if (++g.frist > MUMIE_RUHE[int(stufe)] + i * 23 % 40 && vorn && g.rad <= 0 && darfAngreifen() && gerade(g.pos, dort)) {
-        if (weit < a.reichweite && weit > 1.2f) {
+        if (weit < a.reichweite) {  // auch ganz nah, sonst wäre neben ihr der sicherste Platz
             g.frist = 0, g.z = GZ::Ansage, g.t = 0, g.zahl = 2, g.dauer = std::max(40, ansagezeit(a.ansage));
             g.blick = d, g.von = g.pos, g.nach = g.pos + d * (UMARMT * UMARMT_DAUER * DT), g.radTraf = 0;
             if (auto* f = gefahr(GF::Bahn, g.von, g.nach, 0, .8f, g.dauer, UMARMT_DAUER, 0, i)) f->zeigt = true;
