@@ -136,8 +136,8 @@ static Summe spiele(int st, float k, int runden, const std::function<std::array<
                 for (auto& q : x.sp)
                     if (q.aktiv) printf(" [t%d fest%d last%d leben%d reg%d y%.1f hopst%d]", q.t, q.fest, q.last, q.leben, x.takt - q.regt, q.y, int(q.halten));
                 for (auto& q : x.ge)
-                    if (q.lebt && q.art == Art::Ball)
-                        printf(" Ball %d (%.1f %.1f z%d t%d v%.1f)", int(q.sorte), q.pos.x, q.pos.z, int(q.z), q.t,
+                    if (q.lebt && q.art != Art::Haufen)
+                        printf(" Gegner %d/%d (%.1f %.1f z%d t%d v%.1f)", int(q.art), int(q.sorte), q.pos.x, q.pos.z, int(q.z), q.t,
                                laenge(q.schub));
                 puts("");
             }
@@ -184,7 +184,7 @@ int main(int c, char** v) {
     float kw[] = {.25f, .55f, .9f};
     bool gut = true;
     for (const char* was :
-         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5"}) {
+         {"tabelle", "1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1"}) {
         if (!will(was)) continue;
         imLevel = strcmp(was, "tabelle");
         if (imLevel) {

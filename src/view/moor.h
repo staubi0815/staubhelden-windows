@@ -23,7 +23,7 @@ static float moDeck(const Welt& w, int i) {
         const float u = float(t) / float(std::max(1, w.hopser.dauer[size_t(i)]));
         return w.wurfHoch(i) + (b >= 0 && w.plan.blatt[size_t(b)].r > 5 ? u * qkHoch(w, w.sp[size_t(i)].pos) : 0);
     }
-    if (w.nass[size_t(i)]) return -2.4f * moZug(w, i);
+    if (w.nass[size_t(i)]) return w.plan.hoehle ? 0 : -2.4f * moZug(w, i);
     const auto& p = w.sp[size_t(i)];
     if (const int b = p.z == SZ::Luft ? -1 : w.blattBei(p.pos); b >= 0) return w.plan.blatt[size_t(b)].r > 5 ? qkHoch(w, p.pos) : .1f - .9f * moTief[size_t(b) % moTief.size()];
     return 0;
@@ -106,13 +106,14 @@ static void moTeich(const Welt& w) {
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size() && k < w.blatt.size() && k < moTief.size(); k++) {
         const auto& b = w.plan.blatt[k];
-        if (!imBlick(b.pos, 34) || b.r > 5) continue;  // das Riesenblatt: quaken.h
+        if (!imBlick(b.pos, 34) || b.r > 5 || b.licht >= 0) continue;  // das Riesenblatt: quaken.h, die Lichtsteine: hoehle.h
         const float voll = b.bluete ? 0 : float(w.blatt[k].last) / float(w.blattTraegt()), zit = voll > .33f ? (voll - .33f) * 1.5f : 0, tief = moTief[k];
         const float y = -.03f + .025f * sinf(T * .05f + k * 1.7f) - .1f * voll - 1.2f * tief;
         auto& l = stelle(b.bluete ? T_MO_BBLATT : T_MO_BLATT, b.pos, y, float(k) * 2.1f + .05f * sinf(T * .013f + k), b.r * 1.04f, .13f * zit * sinf(T * .55f), voll > .6f && w.takt / 6 % 2 ? Color{255, 226, 120, 255} : WHITE, voll > .6f ? .3f : 0);
         l.form[1] = .8f / b.r, l.form[3] = .13f * zit * cosf(T * .47f);
         if (b.bluete) stelle(T_MO_BLUETE, b.pos + V2{-.62f, -.72f} * b.r, y + .06f, .2f * sinf(T * .02f + k), 1.f + .03f * sinf(T * .05f + k));
     }
+    if (w.plan.hoehle) return;  // dort trägt Olli
     for (int i = 0; i < MAX_SPIELER; i++) {  // wer hineinplumpst, sitzt im Froschmaul
         const auto& p = w.sp[size_t(i)];
         const int n = w.nass[size_t(i)];
@@ -216,7 +217,8 @@ static void moLibellen(const Welt& w) {  // schwirren über dem Wasser, nur Zier
 }
 static void moBild(const Welt& w) {
     if (!w.plan.moor) return;
-    moTeich(w), moWippe(w), moSpielBild(w), moLibellen(w);
+    moTeich(w), moWippe(w), moSpielBild(w);
+    if (!w.plan.hoehle) moLibellen(w);
 }
 static void moBoden(const Welt& w) {
     if (!w.plan.moor) return;
@@ -283,7 +285,7 @@ static void moTasten(const Welt& w) {
         const Vector2 o{std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 20, 190.f, 560.f)};
         const bool quer = viewArt[i] == 2;
         if (w.nass[size_t(i)]) {
-            if (w.nass[size_t(i)] > 8) viewText("Mmpf!", o.x, o.y, 30, MOHELL, 1);
+            if (w.nass[size_t(i)] > 8) viewText(w.plan.hoehle ? "" : "Mmpf!", o.x, o.y, 30, MOHELL, 1);
             continue;
         }
         if (w.kampf >= 0) {
@@ -408,6 +410,7 @@ template <class S, class G>
 static void moorKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh) {
     const auto L = strandLand(p);
     const float ab = p.moorAb < 1e8f ? p.moorAb : -1e9f;
+    b.x = std::min(b.x, p.hoehleAb < 1e8f ? p.hoehleAb + 2 : b.x);
     auto verdeckt = [&](float x, float y, float hoch) {
         for (float d = 0; d < hoch; d += .8f)
             if (geh(x, y - d, d < 1 ? 1.1f : .3f)) return true;
@@ -441,7 +444,7 @@ static void moorKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh
     }
     for (auto& f : p.boden)  // Rand der Wege
         for (int s = 0; s < 4; s++) {
-            if (f.nass || f.nachZwei >= 0 || f.a.x < ab) break;
+            if (f.nass || f.nachZwei >= 0 || f.a.x < ab || f.a.x > b.x) break;
             const bool quer = s < 2;
             for (float t = (quer ? f.a.x : f.a.z) + .5f; t < (quer ? f.b.x : f.b.z); t += 1.7f) {
                 const float o = t + z.f(-.4f, .4f), x = quer ? o : s == 2 ? f.a.x - .8f : f.b.x + .8f, y = !quer ? o : s == 0 ? f.a.z - .8f : f.b.z + .8f, w = z.f(0, 6), g = z.f(.8f, 1.1f);
@@ -451,7 +454,7 @@ static void moorKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh
             }
         }
     for (auto& f : p.boden) {
-        if (f.nass || f.nachZwei >= 0 || f.a.x < ab) continue;
+        if (f.nass || f.nachZwei >= 0 || f.a.x < ab || f.a.x > b.x) continue;
         for (int i = 0, n = int((f.b.x - f.a.x) * (f.b.z - f.a.z) * .075f); i < n; i++) {  // kleine Büschel, auch wo man geht, aber nicht auf dem Weg
             const V2 o{z.f(f.a.x, f.b.x), z.f(f.a.z, f.b.z)};
             const float w = z.f(0, 6);

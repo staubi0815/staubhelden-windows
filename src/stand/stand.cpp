@@ -20,12 +20,12 @@ void Stand::allesOffen(const std::string& nummer) {
     auto& l = level[nummer];
     l.geschafft = true;
     if (nummer[0] < '7') l.ziele = {true, true, true};
-    if (!tor[0]) tor = {true, true}, diamanten = std::max(diamanten, 2000);
+    if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
 }
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
 Tor Stand::torStand(int nr) const {
     Tor t;
-    const int welt[2] = {7, 8}, ab[2] = {1, 7};  // Welt 8 schaut auf alle Sterne, aber auf Schwer nur auf Welt 7
+    const int welt[3] = {7, 8, 9}, ab[3] = {1, 7, 8};  // Welt 8 und 9 schauen auf alle Sterne, aber auf Schwer nur auf die Welt davor
     for (int a = 1; a < welt[nr]; a++)
         for (int b = 1; b <= 5; b++) {
             const std::string n = std::to_string(a) + "-" + std::to_string(b);

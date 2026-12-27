@@ -247,11 +247,23 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             b.pos = ort(x);
             for (size_t k = 2; k < x.size(); k++)
                 if (x[k].is_number()) b.r = x[k];
+                else if (const std::string q = x[k]; q[0] == 'l') b.licht = std::stoi(q.substr(1)), b.r = x.size() < 4 ? 1.15f : b.r;  // "l0": Stein der Lichtbrücke 0
                 else b.bluete = true;
             if (b.bluete && x.size() < 4) b.r = 1.8f;
             p.blatt.push_back(b);
         }
-        p.teichNetz();
+        p.teichNetz(), p.brueckenNetz();
+        p.hoehle = j.value("hoehle", false);
+        for (auto& x : j.value("klang", json::array())) {  // x, z und die Brücke
+            p.klang.push_back({ort(x), x.size() > 2 ? int(x[2]) : -1});
+            if (!frei(p.klang.back().pos) || p.uferBei(p.klang.back().pos) < 0 || p.klang.back().bruecke >= p.bruecken) throw std::runtime_error("Der Klingkristall steht falsch " + x.dump());
+        }
+        for (int k = 0; k < p.bruecken; k++) {
+            const auto& s = p.steg9[size_t(k)];
+            if (s.hier < 0 || s.dort < 0 || s.hier == s.dort) throw std::runtime_error("Die Lichtbrücke verbindet keine zwei Ufer: " + std::to_string(k));
+            for (int u : {s.hier, s.dort})
+                if (std::none_of(p.klang.begin(), p.klang.end(), [&](auto& q) { return q.bruecke == k && p.uferBei(q.pos) == u; })) throw std::runtime_error("An jedem Ufer der Lichtbrücke braucht es einen Kristall: " + std::to_string(k));
+        }
         p.nebel = j.value("nebel", false);
         for (auto& x : j.value("stapf", json::array())) {
             Flaeche f;
@@ -440,6 +452,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (k.spiel == SA::Sphinx && (k.f.b.x - k.f.a.x < 26 || k.f.b.z - k.f.a.z < 17)) throw std::runtime_error("das Gedächtnis der Sphinx braucht 26 mal 17 m");
             if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
                 throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
+            if (k.spiel == SA::Buddeln && (std::fabs(k.f.b.x - k.f.a.x - BU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - BU_QUER) > .1f))
+                throw std::runtime_error("der Buddelschacht braucht 26 mal 14 m");
             if (k.spiel == SA::Teppich && (std::fabs(k.f.b.x - k.f.a.x - TP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TP_QUER) > .1f))
                 throw std::runtime_error("der fliegende Teppich braucht 40 mal 16 m");
             if (k.spiel == SA::Eimer && (std::fabs(k.f.b.x - k.f.a.x - EI_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - EI_QUER) > .1f))
@@ -531,7 +545,7 @@ Karte Karte::lade(const std::string& text, const std::string& datei) {
         k.plan.uhr = true;
         k.plan.waldAb = j.value("wald_ab", 1e9f);
         k.plan.schneeAb = j.value("schnee_ab", 1e9f);
-        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f), k.plan.moorAb = j.value("moor_ab", 1e9f);
+        k.plan.burgAb = j.value("burg_ab", 1e9f), k.plan.strandAb = j.value("strand_ab", 1e9f), k.plan.glutAb = j.value("glut_ab", 1e9f), k.plan.wuesteAb = j.value("wueste_ab", 1e9f), k.plan.hoehleAb = j.value("hoehle_ab", 1e9f), k.plan.moorAb = j.value("moor_ab", 1e9f);
         for (auto& x : j.value("haeuser", json::array()))
             k.plan.haeuser.push_back({x.at("was"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("groesse", 1.f)});
         k.plan.uhrOrt = ort(j.at("uhr"));
@@ -699,7 +713,9 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
-    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {};
+    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {};
+    for (size_t k = 0; k < blatt.size(); k++)
+        if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
@@ -711,7 +727,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne", "buddeln"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {
@@ -728,7 +744,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     auto v = [&](V2& q) { x(q.x); };
     auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
     v(ziel), v(uhrOrt), v(schrank), v(ball), v(laden);
-    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &tischAb, &tischBis}) x(*q);
+    for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &hoehleAb, &tischAb, &tischBis}) x(*q);
     for (auto* l : {&boden, &eis, &meer, &watt, &steg})
         for (auto& q : *l) f(q);
     for (auto* l : {&weg, &schlote, &portale})
@@ -907,7 +923,7 @@ void Welt::oeffne(int k) {
 void Welt::holen(int i, V2 nach) {
     auto& p = sp[i];
     V2 alt = p.pos;
-    if (!plan.zwei.empty() || !plan.gabel.empty() || !plan.stapf.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
+    if (!plan.zwei.empty() || !plan.gabel.empty() || !plan.stapf.empty() || !plan.blatt.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
     p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
     imFeld(p.pos, .5f);
     if (!plan.blatt.empty()) {  // nicht ins Wasser: dorthin, wo der andere zuletzt sicher stand

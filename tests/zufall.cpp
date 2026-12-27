@@ -91,6 +91,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
             ok |= (x.teppich.fertig >= TP_LAND && vor.teppich.fertig < TP_LAND) || x.tpLaeuft();  // sitzt auf dem Teppich, hängt an der Franse oder steigt ab
+            ok |= x.buLaeuft() || vor.buLaeuft();  // von der Seite gesehen gelten andere Orte
             ok |= x.fmLaeuft() && x.spiel.t <= 3;  // steigt auf seinen Frosch
             ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
             ok |= x.wurfHoch(i) > 0 || vor.wurfHoch(i) > 0;  // wird hochgehoben und geworfen
@@ -470,7 +471,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

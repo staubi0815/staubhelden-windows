@@ -69,6 +69,7 @@ enum class Art : uint8_t {
     Knoten,    // Knotenschlange, ihr Leib versperrt den Weg. Kreuzt ihr Kopf ihn, ist sie verknotet
     Nebelgeist,  // nur im Licht zu fassen
     Kroete,      // Zungenkröte. Verschluckt sie einen Freund, ist sie kugelrund
+    Schwarm,     // Fledermausschwarm. Kein Hieb trifft ihn, erst der Klang eines Kristalls holt ihn herunter
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -77,7 +78,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 33;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 34;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -183,8 +184,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 53;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 54;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1433,7 +1434,42 @@ struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
     V2 pos;
     float r = 1.35f;
     bool bluete = false;
+    int licht = -1;  // Welt 9: Stein dieser Lichtbrücke, nur bei Licht da
 };
+// 9-1 Buddelschacht
+constexpr int BU_W = 14, BU_FERTIG = 130;
+constexpr float BU_Z = 1.5f, BU_OBEN = 11.2f, BU_LANG = 26, BU_QUER = 14;  // so groß ist ein Feld, so hoch steht die oberste sichtbare Reihe
+enum { BU_LUFT, BU_STEIN = 5, BU_PLATTE, BU_WAND };                       // 1 bis 4 sind die Farben
+struct BuFeld {
+    uint8_t art = 0, wackelt = 0, kaputt = 0;
+    bool gem = false, faellt = false;  // faellt: rutschte im letzten Schritt eine Reihe tiefer
+};
+using BuReihe = std::array<BuFeld, BU_W>;
+struct Buddler {
+    float x = 0, y = 0, vy = 0;
+    int richt = 2, graebt = 0, platt = 0, stampft = 0, fort = 0, zx = 0, zy = 0;  // richt: links, rechts, unten, oben
+};
+struct Buddel {
+    std::vector<BuReihe> reihen;
+    std::array<Buddler, 4> wer{};
+    float kam = 0;  // diese Reihe ist oben im Bild
+    int t = 0, platte = -1, funde = 0, kette = 0, fertig = 0, gesehen = 0;
+    int seit = 0, einsam = 0;   // so lange ist der Schatz schon offen, so lange stampft schon einer allein
+    int hier = 0, brauch = 0;  // Edelsteine in diesem Abschnitt, und wie viele die Platte will
+    bool offen = false, schluss = false;
+};
+struct Klingkristall {
+    V2 pos;
+    int bruecke = -1;  // -1: klingt nur
+};
+struct KlangLage {
+    int wer = -1, ton = 0;  // sein Ziel in der Gegnerliste, so lange schwingt er noch
+};
+struct Lichtsteg {
+    int von = -1, bis = -1, hier = -1, dort = -1;  // erster und letzter Stein, die Ufer davor und dahinter
+    float lang = 0;
+};
+constexpr float KLANG_WEIT = 9;  // so weit hört ihn ein Schwarm
 struct BlattLage {
     int last = 0, weg = 0;  // so lange steht schon jemand darauf, so lange ist es noch unter Wasser
 };
@@ -1821,15 +1857,20 @@ struct LevelPlan {
     std::vector<ZweiPlan> zwei;
     bool moor = false;                 // Welt 8: Moos und Sumpfwasser
     float moorAb = 1e9f;               // nur Levelkarte: hier beginnt das Moor
+    float hoehleAb = 1e9f;             // nur Levelkarte: hier beginnt die Funkelhöhle
     std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
     bool nebel = false;                // Schwaden über dem Boden
     std::vector<Flaeche> stapf;        // 8-3: hier läuft das Haus über alle hinweg
-    bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty(); }  // ab Level 31 ist nie einer allein
+    bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty() || hoehle; }  // ab Level 31 ist nie einer allein
     std::vector<Blatt> blatt;
     int ufer = 0;                            // so viele Stücke Land, die nur das Wasser trennt
     std::vector<std::vector<uint8_t>> netz;  // so viele Sprünge von hier nach dort. Erst alle Blätter, dann alle Ufer
-    void teichNetz();
+    void teichNetz(), brueckenNetz();
     int uferBei(V2 p) const;
+    bool hoehle = false;               // Welt 9
+    std::vector<Klingkristall> klang;
+    std::vector<Lichtsteg> steg9;
+    int bruecken = 0;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
     std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
@@ -2068,7 +2109,7 @@ inline bool unten(const Gegner& g) {  // Buddler oder Ameisenlöwe ist unter dem
     if (g.art == Art::Loewe) return (g.zahl == 0 || g.zahl == 5) && g.z == GZ::Laeuft;
     return g.art == Art::Buddler && g.eis <= 0 && g.netz <= 0 && (g.z == GZ::Laeuft || g.z == GZ::Ansage);
 }
-inline bool dahin(const Gegner& g) { return g.steckt > 0 || g.gleich > 0 || unten(g) || (g.art == Art::Nebelgeist && !nebelFest(g)); }  // den trifft nichts (mehr)
+inline bool dahin(const Gegner& g) { return g.steckt > 0 || g.gleich > 0 || unten(g) || (g.art == Art::Nebelgeist && !nebelFest(g)) || (g.art == Art::Schwarm && g.starr <= 0); }  // den trifft nichts (mehr)
 constexpr float ROBBE_TEMPO = 9.5f;
 inline float abstand(const Gegner& g, V2 p) { return laenge(g.pos - p) - g.dick; }  // bis zur Haut
 enum class GA : uint8_t { Pfeil, Zauber, Feind, Arm };
@@ -2788,6 +2829,9 @@ enum class EA : uint16_t {
     ZpRunde, ZpPutzt, ZpBlank, ZpKlebt, ZpSpuelt, ZpNass, ZpAaa, ZpMmm, ZpZieht, ZpKneift, ZpPlopp,  // Zähneputzen. wert = Held, Blank: nach.x = Zahn, Klebt: wert = Zahn
     EchoBeginnt, EchoVor, EchoIhr, EchoJa, EchoNein, EchoHoer, EchoRunde, EchoHilft,  // Ort = Stein. Vor: wert = Stein, nach = der wievielte von wie vielen. Ja und Nein: wert = Held oder -1, nach = Stein, der wievielte
     KroeteBlaeht, KroeteZunge, KroeteSchluckt, KroeteZieht, KroeteKegelt, KroeteRuelpst,  // wert = Kröte, Zunge: nach = Spitze. Zieht und Kegelt: wert = Held, nach.x = Kröte
+    Klingt, KlangFlackert, KlangAus,  // Ort = Kristall oder Brückenkopf, wert = der wievielte. Klingt: nach = Held oder -1, so viele Schwärme fielen
+    SchwarmPackt, SchwarmZaust, SchwarmLos, SchwarmFaellt, SchwarmHoch,  // wert = Gegner. Packt und Zaust: wert = Held
+    BuRunde, BuGraebt, BuWeg, BuFund, BuKlonk, BuWackelt, BuRums, BuPlatt, BuStampft, BuBricht, BuHopp, BuLandet, BuHolt, BuFertig,  // Buddelschacht. nach.x = Höhe. Weg: wert = Farbe, nach.z = wie viele. Stampft: nach.z = wie viele zugleich, 0 = noch zu wenige Edelsteine
     BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
     TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
@@ -2963,6 +3007,17 @@ struct Welt {
     std::array<V2, 4> sicher{};
     bool imTeich(V2 p) const, teichWeg(int i, V2 nach, Eingabe& e) const, wippeComputer(int i, int k, Eingabe& e) const, krokoComputer(int i, float koennen, Eingabe& e) const;
     int blattBei(V2 p, float rand = 0) const, blattTraegt() const, fmSoll() const;
+    // hoehle.cpp
+    std::vector<KlangLage> klang;
+    std::vector<int> brueckeT, brueckeNass;  // so lange leuchtet sie noch, so oft plumpste hier schon jemand hinein
+    Buddel buddel;  // buddeln.cpp
+    bool buLaeuft() const, buFest(int x, int y) const, buComputer(int i, float koennen, Eingabe& e) const;
+    int buFeld(int x, int y) const;
+    V2 buOrt(float x) const;
+    float buHoch(float y) const;
+    std::vector<std::array<int, 2>> buGruppe(int x, int y) const;
+    int klangLang(int k) const, brueckeRest(int k) const, klangNah(V2 p, int bruecke, int ufer) const;
+    bool klopfWeg(int i, int k, Eingabe& e) const, klangWer(int i, int k) const, brueckeWarten(int i, int k, Eingabe& e) const, klangComputer(int i, float koennen, Eingabe& e) const;
     // nebel.cpp
     std::vector<Irr> irr;
     std::array<KnLeib, 4> leib{};
@@ -3978,6 +4033,10 @@ private:
     void gmStarten(), gmLegt(int i, bool faellt), gmKlemmt(int i), gmSchnapp(bool bricht), gmTakt(), gmLauert(), gmDreht(V2 zu, float wie), gmTreffer(float& f);  // grossmaul.cpp
     bool gmHeld(int i, const Eingabe& e, bool neuY), gmAngriff(), zpHeld(int i, const Eingabe& e), zpSpiel();
     void zpStarten(), zpRunde(), zpSchleim(int i);  // zaehne.cpp
+    void klangTakt(), klingt(int k, int held), schwarm(int i, int ziel, float weit);  // hoehle.cpp
+    bool klangTreffer(int i, int held);
+    void buStarten(), buAbschnitt(), buWeg(int x, int y, int held), buFaellt();  // buddeln.cpp
+    bool buHeld(int i, const Eingabe& e, bool neuA, bool neuB), buSpiel();
     void echoWuerfeln(int k), echoTakt(int k), echoDrueckt(int k, int s, int held);  // quaken.cpp
     bool echoHeld(int i, bool neuY), kroeteTreffer(int i, int held, V2 richtung, Ha art), bsTreffer(int i, int schaden, V2 richtung, int held, Ha art), bsSpiel();
     void kroete(int i, int ziel, float weit), kroeteSagtAn(int i), kroeteRollt(int i), bsStarten(), bsRunde(), bsKroete(int i, int ziel, float weit), bsSprung(int i);

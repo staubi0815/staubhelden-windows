@@ -159,6 +159,7 @@ enum class M {
     Strand,
     Glut,
     Wueste,
+    Hoehle,
     Still,
     Orchester,
     Jux,

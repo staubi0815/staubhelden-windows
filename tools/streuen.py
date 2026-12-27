@@ -16,13 +16,13 @@ def streue(pfad):
     drin = lambda p, f, m=0.: f['x'][0] + m <= p[0] <= f['x'][1] - m and f['z'][0] + m <= p[1] <= f['z'][1] - m
     land = [f for f in d['boden'] if not f.get('nass') and 'nach' not in f]; nass = [f for f in d['boden'] if f.get('nass')]
     frei = lambda p, m: any(drin(p, f) for f in land) and not any(drin(p, f, -.4) for f in nass) and all(any(drin((p[0] + m * math.cos(a), p[1] + m * math.sin(a)), f) for f in land) for a in (k * math.pi / 4 for k in range(8)))
-    fest = [tuple(x['ort']) for x in d['dinge']] + [tuple(d['start']), tuple(d['ziel'])] + [tuple(s) for s in d.get('schlote', [])] + [tuple(s[k:k + 2]) for s in d.get('treibsand', []) for k in range(0, len(s), 2)]
+    fest = [tuple(x['ort']) for x in d['dinge']] + [tuple(d['start']), tuple(d['ziel'])] + [tuple(s) for s in d.get('schlote', [])] + [tuple(k[:2]) for k in d.get('klang', [])] + [tuple(s[k:k + 2]) for s in d.get('treibsand', []) for k in range(0, len(s), 2)]
     spiel = [k for k in d['kampf'] if 'spiel' in k or 'boss' in k or 'tor' in k]
     platz = [k for k in d['kampf'] if k not in spiel]
     alt = [(n, o) for n, L in d.get('kaputt', {}).items() for o in L if len(o) > 2]
     da = [tuple(o[:2]) for _, o in alt]; aus = {}
     for n, o in alt: aus.setdefault(n, []).append(o)
-    art = WALD if d.get('moor') else WUESTE if d.get('wueste') else GLUT if d.get('glut') else STRAND if d.get('strand') else BURG if d.get('burg') else SCHNEE if d.get('schnee') else WALD if d.get('wald') else WIESE
+    art = ('krug', 'krug', 'fass', 'kiste') if d.get('hoehle') else WALD if d.get('moor') else WUESTE if d.get('wueste') else GLUT if d.get('glut') else STRAND if d.get('strand') else BURG if d.get('burg') else SCHNEE if d.get('schnee') else WALD if d.get('wald') else WIESE
     weg = [tuple(d['start'])] + [tuple(w) for w in d['weg']]
     for f in land:
         flaeche = (f['x'][1] - f['x'][0]) * (f['z'][1] - f['z'][0])

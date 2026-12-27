@@ -35,6 +35,8 @@ static Vorstellung vorstellung(int art) {
             return {"Knotenschlange!", "Wen sie jagt, der läuft im Kreis. Kreuzt sie sich selbst, ist sie verknotet: draufhauen!"};
         case Art::Kroete:
             return {"Zungenkröten!", "Backen dick? Geht zur Seite! Erwischt die Zunge einen Gegner, ist sie kugelrund: draufhauen!"};
+        case Art::Schwarm:
+            return {"Fledermausschwärme!", "Jeder Hieb geht hindurch. Schlagt einen Kristall an, dann plumpsen sie herunter: draufhauen!"};
         case Art::Nebelgeist:
             return {"Nebelgeister!", "Nur im Licht könnt ihr sie treffen!"};
         case Art::Kroko:

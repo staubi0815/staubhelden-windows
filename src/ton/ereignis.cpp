@@ -9,6 +9,7 @@ static float zufall() {  // gleiche Klänge kommen in leicht verschiedener Höhe
     static uint32_t s = 9;
     return s = s * 1664525u + 1013904223u, .95f + float(s >> 8) / 16777216.f * .10f;
 }
+static int buTakt = -1;  // je Takt klingt eine Gruppe im Buddelschacht nur einmal
 void tonEreignisse(const Welt& w, float mitteX) {
     for (auto& e : w.ereignisse) {
         float x = (e.pos.x - mitteX) / 14;
@@ -1627,6 +1628,77 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::ZpPlopp:
                 ton::spiel(K::Plopp, .9f, 0, .5f), ton::spiel(K::Troete, .9f, 0, .5f), ton::spiel(K::Kombi, .8f);
+                break;
+            // ----- 9-1: Klingkristalle, Fledermausschwarm, Buddelschacht
+            case EA::Klingt: {  // jede Brücke hat ihren eigenen Ton
+                static const float TON[5] = {1.f, 1.26f, 1.5f, 1.888f, 1.122f};
+                const int b = e.wert >= 0 && size_t(e.wert) < w.plan.klang.size() ? w.plan.klang[size_t(e.wert)].bruecke : -1;
+                s(K::Glocke, .6f, 1.5f * TON[b < 0 ? 4 : b % 4]), s(K::Klangstab, .8f, TON[b < 0 ? 4 : b % 4]);
+                break;
+            }
+            case EA::KlangFlackert:
+                s(K::Tick, .7f, 1.4f), s(K::Klangstab, .3f, .8f);
+                break;
+            case EA::KlangAus:
+                s(K::Erloest, .3f, .8f);
+                break;
+            case EA::SchwarmPackt:
+                s(K::Rascheln, .7f, 1.5f * z), s(K::Kichern, .3f, 1.8f);
+                break;
+            case EA::SchwarmZaust:
+                s(K::Rascheln, .6f, 1.3f * z);
+                break;
+            case EA::SchwarmLos:
+                s(K::Schwung, .4f, 1.4f * z);
+                break;
+            case EA::SchwarmFaellt:
+                s(K::Schwindel, .6f, 1.4f), s(K::Tapp, .7f, .9f * z), s(K::Plopp, .5f, .8f);
+                break;
+            case EA::SchwarmHoch:
+                s(K::Rascheln, .6f, 1.7f * z), s(K::Bereit, .3f, 1.5f);
+                break;
+            case EA::BuRunde:
+                ton::spiel(K::Glocke, .5f, 0, 1.1f);
+                break;
+            case EA::BuGraebt:
+                s(K::Knirsch, .3f, 1.3f * z);
+                break;
+            case EA::BuWeg:  // eine ganze Gruppe: der Ton gehört zur Farbe, und er klingt nur einmal
+                if (e.nach.z < 1.5f || w.takt != buTakt) s(K::Splittern, e.nach.z > 4 ? .55f : .3f, 1.2f * z), s(K::Klangstab, .3f + .03f * std::min(10.f, e.nach.z), e.wert < 1.5f ? 1.f : e.wert < 2.5f ? 1.26f : e.wert < 3.5f ? 1.5f : 2.f);
+                buTakt = w.takt;
+                break;
+            case EA::BuFund:
+                s(K::Sternchen, .7f, 1.1f * z);
+                break;
+            case EA::BuKlonk:
+                s(K::Klonk, .5f, .9f * z);
+                break;
+            case EA::BuWackelt:
+                s(K::Knirsch, .2f, .7f * z);
+                break;
+            case EA::BuRums:
+                s(K::Rums, e.wert > 3 ? .45f : .25f, 1.3f * z);
+                break;
+            case EA::BuPlatt:
+                s(K::Klonk, .7f, .7f), s(K::Schwindel, .6f, 1.2f);
+                break;
+            case EA::BuStampft:
+                s(K::TorSchlag, .5f, e.nach.z < .5f ? 1.5f : 1.1f);
+                break;
+            case EA::BuBricht:
+                ton::spiel(K::HolzBricht, .8f), ton::spiel(K::Rums, .6f), ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::BuHopp:
+                s(K::Hopp, .35f, 1.1f * z);
+                break;
+            case EA::BuLandet:
+                s(K::Tapp, .3f, z);
+                break;
+            case EA::BuHolt:
+                s(K::Teleport, .5f, 1.2f);
+                break;
+            case EA::BuFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Klangstab, .8f, 0, 2.f);
                 break;
             // ----- 8-4: Quak-Echo, Zungenkröte, Blattsumo
             case EA::EchoBeginnt:

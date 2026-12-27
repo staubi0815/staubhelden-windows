@@ -4231,10 +4231,96 @@ def grossmaul():
     bau('gm_welle', [(P, N, C)] + [ei((-.42 + z.uniform(-.1, .1), 1.02 + .1 * math.sin(q * 2.1), q), (.2, .16, .26), WE, 7) for q in np.arange(-6.4, 6.5, .52)])
 
 
+def hoehle():
+    """9-1: Klingkristalle, Lichtsteine, Fledermäuse, Olli der Grottenolm, Höhlenkulisse und der Buddelschacht"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def rot(L, w, a, b): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array([p[a] * c - p[b] * s_ if k == a else p[a] * s_ + p[b] * c if k == b else p[k] for k in range(3)]); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    rx = lambda L, w: rot(L, w, 1, 2); ry = lambda L, w: rot(L, w, 2, 0); rz = lambda L, w: rot(L, w, 0, 1)
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    F1, F2, F3, F4 = (112, 100, 152), (142, 128, 180), (84, 74, 122), (172, 158, 206)   # Fels
+    WE, DU, GO, GD = (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58)
+    z = np.random.default_rng(91)
+    def prisma(o, h, r, neig, F, ecken=6):  # geschliffener Kristall: sechs Seiten, schräge Spitze, jede Fläche etwas anders hell
+        o = np.array(o, float); s_ = o + np.array((neig[0], 1, neig[1]), float) * h; m = o + (s_ - o) * .72; ax = (s_ - o) / np.linalg.norm(s_ - o); q0 = np.cross(ax, (0, 0, 1)); q0 = q0 / np.linalg.norm(q0); q1 = np.cross(q0, ax); L = []
+        E = lambda k, r: q0 * math.cos(k * math.tau / ecken) * r + q1 * math.sin(k * math.tau / ecken) * r
+        for k in range(ecken):
+            f = F[k % len(F)]; hell = tuple(min(255, int(c + (255 - c) * .45)) for c in f)
+            for D, Fa in (((o + E(k, r * .82), o + E(k + 1, r * .82), m + E(k + 1, r)), (f, f, hell)), ((o + E(k, r * .82), m + E(k + 1, r), m + E(k, r)), (f, hell, hell)), ((m + E(k, r), m + E(k + 1, r), s_), (hell, hell, (255, 255, 255)))):
+                n = np.cross(D[1] - D[0], D[2] - D[0]); mitte = (E(k, 1) + E(k + 1, 1)); n = n / np.linalg.norm(n)
+                if np.dot(n, mitte + ax * .2) < 0: D = D[::-1]; Fa = Fa[::-1]; n = -n
+                L.append(([np.array(q) for q in D], [n] * 3, [tuple(c) + (255,) for c in Fa]))
+        return L
+    def fels(m, r, f, k, n=8): P, N, C = kugel((0, 0, 0), 1, f, 1, n); q = {}; g = np.random.default_rng(k); r = np.array(r, float); return [np.array(p) * r * q.setdefault(tuple(np.round(p, 3)), g.uniform(.84, 1.12)) + np.array(m) for p in P], N, C
+    # ---- Klingkristall: Sockel und die Spitzen dazu fast weiß, die Farbe kommt im Spiel
+    W1 = ((236, 240, 255), (206, 216, 246), (250, 250, 255), (190, 202, 240))
+    bau('hl_sockel', [fels((0, .02, 0), (.78, .26, .7), F1, 1), fels((.42, .06, .3), (.34, .2, .3), F2, 2), fels((-.44, .05, .24), (.32, .18, .28), F3, 3), fels((.05, .08, -.4), (.42, .24, .28), F2, 4)])
+    bau('hl_kristall', prisma((0, .08, -.02), 1.95, .34, (.03, .0), W1) + prisma((-.36, .06, .06), 1.2, .23, (-.3, .06), W1) + prisma((.38, .06, .02), 1.36, .25, (.26, -.02), W1) + prisma((.14, .06, .34), .84, .18, (.1, .34), W1) + prisma((-.18, .04, .36), .62, .15, (-.2, .4), W1))
+    # ---- Lichtstein der Brücke: sechseckige Glasplatte, oben flach und heller Rand. Erloschen ragt nur ein Stumpf aus dem See
+    n6 = lambda r, y, f, d=None, h=.16: scheibe(y, h, r * .96, r, f, d or f, 6)
+    bau('hl_stein', [n6(1.2, -.2, (196, 212, 250), (232, 240, 255)), n6(.96, -.04, (240, 246, 255), (255, 255, 255), .03), n6(.52, -.01, (214, 226, 255), (222, 234, 255), .02)] + [kugel((math.cos(w) * 1.06, -.03, math.sin(w) * 1.06), .07, WE, 1, 6) for w in (k * math.tau / 6 for k in range(6))])
+    bau('hl_stumpf', [fels((0, -.4, 0), (.4, .34, .4), F3, 6), n6(.34, -.16, (150, 156, 196), (170, 178, 214), .1)])
+    # ---- Fledermaus: rund, große Ohren, winzige Zähne. Flügel nur rechts, links wird gespiegelt
+    M1, M2, M3 = (222, 122, 62), (255, 190, 122), (122, 62, 74)   # fuchsrot wie ein Flughund, sonst geht er auf dem lila Fels unter
+    bau('hl_maus', [ei((0, 0, 0), (.25, .25, .24), M1, 11), ei((0, -.05, .12), (.17, .15, .14), M2, 9)] + [q for v in (-1, 1) for q in (glatt((v * .13, .16, 0), (v * .23, .42, -.02), .1, .02, M1, 7), glatt((v * .135, .18, .04), (v * .215, .36, .02), .055, .012, (255, 178, 196), 6), glatt((v * .045, -.07, .25), (v * .045, -.125, .26), .022, .006, WE, 5))] + augen(.1, .05, .2, .068) + mund(-.045, .255, .06))
+    bau('hl_mausweg', [ei((0, 0, 0), (.25, .24, .24), M1, 11), ei((0, -.05, .12), (.17, .15, .14), M2, 9)] + [q for v in (-1, 1) for q in (glatt((v * .15, .13, 0), (v * .33, .2, .05), .1, .02, M1, 7), glatt((v * .16, .15, .04), (v * .3, .2, .08), .05, .012, (255, 178, 196), 6))] + augen(.1, .05, .2, .075, 'schwindlig') + mund(-.05, .25, .06, 'offen'))
+    P, N, C = [], [], []
+    def drei(A, f):
+        for D in (A, A[::-1]):
+            n = np.cross(np.array(D[1], float) - D[0], np.array(D[2], float) - D[0]); n = n / np.linalg.norm(n)
+            for q in D: P.append(np.array(q, float)); N.append(n); C.append(tuple(f) + (255,))
+    R = [(.14, .04, .08), (.42, .2, .1), (.74, .08, .06)]; U = [(.16, -.02, -.12), (.34, -.03, -.2), (.5, .03, -.12), (.66, .01, -.16)]
+    for A, f in (((R[0], R[1], U[1]), M3), ((R[0], U[1], U[0]), M3), ((R[1], U[2], U[1]), M2), ((R[1], R[2], U[3]), M3), ((R[1], U[3], U[2]), M2)): drei(A, f)
+    bau('hl_fluegel', [(P, N, C), glatt(R[0], R[1], .035, .03, M1, 5), glatt(R[1], R[2], .03, .015, M1, 5)])
+    # ---- Olli, der Grottenolm: blass rosa, Kiemenbüschel wie eine Federboa, Augen zu, breites Grinsen. Blick nach z, er liegt im Wasser
+    O1, O2, O3 = (255, 214, 210), (255, 232, 226), (244, 104, 128)
+    L = [ei((0, .3, .35), (.42, .32, .42), O1, 14), ei((0, .22, .56), (.36, .2, .3), O2, 12), ei((0, .16, -.35), (.3, .26, .62), O1, 13), ei((0, .12, -1.0), (.18, .22, .42), O1, 10), ei((0, .2, -1.35), (.05, .2, .42), (255, 190, 190), 9)]
+    L += [glatt((v * .34, .4, .2), (v * (.34 + .42 * math.sin(w)), .4 + .5 * math.cos(w), .02), .075, .035, O3, 6) for v in (-1, 1) for w in (.35, .95, 1.5)] + [ei((v * (.34 + .44 * math.sin(w)), .4 + .52 * math.cos(w), .0), (.09, .09, .06), (255, 150, 164), 6) for v in (-1, 1) for w in (.35, .95, 1.5)]
+    L += [q for v in (-1, 1) for q in (glatt((v * .26, .1, .1), (v * .5, .0, .3), .075, .05, O1, 7), kugel((v * .53, .0, .34), .07, O2, 1, 7), glatt((v * .22, .08, -.6), (v * .44, .0, -.5), .07, .05, O1, 7))]
+    bau('hl_olli', L + augen(.2, .36, .72, .085, 'froh') + mund(.22, .85, .17) + [ei((v * .3, .25, .7), (.07, .045, .04), (255, 160, 170), 7) for v in (-1, 1)])
+    # ---- Kulisse
+    def zapfen(m, h, r, k): x, y, q = m; return [ast((x, y, q), (x + .05 * h * math.sin(k), y + h * .55, q), r, r * .56, F1, 8), ast((x + .05 * h * math.sin(k), y + h * .5, q), (x + .08 * h * math.sin(k), y + h, q), r * .58, r * .1, F2, 7), fels((x, y, q), (r * 1.35, r * .5, r * 1.3), F3, k)]
+    bau('hl_zapfen', zapfen((0, 0, 0), 2.6, .5, 1) + zapfen((.75, 0, .2), 1.5, .34, 2) + zapfen((-.6, 0, .3), 1.05, .28, 3))
+    bau('hl_zapfen2', zapfen((0, 0, 0), 1.15, .34, 4) + zapfen((.45, 0, .15), .6, .22, 5))
+    bau('hl_fels', [fels((0, .3, 0), (1.05, .72, .9), F1, 7, 10), fels((.8, .12, .3), (.55, .4, .5), F2, 8), fels((-.7, .1, .35), (.5, .34, .46), F3, 9), fels((-.1, .86, -.05), (.62, .3, .5), F2, 10)])
+    L = [fels((x, y, q), (a, b, c), f, 20 + k, 10) for k, (x, y, q, a, b, c, f) in enumerate(((0, 1.3, 0, 1.9, 2.3, 1.3, F1), (1.5, .8, .3, 1.2, 1.5, 1.1, F3), (-1.5, .9, .2, 1.3, 1.7, 1.0, F3), (.2, 3.2, -.3, 1.3, 1.3, 1.0, F2), (-.7, .4, .9, .9, .7, .6, F2)))]
+    bau('hl_wand', L)
+    for nr, f in enumerate((((120, 214, 255), (84, 178, 246), (170, 232, 255)), ((255, 160, 226), (236, 116, 204), (255, 200, 240)), ((196, 160, 255), (160, 120, 246), (222, 200, 255)))):
+        bau('hl_druse%d' % (nr + 1), [fels((0, .02, 0), (.6, .2, .5), F3, 30 + nr)] + prisma((0, .05, 0), 1.1 - .1 * nr, .2, (.06, .02), f) + prisma((.26, .04, .05), .7, .14, (.34, .05), f) + prisma((-.25, .04, .06), .78 + .1 * nr, .15, (-.3, .08), f) + prisma((.05, .04, .26), .46, .11, (.08, .4), f))
+    PI, PH, PD = (150, 240, 226), (206, 255, 244), (92, 190, 196)
+    pilz = lambda x, q, h, r: [glatt((x, 0, q), (x + .04, h, q), r * .28, r * .22, (226, 232, 250), 7), ei((x + .04, h, q), (r, r * .62, r), PI, 11), ei((x + .04, h - r * .1, q), (r * .86, r * .14, r * .86), PH, 9)] + [ei((x + .04 + math.cos(w) * r * .55, h + r * .45, q + math.sin(w) * r * .55), (r * .16, r * .1, r * .16), PH, 6) for w in (.4, 2.2, 4.2)]
+    bau('hl_pilz', pilz(0, 0, .72, .36) + pilz(.42, .16, .42, .24) + pilz(-.36, .2, .34, .2))
+    bau('hl_geroell', [fels((x, .04, q), (r, r * .66, r * .9), f, 50 + k, 7) for k, (x, q, r, f) in enumerate(((0, 0, .3, F2), (.42, .12, .2, F1), (-.36, .18, .17, F4), (.1, .4, .14, F3), (-.1, -.34, .18, F1)))])
+    # ---- Buddelschacht. Jedes Feld ist 1,5 m groß, der Nullpunkt liegt in seiner Mitte, vorn ist z
+    def block(r, f, e=.34, n=12):  # Würfel mit runden Kanten
+        P, N, C = kugel((0, 0, 0), 1, f, 1, n); h = lambda v, a: math.copysign(abs(v) ** a, v); return [np.array([h(v, e) for v in q / np.linalg.norm(q)]) * r for q in P], [np.array([h(v, 2 - e) for v in q / np.linalg.norm(q)]) / np.linalg.norm([h(v, 2 - e) for v in q / np.linalg.norm(q)]) for q in P], C
+    hell = lambda f, k=.4: tuple(int(c + (255 - c) * k) for c in f)
+    FA = ((236, 92, 104), (78, 158, 240), (98, 200, 112), (250, 196, 74))
+    ZEI = ([ei((0, 0, .7), (.34, .34, .1), hell(FA[0]), 12)], [glatt((-.02, .34, .7), (.34, -.02, .7), .09, .09, hell(FA[1]), 6), glatt((.34, .02, .7), (0, -.34, .7), .09, .09, hell(FA[1]), 6), glatt((0, -.34, .7), (-.34, 0, .7), .09, .09, hell(FA[1]), 6), glatt((-.34, 0, .7), (0, .34, .7), .09, .09, hell(FA[1]), 6)],
+           [glatt((0, .32, .7), (.34, -.26, .7), .1, .1, hell(FA[2]), 6), glatt((.34, -.26, .7), (-.34, -.26, .7), .1, .1, hell(FA[2]), 6), glatt((-.34, -.26, .7), (0, .32, .7), .1, .1, hell(FA[2]), 6)],
+           [glatt((0, 0, .7), (math.sin(w) * .36, math.cos(w) * .36, .7), .13, .06, hell(FA[3], .55), 6) for w in (k * math.tau / 5 for k in range(5))])
+    for k, f in enumerate(FA): bau('bu_%d' % (k + 1), [block((.735, .735, .7), f)] + ZEI[k])
+    ST = (150, 146, 166)
+    bau('bu_stein', [block((.735, .735, .7), ST, .42)] + [ei((x, y, .66), (r, r * .8, .1), (182, 178, 196), 8) for x, y, r in ((-.3, .3, .2), (.3, .12, .24), (-.12, -.32, .26))])
+    bau('bu_riss', [glatt(a, b, .035, .02, (70, 62, 86), 5) for a, b in (((-.5, .5, .74), (-.12, .1, .78)), ((-.12, .1, .78), (.2, .22, .78)), ((.2, .22, .78), (.56, .5, .74)), ((-.12, .1, .78), (-.02, -.3, .78)), ((-.02, -.3, .78), (-.4, -.56, .74)), ((-.02, -.3, .78), (.4, -.5, .74)))])
+    bau('bu_platte', [block((.75, .5, .74), (196, 146, 92), .2), kasten((0, .38, .06), (.76, .1, .74), (232, 186, 122))] + [kugel((x, -.12, .72), .1, (250, 218, 150), 1, 7) for x in (-.5, .5)] + [kasten((0, -.12, .73), (.3, .07, .04), (160, 112, 76))])
+    ge = ((255, 246, 196), (255, 214, 110), (255, 255, 236), (250, 190, 84), (255, 232, 160), (246, 176, 70))
+    L = []
+    for k in range(8):
+        a, b = k * math.tau / 8, (k + 1) * math.tau / 8; A, B = (math.cos(a), math.sin(a)), (math.cos(b), math.sin(b))
+        for D, f in ((((A[0] * .4, A[1] * .4, 0), (B[0] * .4, B[1] * .4, 0), (B[0] * .22, B[1] * .22, .2)), ge[k % 6]), (((A[0] * .4, A[1] * .4, 0), (B[0] * .22, B[1] * .22, .2), (A[0] * .22, A[1] * .22, .2)), ge[(k + 2) % 6]), (((A[0] * .22, A[1] * .22, .2), (B[0] * .22, B[1] * .22, .2), (0, 0, .23)), (255, 252, 226))):
+            D = [np.array(q) for q in D]; n = np.cross(D[1] - D[0], D[2] - D[0]); n = n / np.linalg.norm(n)
+            if n[2] < 0: D = D[::-1]; n = -n
+            L.append((D, [n] * 3, [tuple(f) + (255,)] * 3))
+    bau('bu_gem', an(L, (0, 0, .74)) + [ei((0, 0, .7), (.5, .5, .08), (120, 74, 52), 14)])
+    bau('bu_rand', [fels((0, 0, -.1), (.98, .98, .9), F1, 61, 9), fels((.35, .3, .4), (.5, .5, .5), F2, 62), fels((-.3, -.35, .42), (.5, .46, .46), F3, 63)])
+    bau('bu_hinten', [kasten((0, 0, -1.0), (10.6, .76, .12), (66, 56, 98))] + [fels((x, y, -.86), (r, r * .7, .1), (80, 70, 114), 70 + k, 7) for k, (x, y, r) in enumerate((float(z.uniform(-10, 10)), float(z.uniform(-.5, .5)), float(z.uniform(.2, .42))) for _ in range(14))])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); sturm()

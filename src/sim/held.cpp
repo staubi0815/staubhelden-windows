@@ -141,7 +141,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     weck(i);
     int held = wer(von);
     if (el == El::Eis && gluehend(g)) kaeferKalt(i, 90);  // zisch!
-    if (g.art == Art::Haufen && juTreffer(i, held)) return;
+    if (g.art == Art::Haufen && (juTreffer(i, held) || klangTreffer(i, held))) return;
     if (g.art == Art::Haufen)
         for (size_t d = 0; d < dinge.size(); d++)
             if (dinge[d].art == DA::Bruch && dinge[d].wer == i && !dinge[d].fertig) return bruchTreffer(int(d), von);
@@ -756,6 +756,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
     if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
+    if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
     if (juLaeuft() && jux.art == JU_TORTEN) {  // A wirft Torten, sonst wird nur gelaufen, gesprungen und gerollt
         juHeld(i, e, neuA);

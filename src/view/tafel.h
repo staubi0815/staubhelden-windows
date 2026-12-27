@@ -477,6 +477,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                        {"", "Duckt sich eine, springt sie gleich: zur Seite!"},
                                        {"S", "Das Blatt kippt dorthin, wo du stehst. Bergab rutscht jeder!"}}}};
     if (nr == int(SA::Sumo)) return &SUMO[allein];
+    static const Anleitung SCHACHT[] = {{"Buddelschacht!",
+                                         "Sammelt Edelsteine, dann bricht die Platte!",
+                                         {{"A", "Graben: dorthin, wo der Stick hinzeigt"},
+                                          {"", "Gleiche Farben verschwinden auf einen Schlag. Vorsicht, was darüber wackelt!"},
+                                          {"A", "Genug Edelsteine? Zu zweit auf die Platte stampfen!"}}},
+                                        {"Buddelschacht!",
+                                         "Sammle Edelsteine, dann bricht die Platte!",
+                                         {{"A", "Graben: dorthin, wo der Stick hinzeigt"},
+                                          {"", "Gleiche Farben verschwinden auf einen Schlag. Vorsicht, was darüber wackelt!"},
+                                          {"A", "Genug Edelsteine? Auf die Platte stampfen!"}}}};
+    if (nr == int(SA::Buddeln)) return &SCHACHT[allein];
     static const Anleitung ZAEHNE[] = {{"Zähneputzen!",
                                         "Putzt König Großmaul die Zähne!",
                                         {{"Y", "Am staubigen Zahn halten und schrubben, bis er blitzt"},

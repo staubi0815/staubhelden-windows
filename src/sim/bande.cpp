@@ -6,7 +6,7 @@
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
-                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete"};
+                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete", "schwarm"};
 
 float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
@@ -171,6 +171,8 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             return nebelgeist(i, ziel, weit), true;
         case Art::Kroete:
             return kroete(i, ziel, weit), true;
+        case Art::Schwarm:
+            return schwarm(i, ziel, weit), true;
         case Art::Lunte:
             return lunte(i, ziel, weit), true;
         case Art::Kipp:

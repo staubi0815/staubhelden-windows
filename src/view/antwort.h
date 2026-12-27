@@ -104,6 +104,12 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (antwortMensch(w, i)) antworte(i, e.art == EA::SxRichtig, 'Y', e.art == EA::SxRichtig ? "Richtig!" : std::string(TextFormat(wer == 1 ? "%d von %d stimmt" : "%d von %d stimmen", wer, int(e.nach.z))), w.sp[size_t(i)].pos);
             break;
         }
+        case EA::BuBricht: alle("Krach! Die Platte ist durch!"); break;
+        case EA::BuStampft:
+            if (e.nach.z < .5f) nein('A', "Erst noch Edelsteine sammeln!");
+            else if (e.nach.z < 1.5f && w.spielerzahl() > 1) ja('A', "Jetzt noch ein Freund!");
+            break;
+        case EA::SchwarmFaellt: alle("Sie liegen! Draufhauen!"); break;
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
         case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;
         case EA::KroneBonk: alle(e.wert < 1 ? "Beide schwindlig: draufhauen!" : TextFormat("Bonk! Noch %d-mal", int(e.wert))); break;

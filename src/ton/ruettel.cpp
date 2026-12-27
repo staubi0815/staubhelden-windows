@@ -345,6 +345,16 @@ void takt(const Welt& w) {
             case EA::GmRumpelt: alle(.4f, .1f, 26); break;
             case EA::GmFegt: alle(.35f, .15f, 12); break;
             case EA::GmHicks: rings(e.pos, 9, .1f, .3f, 6); break;
+            case EA::Klingt: rings(e.pos, 5, .05f, .3f, 9); break;
+            case EA::SchwarmZaust: nur(e.wert, .12f, .3f, 8); break;
+            case EA::SchwarmFaellt: rings(e.pos, 8, .3f, .15f, 10); break;
+            case EA::BuGraebt: nur(e.wert, .04f, .12f, 4); break;
+            case EA::BuFund: nur(e.wert, .08f, .35f, 7); break;
+            case EA::BuKlonk: nur(e.wert, .3f, .1f, 6); break;
+            case EA::BuPlatt: nur(e.wert, .5f, .2f, 18); break;
+            case EA::BuStampft: nur(e.wert, .35f, .05f, 8); break;
+            case EA::BuBricht: alle(.5f, .15f, 20); break;
+            case EA::BuFertig: alle(.3f, .15f, 18); break;
             case EA::ZpPutzt: nur(e.wert, .03f, .14f, 5); break;
             case EA::ZpBlank: nur(e.wert, .1f, .4f, 8); break;
             case EA::ZpNass: nur(e.wert, .35f, .2f, 12); break;

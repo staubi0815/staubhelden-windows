@@ -19,7 +19,8 @@ def setze(pfad):
         for g in d['boden'][:i]:
             q = {k: [max(f[k][0], g[k][0]), min(f[k][1], g[k][1])] for k in 'xz'}
             if q['x'][1] - q['x'][0] >= 1.5 and q['z'][1] - q['z'][0] >= 1.5: tore.append(q)
-    punkte = [tuple(x['ort']) for x in d['dinge']] + [tuple(x['bis']) for x in d['dinge'] if isinstance(x.get('bis'), list)] + [tuple(d['start']), tuple(d['ziel'])]
+    punkte = [tuple(x['ort']) for x in d['dinge']] + [tuple(x['bis']) for x in d['dinge'] if isinstance(x.get('bis'), list)] + [tuple(d['start']), tuple(d['ziel'])] + [tuple(k[:2]) for k in d.get('klang', [])]
+    trocken = [f for f in d['boden'] if not f.get('nass')]; nass = [f for f in d['boden'] if f.get('nass')]  # nie im Teich
     truhen = [tuple(x['ort']) for x in d['dinge'] if 'truhe' in x['was'] or x['was'] == 'klangkiste']
     # An Wegpunkten biegen alle ab, zwischen Glocken und Schläfern wird geschlichen: Dort ist kein Platz für ein Podest
     meide = [tuple(w) for w in d['weg']] + [tuple(x['ort']) for x in d['dinge'] if x['was'] in ('glocke', 'schlaefer')]
@@ -29,8 +30,8 @@ def setze(pfad):
     da = [p for p in d.get('podeste', []) if len(p) > 4]
     gut, eng = [], []
     for _ in range(60000):
-        f = r.choice(d['boden']); p = (round(r.uniform(*f['x']), 1), round(r.uniform(*f['z']), 1))
-        if frei(p, 1.75) and any(drin(p, q) and min(q['x'][1] - q['x'][0], q['z'][1] - q['z'][0]) >= 7.5 for q in d['boden']) and not any(drin(p, q, -2.6) for q in tore) and all(not drin(p, k, -1.8) for k in d['kampf']) and all(math.dist(p, q) > 2.9 for q in punkte) and all(math.dist(p, q) > 4.2 for q in truhen) and all(math.dist(p, q) > 3.8 for q in meide) and all(math.dist(p, q) > 1.9 for q in kaputt) and 2.2 < abstand_weg(p, weg) < 12:
+        f = r.choice(trocken); p = (round(r.uniform(*f['x']), 1), round(r.uniform(*f['z']), 1))
+        if frei(p, 1.75) and not any(drin(p, q, -1.2) for q in nass) and any(drin(p, q) and min(q['x'][1] - q['x'][0], q['z'][1] - q['z'][0]) >= 7.5 for q in d['boden']) and not any(drin(p, q, -2.6) for q in tore) and all(not drin(p, k, -1.8) for k in d['kampf']) and all(math.dist(p, q) > 2.9 for q in punkte) and all(math.dist(p, q) > 4.2 for q in truhen) and all(math.dist(p, q) > 3.8 for q in meide) and all(math.dist(p, q) > 1.9 for q in kaputt) and 2.2 < abstand_weg(p, weg) < 12:
             eng.append(p)
             if all(math.dist(p, q) > 3.3 for q in punkte) and all(math.dist(p, q) > 5.5 for q in truhen) and all(math.dist(p, q) > 2.3 for q in kaputt) and 2.5 < abstand_weg(p, weg) < 8: gut.append(p)
 

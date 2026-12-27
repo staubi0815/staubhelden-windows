@@ -52,6 +52,7 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     if (p.strandAb < 1e8f) L.push_back({{p.strandAb - 30, -60}, {p.strandAb + 7, 60}});  // Levelkarte: hier hört die Burg auf
     if (p.wuesteAb < 1e8f) L.push_back({{p.wuesteAb - 6, -60}, {p.wuesteAb + 6, 60}});  // hinter dem Berg fängt der Sand an
     if (p.moorAb < 1e8f) L.push_back({{p.moorAb - 6, -60}, {p.moorAb + 5, 60}});       // und hier das Moor
+    if (p.hoehleAb < 1e8f) L.push_back({{p.hoehleAb - 6, -60}, {p.hoehleAb + 5, 60}});  // und hier geht es hinunter
     if (p.glutAb < 1e8f) L.push_back({{p.glutAb - 5, -60}, {p.glutAb + 5, 60}});       // und hier das Meer
     for (auto& k : p.kampf)
         if (k.spiel == SA::Planken)

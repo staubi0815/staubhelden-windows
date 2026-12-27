@@ -88,6 +88,11 @@ void Welt::teichTakt() {
         if ((p.z == SZ::Rolle && !p.graebt) || p.z == SZ::Kegeln || (nassKante[n] >= 0 && ++nassKante[n] < KANTE)) continue;  // wer rollt, flitscht über das Wasser
         nass[n] = 1, nassKante[n] = 0, p.graebt = 0, p.z = SZ::Frei, p.t = 0;
         melde(EA::TeichPlumps, p.pos, float(i));
+        for (size_t k = 0; k < plan.blatt.size(); k++)
+            if (const int l = plan.blatt[k].licht; l >= 0 && laenge(plan.blatt[k].pos - p.pos) < plan.blatt[k].r + 1) {
+                brueckeNass[size_t(l)]++;
+                break;
+            }
         if (p.schiebt > 0)  // Die anderen sind zu weit weg, darum kam er nicht hinüber. Wer stillsteht, kommt jetzt nach
             for (int k = 0; k < MAX_SPIELER; k++)
                 if (const auto& q = sp[size_t(k)]; k != i && q.aktiv && !q.laeuft && holRuhe[size_t(k)] == 0 && std::fabs(q.pos.x - p.pos.x) > 13) holen(k, p.pos), holRuhe[size_t(k)] = 180;
@@ -95,10 +100,11 @@ void Welt::teichTakt() {
     for (size_t k = 0; k < blatt.size(); k++) {
         auto& b = blatt[k];
         if (b.weg > 0) {
-            if (!--b.weg) melde(EA::BlattHoch, plan.blatt[k].pos, float(k));
+            if (plan.blatt[k].licht < 0 && !--b.weg) melde(EA::BlattHoch, plan.blatt[k].pos, float(k));
             continue;
         }
         const bool wer = std::count(auf.begin(), auf.end(), int(k)) > 0;
+        if (plan.blatt[k].licht >= 0) continue;  // hoehle.cpp
         if (plan.blatt[k].bluete) {
             b.last = wer ? std::min(b.last + 1, 20) : std::max(0, b.last - 1);
             continue;
@@ -180,6 +186,7 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
             if (const float l = laenge(q - p.pos) + (k < n && blatt[size_t(k)].weg > 0 ? 3.f : 0.f); l < nah) nah = l, zum = k, z = q;
         }
     if (zum < 0) return false;
+    if (zum < n && plan.blatt[size_t(zum)].licht >= 0 && brueckeWarten(i, plan.blatt[size_t(zum)].licht, e)) return true;
     auto voll = [&](int k) {
         int m = 0;
         for (int s = 0; s < MAX_SPIELER; s++) m += s != i && sp[size_t(s)].aktiv && !nass[size_t(s)] && plan.uferBei(sp[size_t(s)].pos) < 0 && laenge(sp[size_t(s)].pos - plan.blatt[size_t(k)].pos) < plan.blatt[size_t(k)].r + .2f;

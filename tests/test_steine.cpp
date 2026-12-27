@@ -265,6 +265,10 @@ static void spielstand() {
     for (int k = 0; k < 5; k++) s.merke("7-" + std::to_string(k + 1), {true, true, true}, 1);
     PRUEFE(s.plaetze() == 3 && s.torStand(1).offen && s.torPruefen() && s.tor[1] && !s.torPruefen(), "drei Plätze, und das Tor zu Welt 8 meldet sich genau einmal");
     PRUEFE(s.stecke(3, 1, 5) && s.stecke(3, 0, 5) && s.traegt[3] == (std::array<int, 3>{5, 2, -1}), "tauschen");
+    for (int k = 0; k < 5; k++) s.merke("8-" + std::to_string(k + 1), {true, k < 2, false}, k < 4 ? 2 : 1);
+    PRUEFE(!s.torStand(2).offen && s.torStand(2).schwer == 4 && !s.torPruefen(), "Tor 3 ist noch zu (%d Sterne)", s.torStand(2).sterne);
+    s.merke("8-5", {true, false, false}, 2);
+    PRUEFE(s.torPruefen() && s.tor[2] && !s.torPruefen(), "Welt 8 auf Schwer öffnet das dritte Tor");
     // anlegen wie im Laden: in den nächsten freien Platz, noch einmal drücken legt ab, sind alle voll, geht der älteste heraus
     {
         stand::Stand q = s;

@@ -16,8 +16,8 @@ constexpr int TASCHE = 6;   // so viele verschiedene Items
 constexpr int NOTEN_FUER_STERNE = 6;
 constexpr int STEINE = 8, STEIN_STUFEN = 3, PLAETZE = 3;  // Kraftsteine, seit 0.51. Reihenfolge wie sim::KS
 constexpr int STEIN_PREIS[STEIN_STUFEN] = {40, 90, 180};
-constexpr int TOR_STERNE[2] = {65, 80}, TOR_LEVEL[2] = {30, 5};  // Sterntore vor Welt 7 und 8: so viele Sterne, oder so viele Level auf Schwer
-constexpr int TORE_DA = 2;  // so viele Sterntore stehen schon auf der Karte
+constexpr int TOR_STERNE[3] = {65, 80, 100}, TOR_LEVEL[3] = {30, 5, 5};  // Sterntore vor Welt 7, 8 und 9: so viele Sterne, oder so viele Level auf Schwer
+constexpr int TORE_DA = 3;  // so viele Sterntore stehen schon auf der Karte
 struct Tor {  // wie weit die Gruppe vor einem Sterntor ist
     int sterne = 0, schwer = 0;   // gesammelt, auf Schwer geschafft
     std::string fehlt;            // im ersten Level, in dem noch ein Stern zu holen ist
@@ -54,7 +54,7 @@ struct Stand {
     bool punkte(const std::string& spiel, int schwer, int wert);     // Minispiele, bei denen das Größere zählt, eigener Eintrag „…_p"
     bool sterneMerke(const std::string& spiel, int schwer, int n);   // „…_s"
     int wert(const std::string& eintrag, int schwer) const;         // 0: noch keiner
-    std::array<bool, 2> tor{};             // Sterntor offen: vor Welt 7, vor Welt 8. Einmal offen bleibt offen
+    std::array<bool, 3> tor{};             // Sterntor offen: vor Welt 7, vor Welt 8. Einmal offen bleibt offen
     int diamanten = 0;                     // gemeinsame Kasse
     std::array<int, STEINE> steine{};      // gekaufte Stufe je Kraftstein, gilt für alle Helden
     std::array<std::array<int, PLAETZE>, 5> traegt{{{-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}}};  // je Held die Steine in seinen Plätzen, -1: leer
