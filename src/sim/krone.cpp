@@ -1,13 +1,12 @@
-// Kronenklau in 1-5: Wankt der Schleimkönig in seiner zweiten Hälfte, kullert die Krone davon. Wer sie trägt, wird von
-// beiden Schleimen gejagt und lockt sie ineinander
+// Der Schleimkönig in 1-5 und seine Krone: Sind es zwei, kullert sie davon. Wer sie trägt, wird von beiden gejagt und lockt sie
+// ineinander. Jeder Bonk schlägt ein Stück vom Panzer. Dazu die Pustepilze, die er spuckt
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 constexpr float SATZ = 4.6f;      // so weit hüpfen sie bei der Jagd
-constexpr int KRONE_LIEGT = 330;  // so lange wartet sie auf jemanden
+constexpr int WARTET[STUFEN] = {260, 200, 170, 140};  // so lange ist ihnen schwindlig, und die Krone liegt frei da
 constexpr int PRALLT = 34;
-int Welt::kroneSoll() const { return stufe == Stufe::Leicht ? 2 : 3; }
 int Welt::kroneTraegt() const { return bossKampf() && krone.z == KZ::Kopf ? krone.wer : -1; }
 int Welt::kroneFreund(int i) const {  // wem könnte ich sie zuwerfen
     int best = -1;
@@ -23,10 +22,49 @@ void Welt::kroneFaellt(V2 wo) {
     imFeld(wo, 1);
     krone.von = krone.ort, krone.ort = wo, krone.z = KZ::Liegt, krone.t = 0, krone.wer = -1;
 }
+// Sie verlieren die Krone
+void Welt::kroneLos() {
+    krone.ort = ge[boss.vorn()].pos;
+    const V2 weg = feldMitte() + V2{0, 1.5f} - krone.ort;
+    kroneFaellt(krone.ort + (laenge(weg) > .5f ? norm(weg) : V2{0, 1}) * 4.2f);
+    melde(EA::KroneKullert, krone.ort);
+    boss.zuletzt = KRONE_LOS, boss.zahl++, boss.gezeigt[KRONE_LOS]++;
+    bossZustand(BZ::Klau);
+}
+// Solange er Pustepilze braucht, spuckt er sie aus. Nach dem Bonk der letzten Runde kleben die beiden zusammen
+void Welt::koenigSpuckt() {
+    auto& b = boss;
+    const ZS a = aufgabe();
+    if (a == ZS::Krone && b.teil[1] < 0) koenigTeilen();
+    if (b.phase == 2 && a == ZS::Pilz && b.teil[1] >= 0 && b.z != BZ::Klau) koenigEins();
+    if (a != ZS::Pilz || b.luft || krone.ruhe > 0) return;
+    krone.ruhe = 90;
+    constexpr int SOLL[4] = {1, 2, 2, 3};
+    int da = 0;
+    for (auto& g : ge) da += g.lebt && g.art == Art::Pustepilz && !g.gekickt;
+    if (da >= SOLL[size_t(std::max(0, spielerzahl() - 1))]) return;
+    const auto& g = ge[size_t(b.vorn())];
+    const V2 d = (b.ziel >= 0 ? sp[size_t(b.ziel)].pos : feldMitte()) - g.pos;
+    const float a0 = arctan2(d.x, d.z) + zufall.f(-1, 1);
+    V2 o = g.pos + V2{sinus(a0), kosinus(a0)} * (g.dick + 3);
+    imFeld(o, .8f);
+    if (const int n = erzeuge(Art::Pustepilz, o); n >= 0) ge[size_t(n)].matt = true, melde(EA::Platsch, o, 1);
+}
+void Welt::koenigEins() {
+    auto& b = boss;
+    auto &x = ge[size_t(b.teil[0])], &y = ge[size_t(b.teil[1])];
+    x.pos = (x.pos + y.pos) * .5f, x.dick = 1.15f;
+    imFeld(x.pos, .5f + x.dick);
+    y.lebt = false, b.teil[1] = -1, b.krone = 0;
+    for (auto& f : gf)
+        if (f.von >= 0) f.lebt = false;
+    bossZustand(BZ::Laeuft, 40);
+    melde(EA::BossWirkt, x.pos, 3);
+}
 void Welt::kroneHeim() {
     if (krone.z == KZ::Sitzt) return;
     melde(EA::Krone, krone.ort, 0, El::Kein, ge[boss.vorn()].pos);
-    krone.z = KZ::Sitzt, krone.wer = -1, krone.ruhe = 1500, krone.gejagt = true;
+    krone.z = KZ::Sitzt, krone.wer = -1, krone.ruhe = 40;
 }
 void Welt::kroneWurf(int i) {
     const int k = kroneFreund(i);
@@ -42,15 +80,7 @@ void Welt::kroneTakt() {
     if (b.art != BA::Schleimkoenig || b.z == BZ::Befreit) return;
     if (k.ruhe > 0) k.ruhe--;
     k.t++;
-    if (k.z == KZ::Sitzt) {
-        if (b.phase && b.z == BZ::Wanken && b.t == 14 && k.ruhe <= 0 && b.teil[1] >= 0) {
-            k.ort = ge[b.vorn()].pos;
-            const V2 weg = feldMitte() + V2{0, 1.5f} - k.ort;
-            kroneFaellt(k.ort + (laenge(weg) > .5f ? norm(weg) : V2{0, 1}) * 4.2f);
-            melde(EA::KroneKullert, k.ort);
-        }
-        return;
-    }
+    if (k.z == KZ::Sitzt) return;
     if (k.z == KZ::Liegt) {
         for (int i = 0; i < MAX_SPIELER && k.t > 26; i++) {
             auto& p = sp[i];
@@ -60,8 +90,6 @@ void Welt::kroneTakt() {
             melde(EA::KroneHat, p.pos, float(i));
             break;
         }
-        // Solange der König wankt, bleibt sie liegen. Danach holen sie sich die beiden selbst
-        if (k.z == KZ::Liegt && b.z != BZ::Wanken && b.z != BZ::Klau && k.t > KRONE_LIEGT) return kroneHeim();
     } else if (k.z == KZ::Kopf) {
         auto& p = sp[k.wer];
         k.ort = p.pos;
@@ -88,7 +116,7 @@ int Welt::kroneRast() const { return 36 - 4 * int(stufe); }
 void Welt::kroneJagd() {
     auto& k = krone;
     auto& b = boss;
-    auto zurueck = [&] { kroneHeim(), bossZustand(BZ::Laeuft, 50); };
+    auto zurueck = [&] { kroneHeim(), bossZustand(BZ::Laeuft, 20); };
     if (k.z == KZ::Sitzt || b.teil[1] < 0) return zurueck();
     auto &x = ge[b.teil[0]], &y = ge[b.teil[1]];
     auto auseinander = [&] {
@@ -110,10 +138,14 @@ void Welt::kroneJagd() {
         return;
     }
     const int sprung = kroneSprung(), rast = kroneRast();
+    if (!k.satz && k.z == KZ::Kopf && k.t < 50) return;  // wer sie gerade nahm, darf erst einmal los
+    if (k.z == KZ::Liegt && k.t < WARTET[int(stufe)] && (!k.satz || k.satz > sprung)) {
+        k.satz = 0;
+        return;
+    }
     if (++k.satz > sprung + rast) k.satz = 1;
     if (k.satz == 1) {
-        if (k.z == KZ::Liegt && k.t > KRONE_LIEGT) return zurueck();  // keiner will sie. Nie mitten im Hüpfer
-        if (k.zeit <= 0) {                                            // außer Puste. Die Krone springt von selbst heim
+        if (k.zeit <= 0) {  // außer Puste. Die Krone springt von selbst heim
             if (k.wer >= 0 && k.z == KZ::Kopf) gutschrift(k.wer, 6);
             return zurueck();
         }
@@ -132,13 +164,12 @@ void Welt::kroneJagd() {
     if (laenge(x.nach - y.nach) > 1.5f) return;
     k.bonk++;
     if (k.wer >= 0) gutschrift(k.wer, 7);
-    melde(EA::KroneBonk, (x.pos + y.pos) * .5f, float(kroneSoll() - k.bonk), El::Kein, {float(k.wer), 0});
+    melde(EA::KroneBonk, (x.pos + y.pos) * .5f, float(zielStuecke() - zielFertig() - 1), El::Kein, {float(k.wer), 0});
     for (auto& f : gf)
         if (f.von >= 0) f.lebt = false;
-    if (k.bonk < kroneSoll()) return auseinander();
-    kroneHeim();
-    bossZustand(BZ::Wanken, w.br.wanken * 5 / 4);
-    b.angriff = -1, b.lohn = true;
+    panzerAb(ZS::Krone, (x.pos + y.pos) * .5f, k.wer);
+    if (b.z != BZ::Klau) return;  // K.O.
+    aufgabe() == ZS::Krone ? auseinander() : zurueck();
 }
 bool Welt::kroneComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];
@@ -148,21 +179,17 @@ bool Welt::kroneComputer(int i, float koennen, Eingabe& e) const {
         bool mensch = false, naeher = false;
         for (int q = 0; q < MAX_SPIELER; q++) {
             if (q == i || !sp[q].aktiv || sp[q].z == SZ::Blase || sp[q].kraft == Kr::Riese) continue;
-            if (!sp[q].computer && k.t > 160) continue;  // steht nur herum
+            if (!sp[q].computer && !zielLaesst(i)) continue;  // steht nur herum
             mensch |= !sp[q].computer;
             naeher |= laenge(sp[q].pos - k.ort) + (q < i ? 0.f : .01f) < laenge(p.pos - k.ort);
         }
-        if (naeher || k.t < (mensch ? 160 : 40 + int(60 * (1 - koennen)))) return false;
+        if (naeher || k.t < (mensch ? 9999 : 40 + int(60 * (1 - koennen)))) return false;
         e = Eingabe{};
         e.weg = norm(k.ort - p.pos);
         return true;
     }
     if (k.z != KZ::Kopf || k.wer != i) return false;
     e = Eingabe{};
-    if (boss.z != BZ::Klau) {  // gleich geht es los: in die Mitte, und nichts drücken, sonst fliegt sie davon
-        if (laenge(feldMitte() - p.pos) > 1) e.weg = norm(feldMitte() - p.pos);
-        return true;
-    }
     const auto &x = ge[boss.teil[0]], &y = ge[boss.teil[1]];
     const V2 m = (x.pos + y.pos) * .5f, d = norm(y.pos - x.pos);
     const int merkt = 3 + int(16 * (1 - koennen));

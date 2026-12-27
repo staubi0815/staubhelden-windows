@@ -17,6 +17,9 @@ Werte Werte::lade(const std::string& text) {
         for (int i = 0; i < BOSSE; i++) {
             auto& b = j.at("bosse").at(BOSS_NAMEN[i]);
             w.boss[i] = {b.at("name"), b.at("leben"), b.at("schaden"), b.at("punkte"), b.at("tempo"), b.at("dick")};
+            if (b.contains("wucht"))
+                for (size_t s = 0; s < STUFEN; s++) w.boss[i].wucht[s] = b["wucht"].at(s);
+            w.boss[i].zaeh = b.value("zaeh", 1.f), w.boss[i].gruppe = b.value("gruppe", 0.f);
             if (w.boss[i].leben <= 0) throw std::runtime_error("Leben muss größer als 0 sein");
         }
         auto& br = j.at("bosse").at("regeln");

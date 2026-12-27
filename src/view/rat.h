@@ -34,20 +34,17 @@ static Rat ratMeister(const Welt& w, int was) {
         default: return w.meister.fliegen() && w.meister.flug[0].t > 40 ? rTrick("Bumerang zurückschlagen!", "A") : rWeg("Raus aus der Bahn!");
     }
 }
+static Rat zielRat(const Welt& w);  // ziel.h
 static Rat bossRat(const Welt& w) {
     const auto& b = w.boss;
     if (!bossDa(w) || w.wahlZeit || w.gewonnen || w.verloren || w.wellenPause > 0 || b.teil[0] < 0) return {};
     if (b.z == BZ::Auftritt || b.z == BZ::Wandel || (b.z == BZ::Zieht && b.art != BA::Knarz) || b.z == BZ::Befreit) return {};
+    if (w.zielFest()) return zielRat(w);
     const V2 o = w.ge[size_t(b.vorn())].pos;
     const float kopf = 2.4f + 2.2f * w.ge[size_t(b.vorn())].dick;
     const bool an = b.z == BZ::Angriff, warnt = an && b.t < b.ansage;
     const int a = an ? b.angriff : -1;
     // Aufgaben, die über allem anderen stehen
-    if (b.art == BA::Schleimkoenig && w.krone.z != KZ::Sitzt) {
-        const auto& k = w.krone;
-        if (k.z == KZ::Liegt) return rTrick("Krone holen!");
-        if (b.z == BZ::Klau && k.z == KZ::Kopf) return k.satz > 6 && k.satz <= w.kroneSprung() ? rWeg("Schnell weg da!") : rTrick("Mit der Krone zwischen die beiden!");
-    }
     if (b.art == BA::Klunkerkoenig && w.meister.panzer && b.z != BZ::Wanken)
         for (int z : {3, 2})
             for (auto& t : w.meister.torte)
@@ -58,11 +55,6 @@ static Rat bossRat(const Welt& w) {
         return oben ? rDrauf("Auf den Staub im Ohr hauen!") : kitzelt || w.spielerzahl() < 2 ? rBei(rTrick("Den Arm hinauflaufen!"), w.grGelenk(), 1.6f) : rBei(rTrick("Einer kitzelt den Daumen!", "Y"), w.grDaumen(), 1.8f);
     }
     if (b.z == BZ::Wanken) return rBei(rDrauf(b.art == BA::Grossmaul ? (w.gross.klemmt >= 0 ? "Einer hält, alle anderen hauen!" : "Auf den wehen Zahn hauen!") : "Jetzt draufhauen!"), o, b.art == BA::Baumriese || b.art == BA::Staubkoenig ? 3.f : kopf);
-    if (b.art == BA::Baumriese) {
-        for (auto& p : w.sp)
-            if (p.aktiv && p.fest > 0) return w.spielerzahl() > 1 ? rBei(rTrick("Freund freihauen!", "A"), p.pos, 2.6f) : rTrick("Schnell drücken!", "A");
-        if (b.teil[1] >= 0 && w.ge[size_t(b.teil[1])].lebt) return rBei(rDrauf("Auf den Arm hauen!"), w.ge[size_t(b.teil[1])].pos, 1.7f);
-    }
     if (b.art == BA::Kanonengolems)
         for (auto& q : w.golem.kugel)
             if (q.z == 2) return rTrick("Kugel zurückschlagen!", "A");
@@ -74,15 +66,6 @@ static Rat bossRat(const Welt& w) {
     }
     if (b.puste && b.z == BZ::Luecke && !(b.art == BA::Knochenritter && !b.phase)) return rBei(rDrauf("Außer Puste: draufhauen!"), o, kopf);
     switch (b.art) {
-        case BA::Schuettelbaum:
-            if (a == 0 && warnt) return rWeg("Raus aus den Kreisen!");
-            if (a == 1) return rWeg("Weg von ihm!");
-            if (a == 2) {
-                const Ding* d = ratDing(w, DA::Baum, -1, o);
-                return !d ? rWeg("Raus aus der Bahn!") : b.baum >= 0 ? rWeg("Jetzt zur Seite!") : rBei(rTrick("Vor einen Baum locken!"), d->pos, 4);
-            }
-            if (w.baelle(BS::Gold)) return rTrick("Goldenen Apfel zurückschlagen!", "A");
-            return rDrauf("Draufhauen!");
         case BA::Schleimkoenig:
             if (a == 0) return rWeg("Weg vom Schatten!");
             if (a == 1) return rWeg("Dreimal ausweichen!");
@@ -99,12 +82,6 @@ static Rat bossRat(const Welt& w) {
             }
             return rDrauf("Draufhauen!");
         }
-        case BA::Baumriese:
-            if (a == 0) return rTrick("Weglaufen, Wurzeln zusammenlocken!");
-            if (a == 1) return rWeg("Raus aus dem Streifen!");
-            if (a == 2) return rWeg("Raus aus dem Kreis!");
-            if (a == 3) return rWeg("Durch die goldene Lücke!");
-            return rDrauf("Draufhauen!");
         case BA::Wichtelturm:
             if (a == 0) return rWeg("In die Lücken stellen!");
             if (a == 1) return rWeg("Raus aus dem Streifen!");
@@ -116,6 +93,7 @@ static Rat bossRat(const Welt& w) {
             if (!w.roll.da) return rDrauf("Draufhauen!");
             return w.roll.r < RO_KLEIN + .35f ? rBei(rTrick("Schneekugel groß rollen!"), w.roll.pos, 2.6f) : rBei(rTrick("Kugel unter den Turm rollen!"), o, 4.4f);
         case BA::Brummelyeti: {
+            if (w.hatZiel()) return a == 0 ? rWeg("Zur Seite, er rollt!") : a == 1 ? rWeg(warnt ? "Raus da, er brummt!" : "Eiszapfen fallen: weg da!") : a == 2 ? rWeg("Weg von seinen Händen!") : a == 3 ? rWeg("In die Lücken stellen!") : Rat{};
             int brennt = 0;
             for (auto& d : w.dinge) brennt += d.art == DA::Feuerschale && !d.nr;
             if (a == 0) return warnt ? rWeg("Zur Seite, er rollt!") : brennt ? rTrick("Hinter ein Feuer stellen!") : rWeg("Weglaufen!");

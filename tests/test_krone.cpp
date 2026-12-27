@@ -31,15 +31,13 @@ static Welt koenig(int n, Stufe st, uint32_t saat) {
     x.kampfZahl = nr;
     for (int i = 0; i < 4; i++) x.sp[i].pos = p.kampf[nr].f.mitte() + V2{-3.f + 2 * i, 6};
     for (int t = 0; t < 400 && (x.boss.art == BA::Keiner || x.boss.z == BZ::Auftritt); t++) x.tick({});
-    x.bossTest();
-    for (int t = 0; t < 400 && (x.boss.z == BZ::Wandel || x.boss.teil[1] < 0); t++) x.tick({});
+    x.boss.phase = x.haltepunkt = 1, x.zielNeu();  // zweite Runde
+    for (int t = 0; t < 400 && x.krone.z == KZ::Sitzt; t++) x.tick({});
     for (auto& q : x.sp) q.leben = q.maxLeben;
-    x.wankTest();
-    for (int t = 0; t < 20; t++) x.tick({});
-    PRUEFE(x.boss.phase == 1 && x.boss.z == BZ::Wanken && x.krone.z == KZ::Liegt);
+    PRUEFE(x.boss.phase == 1 && x.boss.teil[1] >= 0 && x.boss.z == BZ::Klau && x.krone.z == KZ::Liegt && x.panzerDa() && x.aufgabe() == ZS::Krone);
     return x;
 }
-static void nimm(Welt& x, int i) {  // Held i hebt sie auf, alle warten die Wankzeit ab
+static void nimm(Welt& x, int i) {  // Held i hebt sie auf
     for (int t = 0; t < 30; t++) x.tick({});
     x.sp[i].pos = x.krone.ort;
     x.tick({});
@@ -54,8 +52,6 @@ int main() {
     for (int st = 0; st < 4; st++) {
         Welt x = koenig(1, Stufe(st), 3);
         nimm(x, 0);
-        while (x.boss.z == BZ::Wanken) x.tick({});
-        PRUEFE(x.boss.z == BZ::Klau);
         const int leben = x.boss.leben;
         E4 e{};
         int bonk = 0;
@@ -68,11 +64,11 @@ int main() {
             e[0].weg = {};
             if (x.krone.satz > 6 && x.krone.satz <= x.kroneSprung()) {
                 if (weit < 2.6f) e[0].weg = quer * (punkt(quer, x.feldMitte() - m) < 0 ? -1.f : 1.f);
-            } else if (laenge(d) > .3f && (x.krone.satz < 0 || (x.krone.satz > 6 && bald > 5)))
+            } else if (laenge(d) > .3f && (x.krone.satz <= 0 || (x.krone.satz > 6 && bald > 5)))
                 e[0].weg = norm(d);
             x.tick(e), bonk += gab(x, EA::KroneBonk);
         }
-        PRUEFE(bonk == x.kroneSoll() && x.boss.z == BZ::Wanken && x.boss.lohn && x.krone.z == KZ::Sitzt);
+        PRUEFE(bonk == x.zielStuecke() && x.boss.z == BZ::Wanken && x.boss.lohn && x.krone.z == KZ::Sitzt);
         PRUEFE(x.boss.leben == leben);
         PRUEFE(x.sp[0].leben == x.sp[0].maxLeben);
         for (int t = 0; t < 60; t++) x.tick({});
@@ -92,7 +88,6 @@ int main() {
         PRUEFE(x.krone.z == KZ::Fliegt && x.sp[0].z == SZ::Frei);
         for (int t = 0; t < 30; t++) x.tick({});
         PRUEFE(x.kroneTraegt() == 1);
-        while (x.boss.z == BZ::Wanken) x.tick({});
         bool weg = false;
         int t = 0;
         for (; t < 1500 && x.boss.z == BZ::Klau; t++) x.tick({}), weg |= gab(x, EA::KroneWeg);
@@ -110,30 +105,39 @@ int main() {
         for (t = 0; t < 600; t++) x.sp[0].leben = x.sp[0].maxLeben, x.tick({});
         PRUEFE(x.krone.z == KZ::Sitzt && x.boss.z != BZ::Klau);
     }
-    puts("Vor der Jagd ist er nicht zu besiegen. Ein Computer wirft sie nicht im Wanken weg, ein Riese stampft lieber");
-    for (int st = 0; st < 4; st++) {
-        Welt x = koenig(2, Stufe(st), 7);
-        for (int t = 0; t < 400 && x.boss.z == BZ::Wanken; t++) x.bossTest(), x.tick({});
-        PRUEFE(x.boss.leben == x.boss.maxLeben / 4 && x.boss.z == BZ::Klau);
-        for (int t = 0; t < 3000 && !x.krone.gejagt; t++) x.sp[0].leben = x.sp[1].leben = 9, x.tick({});
-        PRUEFE(x.krone.gejagt);
-        x.bossTest();
-        PRUEFE(x.boss.z == BZ::Befreit);
-        Welt y = koenig(2, Stufe(st), 7);  // Neustart in der zweiten Hälfte: Auch dann kommt die Jagd
-        for (int t = 0; t < 140; t++) y.sp[0].z = y.sp[1].z = SZ::Blase, y.sp[0].leben = y.sp[1].leben = 0, y.tick({});
-        for (int t = 0; t < 900 && y.krone.z == KZ::Sitzt; t++) {
-            for (auto& q : y.sp) q.z = q.aktiv && q.z == SZ::Blase ? SZ::Frei : q.z, q.leben = 9;
-            if (y.boss.phase) y.bossTest();
-            y.tick({});
-        }
-        PRUEFE(y.boss.phase == 1 && y.boss.leben > 0 && y.krone.z == KZ::Liegt);
+    puts("Letzte Runde: Nach dem ersten Bonk kleben sie zusammen, und er spuckt wieder Pustepilze");
+    {
+        Welt x = koenig(1, Stufe::Mittel, 5);
+        x.boss.phase = x.haltepunkt = 2, x.zielNeu();
+        PRUEFE(x.aufgabe() == ZS::Krone);
+        x.zielTest();
+        x.boss.z = BZ::Laeuft;
+        x.tick({});
+        PRUEFE(x.boss.teil[1] < 0 && x.boss.phase == 2 && x.aufgabe() == ZS::Pilz && x.ge[size_t(x.boss.teil[0])].dick > 1);
+        int pilze = 0;
+        for (int t = 0; t < 300; t++) x.sp[0].leben = 9, x.tick({}), pilze = std::max(pilze, int(x.zielOrte().size()));
+        PRUEFE(pilze > 0);
+        // weggeschossen, und zwar quer über den Platz: Er trifft
+        for (int t = 0; t < 600 && x.zielOrte().empty(); t++) x.sp[0].leben = 9, x.tick({});
+        for (auto& g : x.ge)
+            if (g.lebt && g.art == Art::Pustepilz) {
+                const V2 o = x.ge[size_t(x.boss.teil[0])].pos;
+                x.boss.z = BZ::Laeuft, x.boss.t = 0, x.boss.dauer = 200;
+                g.pos = o + norm(x.feldMitte() + V2{3, 0} - o) * 8, g.z = GZ::Laeuft;
+                const int vorher = x.zielFertig();
+                x.kickTest(int(&g - x.ge.data()), norm(o - g.pos));
+                for (int t = 0; t < 90; t++) x.sp[0].leben = 9, x.tick({});
+                PRUEFE(x.zielFertig() > vorher || x.boss.z == BZ::Wanken);
+                break;
+            }
     }
+    puts("Ein Computer wirft sie nicht weg, ein Riese stampft lieber");
     for (int r = 0; r < 20; r++) {
         Welt x = koenig(2, Stufe::Mittel, 40 + r);
         nimm(x, 0);
         x.sp[0].computer = true;
         bool wurf = false;
-        while (x.boss.z == BZ::Wanken) x.tick({computerspieler(x, 0, .6f)}), wurf |= gab(x, EA::KroneWurf);
+        for (int t = 0; t < 30; t++) x.tick({computerspieler(x, 0, .6f)}), wurf |= gab(x, EA::KroneWurf);
         PRUEFE(!wurf && x.kroneTraegt() == 0);
         x.sp[0].kraft = Kr::Riese, x.sp[0].kraftZeit = 300;
         x.tick({});
@@ -164,7 +168,7 @@ int main() {
                         const int leben = x.boss.leben;
                         x.tick(e);
                         if (x.boss.z != BZ::Befreit) x.boss.leben = leben;
-                        bonk |= x.boss.z == BZ::Wanken && x.boss.lohn && x.krone.ruhe > 0;
+                        bonk |= gab(x, EA::KroneBonk);
                     }
                     PRUEFE(t < 60 * 60);
                     for (auto& q : x.sp) nach += q.aktiv ? q.leben : 0;

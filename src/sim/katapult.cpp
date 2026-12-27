@@ -143,7 +143,7 @@ void Welt::katapultTakt() {
         }
         if (d.art == DA::Katapult && d.wer >= 0 && (!sp[d.wer].aktiv || &dinge[std::max(0, sp[d.wer].schuetze)] != &d))
             d.wer = -1, d.spannt = 0;
-        if (d.art == DA::Seil && d.prall > 0) d.prall--;
+        if (d.art == DA::Seil && d.prall > 0 && !(d.nr && boss.z == BZ::Angriff && boss.angriff == 0)) d.prall--;  // rennt er schon, hält das Stolperseil
     }
     for (auto& s : steine) {
         if (s.t < 0 || ++s.t < s.dauer) continue;
@@ -307,8 +307,17 @@ bool Welt::katapultSpiel() {
 
 // ---------- Seil am Burgtor ----------
 // Zieht jemand daran, während der Anklopfer Anlauf nimmt, schwingt das Tor auf und er rast ins Leere
+// Dazu ein Stolperseil quer über seine Bahn: gespannt fällt er darüber
 bool Welt::seilFrei(const Ding& d) const {
-    return d.prall <= 0 && boss.art == BA::Anklopfer && boss.z == BZ::Angriff && boss.angriff == 0 &&
-           boss.schritt % 2 == 1 && !boss.offen && !boss.luft && boss.t > boss.ansage / 3;
+    if (d.nr) return d.prall <= 0 && aufgabe() == ZS::Falle;
+    if (zielFest() && aufgabe() != ZS::Seil) return false;
+    return d.prall <= 0 && boss.art == BA::Anklopfer && boss.z == BZ::Angriff && boss.angriff == 0 && !boss.offen && !boss.luft &&
+           (zielFest() || (boss.schritt % 2 == 1 && boss.t > boss.ansage / 3));  // mit Ziel schon, während er zurückgeht
+}
+int Welt::fallensteller() const {
+    if (aufgabe() == ZS::Falle)
+        for (auto& d : dinge)
+            if (d.art == DA::Seil && d.nr && d.prall > 0) return std::max(0, d.hilft);
+    return -1;
 }
 }  // namespace sim

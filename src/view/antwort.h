@@ -71,12 +71,18 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::Abprall:
             if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
             break;
-        case EA::SchildKling: hart(int(e.wert), "Schild! Kurz warten!"); break;
+        case EA::SchildKling: if (!w.zielFest()) hart(int(e.wert), "Schild! Kurz warten!"); break;
         case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
-        case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;
-        case EA::Knoten: alle("Er hängt fest: draufhauen!"); break;
-        case EA::SeilZug: ja('Y', "Das Tor geht auf!"); break;
+        case EA::PanzerAb: {
+            const auto& z = ZIELWORTE[size_t(std::clamp(int(e.nach.x) / 10, 0, ZIELARTEN - 1))];
+            const int n = int(e.nach.x) % 10, soll = int(e.nach.z);
+            const auto t = std::string(z.ja) + (n < soll ? TextFormat(" Noch %d", soll - n) : "");
+            z.taste == 'A' && antwortMensch(w, wer) ? ja('A', t) : alle(t);
+            break;
+        }
+        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : ZIELWORTE[size_t(std::clamp(int(e.nach.x), 0, ZIELARTEN - 1))].nein); break;
+        case EA::SeilZug: ja('Y', e.nach.x > .5f ? "Das Seil ist stramm!" : "Das Tor geht auf!"); break;
         case EA::InsHeu: alle("Er steckt im Heu!"); break;
         case EA::Los: {
             const int freund = int(e.nach.x);
@@ -194,7 +200,8 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
         case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;
         case EA::KroneBonk: alle(e.wert < 1 ? "Beide schwindlig: draufhauen!" : TextFormat("Bonk! Noch %d-mal", int(e.wert))); break;
-        case EA::YetiSchmilzt: alle("Sein Pelz schmilzt: draufhauen!"); break;
+        case EA::YetiSchmilzt:
+            if (!w.zielFest()) alle("Sein Pelz schmilzt: draufhauen!"); break;
         case EA::YetiFeuer:
             if (const int i = antwortNah(w, e.pos, 3); i >= 0) antworte(i, true, 'Y', "Das Feuer brennt!", w.sp[size_t(i)].pos);
             break;

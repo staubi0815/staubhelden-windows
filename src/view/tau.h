@@ -105,7 +105,7 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
             wackel = 1;
             ringsum(FA::Staub, e.pos + V2{0, 1}, .3f, 22, 1.4f, 44, {216, 196, 164, 255}, .16f, .03f);
             ringsum(FA::Stern, e.pos + V2{0, 1}, 2, 18, .5f, 54, WHITE, .16f, .1f);
-            melden("Plumps! Er sitzt auf dem Po. Jetzt drauf!", GELB, 200);
+            if (!w.zielFest()) melden("Plumps! Er kippt um. Jetzt drauf!", GELB, 200);
             return true;
         case EA::TauVerloren:
             wackel = std::max(wackel, .7f);

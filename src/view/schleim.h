@@ -126,7 +126,13 @@ static void koenigZiel(const Welt& w, int k, float& hoch, float& y) {
     } else if (b.z == BZ::Laeuft && dran) {
         float c = fmodf(T, 26) / 26;
         y = c > .3f ? 1.7f * (c - .3f) * (1 - c) / .5f : 0, hoch = c > .3f ? 1.08f : .86f;
-    } else if (b.z == BZ::Wanken)
+    } else if (b.z == BZ::Wanken && w.zielFest())  // K.O.: platt wie ein Pfannkuchen
+        hoch = .42f + .04f * sinf(t * .12f + float(k));
+    else if (b.z == BZ::Rappelt)
+        hoch = t < 22 ? .42f + .16f * sinf(t * .9f) : 1.25f, y = t < 22 || t > 44 ? 0 : 3.f * (t - 22) * (44 - t) / 484;
+    else if (b.z == BZ::Klau && w.krone.z == KZ::Liegt && w.krone.satz <= 0)  // schwindlig
+        hoch = .84f + .08f * sinf(t * .2f + 2 * float(k));
+    else if (b.z == BZ::Wanken)
         hoch = b.angriff == 2 && dran ? .3f : .8f + .05f * sinf(t * .12f);
     else if (b.z == BZ::Wandel)
         hoch = 1 + (t < 88 ? .16f * sinf(t * .8f) * t / 88 : 0);
@@ -161,7 +167,8 @@ static void koenigZiel(const Welt& w, int k, float& hoch, float& y) {
             }
 }
 static float koenigGroesse(const Welt& w, int k) {
-    return w.ge[std::max(0, w.boss.teil[k])].dick > .8f ? KOENIG_GROSS : KOENIG_HALB;
+    const float d = w.ge[std::max(0, w.boss.teil[k])].dick, voll = w.zielFest() && w.aufgabe() == ZS::Pilz ? 1 + .13f * float(w.zielFertig()) : 1;  // jeder Pilz bläst ihn weiter auf
+    return (d > 1.1f ? KOENIG_GROSS * 1.12f : d > .8f ? KOENIG_GROSS : KOENIG_HALB) * voll;
 }
 static void koenigTakt(const Welt& w) {
     auto& b = w.boss;
@@ -188,11 +195,12 @@ static void kroneFrei(const Welt& w) {
     if (q.z == KZ::Liegt) {
         const float f = std::min(1.f, q.t / 26.f);
         stelle(T_KRONE, q.von + (q.ort - q.von) * f, .12f + 5 * f * (1 - f) + (f < 1 ? 0 : .08f * (1 + sinf(T * .12f))),
-               f < 1 ? f * 11 : T * .03f, 1.15f, .3f * (1 - f), Color{255, 206, 72, 255}, .18f + .14f * sinf(T * .15f));
+               f < 1 ? f * 11 : T * .03f, 1.5f, .3f * (1 - f), Color{255, 206, 72, 255}, .18f + .14f * sinf(T * .15f));
     } else if (q.z == KZ::Kopf) {
         const auto& p = w.sp[q.wer];
-        stelle(T_KRONE, p.pos, 2.28f * p.gross + .05f * fabsf(sinf(T * .25f)), atan2f(p.blick.x, p.blick.z), .92f,
-               .12f + .05f * sinf(T * .25f));
+        auto& l = stelle(T_KRONE, p.pos, 2.28f * p.gross + .05f * fabsf(sinf(T * .25f)), atan2f(p.blick.x, p.blick.z), .92f,
+                         .12f + .05f * sinf(T * .25f));
+        sigAn(l, zielTon(w, p.pos));
     } else {
         const float f = std::min(1.f, q.t / 24.f);
         const V2 z = q.wer >= 0 ? w.sp[q.wer].pos : q.ort;
@@ -227,7 +235,8 @@ static void koenigLage(const Welt& w) {
         float s = koenigGroesse(w, k), dreh = std::clamp(atan2f(g.blick.x, g.blick.z), -1.f, 1.f), roll = 0, y = f.y;
         V2 p = g.pos;
         int was = b.z == BZ::Wanken ? T_SK_SCHWINDLIG : T_SK;
-        if (b.z == BZ::Wanken && !(b.angriff == 2 && k == b.krone)) roll = .1f * sinf(t * .09f + k);
+        if (b.z == BZ::Klau && w.krone.z == KZ::Liegt && w.krone.satz <= 0) was = T_SK_SCHWINDLIG, roll = .12f * sinf(t * .09f + float(k) * 2);
+        if (b.z == BZ::Wanken && !w.zielFest() && !(b.angriff == 2 && k == b.krone)) roll = .1f * sinf(t * .09f + k);
         if (b.z == BZ::Wandel) roll = t < 88 ? .08f * sinf(t * 1.1f) * t / 88 : 0;
         if (b.z == BZ::Angriff && b.angriff == 3 && b.schritt == 3) {  // rollt über den Boden, um seine Mitte
             dreh = 0;
@@ -249,6 +258,10 @@ static void koenigLage(const Welt& w) {
             ton = {255, 90, 70, 255}, ts = .3f;
         else if (g.frost > 0)
             ton = {130, 200, 255, 255}, ts = .3f;
+        else if (w.zielFest() && (w.panzerDa() || b.z == BZ::Wanken)) {
+            const SigTon s2 = w.panzerDa() ? sigPanzerTon(zielPrallt) : sigOffenTon(T);
+            ton = s2.c, ts = s2.s;
+        }
         weich(was, p, y, dreh, s, f.hoch, roll, ton, ts);
         if (k == b.krone && kroneFlug >= 1 && w.krone.z == KZ::Sitzt)
             stelle(T_KRONE, p, kroneY, dreh + .2f, s * 1.15f, .06f * sinf(T * .2f) * (kroneV != 0));
@@ -318,12 +331,10 @@ static bool schleimEreignis(const Welt& w, const Ereignis& e) {
         case EA::KroneKullert:
             sagt("Hoppla! Die Krone!", e.pos, GELB);
             ringsum(FA::Stern, e.pos, 1.f, 9, .4f, 34, WHITE, .08f, .08f);
-            if (!viewRat) melden("Schnappt euch die Krone!", GELB, 200);
             return true;
         case EA::KroneHat:
             plus(FA::Ring, e.pos, .1f, 2.4f, 20, GELB);
             ringsum(FA::Stern, e.pos, 1.8f, 8, .4f, 34, WHITE, .07f, .07f);
-            if (w.boss.z != BZ::Klau) melden("Gleich jagen sie dich! Lock sie ineinander", GELB, 230);
             return true;
         case EA::KroneWurf:
             sagt("Fang!", e.pos, WHITE);
@@ -336,7 +347,6 @@ static bool schleimEreignis(const Welt& w, const Ereignis& e) {
             spritzer(e.pos, 3, 16);
             ringsum(FA::Stern, e.pos, 1.4f, 14, .5f, 44, WHITE, .16f, .1f);
             sagt("BONK!", e.pos + V2{0, -1}, GELB);
-            if (e.wert < 1 && !viewRat) melden("Den beiden ist schwindlig. Jetzt drauf!", GELB, 200);
             return true;
         case EA::Halt: {
             V2 o = w.karren.pos + w.karren.blick * 2.4f;

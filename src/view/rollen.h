@@ -111,6 +111,7 @@ static void kugelRollt(const Welt& w) {
                      schmilzt > 0 ? Color{120, 190, 255, 255} : Color{255, 236, 150, 255},
                      schmilzt > 0 ? .2f + .1f * sinf(w.takt * .3f) : blitz);
     gedreht(l, kDreh);
+    if (w.aufgabe() == ZS::Kugel) sigAn(l, SigTon{SIG_GELB, (k.r < w.turmKugel() ? .2f : .3f) + .3f * sigAtem(float(w.takt))});
     for (auto& q : klebtDran) {
         const Dreh3 d = kDreh.mal(q.lage);
         const Vector3 n = d.vor({0, 1, 0}), p = kugelPunkt(w, {n.x * .93f, n.y * .93f, n.z * .93f});
@@ -152,6 +153,15 @@ static void rollenBoden(const Welt& w) {
             }
     if (k.weg) return;
     flach(zei(6), k.pos, .045f, k.r * 1.5f, 0, {60, 70, 130, 120});
+    if (w.aufgabe() == ZS::Kugel) {
+        if (k.r < w.turmKugel()) kreis(k.pos, .06f, w.turmKugel() + .35f, SIG_GELB, .14f, .06f);  // so groß muss sie noch werden
+        else {
+            V2 hin = w.ge[size_t(w.boss.vorn())].pos;
+            for (int n : w.boss.teil)
+                if (n >= 0 && laenge(w.ge[size_t(n)].pos - k.pos) < laenge(hin - k.pos)) hin = w.ge[size_t(n)].pos;
+            zielWinkel(k.pos + norm(hin - k.pos) * k.r, hin, float(w.takt));
+        }
+    }
     if (!rollLaeuft(w) || k.fertig) return;
     const float soll = w.rollSoll(k.nr), T = w.takt;
     if (!w.rollPasst())
@@ -237,12 +247,13 @@ static void turmSoll(const Welt& w, int nr, int hoch, Turmteil* soll, float& fol
             const bool wirft = (b.schritt % 2 ? 0 : 1) == nr;
             const float an = std::max(1, b.dauer - (62 - 6 * int(w.stufe)));
             if (wirft) s.kipp = t < an ? -.3f * t / an : .5f * expf(-(t - an) * .12f);
-        } else if (b.z == BZ::Wanken) {  // ein Haufen Wichte, allen ist schwindlig
+        } else if (b.z == BZ::Wanken || (b.z == BZ::Rappelt && t < 24)) {  // ein Haufen Wichte, allen ist schwindlig
             const float a = n * 2.4f + nr, r = .5f + .3f * n;
             s.p = {o.x + r * sinf(a), n < 2 ? .5f * n : .05f, o.z + r * .8f * cosf(a)};
             s.roll = (n % 2 ? .5f : -.5f) + .16f * sinf(T * .2f + n), s.kipp = .2f * sinf(T * .13f + n * 2);
             s.dreh = a * .4f, folgt = .2f;
-            if (b.dauer - t < 24) s.p = {o.x, y, o.z}, s.roll = 0;
+            if (b.z == BZ::Rappelt) s.p.y += .25f * fabsf(sinf(t * .5f + float(n))), s.roll *= 1.4f;  // rappeln sich auf
+            else if (!w.zielFest() && b.dauer - t < 24) s.p = {o.x, y, o.z}, s.roll = 0;
         } else if (b.z == BZ::Luecke)
             s.roll = .14f * sinf(T * .16f + n * .6f);
     }
@@ -341,7 +352,7 @@ static void rollenZeichen(const Welt& w) {
     const auto& k = w.roll;
     if (!k.da || w.gewonnen || w.wahlZeit || w.wellenPause > 0 || k.weg) return;
     if (rollLaeuft(w) && w.spiel.runde == 0) return;
-    if (!gerollt && !k.fertig) {
+    if (!gerollt && !k.fertig && !w.hatZiel()) {
         hinPfeil(k.pos, 2 * k.r + .9f, GOLDGELB, w.takt);
         const Vector2 m = bildOrt({k.pos.x, 0, k.pos.z}, kam);
         viewText("Dagegenlaufen!", std::clamp(m.x, 160.f, 1120.f), std::clamp(m.y + 40, 130.f, 600.f), 34, GOLDGELB, 1);
@@ -454,6 +465,7 @@ static bool rollenEreignis(const Welt& w, const Ereignis& e) {
             stiebt({o.x - .4f, o.z}, 12, .9f, .06f, 1);
             wackel = std::max(wackel, .4f);
             sagt("Boing!", o + V2{-1.5f, 0}, GOLDGELB);
+            if (w.hatZiel()) return sagt("Zu klein!", o, SIG_GELB), true;
             melden("Noch zu klein! Rollt sie durch frischen Schnee", {255, 214, 150, 255}, 170);
             return true;
         case EA::RollBricht: {

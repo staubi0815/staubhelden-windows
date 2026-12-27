@@ -146,9 +146,57 @@ int main(int argc, char** argv) {
                        k, n, a.takte / 60 / viel, 100 * (a.ton + a.genau) / std::max(1, a.ton + a.genau + a.weg),
                        100 * a.genau / std::max(1, a.ton + a.genau + a.weg), double(a.nochmal) / viel);
             }
-    {  // rollt in ein Feuer: aller Schnee weg, er wankt, das Feuer ist eine Weile aus
+    {  // Abenteuer: zweimal ins Feuer, dann K.O. In der letzten Runde fällt der Zapfen einer Wolke, die man über ihn führt
+        Welt x = platz(bossNr, {0, -1, -1, -1}, Stufe::Mittel, 3);
+        x.sp[0].computer = false;
+        while (x.boss.z != BZ::Laeuft) x.tick({});
+        auto rein = [&] {  // lockt ihn in ein brennendes Feuer
+            for (auto& d : x.dinge)
+                if (d.art == DA::Feuerschale && !d.nr) {
+                    x.ge[size_t(x.boss.teil[0])].pos = d.pos + V2{d.pos.x < x.feldMitte().x ? 5.f : -5.f, 0};
+                    const V2 o = d.pos + V2{d.pos.x < x.feldMitte().x ? -1.6f : 1.6f, 0};
+                    x.bossTest(0);
+                    x.tick({});
+                    for (int t = 0; t < 500 && !gab(x, EA::YetiSchmilzt); t++) x.sp[0].pos = o, x.sp[0].leben = 6, x.sp[0].schutz = 9, x.tick({});
+                    return gab(x, EA::YetiSchmilzt);
+                }
+            return false;
+        };
+        PRUEFE(x.aufgabe() == ZS::Feuer);
+        const int voll = x.boss.leben;
+        PRUEFE(rein() && x.zielFertig() == 1 && x.boss.z == BZ::Luecke && x.boss.leben == voll);
+        PRUEFE(rein() && x.boss.z == BZ::Wanken && x.yeti.masse < .01f);
+        for (int r = 1; r < 3; r++) {
+            x.bossTest();
+            for (int t = 0; t < 900 && (x.boss.phase < r || x.boss.z != BZ::Laeuft); t++) x.sp[0].leben = 6, x.tick({});
+            PRUEFE(x.boss.phase == r && x.boss.z == BZ::Laeuft);
+        }
+        PRUEFE(x.aufgabe() == ZS::Zapfen);
+        int gelb = 0, da = 0;
+        for (int t = 0; t < 900 && x.aufgabe() == ZS::Zapfen; t++) {
+            const auto& q = x.yeti.wolke[0];
+            const V2 g = x.ge[size_t(x.boss.teil[0])].pos;
+            x.sp[0].pos = g + (q.da() ? norm(g - q.pos) : V2{0, 1}) * 3.f, x.sp[0].leben = 6, x.sp[0].schutz = 9;
+            x.tick({});
+            da += q.da(), gelb += !x.zielOrte().empty() && x.zielOrte()[0].jetzt;
+        }
+        PRUEFE(da > 20 && gelb > 20 && x.zielFertig() == 1 && x.aufgabe() == ZS::Feuer && !x.yeti.wolke[0].da());
+        PRUEFE(std::none_of(x.dinge.begin(), x.dinge.end(), [](auto& d) { return d.art == DA::Feuerschale && !d.nr; }));  // erst muss jemand eines anzünden
+        PRUEFE(!x.zielOrte().empty() && x.zielOrte()[0].jetzt);
+        // Wer mit der Wolke stehen bleibt, bekommt den Zapfen selbst ab
+        x.zielNeu();
+        bool faellt = false;
+        for (int t = 0; t < 700 && !faellt; t++) {
+            x.ge[size_t(x.boss.teil[0])].pos = x.feldMitte() + V2{10, 0}, x.sp[0].pos = x.feldMitte() + V2{-10, 0}, x.sp[0].leben = 6;
+            x.tick({});
+            for (auto& f : x.gf) faellt |= f.lebt && f.zapfen && f.von < 0 && f.r > 1.2f;
+        }
+        PRUEFE(faellt && x.zielFertig() == 0);
+    }
+    {  // Arena: ohne Panzer. Rollt in ein Feuer: aller Schnee weg, er wankt, das Feuer ist eine Weile aus
         Welt x = platz(bossNr, {0, -1, -1, -1}, Stufe::Mittel, 3);
         while (x.boss.z != BZ::Laeuft) x.tick({});
+        x.boss.panzer.offen = true;
         int schale = -1;
         for (size_t k = 0; k < x.dinge.size(); k++)
             if (x.dinge[k].art == DA::Feuerschale) schale = int(k);

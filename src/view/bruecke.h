@@ -343,7 +343,7 @@ static void kroneBoden(const Welt& w) {  // Ring um die liegende Krone, in der J
     if (w.boss.z != BZ::Klau || k.z != KZ::Kopf || w.boss.teil[1] < 0) return;
     const V2 a = w.ge[w.boss.teil[0]].pos, b = w.ge[w.boss.teil[1]].pos;
     const bool kommen = k.satz > 0 && k.satz <= w.kroneSprung();
-    if (!kommen) kreis((a + b) * .5f, .05f, 1.1f + .1f * sinf(T * .2f), {150, 255, 150, 255}, .24f, .55f);
+    if (!kommen) kreis((a + b) * .5f, .05f, 1.1f + .1f * sinf(T * .2f), SIG_GELB, .24f, .55f);  // hierher locken
 }
 static void kroneZeichen(const Welt& w) {
     if (!w.bossKampf() || w.gewonnen || w.wahlZeit || w.krone.z == KZ::Sitzt) return;
@@ -355,18 +355,9 @@ static void kroneZeichen(const Welt& w) {
     const auto& p = w.sp[i];
     const Vector2 m = bildOrt({p.pos.x, 3.5f, p.pos.z}, kam);
     const float x = std::clamp(m.x, 150.f, 1130.f), y = std::clamp(m.y - 22, 210.f, 560.f);
-    if (w.boss.z != BZ::Klau) return viewText("Gleich geht es los!", x, y, 32, {255, 226, 120, 255}, 1);
     const bool kommen = k.satz > 6 && k.satz <= w.kroneSprung();
-    viewText(kommen       ? "Weg da!"
-             : k.satz < 0 ? "Zwischen die beiden!"
-                          : "Warte ...",
-             x, y, kommen ? 44 : 32, kommen ? Color{255, 150, 110, 255} : Color{170, 246, 150, 255}, 1);
+    if (kommen) viewText("Weg da!", x, y, 44, {255, 150, 110, 255}, 1);
     if (viewArt[i] && w.kroneFreund(i) >= 0 && !kommen)
         tastenRing({std::clamp(m.x + 96, 90.f, 1190.f), std::clamp(m.y + 128, 205.f, 560.f)}, 0, viewArt[i] == 2,
                    "zuwerfen", T, false, true);
-    for (int n = 0; n < w.kroneSoll(); n++) {  // so viele Bonks fehlen noch
-        const Vector2 o{948 + n * 42.f, 56};
-        DrawCircleV(o, 18, {40, 30, 62, 235});
-        DrawCircleV(o, 13, n < k.bonk ? Color{255, 214, 84, 255} : Color{92, 76, 122, 255});
-    }
 }

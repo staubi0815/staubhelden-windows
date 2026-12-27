@@ -30,10 +30,38 @@ void Welt::turmLohn(V2 wo, int wer) {
     turm.laeuft = false, turm.kippt.fill({});
     for (auto& f : gf)
         if (f.von >= 0) f.lebt = false;
+    if (zielFest()) {  // ein Stück ist weg, der Angriff vorbei
+        panzerAb(ZS::Kugel, wo, wer);
+        if (boss.z != BZ::Wanken) bossSitzt(60);
+        return;
+    }
     gutschrift(wer, 10);
     boss.wanken = 0, boss.folge = -1, boss.lohn = true;
     melde(EA::BossWankt, wo);
     bossZustand(BZ::Wanken, 230);
+}
+// Abenteuer: Die Kugel liegt nah bei den Helden, damit sie sie gleich sehen, aber nie dicht am Turm oder an einem Fels
+V2 Welt::turmPlatz() const {
+    V2 m;
+    int n = 0;
+    for (auto& p : sp)
+        if (p.aktiv && p.z != SZ::Blase) m = m + p.pos, n++;
+    m = n ? m * (1.f / float(n)) : feldMitte();
+    V2 best = feldMitte();
+    float gut = -1e6f;
+    for (int k = 0; k < 24; k++) {
+        const float w = float(k % 12) * .5236f;
+        V2 o = m + V2{sinus(w), kosinus(w) * .75f} * (k < 12 ? 4.2f : 6.f);
+        imFeld(o, 1.8f);
+        float nah = 99;
+        for (int t : boss.teil)
+            if (t >= 0) nah = std::min(nah, laenge(ge[size_t(t)].pos - o));
+        for (auto& d : dinge)
+            if (d.art == DA::Eisfels) nah = std::min(nah, laenge(d.pos - o) * 1.3f);
+        const float wert = std::min(nah, 4.5f) * 3 - laenge(o - m) * .5f - std::max(0.f, o.z - m.z) * .4f;  // weiter unten verdeckt sie die Leiste
+        if (wert > gut) gut = wert, best = o;
+    }
+    return best;
 }
 // Läuft immer mit: Kugel gegen Turm, neue Kugel, liegende Türme
 void Welt::turmTakt() {
@@ -41,7 +69,7 @@ void Welt::turmTakt() {
     auto& k = roll;
     auto& t = turm;
     if (b.z != BZ::Angriff) t.laeuft = false;
-    if (b.z != BZ::Angriff && b.z != BZ::Wanken) t.kippt.fill({});
+    if (b.z != BZ::Angriff && b.z != BZ::Wanken && b.z != BZ::Luecke) t.kippt.fill({});
     if (b.z == BZ::Befreit) return k.klebt.fill(0), void(k.da = false);
     if (k.weg) {
         if (++k.weg < 60 || --t.neu > 0) return;
@@ -57,7 +85,7 @@ void Welt::turmTakt() {
                     if (d.art == DA::Eisfels) nah = std::min(nah, laenge(d.pos - o) * 2);
                 if (nah > weit) weit = nah, best = o;
             }
-        rollNeu(best, RO_KLEIN);
+        rollNeu(zielFest() ? turmPlatz() : best, RO_KLEIN);
         for (int i = 0; i < MAX_SPIELER; i++) rollRand(sp[i].pos, .5f);
         return;
     }
@@ -70,7 +98,16 @@ void Welt::turmTakt() {
         if (laenge(d) > k.r + .55f + g.dick) continue;
         const V2 r = laenge(d) > .02f ? norm(d) : V2{1, 0};
         const float v = punkt(k.v, r);
-        if (v < 1.5f) {
+        const bool steht = zielFest() && b.z != BZ::Wanken;
+        if (v >= 1.5f && steht && k.r < turmKugel()) {  // zu klein: Sie prallt ab, zurück in den Schnee
+            k.pos = g.pos - r * (k.r + .6f + g.dick);
+            imFeld(k.pos, k.r);
+            k.v = r * -6.5f + V2{r.z, -r.x} * (g.pos.z > feldMitte().z == r.x > 0 ? 2.5f : -2.5f);
+            melde(EA::RollKlein, k.pos, turmKugel() - k.r);
+            melde(EA::PanzerKling, g.pos, -1, El::Kein, r);
+            return;
+        }
+        if (v < 1.5f || (steht && aufgabe() != ZS::Kugel)) {
             k.pos = g.pos - r * (k.r + .55f + g.dick);
             imFeld(k.pos, k.r);
             continue;
@@ -84,6 +121,7 @@ void Welt::turmTakt() {
         k.weg = 1, k.v = {}, t.neu = 110;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (k.klebt[i] > 0) k.klebt[i] = 1;
+        if (steht) return turmLohn(wo, wer);
         const BZ vorher = b.z;
         const int phase = b.phase;
         bossTreffer(std::max(2, int(b.maxLeben * um)));
@@ -167,7 +205,7 @@ bool Welt::wichtelturm() {
         if (zwei && b.t == b.ansage + 14) melde(EA::TurmKippt, ge[b.teil[1]].pos, 1, El::Kein, t.kippt[1]);
         if (b.t < b.ansage + (zwei ? 20 : 8)) return false;
         b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[int(stufe)] * 5 / 4);
+        bossSitzt(w.br.luecke[int(stufe)] * 5 / 4);
         return true;
     }
     if (b.angriff == 2) {
@@ -185,7 +223,7 @@ bool Welt::wichtelturm() {
         if (b.t < b.ansage + TANZ_ZEIT + int(stufe) * 40) return false;
         t.laeuft = false;
         b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);  // ganz außer Puste
+        bossSitzt(w.br.luecke[int(stufe)]);  // ganz außer Puste
         return true;
     }
     // Hin und Her: beide nehmen einen Helden in die Mitte und werfen sich eine große Kugel zu

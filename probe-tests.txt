@@ -1,0 +1,17 @@
+test_haenger 1 1-5
+test_haenger 1 2-4
+test_haenger 1 3-3
+test_haenger blase 3-3
+test_haenger blase 1-5
+zufall 3 1-5
+zufall 3 2-4
+zufall 3 3-3
+zufall 3 3-5
+test_rollen
+test_arena
+test_tor
+test_katapult
+test_kraft
+test_krone
+test_gleich
+test_bande

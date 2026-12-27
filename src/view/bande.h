@@ -170,6 +170,10 @@ static void bandeBild(const Welt& w, int i) {
         }
         case Art::Pustepilz: {
             auto& l = stelle(T_PUSTEPILZ, g.pos, laeuft ? .07f * fabsf(sinf(t)) : 0, dreh, 1.12f, 0, ton.c, ton.s);
+            if (const SigTon s = zielTon(w, g.pos); s.s > 0 && ton.s <= .01f) {  // gelb, und zwischendurch rot, wenn er gleich pufft
+                const SigTon rot = sigKnalltTon(float(g.dauer - g.t));
+                sigAn(l, g.z == GZ::Ansage && rot.s > .5f ? rot : s), l.skal *= 1.15f;
+            }
             gross(l, ruck);
             if (laeuft) l.form[3] = .16f * sinf(t);
             if (g.gekickt) {  // hüpft als Kugel davon

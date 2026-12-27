@@ -385,6 +385,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 if (d.nr == 5) throw std::runtime_error("unbekanntes Trugbild: " + als);
             }
             d.gefangen = x.value("gefangen", false);
+            if (d.art == DA::Seil && x.contains("bis")) d.nr = 1, d.loch = ort(x.at("bis"));  // ein Stolperseil
             d.pendelt = d.art == DA::Glocke && x.contains("bis");
             if (d.pendelt) d.loch = ort(x.at("bis"));
             if (d.art == DA::Busch || d.art == DA::Schlaefer || d.art == DA::Oase) d.schar = schar(x.at("schar"));
@@ -892,7 +893,7 @@ int Welt::dingBei(int i) const {
             continue;
         }
         if (d.art == DA::Seil) {
-            if (seilFrei(d) && laenge(d.pos - sp[i].pos) < nah) return int(k);
+            if (seilFrei(d) && std::min(laenge(d.pos - sp[i].pos), d.nr ? laenge(d.loch - sp[i].pos) : 99.f) < nah) return int(k);
             continue;
         }
         if (d.art == DA::Laterne && spiel.art == SA::Wuermchen) continue;  // die füllen nur die Glühwürmchen
@@ -944,7 +945,9 @@ void Welt::oeffne(int k) {
         return;
     }
     if (d.art == DA::Seil) {
-        d.auf = 0, d.prall = 600, d.t = 0;
+        constexpr int SPANNT[STUFEN] = {14, 9, 7, 5};  // so viele Sekunden bleibt das Stolperseil stramm
+        d.auf = 0, d.prall = d.nr ? SPANNT[int(stufe)] * TAKT : 600, d.t = 0, d.hilft = d.wer;
+        if (d.nr) return gutschrift(d.wer, 8), melde(EA::SeilZug, d.pos, float(d.wer), El::Kein, {1, 0});
         boss.offen = true;
         gutschrift(d.wer, 8);
         melde(EA::SeilZug, d.pos, float(d.wer));
