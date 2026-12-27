@@ -17,7 +17,7 @@ void Welt::armWerfen(int i, bool voll) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
     const bool werfer = ist(i, Held::Klapper, WERFER), schelm = ist(i, Held::Klapper, SCHELM);
-    const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], weit = (voll ? werfer ? w.k.arm_weit_voll : h.reichweite * 1.25f : h.reichweite) * (1 + ksWert(i, KS::Weit));
+    const float st = ladKraft(i), weit = (voll ? werfer ? w.k.arm_weit_voll : h.reichweite * 1.25f : h.reichweite) * (1 + ksWert(i, KS::Weit));
     const float tempo = ARM_TEMPO * (1 + ksWert(i, KS::Weit));  // weiter heißt auch schneller, sonst fehlt ihm der Arm länger
     const int dauer = int(weit / (tempo * DT));
     auto los = [&](V2 richtung) {
@@ -87,7 +87,7 @@ void Welt::kegeln(int i, const Eingabe& e, bool schluss) {
     p.blick = p.rolle, p.schub = {};
     p.pos = p.pos + p.rolle * (KEGEL_TEMPO * DT);
     if (p.t % 36 == 0) p.gestossen = 0;
-    const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)];
+    const float st = ladKraft(i);
     if (kurz) ksQuelle = Quelle::A, ksVoll = true;  // der kurze kommt aus dem aufgeladenen Angriff, der lange ist die Spezialattacke
     for (int g = 0; g < MAX_GEGNER; g++) {
         if (!ge[g].lebt || ge[g].z == GZ::Entsteht || ge[g].flach || (p.gestossen >> g & 1) || abstand(ge[g], p.pos) > (kann(i, Kann::Weiter) ? 1.3f : .95f)) continue;
@@ -131,7 +131,7 @@ void Welt::graben(int i, const Eingabe& e) {
     if (p.graebt < int(w.k.grab_lang) && (will ? p.graebt < 8 : e.renn || p.graebt < int(w.k.grab_kurz))) return;
     p.graebt = 0, p.grabPause = int(w.k.grab_pause * (1 - .15f * float(ksStufe(i, KS::Wind))));
     melde(EA::KnGraebt, p.pos, float(i), El::Kein, {3, w.k.grab_radius});
-    grabStoss(i, w.k.grab_radius, w.k.grab_schaden * (1 + w.k.besser_kraft * p.vb[int(Vb::Laden)]), 7);
+    grabStoss(i, w.k.grab_radius, w.k.grab_schaden, 7);
     p.z = SZ::Frei, p.t = 0;  // der Satz aus der Erde ist nur im Bild, so geht jeder Druck gleich
     p.schutz = std::max(p.schutz, 16);
 }
@@ -146,7 +146,7 @@ void Welt::grabStoss(int i, float r, float schaden, float wucht) {
 }
 float Welt::lockt(int i) const {  // so weit lockt der Knochenhaufen, 0: gar nicht
     if (sp[i].z != SZ::Haufen || sp[i].voll) return 0;
-    return w.k.haufen_lockt * (ist(i, Held::Klapper, SCHELM) ? 1.5f : 1.f) * (1 + .1f * sp[i].vb[int(Vb::Abwehr)]);
+    return w.k.haufen_lockt * (ist(i, Held::Klapper, SCHELM) ? 1.5f : 1.f);
 }
 void Welt::haufen(int i, bool halten) {
     auto& p = sp[i];
@@ -161,7 +161,7 @@ void Welt::haufen(int i, bool halten) {
     if (p.t % 24 == 12) melde(EA::KnKlappert, p.pos, float(i));
     if ((halten || p.t < 14) && p.t < int(w.k.haufen_dauer)) return;
     const bool schelm = ist(i, Held::Klapper, SCHELM);
-    const float r = w.k.haufen_radius * (schelm ? 1.35f : 1.f) * (1 + .1f * p.vb[int(Vb::Abwehr)]);
+    const float r = w.k.haufen_radius * (schelm ? 1.35f : 1.f);
     int n = 0;
     for (int g = 0; g < MAX_GEGNER; g++) {
         if (!ge[g].lebt || ge[g].z == GZ::Entsteht || abstand(ge[g], p.pos) > r) continue;

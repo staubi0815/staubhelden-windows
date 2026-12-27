@@ -199,6 +199,8 @@ static void wild(int r) {
     if (r % 3)  // sonst meint das Spiel, es wären nur Menschen da
         for (int i = 1; i < n; i++) x.sp[i].computer = z(2);
     x.taschen = r / 4 % 2;  // jede zweite Runde mit Rucksack
+    if (r % 2 && !plan.arena)  // und jede zweite mit dem, was die Helden bis hier gelernt haben
+        x.lerne(lernZahl(plan.nummer));
     int art[4] = {}, rest[4] = {};
     V2 weg[4];
     Welt vor = x;
@@ -350,6 +352,7 @@ static void sammler(int r) {
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
     x.starteLevel(w, plan, Stufe(r / 12 % 3), h, 31u * r + 5);
+    x.lerne(lernZahl(plan.nummer));
     for (int i = 1; i < n; i++) x.sp[i].computer = true;
     int truhen = 0, gibAuf = 0, letztes = -1, ziel = -1, naechst = 1 << 30;
     while (!x.gewonnen && x.takt < TAKT * 60 * (plan.arena ? 90 : 20)) {

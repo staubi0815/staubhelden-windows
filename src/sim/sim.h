@@ -135,8 +135,8 @@ struct WaffeWerte {
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
                                 X(kombi_feuerball) X(kombi_funkenflug) X(kombi_pause) X(retten) X(retten_weite)        \
-                                    X(retten_magier) X(retten_licht) X(besser_retten) X(besser_laden) X(besser_kraft) X(besser_abwehr) \
-                                        X(besser_haut) X(besser_team) X(saft_radius) X(saft_heilt) \
+                                    X(retten_magier) X(retten_licht) X(lern_kraft) X(lern_haerte) \
+                                        X(saft_radius) X(saft_heilt) \
     X(pfahl_radius) X(pfahl_ruhe) X(pfahl_pause) X(donner_schaden) X(donner_betaeubt) X(donner_ruhe)  \
     X(pfahl_selbst) X(pfahl_halb) X(pfahl_freund) X(pfahl_weit) X(totem_zeit) X(totem_takt) X(totem_gross) X(totem_heilt) X(hart_pfahl) X(hart_ruhe)                                                                                        \
         X(riese_zeit) X(riese_gross) X(riese_tempo) X(riese_radius) X(riese_schaden) X(riese_tritt) X(riese_wankt)     \
@@ -155,10 +155,21 @@ struct GegnerWerte {
 enum class Pf : uint8_t { Angriff, Spezial, Schutz };
 constexpr int PFADE = 3, PFAD_STUFEN = 12, KANN = 12;
 enum class Kann : uint8_t { Groesser, Dritter, Glut, Meister, Weiter, Rueckenwind, Echo, Geschenkt, Huelle, Dornen, Freund, Goldherz };  // je Weg vier, in dieser Reihenfolge
-// Verbesserungen nach der Richtung, immer dieselben drei. Herz ersetzt Team, wenn man allein spielt.
-enum class Vb : uint8_t { Laden, Abwehr, Team, Herz };
+// Im Abenteuer lernt jeder Held nach diesen Leveln etwas davon dazu und behält es, docs/LERNEN.md
+constexpr int LERNEN = 6;
+constexpr const char* LERN_NACH[LERNEN] = {"1-3", "2-3", "3-3", "4-3", "5-3", "6-3"};
+inline int lernZahl(const std::string& nummer) {  // so viel hat man gelernt, wenn man in diesem Level ankommt
+    int n = 0;
+    for (const char* l : LERN_NACH) n += nummer < "A" && l < nummer;  // Arena „A", Menüspiele „S": nichts
+    return n;
+}
+constexpr Kann LERNT[HELDEN][LERNEN] = {{Kann::Dritter, Kann::Dornen, Kann::Groesser, Kann::Rueckenwind, Kann::Meister, Kann::Freund},
+                                        {Kann::Dritter, Kann::Weiter, Kann::Glut, Kann::Echo, Kann::Freund, Kann::Geschenkt},
+                                        {Kann::Dritter, Kann::Rueckenwind, Kann::Groesser, Kann::Geschenkt, Kann::Glut, Kann::Meister},
+                                        {Kann::Weiter, Kann::Dritter, Kann::Huelle, Kann::Echo, Kann::Dornen, Kann::Goldherz},
+                                        {Kann::Dritter, Kann::Dornen, Kann::Weiter, Kann::Huelle, Kann::Echo, Kann::Goldherz}};
 struct AufstiegWerte {
-    int erste, mehr, herz, zweiHerzen;  // Punkte bis Stufe 2, Zuwachs je Stufe, halbe Herzen je Stufe und je Wahl
+    int erste, mehr, herz;  // Punkte bis zum ersten Herz, Zuwachs je Herz, halbe Herzen je Mal
     Schar gegner;                       // Punkte je Gegnerart
     std::array<int, HELDEN> held;       // eigene Punkte je Heldenart in Prozent, damit alle ähnlich viele sammeln
 };
@@ -2145,7 +2156,7 @@ struct Spieler {
     int schuetze = -1;                        // zielt an diesem Katapult
     int schiebt = 0;                          // Ticks am Rand der Gruppe
     int yFrisch = 0;                          // Y kurz vorher gedrückt: zählt noch, wenn der Schlag gerade ausläuft
-    std::array<int, 4> vb{};                  // Verbesserungen, siehe Vb
+    int lernt = 0;                            // so viel aus LERNT kann er schon. In der Arena nichts, da zählen die Wege
     std::array<int, PFADE> pfad{};            // Arena: so weit auf jedem Weg
     int schlagNr = 0, xNr = 0;                // so viele gewöhnliche Schläge und Spezialattacken schon, für jeden dritten und jede zweite
     int echo = 0, wind = 0;                   // Takte, bis die Spezialattacke nachklingt, und so lange läuft er schneller
@@ -2153,7 +2164,6 @@ struct Spieler {
     int echoArt = 0;                          // Tamo: welches Totem da nachklingt
     bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
     int huelleZeit = 0, freundZeit = 0;
-    std::array<int, 3> angebot{};
     int zeiger = 0;
     bool gewaehlt = false;
     // Eigene Punkte und wofür es sie gab, nur für Auszeichnungen
@@ -3318,7 +3328,16 @@ struct Welt {
     bool ksGross = false;    // und verdient eine große Zahl
     bool ksVoll = false;     // der Treffer kommt aus einer aufgeladenen Attacke
     int wahlSperre() const { return plan.arena ? 70 : 30; }  // Takte. Wer noch auf die Gegner einhämmert, soll nicht aus Versehen wählen
-    bool kann(int i, Kann k) const { return i >= 0 && i < MAX_SPIELER && spiel.art == SA::Keins && sp[size_t(i)].pfad[size_t(k) / 4] >= (int(k) % 4 + 1) * 3; }
+    bool kann(int i, Kann k) const { return i >= 0 && i < MAX_SPIELER && spiel.art == SA::Keins && (sp[size_t(i)].pfad[size_t(k) / 4] >= (int(k) % 4 + 1) * 3 || gelernt(i, k)); }
+    bool gelernt(int i, Kann k) const {
+        const auto& p = sp[size_t(i)];
+        for (int n = 0; n < p.lernt; n++)
+            if (LERNT[int(p.held)][n] == k) return true;
+        return false;
+    }
+    float lernHart = 1;  // so viel härter sind die Gegner dafür schon
+    void lerne(int n);
+    float ladKraft(int i) const { return 1 + w.k.lern_kraft * float(sp[size_t(i)].lernt); }  // mit jedem Gelernten wird Aufgeladenes etwas stärker
     void schmerzTest(int i, int schaden, V2 von, int angreifer) { schadeSpieler(i, schaden, von, angreifer); }  // nur für Tests
     int pfadRat(int i) const;  // diesen Weg nähme der Computer als Nächstes, -1: alles voll
     void pfadPlus(int i, int weg), pfadVerteilen(int i, int punkte), pfadSetzen(int i, const std::array<int, PFADE>& p);
@@ -3344,7 +3363,7 @@ struct Welt {
     bool verloren = false;                        // nur Hardcore: alle sind gefallen, das Level beginnt von vorn
     bool gewonnen = false, dauerbetrieb = false;  // dauerbetrieb: Messung, Gegner kommen immer nach
     int zielGegner = 0;
-    int teamStufe = 1, offen = 0;  // offen: noch nicht ausgesuchte Aufstiege
+    int teamStufe = 1, offen = 0;  // teamStufe: so oft war die Herzleiste voll, plus eins. offen: noch nicht ausgesuchte Wege (Arena)
     float teamPunkte = 0;
     int wahlZeit = 0;  // läuft, solange sich alle etwas aussuchen, sonst 0
     // Level: laufen, Truhen, Kampfplätze. Ohne Plan ist es die Arena mit den Wellen aus werte.json.

@@ -426,16 +426,14 @@ void Welt::geschosseUndZonen() {
     for (auto& s : gs) {
         if (!s.lebt || (lahm && s.art == GA::Feind)) continue;
         auto platzt = [&] {  // aufgeladene Zauberkugel. Eis friert ein, alles andere knallt
-            const auto& p = sp[s.besitzer];
-            float r = 1 + .12f * p.vb[int(Vb::Laden)];
             if (s.el != El::Eis)
-                knall(s.pos, (s.el == El::Feuer ? w.k.feuer_radius : s.el == El::Licht ? w.k.licht_kugel : w.k.kugel_radius) * r, s.schaden, s.el, 5, s.besitzer);
+                knall(s.pos, (s.el == El::Feuer ? w.k.feuer_radius : s.el == El::Licht ? w.k.licht_kugel : w.k.kugel_radius), s.schaden, s.el, 5, s.besitzer);
             else {
-                melde(EA::Explosion, s.pos, w.k.eis_radius * r, s.el);
-                pfaehleTreffen(s.pos, w.k.eis_radius * r, s.besitzer);
+                melde(EA::Explosion, s.pos, w.k.eis_radius, s.el);
+                pfaehleTreffen(s.pos, w.k.eis_radius, s.besitzer);
                 ksQuelle = Quelle::A;
                 for (int g = 0; g < MAX_GEGNER; g++)
-                    if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], s.pos) < w.k.eis_radius * r + .3f) {
+                    if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], s.pos) < w.k.eis_radius + .3f) {
                         schadeGegner(g, s.schaden, {}, 0, still(s.besitzer), Ha::Neben);
                         einfrieren(g, s.besitzer);
                     }
@@ -803,14 +801,14 @@ bool Welt::gegnerBei(V2 p, float weit, bool sichtbar) const {
     });
 }
 
-// Teamstufe steigt: alle bekommen ein Herz dazu, sind wieder gesund und aus ihren Blasen befreit.
+// Die Herzleiste ist voll: Alle bekommen ein Herz dazu, sind wieder gesund und aus ihren Blasen befreit. Der Kampf läuft weiter.
 void Welt::aufstieg() {
     teamPunkte -= teamZiel();
     teamStufe++;
-    offen++;
     melde(EA::Aufstieg, {}, float(teamStufe));
     for (auto& p : sp)
         if (p.aktiv) {
+            if (!p.gelernt && !plan.arena) p.gelernt = true, p.wahl = 0, melde(EA::Wechsel, p.pos, float(&p - sp.data()), elementVon(p));  // beim ersten Mal kommt die Waffe dazu
             p.maxLeben += w.auf.herz;
             p.leben = p.maxLeben;
             p.schutz = std::max(p.schutz, 90);
@@ -819,7 +817,6 @@ void Welt::aufstieg() {
         }
 }
 
-// Beim ersten Mal wählt jeder seine Richtung, danach eine von drei Verbesserungen.
 bool Welt::tausche(int i, int wahl) {
     auto& p = sp[size_t(i)];
     if (!p.aktiv || !p.gelernt || p.held == Held::Schnitzer || wahl == p.wahl || wahl < 0 || wahl >= p.waffen) return false;
@@ -828,29 +825,15 @@ bool Welt::tausche(int i, int wahl) {
     melde(EA::Wechsel, p.pos, float(i), elementVon(p));
     return true;
 }
+// Arena, nach jeder Welle: Jeder wählt einen der drei Wege
 void Welt::auswahlStarten() {
-    if (!plan.arena) {  // die erste Stufe bringt jedem seine Waffe. Die anderen hängen später in der Rüstkammer
-        bool alle = true;
-        for (auto& p : sp) {
-            if (!p.aktiv) continue;
-            if (p.gelernt) alle = false;
-            else p.gelernt = p.gewaehlt = true, p.wahl = 0, melde(EA::Wechsel, p.pos, float(&p - sp.data()), elementVon(p));
-        }
-        if (alle && --offen <= 0) return;
-        if (alle) return auswahlStarten();
-    }
     ruhe();
     wahlZeit = 1;
     melde(EA::Auswahl, {});
     for (auto& p : sp) {
         if (!p.aktiv) continue;
-        if (plan.arena) {
-            p.angebot = {0, 1, 2}, p.gewaehlt = pfadRat(int(&p - sp.data())) < 0, p.zeiger = 0;
-            while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
-        } else {
-            p.gewaehlt = false, p.zeiger = 0;
-            p.angebot = {int(Vb::Laden), int(Vb::Abwehr), int(spielerzahl() > 1 ? Vb::Team : Vb::Herz)};
-        }
+        p.gewaehlt = pfadRat(int(&p - sp.data())) < 0, p.zeiger = 0;
+        while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
         p.laeuft = p.halten = p.rennt = p.voll = false;
         p.ladung = p.graebt = p.kraftlauf = 0;
         p.anvisiert = -1;
@@ -895,19 +878,13 @@ void Welt::auswahl(const std::array<Eingabe, MAX_SPIELER>& ein) {
             if (runter(e) && !runter(p.vorher)) p.zeiger = (p.zeiger + 1) % 3;
             // Kurz gesperrt, damit niemand aus Versehen wählt. Nach einer Minute gilt, was markiert ist.
             if ((e.ok && !p.vorher.ok && wahlZeit > wahlSperre()) || wahlZeit > 60 * TAKT) {
-                if (plan.arena && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) {  // der ist schon ganz fertig
+                if (p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) {  // der ist schon ganz fertig
                     if (wahlZeit > 60 * TAKT) p.gewaehlt = true;
                     p.vorher = e, fertig = false;
                     continue;
                 }
                 p.gewaehlt = true;
-                if (plan.arena)
-                    pfadPlus(i, p.zeiger);
-                else {
-                    int v = p.angebot[p.zeiger];
-                    p.vb[v]++;
-                    if (v == int(Vb::Herz)) p.maxLeben += w.auf.zweiHerzen, p.leben += w.auf.zweiHerzen;
-                }
+                pfadPlus(i, p.zeiger);
                 melde(EA::Gewaehlt, p.pos, float(i));
             }
         }
@@ -1028,7 +1005,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     ksVoll = false;
     wuerfeUndFallen();
     pfaehleTakt();
-    if (plan.arena) wegeTakt();
+    wegeTakt();
     kraftTakt();
     if (taschen) helfertierTakt();
     if (edel) diaTakt();

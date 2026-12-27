@@ -693,6 +693,15 @@ void Welt::imFeld(V2& p, float r) const {
     p = best;
 }
 
+// Alle können so viel. Wer etwas gelernt hat, ist stärker, darum wachsen die Gegner mit: auf Leicht gar nicht, auf Mittel ein wenig, auf
+// Hardcore am meisten. In Arena und Minispielen kann keiner etwas davon, dort bleibt alles, wie es ist
+void Welt::lerne(int n) {
+    for (auto& p : sp) p.lernt = std::clamp(n, 0, LERNEN);
+    const float h = 1 + w.k.lern_haerte * float(int(stufe) * std::clamp(n, 0, LERNEN)) / 3;
+    auto& s = w.stufe[size_t(stufe)];
+    s.schaden *= h / lernHart, s.anzahl *= (1 + (h - 1) * .7f) / (1 + (lernHart - 1) * .7f);
+    lernHart = h;
+}
 // ---------- Ablauf ----------
 void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const std::array<int, MAX_SPIELER>& helden,
                        uint32_t saat) {

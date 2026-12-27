@@ -1581,6 +1581,7 @@ static bool rollWeg();  // ging der Versuch verloren, weil die Kugel schmolz?
 static bool torNeu();   // ging der Versuch verloren, weil das Tor brach?
 static char banner[96], banner2[128];
 static float bannerZeit = 0;
+static int herzHuepft = 0;       // das Herz neben der Leiste freut sich
 static bool bannerOben = false;  // stellt einen neuen Gegner vor, ohne ihn zu verdecken
 struct Wort {                    // kurzer Text über dem Geschehen
     const char* t;
@@ -1628,6 +1629,9 @@ static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     bannerZeit = 0;
     torBrach = pfahlTipp = wechselTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
     for (bool& b : staubWeg) b = false;
+}
+void viewStaubFrei() {
+    for (int i = 0; i < SCHLEIER; i++) staubWeg[i] = true, front[i] = 60;
 }
 static float zf() { return float(GetRandomValue(0, 1000)) / 1000.f; }
 static void plus(FA a, V2 p, float y, float gr, float dauer, Color f, Vector3 v = {}, float dreh = 0) {
@@ -2092,10 +2096,8 @@ void viewEreignisse(const Welt& w) {
                 ringsum(FA::Staub, e.pos, .15f, 4, .45f, 18, {255, 250, 232, 255}, .05f, .014f);
                 break;
             case EA::Aufstieg:
-                snprintf(banner, 64, "Stufe %d!", int(e.wert));
-                snprintf(banner2, sizeof banner2, "Alle wieder gesund, Blasen geplatzt, ein Herz mehr");
-                bannerOben = false;
-                bannerZeit = w.plan.arena ? 0 : 130;  // dort steht es auf den Karten
+                if (!w.plan.arena) melden("Ein Herz mehr für alle!", {255, 170, 180, 255}, 130);  // in der Arena steht es auf den Karten
+                herzHuepft = 40;
                 for (auto& p : w.sp)
                     if (p.aktiv) {
                         plus(FA::Funke, p.pos, .8f, 3.4f, 20, {255, 232, 130, 255});
@@ -2783,6 +2785,7 @@ void viewTakt(const Welt& w) {
     for (auto& n : noten) n.t++;
     noten.erase(std::remove_if(noten.begin(), noten.end(), [](auto& n) { return n.t > 130; }), noten.end());
     if (bannerZeit > 0) bannerZeit--;
+    if (herzHuepft > 0) herzHuepft--;
     if (meldungZeit > 0 && bannerZeit <= 0) meldungZeit--;  // wartet, bis das Banner weg ist
     for (auto& t : worte) t.zeit++;
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
@@ -4677,58 +4680,6 @@ static const Tafel WEG[HELDEN][3] = {{{"Klinge", "Voller Schlag wirbelt\nrund um
                                      {{"Werfer", "Voll geladen fliegen\nbeide Arme weit"},
                                       {"Schelm", "Der Haufen lockt weiter,\ndann ruft er: Buh!"},
                                       {"Kegler", "Voll geladen kegelt\nder Kopf geradeaus"}}};
-static Tafel besser(Held h, int v) {
-    static const char* AB[HELDEN] = {
-        "Schild schützt weiter,\ndu hältst mehr aus", "Kuppel öfter und länger,\ndu hältst mehr aus",
-        "Würfe öfter und größer,\ndu hältst mehr aus", "Totems öfter und weiter,\ndu hältst mehr aus", "Haufen öfter und weiter,\ndu hältst mehr aus"};
-    switch (Vb(v)) {
-        case Vb::Laden:
-            return {"Aufladen", "Schneller voll\nund stärker"};
-        case Vb::Abwehr:
-            return {"Abwehr", AB[int(h)]};
-        case Vb::Team:
-            return {"Teamarbeit", "Kombis stärker,\nBlasen schneller auf"};
-        default:
-            return {"Zwei Herzen", "Du bekommst\nzwei Herzen mehr"};
-    }
-}
-static int symbolVb(int v) {
-    static const int S[4] = {12, 16, 18, 13};
-    return S[v];
-}
-static void auswahlBild(const Welt& w) {
-    DrawRectangle(0, 0, 1280, 632, {30, 22, 50, 105});
-    viewText(TextFormat("Stufe %d!", w.teamStufe - std::max(0, w.offen - 1)), 640, 62, 88, {255, 238, 170, 255}, 1);
-    viewText(w.offen > 1 ? TextFormat("Jeder sucht sich etwas aus (noch %d)", w.offen) : "Jeder sucht sich etwas aus", 640, 154, 40, WHITE, 1);
-    viewTasten("Hoch und runter: aussuchen      A nehmen", 640, 204, 27, {225, 220, 240, 255}, 1);
-    for (int i = 0; i < 4; i++) {
-        auto& p = w.sp[i];
-        if (!p.aktiv) continue;
-        float x = 16 + i * 312.f, y = 296;
-        DrawRectangleRounded({x, y, 292, 326}, .1f, 8, {40, 30, 62, 235});
-        DrawRectangleRounded({x, y, 292, 10}, 1, 6, SPF[i]);
-        for (int n = 0; n < 3; n++) {
-            float zy = y + 20 + n * 72;
-            bool hier = n == p.zeiger;
-            if (hier)
-                DrawRectangleRounded({x + 8, zy, 276, 68}, .3f, 8,
-                                     p.gewaehlt ? Color{70, 150, 90, 255} : mitA(SPF[i], .55f));
-            float g = hier ? 58 + 3 * sinf(w.wahlZeit * .12f) : 48;
-            Color c = hier || !p.gewaehlt ? WHITE : Color{255, 255, 255, 80};
-            DrawTexturePro(tSymbol, sym(symbolVb(p.angebot[n])),
-                           {x + 42 - g / 2, zy + 34 - g / 2, g, g}, {}, 0, c);
-            viewText(besser(p.held, p.angebot[n]).name, x + 78, zy + 20, 28, c);
-        }
-        if (p.gewaehlt)
-            viewText("Fertig!", x + 146, y + 256, 34, {160, 255, 160, 255}, 1);
-        else {
-            std::string t = besser(p.held, p.angebot[p.zeiger]).was;
-            auto u = t.find('\n');
-            viewText(t.substr(0, u).c_str(), x + 146, y + 244, 25, {255, 244, 200, 255}, 1);
-            viewText(t.substr(u + 1).c_str(), x + 146, y + 276, 25, {255, 244, 200, 255}, 1);
-        }
-    }
-}
 #include "kammer.h"
 static void ordenBild(const Welt& w) {
     static const struct {
@@ -5363,12 +5314,12 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         if (w.kampf >= 0) laternenZahl(w);
         bossLeiste(w);
         torLeiste(w);
-        if (!w.bossKampf() && w.parade.z != PZ::Riese && !w.plan.arena && !w.wertung.an) {  // Teampunkte: füllt sich gemeinsam, bei voll steigen alle auf
+        if (!w.bossKampf() && w.parade.z != PZ::Riese && !w.plan.arena && !w.wertung.an) {  // Herzleiste: füllt sich gemeinsam, ist sie voll, bekommen alle ein Herz dazu
             float v = std::clamp(w.teamPunkte / w.teamZiel(), 0.f, 1.f), x = 520, y = 46;
             DrawRectangleRounded({x, y, 260, 16}, 1, 8, {40, 30, 62, 190});
             if (v > .03f) DrawRectangleRounded({x + 3, y + 3, std::max(10.f, 254 * v), 10}, 1, 8, {255, 214, 84, 255});
-            DrawTexturePro(tZeichen, zei(3), {x - 30, y - 16, 48, 48}, {}, 0, WHITE);
-            viewText(TextFormat("%d", w.teamStufe), x - 6, y - 5, 26, WHITE, 1);
+            const float g = 48 + (herzHuepft > 0 ? 22 * sinf(float(herzHuepft) * .0785f) : 0);
+            DrawTexturePro(tZeichen, zei(0), {x - 6 - g / 2, y + 8 - g / 2, g, g}, {}, 0, WHITE);
         }
     }
     for (int i = 0; i < 4; i++)
@@ -5406,7 +5357,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         if (meldungZeit > 0 && bannerZeit <= 0)
             viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
-    if (w.wahlZeit > 0) w.plan.arena ? wgKarten(w) : auswahlBild(w);
+    if (w.wahlZeit > 0) wgKarten(w);
     if (w.gewonnen && w.level) {
         if (bannerZeit > 0) viewText(w.frist() ? "Die Zeit ist um!" : "Geschafft!", 640, 190, 104, {255, 244, 190, 255}, 1);
     } else if (w.gewonnen) {
@@ -5442,12 +5393,9 @@ void viewHilfe(const Welt& w) {
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
         const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
                               ab[h], tamo ? "anderes Totem" : "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
-        int bilder = 0;  // schon ausgesuchte Verbesserungen
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);
-        for (int v = 0; v < 4; v++)
-            for (int n = 0; n < w.sp[i].vb[v]; n++, bilder++)
-                DrawTexturePro(tSymbol, sym(symbolVb(v)), {x + bilder * 44.f, y - 58, 42, 42}, {}, 0, WHITE);
+        for (int n = 0; n < w.sp[i].lernt && !w.plan.arena; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[h][n])), {x + float(n) * 46.f, y - 58, 42, 42}, {}, 0, WHITE);
         for (int n = 0; n < zeilen; n++) {
             viewText(e ? quer[n] : voll[n], x + 6, y + n * 28.f, 25, {255, 220, 110, 255});
             viewText(was[n], x + (e ? 76 : n == 1 ? 56 : n == 7 && tamo ? 84 : 44), y + n * 28.f + (e ? 3 : 1), e ? 20 : 23, WHITE);

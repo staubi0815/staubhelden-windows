@@ -1,7 +1,9 @@
 #include "stand.h"
+#include "../sim/sim.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <iterator>
 #include <json.hpp>
 namespace stand {
 using json = nlohmann::json;
@@ -33,6 +35,7 @@ void Stand::allesOffen(const std::string& nummer) {
     if (nummer[0] < '7') l.ziele = {true, true, true}, l.je[0] = 7;
     if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
 }
+int Stand::gelernt() const { return int(std::count_if(std::begin(sim::LERN_NACH), std::end(sim::LERN_NACH), [&](const char* n) { return geschafft(n); })); }
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
 int Stand::waffen(int held) const { return alleWaffen || held >= 3 || geschafft("2-5") ? 3 : geschafft("1-5") ? 2 : 1; }  // Tamo und Klapper kommen erst später dazu
 int Stand::waffe(int p) const {

@@ -109,7 +109,7 @@ void Welt::wegeTakt() {
         auto& p = sp[size_t(i)];
         if (!p.aktiv) continue;
         if (p.wind > 0) p.wind--;
-        if (p.echo > 0 && --p.echo == 0) {  // die Spezialattacke kommt noch einmal, etwas kleiner
+        if (p.echo > 0 && --p.echo == 0 && kann(i, Kann::Echo)) {  // die Spezialattacke kommt noch einmal, etwas kleiner
             const bool fern = p.held == Held::Schuetze || (p.held == Held::Magier && elementVon(p) != El::Licht);
             const V2 m = fern ? p.echoOrt : p.pos;
             const float r = std::max(2.2f, xRadius(i) * .85f);

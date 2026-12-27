@@ -28,6 +28,8 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
     viewText(HN[p.held], x + 14, y + 13, 31, WHITE);
     if (p.computer) viewText("Computer", x + 278, y + 18, 23, still, 2);
     else if (p.fertig) viewText("Fertig!", x + 278, y + 15, 28, {160, 255, 160, 255}, 2);
+    else if (!d.nurWaffe)  // was der Held schon gelernt hat, der Rest wartet noch
+        for (int n = 0; n < LERNEN; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[p.held][n])), {x + 128 + float(n) * 26, y + 16, 25, 25}, {}, 0, n < d.gelernt ? WHITE : Color{120, 110, 160, 70});
     static const char* const NAME[4] = {"Waffe", "Kraftsteine", "Rucksack", "Kostüm"};
     Spieler q;
     q.held = Held(p.held), q.gelernt = true;
@@ -102,30 +104,36 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
     wgMitte(was.substr(0, t).c_str(), x + 146, u + 24, 20, 272, {255, 244, 200, 255});
     if (t != std::string::npos) wgMitte(was.substr(t + 1).c_str(), x + 146, u + 43, 20, 272, {255, 244, 200, 255});
 }
+static void kaBuehne() {  // leere Bühne im Dorf, die Kamera von vorn
+    auf.clear(), baender.clear(), eff.clear(), worte.clear();
+    rucksackLeer(), meldungZeit = 0;
+    kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
+}
+static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch) {
+    auto& f = held == int(Held::Ritter) && waffe ? fig[5 + waffe] : figurVon(held);
+    static int alt[4] = {-1, -1, -1, -1};
+    const int jetzt = held * 4 + (held == int(Held::Ritter) ? waffe : 0);
+    if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
+    pose(f, bSp[i], f.finde(tut), zeit * 24 + float(i) * 7, true);
+    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, WHITE, 0, kostuem);
+}
+static void kaSzene(const Einstellung& e) {
+    lagen.clear(), uhr(), lampenZahl = 0;
+    const float war = front[SCHLEIER - 1];
+    front[SCHLEIER - 1] = 60;
+    szene(nullptr, e);
+    front[SCHLEIER - 1] = war, kMitte = {};
+}
 void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
     if (d.nurWaffe) {  // aus der Pause heraus, das Level bleibt dahinter stehen
         DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 150});
         viewText("Waffe tauschen", 640, 150, 76, {255, 238, 170, 255}, 1);
         viewText(d.arenaPause ? "Vor dem Portal so oft ihr wollt" : "Jeder einmal je Level", 640, 236, 32, WHITE, 1);
     } else {
-        auf.clear(), baender.clear(), eff.clear(), worte.clear();
-        rucksackLeer(), meldungZeit = 0;
-        kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
-        for (int i = 0; i < 4; i++) {
-            const auto& p = d.p[size_t(i)];
-            if (!p.dabei) continue;
-            auto& f = p.held == int(Held::Ritter) && p.waffe ? fig[5 + p.waffe] : figurVon(p.held);
-            static int alt[4] = {-1, -1, -1, -1};
-            const int jetzt = p.held * 4 + (p.held == int(Held::Ritter) ? p.waffe : 0);
-            if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
-            pose(f, bSp[i], f.finde(p.fertig ? "Cheer" : "Idle"), zeit * 24 + float(i) * 7, true);
-            ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, 0, {0, 1}, 1.15f, WHITE, 0, p.kostuem);
-        }
-        lagen.clear(), uhr(), lampenZahl = 0;
-        const float war = front[SCHLEIER - 1];
-        front[SCHLEIER - 1] = 60;
-        szene(nullptr, e);
-        front[SCHLEIER - 1] = war, kMitte = {};
+        kaBuehne();
+        for (int i = 0; i < 4; i++)
+            if (const auto& p = d.p[size_t(i)]; p.dabei) kaFigur(i, p.held, p.waffe, p.kostuem, p.fertig ? "Cheer" : "Idle", zeit, 0);
+        kaSzene(e);
         DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
         viewText("Rüstkammer", 640, 2, 54, {255, 238, 170, 255}, 1);
         viewTasten("Hoch, runter: Zeile      Links, rechts: aussuchen      A anlegen, ablegen      B fertig", 640, 686, 27, WHITE, 1);
@@ -133,4 +141,34 @@ void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
     }
     for (int i = 0; i < 4; i++) kaFeld(d.p[size_t(i)], d, i, 16 + float(i) * 312, d.nurWaffe ? 296.f : 326.f, zeit);
     if (d.nurWaffe) viewTasten("Links, rechts: aussuchen      B fertig", 640, 500, 32, WHITE, 1);
+}
+// Nach dem dritten Level jeder Welt: Alle freuen sich, und eine Karte sagt, was jetzt neu ist
+void viewLernt(const LernBild& d, const Einstellung& e, float zeit) {
+    kaBuehne();
+    for (int i = 0; i < 4; i++)
+        if (d.held[size_t(i)] >= 0) kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, 0);
+    kaSzene(e);
+    int da = 0, wer = 0;
+    for (int h : d.held)
+        if (h >= 0) da++, wer = h;
+    DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
+    viewText(da == 1 ? (std::string(HN[wer]) + " hat etwas gelernt!").c_str() : "Ihr habt etwas gelernt!", 640, 8, 72, {255, 238, 170, 255}, 1);
+    if (zeit > 2) viewTasten("A weiter", 640, 686, 27, WHITE, 1);
+    for (int i = 0; i < 4; i++) {
+        const int h = d.held[size_t(i)];
+        if (h < 0) continue;
+        const float t = std::clamp((zeit - .5f - float(i) * .25f) * 3, 0.f, 1.f), x = 16 + float(i) * 312, y = 344 + 60 * (1 - t) * (1 - t);
+        if (t <= 0) continue;
+        DrawRectangleRounded({x, y, 292, 318}, .1f, 8, mitA({40, 30, 62, 240}, t)), DrawRectangleRounded({x, y, 292, 10}, 1, 6, mitA(SPF[i], t));
+        Spieler q;
+        q.held = Held(h);
+        const Kann k = LERNT[h][std::clamp(d.nr, 0, LERNEN - 1)];
+        const auto& T = wgKann(q, int(k));
+        const float g = 132 + 26 * std::max(0.f, sinf(std::clamp((zeit - .8f - float(i) * .25f) * 5, 0.f, PI))) + 4 * sinf(zeit * 3);
+        viewText(HN[h], x + 146, y + 16, 30, mitA(WHITE, t), 1);
+        DrawTexturePro(tSymbol, sym(wgZeichen(k)), {x + 146 - g / 2, y + 116 - g / 2, g, g}, {}, 0, mitA(WHITE, t));
+        wgMitte(T.name, x + 146, y + 184, 36, 272, mitA({255, 226, 110, 255}, t));
+        wgMitte(T.was, x + 146, y + 226, 22, 272, mitA({255, 244, 200, 255}, t));
+        for (int n = 0; n < LERNEN; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[h][n])), {x + 26 + float(n) * 41, y + 266, 36, 36}, {}, 0, n <= d.nr ? mitA(WHITE, t) : Color{120, 110, 160, 70});  // und das kommt noch
+    }
 }

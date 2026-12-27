@@ -94,6 +94,7 @@ struct Stand {
     bool kleidFrei(int k) const;
     bool alleKleider = false;     // Stand zum Testen: alle hängen im Schrank. Wird nicht gespeichert
     int kleider() const;          // so viele hängen im Schrank, das normale zählt nicht
+    int gelernt() const;          // so viel haben alle Helden schon gelernt, folgt aus den geschafften Leveln
     bool frei(int held) const;    // Runa, Pimm und Finn immer, Tamo nach dem alten Baumriesen, Klapper nach dem Knochenritter
     void allesOffen(const std::string& nummer);  // Testspielstand: dieses Level gilt als geschafft, bis Welt 6 mit allen Sternen
     void merke(const std::string& nummer, const std::array<bool, 3>& ziele, int schwer);

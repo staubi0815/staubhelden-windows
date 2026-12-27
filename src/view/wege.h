@@ -5,6 +5,7 @@ static const WgKann WG_KANN[KANN] = {{"Größer", "Waffe und Reichweite wachsen"
                                      {"Seifenschild", "Fängt ab und zu einen Treffer"}, {"Dornen", "Wer dich haut, taumelt"}, {"Freundesschutz", "Auch ein Freund bekommt eins"}, {"Goldherz", "Einmal je Welle stehst du auf"}};
 static const WgKann WG_DRITTER[HELDEN] = {{"Schwertwelle", "Jeder dritte Schlag fliegt weit"}, {"Drei Kugeln", "Jeder dritte Schuss: drei auf einmal"}, {"Drei Pfeile", "Jeder dritte Schuss: drei auf einmal"},
                                           {"Trommelbeben", "Jeder dritte Schlag: Bumm!"}, {"Doppelarm", "Jeder dritte Wurf: zwei Arme"}};
+static int wgZeichen(Kann k) { return std::array{40, 41, 3, 12, 42, 14, 43, 44, 45, 46, 18, 47}[size_t(k)]; }
 static const char* const WG_WEG[PFADE] = {"Angriff", "Spezial", "Schutz"};
 static const int WG_SYMBOL[PFADE] = {12, 15, 16};
 static const Color WG_FARBE[PFADE] = {{255, 150, 80, 255}, {255, 220, 90, 255}, {130, 205, 255, 255}};

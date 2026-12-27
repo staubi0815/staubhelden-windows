@@ -22,6 +22,7 @@ void viewStart(const std::string& daten);
 extern bool (*viewWagt)(const char*);
 extern bool viewMisst;  // jeden Malschritt einzeln melden, nicht nur die ersten Bilder
 extern void (*viewSpur)(const char*);  // meldet jeden Schritt beim Laden und in den ersten Bildern
+void viewStaubFrei();  // alles schon sauber: nach der Lernseite am geschafften Ziel
 void viewBuehne(const sim::LevelPlan* plan);  // Kulisse aufbauen, nullptr = Arena
 void viewEreignisse(const sim::Welt& w);      // nach jedem Takt aufrufen
 void viewTakt(const sim::Welt& w);            // Effekte und Kamera um einen Takt weiter
@@ -98,10 +99,16 @@ struct KammerBild {
     std::array<KammerPlatz, 4> p;
     std::array<int, sim::KRAFTSTEINE> stufe{};  // gekaufte Kraftsteine
     std::array<bool, KOSTUEME + 1> frei{};
-    int plaetze = 0;
+    int plaetze = 0, gelernt = 0;  // gelernt: so viele aus LERNT
     bool nurWaffe = false, arenaPause = false;  // aus der Pause heraus. arenaPause: zwischen zwei Karten, da zählt keiner mit
 };
 void viewKammer(const KammerBild& d, const Einstellung& e, float zeit);
+// „Hat etwas gelernt!": held -1: Platz frei. nr: die wievielte Fähigkeit aus LERNT
+struct LernBild {
+    std::array<int, 4> held{-1, -1, -1, -1}, kostuem{}, waffe{};
+    int nr = 0;
+};
+void viewLernt(const LernBild& d, const Einstellung& e, float zeit);
 struct LadenBild {  // Fips' Laden
     int diamanten = 0, plaetze = 1, wahl = 0, held = 0, erklaert = 0;  // erklaert: Seite 1 bis 3, 0 = fertig
     std::array<int, sim::KRAFTSTEINE> stufe{}, preis{};                // preis der nächsten Stufe, 0: ganz ausgebaut

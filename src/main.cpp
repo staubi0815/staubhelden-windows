@@ -18,7 +18,7 @@
 #include <rlgl.h>
 #include <stdexcept>
 using namespace sim;
-enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung, Erfolge, Kammer };
+enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung, Erfolge, Kammer, Lernt };
 // Je Ort drei Sekunden mit jeder Einstellung. einzeln: nach jedem Malschritt auf die Grafik warten und die Zeiten notieren
 struct MessPunkt {
     const char *name, *ort;  // Level, leer: 20 Gegner auf dem Kampfplatz
@@ -332,7 +332,7 @@ static int dorfBilder() {
         f.dabei = i < 3, f.held = i, f.waffen = i == 3 ? 3 : 1, f.zeile = std::array{0, 1, 2, 3}[size_t(i)], f.mit = {0, -1}, f.tasche[0] = 1;
     }
     zweimal("d30-kammer-anfang", [&] { viewKammer(q, {}, 9); });
-    q.plaetze = 3, q.stufe = {1, 2, 0, 3, 0, 1, 1, 0}, q.frei.fill(true), q.frei[7] = q.frei[9] = false;
+    q.gelernt = 3, q.plaetze = 3, q.stufe = {1, 2, 0, 3, 0, 1, 1, 0}, q.frei.fill(true), q.frei[7] = q.frei[9] = false;
     for (int i = 0; i < 4; i++) {
         auto& f = q.p[size_t(i)];
         f.dabei = true, f.held = std::array{0, 1, 3, 2}[size_t(i)], f.waffen = 3, f.waffe = std::array{1, 2, 0, 1}[size_t(i)], f.traegt = {3, i, -1}, f.stein = 3, f.item = 2, f.mit = {0, 2};
@@ -341,6 +341,13 @@ static int dorfBilder() {
     zweimal("d31-kammer-voll", [&] { viewKammer(q, {}, 9); });
     for (int i = 0; i < 4; i++) q.p[size_t(i)].zeile = std::array{3, 0, 0, 1}[size_t(i)];
     q.p[3].held = 4, q.p[3].fertig = true, q.p[1].computer = true;
+    LernBild lb;  // nach 1-3, 4-3 und 6-3
+    lb.held = {0, 1, 2, 3}, lb.nr = 0;
+    zweimal("d36-lernt", [&] { viewLernt(lb, {}, 9); });
+    lb.held = {4, 1, 0, 2}, lb.nr = 3, lb.kostuem = {1, 3, 2, 5};
+    zweimal("d37-lernt", [&] { viewLernt(lb, {}, 1.2f); });
+    lb.held = {-1, 3, -1, -1}, lb.nr = 5;
+    zweimal("d38-lernt-allein", [&] { viewLernt(lb, {}, 9.3f); });
     zweimal("d32-kammer-fertig", [&] { viewKammer(q, {}, 9.4f); });
     {
         waehle("1-2");
@@ -2042,7 +2049,7 @@ static int bilder() {
         if (i) bildSpeichern("6-tasten");
         EndDrawing();
     }
-    // Waffenring, Auswahl nach dem Aufstieg, Auszeichnungen
+    // Waffenring, volle Herzleiste, Auszeichnungen
     w.starte(werte, Stufe::Mittel, {0, 1, 2, 0}, 42);
     viewArt[2] = 1;
     richte(w, {0, 0, 0, -1});
@@ -2149,15 +2156,6 @@ static int bilder() {
     w.teamPunkte = w.teamZiel();
     rechne(w, 14);
     zeige(w, "8-aufstieg");
-    while (!w.wahlZeit && w.takt < 60 * 200) rechne(w, 1, .9f);
-    for (int t = 0; t < 45; t++) {
-        std::array<Eingabe, 4> in;
-        in[1].kreuz = t == 20 ? 2 : -1, in[2].ok = t == 40;
-        w.tick(in);
-        viewEreignisse(w);
-        viewTakt(w);
-    }
-    zeige(w, "9-auswahl");
     while (!w.gewonnen && w.takt < 60 * 900) rechne(w, 1, .9f);
     rechne(w, 40);
     zeige(w, "10-orden");
@@ -2246,12 +2244,6 @@ static int bilder() {
         }
         viewBuehne(nullptr);
     }
-    w.starte(werte, Stufe::Mittel, {3, 0, 1, 2}, 12);
-    richte(w, {-1, -1, -1, -1});
-    w.teamPunkte = w.teamZiel();
-    while (!w.wahlZeit && w.takt < 60 * 200) rechne(w, 1, .9f);
-    rechne(w, 20);
-    zeige(w, "14-tamo-auswahl");
     // Goldene Kugel: kommt an, fliegt zurück, der Zauberer ist benommen
     w.starte(werte, Stufe::Mittel, {0, 1, -1, -1}, 13);
     w.warteschlange.clear();
@@ -3137,6 +3129,7 @@ int main(int c, char** v) {
     stationSuchen();
     std::string frisch;     // Level, das gerade frei wurde
     std::string neuerHeld;  // Held, der gerade frei wurde
+    int neuGelernt = -1;    // die wievielte Fähigkeit das Level gerade gebracht hat, -1: keine
     LevelPlan dorfPlanJetzt;
     DorfBild dorfBild;
     KammerBild kammer;
@@ -3308,6 +3301,7 @@ int main(int c, char** v) {
                 if (arena && arenaPlatz)  // beim Weiterspielen gilt, was dieser Held sich ausgesucht hat
                     if (const auto weg = st.arenaPfad(int(stufe), platz[i].held); weg[0] + weg[1] + weg[2] == w.pfadWelle - w.zyklus) w.pfadSetzen(i, weg);
             }
+            w.lerne(mini < 0 && !arena ? st.gelernt() : 0);  // auch die Computerfreunde
             w.taschen = mini < 0, w.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer);
             for (int i = 0; i < 4 && w.taschen; i++)
                 if (arena)  // in der Arena zählt ein eigener Rucksack, der aus dem Abenteuer bleibt zu
@@ -3476,7 +3470,7 @@ int main(int c, char** v) {
                 auto& p = w.sp[i];
                 if (!platz[i].dabei || platz[i].computer) continue;
                 st.platz[i].held = platz[i].held;
-                p.waffen = st.waffen(platz[i].held);
+                p.waffen = st.waffen(platz[i].held), p.lernt = st.gelernt();
                 if (const int g = st.waffe(i); g >= 0) p.gelernt = true, p.wahl = g, p.kombo = p.ladung = 0, p.voll = p.halten = false;
                 w.steineTragen(i, st.stufen(platz[i].held));
             }
@@ -3510,7 +3504,7 @@ int main(int c, char** v) {
             return false;
         };
         auto kammerBild = [&] {  // alles aus dem Spielstand, die Zeiger bleiben, wo sie sind
-            kammer.plaetze = st.plaetze(), kammer.stufe = st.steine;
+            kammer.gelernt = st.gelernt(), kammer.plaetze = st.plaetze(), kammer.stufe = st.steine;
             for (int n = 0; n <= KOSTUEME; n++) kammer.frei[size_t(n)] = st.kleidFrei(n);
             for (int i = 0; i < 4; i++) {
                 auto& p = kammer.p[size_t(i)];
@@ -4062,7 +4056,15 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Vorher) {
             blaettern(plan.vor, Bildschirm::Spiel);
         } else if (wo == Bildschirm::Nachher) {
-            blaettern(plan.nach, Bildschirm::Ergebnis);
+            blaettern(plan.nach, neuGelernt >= 0 ? Bildschirm::Lernt : Bildschirm::Ergebnis);
+            if (wo == Bildschirm::Lernt) dorfPlanJetzt = dorfJetzt(st), viewBuehne(&dorfPlanJetzt), ton::spiel(ton::K::Motiv);
+        } else if (wo == Bildschirm::Lernt) {
+            LernBild l;
+            l.nr = neuGelernt;
+            for (int i = 0; i < 4; i++)
+                if (platz[i].dabei) l.held[size_t(i)] = platz[i].held, l.waffe[size_t(i)] = w.sp[i].wahl, l.kostuem[size_t(i)] = platz[i].kostuem;
+            viewLernt(l, e, float(jetzt - seiteAb));
+            if (jetzt - seiteAb > 2 && einer(A)) neuGelernt = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
         } else if (wo == Bildschirm::Ergebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewErgebnis(w, e, float(jetzt - seiteAb), gespeichert, frisch, neuerHeld, neuesKleid);
@@ -4243,8 +4245,11 @@ int main(int c, char** v) {
                     const auto l = st.level.find(plan.nummer);
                     return l == st.level.end() ? 0 : int(std::count(l->second.ziele.begin(), l->second.ziele.end(), true));
                 };
-                const int hatte = sterne();
+                const int hatte = sterne(), konnte = st.gelernt();
                 st.merke(plan.nummer, w.ziele(), int(stufe));
+                neuGelernt = -1;
+                for (int n = 0; n < sim::LERNEN && st.gelernt() > konnte; n++)
+                    if (plan.nummer == sim::LERN_NACH[n]) neuGelernt = n;
                 if (w.edel) {  // Schwer und Hardcore bringen mehr, und jeder neue Stern noch etwas dazu
                     const int mehr = w.diaKasse() * (stufe == Stufe::Hardcore ? 2 : stufe == Stufe::Schwer ? 1 : 0) / 2 + (sterne() - hatte) * EDEL_LEVELSTERN;
                     ernten(), st.diamanten += mehr, geerntet += mehr;

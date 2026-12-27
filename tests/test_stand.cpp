@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "../src/sim/sim.h"
 #include "../src/stand/stand.h"
 using namespace stand;
 namespace fs = std::filesystem;
@@ -43,6 +44,16 @@ int main() {
         PRUEFE(n.level == s.level && n.platz == s.platz && !n.musik && n.zuletzt == "1-1" && n.stufe == 2);
         PRUEFE(n.level["1-1"].geschafft && n.level["1-1"].stufe == 2 && n.noten() == 1);
         PRUEFE((n.level["1-1"].ziele == std::array<bool, 3>{true, true, true}));
+    }
+    {  // Was die Helden gelernt haben, folgt aus den geschafften Leveln
+        Stand s;
+        PRUEFE(s.gelernt() == 0);
+        s.merke("1-2", {true, true, true}, 0);
+        PRUEFE(s.gelernt() == 0);
+        s.merke("1-3", {true, false, false}, 0), s.merke("1-3", {true, true, false}, 2);
+        PRUEFE(s.gelernt() == 1);
+        for (const char* n : sim::LERN_NACH) s.merke(n, {true, false, false}, 1);
+        PRUEFE(s.gelernt() == sim::LERNEN && ausText(alsText(s))->gelernt() == sim::LERNEN);
     }
     {  // Erfolge: schwerer geschafft zählt auch leichter, bessere Sterne darunter bleiben
         Stand s;

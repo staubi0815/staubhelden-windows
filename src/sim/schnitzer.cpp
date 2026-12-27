@@ -6,7 +6,7 @@
 namespace sim {
 static int mal(float a) { return std::max(1, int(std::lround(a))); }
 
-float Welt::pfahlRadius(int i) const { return w.k.pfahl_radius * (1 + .1f * sp[i].vb[int(Vb::Abwehr)]); }
+float Welt::pfahlRadius(int) const { return w.k.pfahl_radius; }
 // Mut: haut stärker zu und läuft schneller. Zwei gleiche wirken nicht doppelt, die stärkere zählt
 void Welt::staerken(int i, int dauer, float mal) {
     auto& p = sp[size_t(i)];
@@ -63,7 +63,7 @@ void Welt::schlagPfahl(int k, int von) {
     const int b = q.besitzer, art = q.sorte;
     const bool selbst = von < 0, freund = von >= 0 && von != b;
     const float r = totemRadius(q) * (freund ? 1.15f : 1.f),
-                st = (1 + w.k.besser_kraft * sp[b].vb[int(Vb::Laden)]) * (hart() ? w.k.hart_pfahl : 1.f) *
+                st = ladKraft(b) * (hart() ? w.k.hart_pfahl : 1.f) *
                      (selbst && !q.riese ? w.k.pfahl_halb : freund ? w.k.pfahl_freund : 1.f) * (q.riese && art == DONNER ? w.k.donner_gross : 1.f);
     // Von selbst geschlagen: Der nächste Trommelschlag darf gleich kommen
     q.ruhe = selbst ? std::max(q.ruhe, 10) : int(w.k.pfahl_ruhe * (hart() ? w.k.hart_ruhe : 1.f)), q.schlag = 14;
@@ -100,7 +100,7 @@ void Welt::schlagPfahl(int k, int von) {
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && sp[i].z != SZ::Blase && laenge(sp[i].pos - q.pos) < r + .8f) {
                 const float viel = (q.riese ? w.k.mut_gross : w.k.mut_kraft) - 1;
-                staerken(i, int(w.k.mut_dauer * (1 + w.k.besser_abwehr * sp[b].vb[int(Vb::Abwehr)])), 1 + viel * (i == b ? .5f : 1.f));
+                staerken(i, int(w.k.mut_dauer), 1 + viel * (i == b ? .5f : 1.f));
                 if (i != b && traf) gutschrift(b, 1);
             }
     if (!traf) return;
@@ -117,7 +117,7 @@ void Welt::schlagPfahl(int k, int von) {
 void Welt::trommeln(int i) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
-    const float st = p.voll ? 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)] : 1.f;
+    const float st = p.voll ? ladKraft(i) : 1.f;
     const float r = (p.voll ? w.k.trommel_radius : h.reichweite) * (1 + ksWert(i, KS::Weit));
     melde(EA::Trommelschlag, p.pos, r, El::Kein, {p.voll ? 1.f : 0.f, 0});
     int k = totemNah(i);

@@ -234,7 +234,7 @@ int main() {
         }
         PRUEFE(treffer == 0);
     }
-    puts("Zwischen Kampf und Spiel bleibt der Platz zu, und ein Aufstieg im Spiel kommt vor dem Boss");
+    puts("Zwischen Kampf und Spiel bleibt der Platz zu, und im Abenteuer stört keine Auswahl das Spiel");
     for (const char* n : {"1-3", "1-5", "2-4"}) {
         const auto q = plan(n);
         for (int k = 1; k < int(q.kampf.size()); k++) {
@@ -265,9 +265,9 @@ int main() {
                 E4 e{};
                 for (int i = 0; i < 4; i++) e[i] = computerspieler(x, i, .9f);
                 if (x.spiel.art != SA::Keins) x.teamPunkte = std::max(x.teamPunkte, x.teamZiel() + 1);
-                x.tick(e), auf |= gab(x, EA::Aufstieg) && x.kampf == k;
+                x.tick(e), auf |= x.wahlZeit > 0;
             }
-            PRUEFE(x.kampf != k && auf);
+            PRUEFE(x.kampf != k && !auf);
         }
     }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);

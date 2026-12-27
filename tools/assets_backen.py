@@ -225,6 +225,22 @@ def symbole():
     im, d = neu(); knochen(d, (180, 332), (332, 180), 54); d.arc((40, 40, 472, 472), 85, 175, TU, 36); d.arc((40, 40, 472, 472), 265, 355, TU, 36); d.polygon([(4, 290), (116, 290), (60, 200)], TU); d.polygon([(508, 222), (396, 222), (452, 312)], TU); ab(37, im)
     im, d = neu(); knochen(d, (80, 420), (300, 350), 40); knochen(d, (220, 356), (436, 420), 40); knochen(d, (120, 440), (400, 446), 36); schaedel(d, 256, 226, 128); ab(38, im)
     im, d = neu(); [d.rounded_rectangle((12, y, 12 + b, y + 28), 14, TU) for y, b in ((170, 90), (256, 60), (342, 100))]; schaedel(d, 300, 258, 160); ab(39, im)
+    # Was Helden lernen: 40 Größer, 41 Dreierpack, 42 Weiter, 43 Echo, 44 Geschenkt, 45 Seifenschild, 46 Dornen, 47 Goldherz
+    def pfeil(d, x, y, r, a, f): d.polygon(dreh([(x, y - r), (x + r * .8, y + r * .1), (x + r * .3, y + r * .1), (x + r * .3, y + r), (x - r * .3, y + r), (x - r * .3, y + r * .1), (x - r * .8, y + r * .1)], a, (x, y)), f)
+    im, d = neu(); d.ellipse((150, 230, 362, 442), (255, 150, 60)); d.ellipse((190, 270, 322, 402), (255, 226, 96)); pfeil(d, 256, 124, 92, 0, WS); pfeil(d, 92, 330, 76, -1.35, WS); pfeil(d, 420, 330, 76, 1.35, WS); ab(40, im)
+    im, d = neu()
+    for x, y, r in ((130, 330, 100), (382, 330, 100), (256, 160, 118)): stern(d, x, y, r * 1.12, G); stern(d, x, y, r * .6, (255, 244, 190))
+    ab(41, im)
+    im, d = neu(); d.ellipse((176, 176, 336, 336), (150, 120, 240)); d.ellipse((206, 206, 280, 280), (214, 200, 255))
+    for q in range(4): pfeil(d, *dreh([(256, 92)], q * math.pi / 2)[0], 70, q * math.pi / 2, G)
+    ab(42, im)
+    im, d = neu(); stern(d, 336, 196, 156, (120, 110, 190)); stern(d, 270, 246, 176, (180, 168, 236)); stern(d, 194, 304, 196, G); stern(d, 194, 304, 108, (255, 244, 190)); ab(43, im)
+    im, d = neu(); d.rounded_rectangle((90, 220, 422, 456), 22, (84, 150, 250)); d.rounded_rectangle((66, 160, 446, 244), 20, (130, 190, 255)); d.rectangle((222, 160, 290, 456), G)
+    for q in (-1, 1): d.ellipse((256 + q * 74 - 66, 60, 256 + q * 74 + 66, 164), G); d.ellipse((256 + q * 76 - 30, 88, 256 + q * 76 + 30, 138), (190, 130, 40))
+    d.ellipse((222, 108, 290, 176), (255, 236, 150)); ab(44, im)
+    im, d = neu(); d.ellipse((46, 46, 466, 466), (120, 206, 255)); d.ellipse((84, 84, 428, 428), (190, 236, 255)); schild(d, 256, .86); d.arc((74, 74, 438, 438), 190, 250, WS, 34); d.ellipse((330, 104, 384, 158), WS); ab(45, im)
+    im, d = neu(); stern(d, 256, 256, 236, (110, 190, 90), .66, 10); schild(d, 256, .9); ab(46, im)
+    im, d = neu(); herz(d, 256, 236, 216, G); d.ellipse((112, 116, 190, 182), (255, 246, 190)); stern(d, 256, 236, 100, WS); ab(47, im)
     bl.save(f'{ZIEL}/symbole.png')
 
 def netz(g):

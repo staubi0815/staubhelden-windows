@@ -65,7 +65,6 @@ Werte Werte::lade(const std::string& text) {
 #undef X
         auto& au = j.at("aufstieg");
         w.auf.erste = au.at("erste"), w.auf.mehr = au.at("mehr"), w.auf.herz = au.at("herz");
-        w.auf.zweiHerzen = au.at("zwei_herzen");
         for (int i = 0; i < HELDEN; i++) w.auf.held[i] = au.at("eigene").at(hn[i]);
         for (int i = 0; i < 4; i++) {
             w.mehrAnzahl[i] = j.at("spielerzahl").at("anzahl").at(i);

@@ -46,6 +46,7 @@ static void stelle(Welt& x, int k, Stufe st, int n, uint32_t saat) {
     for (int i = 0; i < n; i++) h[i] = (i + saat) % HELDEN;
     x.starteLevel(w, plan, st, h, 1000 + saat * 31);
     for (auto& p : x.sp) p.gelernt = p.aktiv, p.wahl = saat % 3;
+    x.lerne(lernZahl(x.plan.nummer));
     x.wegNr = plan.wegBis(k);
     const V2 o = x.wegNr > 0 ? plan.weg[size_t(x.wegNr - 1)] : plan.start;
     x.kampfZahl = k;

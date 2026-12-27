@@ -3,9 +3,8 @@
 Was wir vorhaben, in dieser Reihenfolge. Termine gibt es keine, es ist ein Feierabendprojekt.
 
 ## Als Nächstes
-1. **Fähigkeiten in der Kampagne:** Nach bestimmten Leveln lernt ein Held etwas dazu und behält es
-2. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
-3. **Version 1.0**
+1. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
+2. **Version 1.0**
 
 ## Dabei könnt ihr helfen
 - Mitspielen und melden, wo es hakt, zu leicht oder zu schwer ist oder wo man nicht versteht, was zu tun ist

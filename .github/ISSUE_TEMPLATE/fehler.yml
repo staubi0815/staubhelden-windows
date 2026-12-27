@@ -27,7 +27,7 @@ body:
     attributes:
       label: Version
       description: Steht im Spiel unter Optionen unten rechts
-      placeholder: "0.69.0"
+      placeholder: "0.70.0"
     validations: {required: true}
   - type: dropdown
     id: stufe

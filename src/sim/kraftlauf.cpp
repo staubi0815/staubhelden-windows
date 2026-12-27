@@ -30,7 +30,7 @@ void Welt::kraftlaufStarten(int i, V2 weg) {
 void Welt::kraftlaufen(int i, const Eingabe& e) {
     auto& p = sp[size_t(i)];
     const int h = int(p.held), t = p.kraftlauf++;
-    const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)];
+    const float st = ladKraft(i);
     const El el = elementVon(p);
     p.schutz = std::max(p.schutz, 3), p.schub = {};
     if (p.held == Held::Klapper) p.graebt = p.kraftlauf;  // er ist unter der Erde, das gilt auch für alle anderen Regeln

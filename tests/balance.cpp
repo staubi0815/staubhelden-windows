@@ -1,5 +1,5 @@
 // Balancing-Auswertung: Computerspieler spielen viele Runden. Geschafft = höchstens 1 Neustart in 12 Minuten.
-// Aufruf: balance [Runden] [tabelle|Level|richtungen|paare|gruppen|verbesserungen|punkte]   ohne zweite Angabe alles
+// Aufruf: balance [Runden] [tabelle|Level|richtungen|paare|gruppen|punkte]   ohne zweite Angabe alles
 #include "../src/sim/sim.h"
 #include <atomic>
 #include <cstdio>
@@ -27,7 +27,7 @@ static const char* WN[WEGE] = {"Klinge", "Hammer", "Waechterin", "Feuer",  "Eis"
                                "Scharf", "Netze",  "Bomben",     "Donner", "Herz", "Kraft", "Werfer", "Schelm", "Kegler"};
 static Platz variante(int v) { return {v / 3, v % 3}; }
 
-static Summe spiele(int st, float k, int runden, const std::function<std::array<Platz, 4>(int)>& wer, int vb = -1) {
+static Summe spiele(int st, float k, int runden, const std::function<std::array<Platz, 4>(int)>& wer) {
     std::atomic<int> nr{0};
     Summe teil[2];
     auto arbeit = [&](Summe& s) {
@@ -51,16 +51,14 @@ static Summe spiele(int st, float k, int runden, const std::function<std::array<
                     for (int i = 0; i < 4; i++) x.itemGeben(i, It::Herztrank);
                     x.itemFuerAlle(), x.itemFuerAlle();
                 }
+                // Was die Helden bis zu diesem Level gelernt haben. LERNT=0 bis 6: genau so viel
+                int lernt = lernZahl(plan.nummer);
+                if (const char* q = std::getenv("LERNT")) lernt = std::clamp(std::atoi(q), 0, LERNEN);
                 for (auto& q : x.sp) q.computer = q.aktiv, q.gelernt = plan.nummer != "1-1";  // Richtung aus 1-1
+                x.lerne(lernt);
             } else
                 x.starte(w, Stufe(st), h, 1000 + r * 31);
-            // vb -1: Richtung wie vorgegeben, Verbesserungen aussuchen. -2: gar nichts davon. ab 0: genau diese,
-            // dreimal
-            for (int i = 0; i < 4; i++) {
-                x.sp[i].wahl = p[i].wahl;
-                if (vb >= 0) x.sp[i].gelernt = true, x.sp[i].vb[vb] = 2;
-                if (vb == int(Vb::Herz)) x.sp[i].maxLeben = x.sp[i].leben += 2 * w.auf.zweiHerzen;
-            }
+            for (int i = 0; i < 4; i++) x.sp[i].wahl = p[i].wahl;
             double weh = 0;
             while (!x.gewonnen && !x.verloren && x.takt < 60 * 720) {
                 std::array<Eingabe, 4> e;
@@ -88,13 +86,10 @@ static Summe spiele(int st, float k, int runden, const std::function<std::array<
                             if (p.tasche[n] && was < 0) was = n;
                     if (was >= 0) p.item = was, e[i].item = true;
                 }
-                if (vb != -1) x.offen = 0;           // vb -2: ganz ohne Auswahl
                 x.helfer |= imLevel && x.pech >= 2;  // so weit angeboten, hier immer angenommen
-                bool waehlt = x.wahlZeit > 0;
                 x.tick(e);
-                if (waehlt)  // die erste Wahl ist vorgegeben
-                    for (int i = 0; i < 4; i++)
-                        if (x.sp[i].vb == std::array<int, 4>{} && x.sp[i].gelernt) x.sp[i].wahl = p[i].wahl;
+                for (int i = 0; i < 4; i++)
+                    if (x.sp[i].gelernt) x.sp[i].wahl = p[i].wahl;  // die Waffe ist vorgegeben
                 for (auto& q : x.ereignisse)
                     if (q.art == EA::Schmerz)
                         weh += q.wert;
@@ -310,36 +305,6 @@ int main(int c, char** v) {
                 q.n, a.gut, a.zeit, a.schmerz, a.neu, a.kombis, a.art[0] / runden, a.art[1] / runden, a.art[2] / runden,
                 a.art[3] / runden, a.art[4] / runden, a.blasen, a.befreit);
         }
-    }
-    if (will("verbesserungen")) {
-        puts(
-            "\nJede Verbesserung zweimal von Anfang an, schwer, mittlerer Spieler, allein und zu zweit mit Runa "
-            "Klinge");
-        puts("                 geschafft / Neustarts / verlorene Herzen je Held");
-        const char* vn[4] = {"Aufladen", "Abwehr", "Team", "Herz"};
-        for (int h = 0; h < HELDEN; h++)
-            for (int v = -2; v < 4; v++) {
-                if (v == -1) continue;
-                printf("%-8s %-9s |",
-                       h == 0   ? "Runa"
-                       : h == 1 ? "Pimm"
-                       : h == 2 ? "Finn"
-                                : "Tamo",
-                       v < 0 ? "ohne" : vn[v]);
-                for (int paar = 0; paar < 2; paar++) {
-                    auto a = spiele(
-                        2, .55f, runden,
-                        [&](int r) {
-                            std::array<Platz, 4> p;
-                            p[0] = {h, r % 3};
-                            if (paar) p[1] = {0, 0};
-                            return p;
-                        },
-                        v);
-                    printf("  %3d%% %4.1f %5.1f |", a.gut, a.neu, a.schmerz);
-                }
-                puts("");
-            }
     }
     if (will("punkte")) {
         puts("\nEigene Punkte je Held in Dreiergruppen und Zahl der Aufstiege, mittlerer Spieler");

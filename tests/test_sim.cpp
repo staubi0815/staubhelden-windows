@@ -557,7 +557,6 @@ int main() {
             for (int mit = 0; mit < 2; mit++) {
                 auto x = gelernt(w, {k.held, 1, -1, -1}, {k.wahl, 0, 0, 0});
                 x.sp[0].pos = {0, 4}, x.sp[1].pos = {9, 4};
-                x.sp[0].vb[int(Vb::Team)] = 0;
                 int g = x.erzeuge(Art::Krieger, {0, k.held ? 0 : 2.6f});
                 x.ge[g].leben = 500, x.ge[g].z = GZ::Pause, x.ge[g].dauer = 1 << 30;
                 if (mit) k.vor(x.ge[g]);
@@ -704,13 +703,10 @@ int main() {
         lauf(x, nix, 10);
         PRUEFE(laenge(x.ge[g].pos - x.sp[0].pos) > 1.6f);
     }
-    puts("Pimm befreit schneller, Teamarbeit auch");
+    puts("Pimm befreit schneller");
     {
         auto x = leer(w, {0, 1, -1, -1});
         PRUEFE(x.rettzeit(1) < x.rettzeit(0) * .75f);
-        float r = x.rettzeit(0);
-        x.sp[0].vb[int(Vb::Team)] = 1;
-        PRUEFE(x.rettzeit(0) < r);
     }
     puts("Treffer unterbricht das Befreien");
     {
@@ -794,7 +790,7 @@ int main() {
         lauf(y, e, 2);
         PRUEFE(y.sp[0].wahl == 0);
     }
-    puts("Teamaufstieg: alle gleich, gesund, Blase befreit, ein Herz mehr");
+    puts("Herzleiste voll: alle gesund, Blase befreit, ein Herz mehr, und der Kampf läuft weiter");
     {
         auto x = leer(w, {0, 1, 2, -1});
         x.sp[0].leben = 1;
@@ -802,9 +798,14 @@ int main() {
         int m = x.sp[1].maxLeben;
         x.teamPunkte = x.teamZiel();
         x.tick(nix);
-        PRUEFE(x.teamStufe == 2 && x.offen == 1);
+        PRUEFE(x.teamStufe == 2 && x.offen == 0);
+        for (int i = 0; i < 3; i++) PRUEFE(x.sp[i].gelernt && x.sp[i].wahl == 0);  // beim ersten Mal ist die Waffe dabei
         PRUEFE(x.sp[1].z != SZ::Blase && x.sp[1].maxLeben == m + w.auf.herz);
         for (int i = 0; i < 3; i++) PRUEFE(x.sp[i].leben == x.sp[i].maxLeben);
+        x.wellenPause = 0;
+        bool haelt = false;
+        for (int t = 0; t < 200; t++) x.tick(nix), haelt |= x.wahlZeit > 0;
+        PRUEFE(!haelt && x.welle >= 1);
     }
     puts("Teampunkte: vier Spieler steigen nicht schneller auf als einer");
     {
@@ -823,39 +824,54 @@ int main() {
         float a = f({0, -1, -1, -1}, 1), b = f({0, 0, 0, 0}, 4);
         PRUEFE(a > 0 && std::abs(4 * a - b * w.mehrAnzahl[3]) < .01f);
     }
-    puts("Auswahl: die erste Waffe kommt von selbst, danach eine Verbesserung, der Kampf wartet");
+    puts("Was Helden lernen: sechs verschiedene Dinge je Held, der Reihe nach, und nur im Abenteuer");
     {
-        auto x = leer(w, {0, 1, -1, -1});
-        x.wellenPause = 0;
-        x.offen = 2;
-        x.tick(nix);
-        PRUEFE(x.wahlZeit > 0 && x.welle == 0 && x.offen == 1);
-        for (int i = 0; i < 2; i++) PRUEFE(x.sp[i].gelernt && x.sp[i].wahl == 0 && !x.sp[i].gewaehlt);
-        E4 e{};
-        e[0].ok = true;
-        x.tick(e);
-        PRUEFE(!x.sp[0].gewaehlt);  // zu früh gedrückt zählt nicht
-        lauf(x, nix, 40);
-        e[0].kreuz = 2;
-        x.tick(e);
-        PRUEFE(x.sp[0].wahl == 0 && x.sp[0].vb[int(Vb::Abwehr)] == 1 && x.sp[0].angebot[2] == int(Vb::Team));
-        lauf(x, nix, 200);
-        PRUEFE(x.wahlZeit > 0);  // wartet auf den zweiten Spieler
-        lauf(x, nix, 3700);
-        PRUEFE(x.wahlZeit == 0 && x.offen == 0 && x.welle == 1);
-        auto y = leer(w, {0, -1, -1, -1});  // allein: zwei Herzen statt Teamarbeit
-        y.wellenPause = 0, y.offen = 2;
-        y.tick(nix);
-        PRUEFE(y.sp[0].angebot[2] == int(Vb::Herz));
-    }
-    puts("Verbesserungen wirken");
-    {
-        auto x = leer(w, {0, 1, 2, -1});
-        for (int i = 0; i < 3; i++) {
-            int l = x.ladezeit(i), a = x.abwehrZeit(i);
-            x.sp[i].vb[int(Vb::Laden)] = x.sp[i].vb[int(Vb::Abwehr)] = 1;
-            PRUEFE(x.ladezeit(i) < l && x.abwehrZeit(i) < a);
+        for (int h = 0; h < HELDEN; h++) {
+            auto x = leer(w, {h, -1, -1, -1});
+            for (int n = 0; n <= LERNEN; n++) {
+                x.sp[0].lernt = n;
+                for (int m = 0; m < LERNEN; m++) PRUEFE(x.kann(0, LERNT[h][m]) == (m < n));
+                PRUEFE(std::fabs(x.ladKraft(0) - (1 + w.k.lern_kraft * float(n))) < .001f);
+            }
+            x.spiel.art = SA::Rollen;  // in den Minispielen sind alle gleich
+            PRUEFE(!x.kann(0, LERNT[h][0]));
         }
+        for (int n = 1; n < LERNEN; n++) PRUEFE(std::string(LERN_NACH[n - 1]) < LERN_NACH[n]);
+    }
+    puts("Gelerntes wirkt im Abenteuer: Hülle, Echo und Rückenwind kommen und gehen. Die Gegner wachsen genau einmal mit");
+    {
+        std::stringstream t;
+        t << std::ifstream("data/level-4-4.json").rdbuf();
+        const auto p44 = LevelPlan::lade(t.str(), "level-4-4.json");
+        for (int h = 0; h < HELDEN; h++) {
+            Welt x;
+            x.starteLevel(w, p44, Stufe::Leicht, {h, (h + 1) % HELDEN, -1, -1}, 5);
+            x.lerne(LERNEN);
+            x.kampf = 0, x.warteschlange.clear(), x.wellenPause = 1 << 20;
+            for (int i = 0; i < 2; i++) x.sp[i].pos = x.feldMitte() + V2{float(i) * 2, 0}, x.sp[i].energie = 100;
+            bool kam[KANN] = {}, soll[KANN] = {};
+            for (Kann k : LERNT[h]) soll[int(k)] = true;
+            int wind = 0;
+            for (int n = 0; n < 60 * 40; n++) {
+                E4 e{};
+                e[0].spezial = n == 10;
+                x.wellenPause = 1 << 20, x.tick(e), wind = std::max(wind, x.sp[0].wind);
+                for (auto& q : x.ereignisse)
+                    if (q.art == EA::Pfad && (int(q.wert) == 0 || int(q.nach.x) == int(Kann::Huelle))) kam[int(q.nach.x)] = true;
+            }
+            if (soll[int(Kann::Echo)]) PRUEFE(kam[int(Kann::Echo)] && x.sp[0].echo == 0);
+            if (soll[int(Kann::Huelle)] || soll[int(Kann::Freund)]) PRUEFE(kam[int(Kann::Huelle)]);
+            if (soll[int(Kann::Rueckenwind)]) PRUEFE(wind > 0 && x.sp[0].wind == 0);
+        }
+        Welt x;
+        x.starteLevel(w, p44, Stufe::Schwer, {0, 1, -1, -1}, 5);
+        const auto vor = x.w.stufe[2];
+        x.lerne(6), x.lerne(3);
+        const float h = 1 + w.k.lern_haerte * 2;
+        PRUEFE(std::fabs(x.w.stufe[2].schaden / vor.schaden - h) < .001f && x.w.stufe[2].anzahl > vor.anzahl && x.sp[1].lernt == 3);
+        x.lerne(0);
+        PRUEFE(std::fabs(x.w.stufe[2].schaden - vor.schaden) < .001f && std::fabs(x.w.stufe[2].anzahl - vor.anzahl) < .001f);
+        PRUEFE(lernZahl("1-3") == 0 && lernZahl("1-4") == 1 && lernZahl("7-1") == LERNEN && lernZahl("A") == 0 && lernZahl("S-2") == 0);
     }
     puts("Eigene Punkte und Auszeichnungen: jeder eine andere, nichts davon macht stärker");
     {

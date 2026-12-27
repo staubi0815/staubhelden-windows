@@ -6,8 +6,7 @@ namespace sim {
 static int mal(float a) { return std::max(1, int(std::lround(a))); }
 
 int Welt::ladezeit(int i) const {
-    float z = ist(i, Held::Ritter, HAMMER) ? w.k.laden_hammer : w.k.laden;
-    return int(z * std::max(.4f, 1 - w.k.besser_laden * sp[i].vb[int(Vb::Laden)]));
+    return int(ist(i, Held::Ritter, HAMMER) ? w.k.laden_hammer : w.k.laden);
 }
 int Welt::abwehrZeit(int i) const {
     float z = sp[i].held == Held::Ritter      ? w.k.stoss_pause
@@ -17,17 +16,17 @@ int Welt::abwehrZeit(int i) const {
               : ist(i, Held::Schuetze, NETZ)  ? w.k.netz_pause
               : ist(i, Held::Schuetze, BOMBE) ? w.k.meister_pause
                                               : w.k.wurf_pause;
-    return int(z / (1 + w.k.besser_abwehr * sp[i].vb[int(Vb::Abwehr)]));
+    return int(z);
 }
 float Welt::schutzRadius(int i) const {
     float r = ist(i, Held::Ritter, WAECHTER) ? w.k.waechter_schutz : w.k.schild_schutz;
-    return r * (1 + w.k.besser_abwehr * sp[i].vb[int(Vb::Abwehr)]);
+    return r;
 }
 float Welt::wurfRadius(int i) const {
     float r = ist(i, Held::Schuetze, NETZ)    ? w.k.netz_radius
               : ist(i, Held::Schuetze, BOMBE) ? w.k.meister_radius
                                               : w.k.bombe_radius;
-    return r * (1 + .1f * sp[i].vb[int(Vb::Abwehr)]);
+    return r;
 }
 V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 
@@ -102,10 +101,7 @@ float Welt::kombi(int i, int von, Ha art, El el) {
     float f = 1;
     if (g.markiert > 0 && held >= 0 && held != g.markVon) f = w.k.markiert_mehr;
     if (g.kombiPause > 0) return f;
-    auto mehr = [&](float k, int vorher) {
-        int n = std::max(held >= 0 ? sp[held].vb[int(Vb::Team)] : 0, vorher >= 0 ? sp[vorher].vb[int(Vb::Team)] : 0);
-        f *= 1 + (k - 1) * (1 + w.k.besser_team * n);
-    };
+    auto mehr = [&](float k) { f *= k; };
     auto ringsum = [&](float r, auto tu) {
         for (int k = 0; k < MAX_GEGNER; k++)
             if (k != i && ge[k].lebt && ge[k].z != GZ::Entsteht && abstand(ge[k], g.pos) < r) tu(k);
@@ -113,7 +109,7 @@ float Welt::kombi(int i, int von, Ha art, El el) {
     bool fest = g.eis > 0 || g.netz > 0 || g.z == GZ::Betaeubt;
     if (g.eis > 0 && (art == Ha::Nah || el == El::Feuer)) {
         g.eis = 0;
-        mehr(art == Ha::Nah ? w.k.kombi_splittern : w.k.kombi_dampf, g.haltVon);
+        mehr(art == Ha::Nah ? w.k.kombi_splittern : w.k.kombi_dampf);
         kombiMelden(i, art == Ha::Nah ? Ko::Splittern : Ko::Dampf, g.haltVon, held);
         melde(EA::Splittern, g.pos, 0, el);
         ringsum(2.4f, [&](int k) {  // Splitter treffen und bremsen die Nachbarn
@@ -122,11 +118,11 @@ float Welt::kombi(int i, int von, Ha art, El el) {
         });
     } else if (fest && art == Ha::Pfeil) {
         g.eis = 0;  // der Treffer sprengt das Eis, ein Netz hält weiter
-        mehr(w.k.kombi_volltreffer, g.haltVon);
+        mehr(w.k.kombi_volltreffer);
         kombiMelden(i, Ko::Volltreffer, g.haltVon, held);
     } else if (g.brand > 0 && !(g.glut && held == g.brandVon) && (art == Ha::Nah || (art == Ha::Knall && el != El::Feuer))) {
         bool ball = art == Ha::Knall;
-        mehr(ball ? w.k.kombi_feuerball : w.k.kombi_funkenflug, g.brandVon);
+        mehr(ball ? w.k.kombi_feuerball : w.k.kombi_funkenflug);
         kombiMelden(i, ball ? Ko::Feuerball : Ko::Funkenflug, g.brandVon, held);
         g.brand = 0;
         ringsum(2.6f, [&](int k) { element(k, El::Feuer, g.brandVon); });
@@ -359,7 +355,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
             return;
         }
     float s = schaden * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
-              (1 - w.held[int(p.held)].ruestung) * (1 - w.k.besser_haut * p.vb[int(Vb::Abwehr)]) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
+              (1 - w.held[int(p.held)].ruestung) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
               (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
               (p.kraft != Kr::Riese  ? 1
                : parade.z != PZ::Aus ? .35f
@@ -497,7 +493,7 @@ void Welt::angriffStarten(int i, V2 weg) {
 void Welt::kraftschlag(int i) {
     auto& p = sp[i];
     const auto& h = w.held[int(p.held)];
-    float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], fern = 1 + ksWert(i, KS::Weit), gr = (1 + .12f * p.vb[int(Vb::Laden)]) * fern;
+    const float st = ladKraft(i), fern = 1 + ksWert(i, KS::Weit), gr = fern;
     El el = elementVon(p);
     melde(EA::Kraftschlag, p.pos, float(i), el, p.blick);
     if (p.held == Held::Schnitzer) return trommeln(i);
@@ -716,7 +712,7 @@ int Welt::blaseBei(int i) const {
 float Welt::rettzeit(int i) const {
     float f = sp[i].held == Held::Magier ? w.k.retten_magier : 1.f;
     if (ist(i, Held::Magier, LICHT)) f *= w.k.retten_licht;
-    return w.k.retten / (f * (1 + w.k.besser_retten * sp[i].vb[int(Vb::Team)]));
+    return w.k.retten / f;
 }
 
 // Die Blase platzt: halbe Herzen, kurz geschützt, und die Druckwelle macht Platz.
@@ -1215,9 +1211,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
             tempo *= .4f;
             if (p.t == 5) {
                 bool licht = ist(i, Held::Magier, LICHT);
-                float r = w.k.kuppel_radius * (licht ? w.k.kuppel_licht : 1) * (1 + .1f * p.vb[int(Vb::Abwehr)]);
-                int dauer = int(w.k.kuppel_dauer * (licht ? w.k.kuppel_licht : 1) *
-                                (1 + w.k.besser_abwehr * p.vb[int(Vb::Abwehr)]));
+                float r = w.k.kuppel_radius * (licht ? w.k.kuppel_licht : 1);
+                int dauer = int(w.k.kuppel_dauer * (licht ? w.k.kuppel_licht : 1));
                 for (auto& n : zo)
                     if (!n.lebt) {
                         n = Zone{true, ZA::Kuppel, p.pos, r, 0, dauer, i, 0, elementVon(p)};
