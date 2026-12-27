@@ -1736,6 +1736,31 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::FederDa:
                 s(K::Klangstab, .6f, 1.5f), s(K::Kichern, .3f, 1.4f);
                 break;
+            case EA::DonnerTick:  // eins, zwei, drei, und die Vier kommt vom Blitz selbst
+                if (e.wert < 3.5f) s(K::Klangstab, .34f + .06f * e.wert, .5f + .125f * e.wert), s(K::Tick, .4f, .8f + .1f * e.wert);
+                break;
+            case EA::BlitzSchlag:
+                s(K::Donner, .75f, 1.f * z), s(K::Splittern, .25f, 1.6f);
+                break;
+            case EA::KbKnistert:
+                s(K::Splittern, .35f, 2.f * z), s(K::Frage, .3f, 1.4f + .15f * e.nach.z);
+                break;
+            case EA::KbFliegt:
+                s(K::Plopp, .5f, 1.2f * z), s(K::Schwung, .4f, 1.5f);
+                break;
+            case EA::KbEntlaedt:
+                s(K::Klangstab, .9f, 1.f), s(K::Klangstab, .5f, 2.f), s(K::Donner, .4f, 1.6f);
+                break;
+            case EA::KbLaedt:
+                s(K::Frage, .35f, 1.2f), s(K::Splittern, .3f, 1.5f);
+                break;
+            case EA::KetteGut:
+                s(K::Donner, .5f, 1.4f), s(K::Klangstab, .8f, .75f + .25f * e.wert), s(K::Klangstab, .5f, 1.5f + .5f * e.wert);
+                break;
+            case EA::KetteReisst:
+                s(K::Donner, .45f, 1.2f);
+                if (e.wert > 0) s(K::Frage, .5f, .6f);
+                break;
             case EA::IgelWieder:
                 s(K::Klangstab, .35f, 1.6f);
                 break;

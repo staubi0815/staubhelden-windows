@@ -2453,10 +2453,10 @@ static int kraftlaufBilder() {
     return 0;
 }
 // Das erste Wolkenlevel: Aufwind, Gleiten, Absturz mit Flitz, Federn
-static int wolkenBilder() {
+static int wolkenBilder(const char* nr) {
     Einstellung e;
     static Welt w;
-    waehle("W-1");
+    waehle(nr);
     const LevelPlan& p = plan;
     w.starteLevel(werte, p, Stufe::Schwer, {0, 1, 2, -1}, 5);
     richte(w, {0, 0, 0, -1});
@@ -2486,6 +2486,52 @@ static int wolkenBilder() {
             w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
         }
     };
+    if (!strcmp(nr, "W-2")) {  // Blitzfelder, Kugelblitz und Kette
+        auto bis = [&](int t) { while (w.takt % DO_LANG != t) laufe(1, {}, false); };
+        auto mitte = [&] { for (auto& q : w.sp) q.leben = q.maxLeben, q.schutz = 0; };
+        stelle({7, 2}), bis(40), zeige("w2-start");
+        stelle({15, 2}), bis(75), zeige("w2-ring-drei"), bis(118), laufe(4, {}, false), zeige("w2-kracht");
+        stelle({28, 2}), bis(80), zeige("w2-schachbrett"), laufe(120, {}, false), zeige("w2-schachbrett2");
+        stelle({88, 1}), bis(70), zeige("w2-wind-feld");
+        for (size_t k = 0; k < p.kampf.size(); k++) {
+            if (k != 0 && k != 1 && k != 4) continue;
+            stelle(p.kampf[k].f.mitte()), w.kampfZahl = int(k), rechne(w, 330);
+            bool knistert = false, fliegt = false, funke = false, glueht = false;
+            for (int t = 0; t < 2600 && !(knistert && fliegt && funke && glueht); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 3; i++) ein[size_t(i)] = computerspieler(w, i, .9f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), mitte();
+                const std::string vor = "w2-k" + std::to_string(k + 1);
+                if (t == 100) zeige((vor + "-kampf").c_str());
+                if (k == 0 && t > 100) break;
+                for (auto& g : w.ge) {
+                    if (!g.lebt || g.art != Art::Kugelblitz) continue;
+                    if (!knistert && g.zahl == 1 && g.frist * 4 > g.dauer * 3) knistert = true, zeige((vor + "-knistert").c_str());
+                    if (!fliegt && g.zahl == 2) fliegt = true, zeige((vor + "-fliegt").c_str());
+                    if (!funke && g.zahl == 3) funke = true, zeige((vor + "-funke").c_str());
+                }
+                for (int r : w.ableiterRuhe)
+                    if (!glueht && r > 30) glueht = true, zeige((vor + "-ableiter").c_str());
+            }
+        }
+        stelle({184, 4}), bis(60), zeige("w2-kette-leer");
+        const V2 a = w.keWolke(0), b = p.zwei[0].tor;
+        for (int runde = 0; runde < 2; runde++) {
+            for (int t = 0; t < 400 && w.kette.lampen < 1 + runde * 2; t++) {
+                std::array<Eingabe, 4> ein{};
+                const V2 von = w.keWolke(0);
+                for (int i = 0; i < 3; i++) w.sp[size_t(i)].pos = von + (b - von) * (float(i + 1) / 4), ein[size_t(i)].hilf = runde || i < 2, ein[size_t(i)].sprung = false;
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), mitte();
+                if (t == 80) zeige(runde ? "w2-kette-zu" : "w2-kette-offen");
+                if (!runde && t > 130) break;
+            }
+        }
+        printf("Lampen %d, Wolke %.1f %.1f\n", w.kette.lampen, double(a.x), double(a.z));
+        zeige("w2-kette-lampen");
+        w.zwei[0].offen = true, w.zwei[0].t = 0, laufe(35, {}, false), zeige("w2-bruecke-waechst"), laufe(70, {}, false), zeige("w2-bruecke");
+        stelle({300, 3}), laufe(60, {}, false), zeige("w2-ende");
+        return 0;
+    }
     stelle({4, 1}), laufe(60, {}, false), zeige("w1-start");
     stelle({10, -3.4f}), laufe(20, {}, false), zeige("w1-vor-dem-wind");
     laufe(30, {.7f, 0}, true), laufe(40, {}, true), zeige("w1-im-wind");
@@ -3096,7 +3142,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3129,7 +3175,7 @@ int main(int c, char** v) {
     if (willTitel) return titelBilder();
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
-    if (willWolken) return wolkenBilder();
+    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2");
     if (willWege) return wegeBilder();
     if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);

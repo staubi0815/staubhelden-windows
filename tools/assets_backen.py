@@ -4900,10 +4900,54 @@ def wolken():
     bau('wo_faden', [ast((0, 0, 0), (0, 1, 0), .03, .03, (232, 228, 248), 5)])
 
 
+def donner():
+    """W-2: Gewitterwolken mit Paukenschlägeln, Frau Rumms, Kugelblitz, Stimmgabel als Ableiter, Blitz, Noten und Tasten."""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    G1, G2, G3 = (118, 108, 168), (150, 140, 200), (84, 76, 132)
+    GO, GD, GH, WE = (250, 200, 80), (206, 146, 50), (255, 236, 160), (255, 252, 244)
+    HO, RO, DU = (160, 104, 66), (226, 92, 90), (52, 40, 66)
+    def wolke(t, a=G1, b=G2, c=G3): return [ei((x, y, z), r, c if y < .1 else b if y > .5 else a, 12) for x, y, z, r in t]
+    # Gewitterwolke: schaut nach z, runde Backen, konzentrierter Blick
+    L = wolke([(0, .42, 0, (.95, .62, .7)), (-.85, .3, .02, (.6, .46, .54)), (.85, .32, 0, (.62, .48, .54)), (-.38, .82, -.1, (.56, .46, .5)), (.36, .9, -.12, (.6, .5, .5)), (0, .08, .05, (1.25, .36, .62))])
+    L += augen(.26, .5, .66, .13) + mund(.24, .74, .13, 'offen') + [ei((v * .56, .3, .58), (.13, .09, .06), (196, 130, 176), 8) for v in (-1, 1)]
+    L += [ast((v * .12, .72, .68), (v * .42, .76, .6), .045, .045, G3, 6) for v in (-1, 1)]
+    bau('do_wolke', L)
+    bau('do_schlaegel', [ast((0, 0, 0), (0, .95, 0), .055, .05, HO, 7), ei((0, 1.05, 0), (.2, .19, .2), WE, 11), ei((0, 1.05, 0), (.21, .06, .21), RO, 11), ei((0, 0, 0), (.13, .13, .13), G2, 9)])
+    # Frau Rumms: große Wolke mit Dutt, Brille, Perlen und Frack
+    HA = (244, 242, 255); R1, R2, R3 = (146, 122, 190), (186, 164, 224), (108, 88, 156)
+    L = wolke([(0, .55, 0, (1.0, .72, .72)), (-.72, .3, .05, (.62, .46, .56)), (.72, .3, .05, (.62, .46, .56)), (0, .02, .02, (1.05, .34, .66))], R1, R1, R3)
+    L += [ei((0, 1.42, 0), (.74, .66, .64), R1, 14), ei((-.52, 1.5, -.05), (.4, .42, .42), HA, 11), ei((.52, 1.5, -.05), (.4, .42, .42), HA, 11), ei((0, 1.86, -.12), (.6, .36, .48), HA, 12), ei((.02, 2.3, -.16), (.3, .28, .3), HA, 11), ast((-.42, 2.2, -.1), (.46, 2.42, -.12), .035, .035, GO, 6)]
+    L += augen(.25, 1.46, .6, .12) + mund(1.2, .68, .15, 'froh') + [ei((v * .46, 1.26, .52), (.12, .09, .06), (240, 140, 170), 8) for v in (-1, 1)]
+    for v in (-1, 1): L += [ast((v * .25 + math.cos(q) * .19, 1.46 + math.sin(q) * .19, .69), (v * .25 + math.cos(q + 1.047) * .19, 1.46 + math.sin(q + 1.047) * .19, .69), .022, .022, GO, 5) for q in np.arange(0, 6.2, 1.047)]
+    L += [ast((-.07, 1.48, .72), (.07, 1.48, .72), .02, .02, GO, 5)] + [ei((math.sin(q) * .56, .98 - .1 * math.cos(q), math.cos(q) * .52), (.075, .075, .075), WE, 8) for q in np.arange(-1.2, 1.21, .4)]
+    L += [ei((v * .2, .74, .66), (.2, .11, .08), RO, 9) for v in (-1, 1)] + [ei((0, .74, .7), (.075, .075, .06), (180, 60, 66), 8)]
+    bau('do_rumms', L)
+    bau('do_arm', [ast((0, 0, 0), (0, .62, .06), .17, .13, R1, 9), ei((0, .72, .08), (.17, .16, .16), R2, 10), ast((0, .74, .1), (.05, 1.5, .34), .035, .018, WE, 6), ei((0, .74, .1), (.07, .07, .07), HO, 7)])
+    # Kugelblitz: leuchtender Ball mit frechem Gesicht und fünf Zacken als Schopf
+    B1, B2 = (255, 226, 92), (255, 250, 210)
+    L = [ei((0, 0, 0), (.5, .5, .5), B1, 16), ei((0, .1, .1), (.42, .4, .42), B2, 14)] + augen(.17, .1, .46, .1) + mund(-.12, .47, .14, 'froh')
+    for q in range(5):
+        w = -.9 + q * .45; r = np.array((math.sin(w), math.cos(w), -.15)); k = np.array((math.cos(w), -math.sin(w), 0)); L += [ast(r * .42, r * .62 + k * .07, .1, .07, (255, 186, 60), 6), ast(r * .62 + k * .07, r * .86 - k * .05, .07, .015, (255, 186, 60), 6)]
+    bau('do_kugel', L)
+    # Ableiter: eine mannshohe Stimmgabel auf einem Wolkensockel
+    L = [ei((0, .04, 0), (.62, .2, .6), (232, 236, 252), 12), ei((0, .2, 0), (.34, .16, .34), GD, 12), ast((0, .2, 0), (0, .95, 0), .1, .09, GO, 9), ei((0, 1.0, 0), (.15, .15, .15), GH, 9)]
+    Q = [(0, 1.0), (-.2, 1.06), (-.33, 1.22), (-.36, 1.45), (-.36, 2.35)]
+    for v in (1, -1): L += [ast((a[0] * v, a[1], 0), (b[0] * v, b[1], 0), .09, .09, GO, 8) for a, b in zip(Q, Q[1:])] + [ei((v * .36, 2.4, 0), (.13, .13, .13), GH, 9)]
+    bau('do_gabel', L)
+    # Ein Stück Blitz: Zacken von oben nach unten, eine Einheit hoch
+    Z = [(0, 0), (.16, .22), (-.1, .36), (.14, .62), (-.12, .76), (0, 1)]
+    bau('do_blitz', [ast((a[0], a[1], 0), (b[0], b[1], 0), .055, .055, B2, 5) for a, b in zip(Z, Z[1:])] + [ast((a[0], a[1], -.02), (b[0], b[1], -.02), .1, .1, B1, 5) for a, b in zip(Z, Z[1:])])
+    # Note als Lampe am Tor, weiß, damit das Bild sie färben kann
+    bau('do_note', [ei((-.12, 0, 0), (.3, .22, .16), WE, 13), ast((.13, .05, 0), (.13, 1.0, 0), .05, .05, WE, 7), ast((.13, 1.0, 0), (.42, .78, 0), .08, .06, WE, 7), ast((.42, .78, 0), (.44, .52, 0), .06, .02, WE, 7)])
+    # Klaviertasten für die Notenbrücke: liegen quer, eine Einheit breit
+    bau('do_taste', [kasten((0, -.14, 0), (.47, .14, .5), (250, 250, 255)), kasten((0, -.3, 0), (.43, .06, .47), (190, 186, 220))])
+    bau('do_taste2', [kasten((0, 0, 0), (.28, .12, .5), (66, 54, 92)), kasten((0, .125, .02), (.22, .012, .44), (104, 90, 138))])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); ruestkammer(); sturm()

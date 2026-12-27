@@ -670,6 +670,13 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         e.angriff = p.z == SZ::Luft && p.y > .6f && w.takt % 6 < 3;
         return e;
     }
+    if (q.art == Art::Kugelblitz && q.zahl != 3 && zf < .3f + .7f * k)  // von der richtigen Seite hauen, dann fliegt er zum Ableiter
+        if (const int ab = w.ableiterBei(q.pos, 16); ab >= 0) {
+            const V2 hin = norm(w.plan.ableiter[size_t(ab)] - q.pos), platz = q.pos - hin * (ritter || tamo || klapper ? 1.25f : 3.6f), l = platz - p.pos;
+            if (laenge(l) > .5f && punkt(norm(q.pos - p.pos), hin) < .86f) e.weg = norm(l) * std::min(1.f, .3f + laenge(l));
+            else e.weg = hin * .25f, e.angriff = w.takt % 12 < 3;
+            return e;
+        }
     // Pfähle: bereit und mit Gegnern drumherum? Dann hin und draufhauen, egal wem er gehört
     int pfahl = -1, beim = 0;
     float hin = 1e9f;

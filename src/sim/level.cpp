@@ -233,7 +233,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : was == "waage" ? 9 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : was == "waage" ? 9 : was == "kette" ? 10 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
@@ -248,6 +248,11 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                     for (float q : {-2.6f, 0.f, 2.8f})
                         if (z.griff[1].x - z.griff[0].x < 25 || z.griff[1].x - z.griff[0].x > 27 || std::fabs(z.griff[1].z - z.griff[0].z) > .01f || (s < z.griff[1].x - z.griff[0].x && !frei(z.griff[0] + V2{s, q}))) throw std::runtime_error("fracht: Das Gleis braucht 26 m gerade Strecke mit Platz daneben " + x.dump());
             if (z.art == 4 && !frei(z.wippe())) throw std::runtime_error("wippe: Das hohe Ende liegt neben dem Boden " + x.dump());
+            if (z.art == 10) {
+                z.dritte = ort(x.at("griffe").at(2)), z.tor = ort(x.at("tor"));
+                for (V2 q : {z.griff[0], z.griff[1], z.dritte})
+                    if (const float l = laenge(q - z.tor); !frei(q) || !frei(z.tor) || l < KE_WEIT * 3 + .3f || l > KE_WEIT * 3.7f) throw std::runtime_error("kette: von der Wolke zum Tor 10,5 bis 12,5 m, sonst reichen zwei oder drei reichen nicht " + x.dump());
+            }
             p.zwei.push_back(z);
         }
         p.moor = j.value("moor", false);
@@ -277,6 +282,17 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (x.size() > 3) b.ab = x.at(3);
             if (b.b <= b.a || !p.wolke) throw std::runtime_error("boe: von links nach rechts, und nur in den Wolken " + x.dump());
             p.boe.push_back(b);
+        }
+        for (auto& x : j.value("blitz", json::array())) {  // x, z, wann (0 immer, 1 und 2 im Wechsel) und bei Bedarf der Radius
+            Blitzfeld b{ort(x)};
+            if (x.size() > 2) b.wann = x.at(2);
+            if (x.size() > 3) b.r = x.at(3);
+            if (b.wann < 0 || b.wann > 2) throw std::runtime_error("blitz: wann ist 0, 1 oder 2 " + x.dump());
+            p.blitz.push_back(b);
+        }
+        for (auto& x : j.value("ableiter", json::array())) {
+            p.ableiter.push_back(ort(x));
+            if (!frei(p.ableiter.back())) throw std::runtime_error("liegt nicht auf begehbarem Boden: Ableiter " + x.dump());
         }
         p.hoehle = j.value("hoehle", false);
         for (auto& x : j.value("klang", json::array())) {  // x, z und die Brücke
@@ -774,7 +790,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
-    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, granit = {}, loreLauf = 0, herde.assign(plan.herde.size(), {}), decke = {}, waage = {}, pst = {}, dorfnot = {}, schafUhr = 0, schafMit.fill(-1);
+    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, granit = {}, loreLauf = 0, herde.assign(plan.herde.size(), {}), decke = {}, waage = {}, kette = {}, ableiterRuhe.assign(plan.ableiter.size(), 0), pst = {}, dorfnot = {}, schafUhr = 0, schafMit.fill(-1);
     for (size_t k = 0; k < blatt.size(); k++)
         if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});

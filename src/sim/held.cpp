@@ -720,6 +720,7 @@ int Welt::blaseBei(int i) const {
 float Welt::rettzeit(int i) const {
     float f = sp[i].held == Held::Magier ? w.k.retten_magier : 1.f;
     if (ist(i, Held::Magier, LICHT)) f *= w.k.retten_licht;
+    if (gold(i, Gold::Handschuhe)) f *= GOLD_WECKT;
     return w.k.retten / f;
 }
 
@@ -775,6 +776,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         else
             p.y = std::max(boden, p.y - 9 * DT);
     }
+    if (p.rettet >= 0 && sp[size_t(p.rettet)].z != SZ::Blase) p.rettet = -1;  // der Freund ist schon frei, sonst wartet ein Computerfreund ewig
     if (p.last >= 0) {  // tragen.cpp. Freunden helfen und Truhen öffnen geht weiter
         lastHeld(i, e, neuA, neuY);
         neuB = neuS = neuR = losA = e.renn = e.abwehr = e.spezial = false;
@@ -787,7 +789,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
-    if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e))) return;
+    if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e) || ketteHeld(i, e))) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;

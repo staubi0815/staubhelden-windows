@@ -65,6 +65,10 @@ void Welt::zweiTakt() {
             waageTakt(int(k));
             continue;
         }
+        if (q.art == 10) {
+            ketteTakt(int(k));
+            continue;
+        }
         if (q.art == 7) {
             frachtTakt(int(k));
             continue;
@@ -111,6 +115,7 @@ bool Welt::zweiComputer(int i, float koennen, Eingabe& e) const {
         if (!zwei[k].offen && q.art == 7 && p.pos.x > q.griff[0].x - 8 && p.pos.x < q.ort.x) return frachtComputer(i, int(k), e);
         if (!zwei[k].offen && q.art == 8 && p.pos.x > q.griff[0].x - 9 && p.pos.x < q.ort.x) return deckeComputer(i, int(k), e);
         if (!zwei[k].offen && q.art == 9 && p.pos.x > q.griff[0].x - 7 && p.pos.x < q.ort.x) return waageComputer(i, int(k), koennen, e);
+        if (q.art == 10 && keDran() == int(k)) return ketteComputer(i, int(k), koennen, e);
         if (q.art >= 7) continue;
         if (zwei[k].offen || std::fabs(q.ort.x - p.pos.x) > ZWEI_WEIT || (!gerade(p.pos, q.griff[0]) && !(q.art >= 2 && gerade(p.pos, q.griff[1])))) continue;
         if (q.art == 6 && p.pos.x > q.ort.x) continue;  // schon drüben

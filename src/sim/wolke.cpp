@@ -154,7 +154,7 @@ bool Welt::waageHeld(int i, const Eingabe& e) {  // in der Mitte gehört Y dem S
     const bool y = e.sprung || e.hilf;
     const bool neu = y && !s.war[size_t(i)];
     s.war[size_t(i)] = y;
-    if (s.wer[1] != i || !s.laeuft || sp[size_t(i)].z != SZ::Frei) return false;
+    if (s.wer[1] != i || !s.laeuft || sp[size_t(i)].z != SZ::Frei || blaseBei(i) >= 0) return false;  // einen Freund wecken geht vor
     s.druck[size_t(i)] |= neu;
     return y;
 }

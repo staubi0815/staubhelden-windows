@@ -450,6 +450,10 @@ void takt(const Welt& w) {
             case EA::WaageFalsch: nur(e.wert, .3f, .05f, 10); break;
             case EA::WaageSchwung: alle(.15f, .3f, 12); break;
             case EA::WaageKippt: alle(.4f, .1f, 16); break;
+            case EA::BlitzSchlag: rings(e.pos, 5.f, .45f, .2f, 9); break;
+            case EA::KbEntlaedt: rings(e.pos, 5.f, .2f, .4f, 14); break;
+            case EA::KetteGut: alle(.3f, .4f, 16); break;
+            case EA::KetteReisst: if (e.wert > 0) alle(.4f, .1f, 12); break;
             case EA::SpinnePlumpst: rings(e.pos, 3.5f, .3f, .15f, 9); break;
             case EA::FederWeg: alle(.3f, .1f, 12); break;
             case EA::TeichSpuckt: nur(e.wert, .1f, .3f, 10); break;

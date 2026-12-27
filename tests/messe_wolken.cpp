@@ -1,0 +1,66 @@
+// messe_wolken <Level> <Runden> <Härte…>: Computerspieler ab drei in den Wolkenleveln, ohne und mit Steinen. So wird die Härte bestimmt
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <thread>
+#include <vector>
+#include "../src/sim/sim.h"
+using namespace sim;
+static std::string lies(const std::string& p) {
+    std::ifstream f(p);
+    std::stringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+int main(int n, char** a) {
+    if (n < 3) return puts("messe_wolken <Level> <Runden> <Härte…>"), 1;
+    const std::string nr = a[1];
+    const int runden = std::max(1, atoi(a[2]));
+    const Werte w = Werte::lade(lies("data/werte.json"));
+    const LevelPlan urplan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
+    for (int h = 3; h < std::max(4, n); h++) {
+        LevelPlan plan = urplan;
+        if (h < n) plan.haerte[3] = float(atof(a[h]));
+        printf("%s, Härte %.2f\n", nr.c_str(), double(plan.haerte[3]));
+        for (int stein = 0; stein < 2; stein++)
+            for (float k : {.8f, .95f})
+                for (int viele = 3; viele <= 4; viele++) {
+                    struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; };
+                    std::vector<R> r(static_cast<size_t>(runden));
+                    std::vector<std::thread> faden;
+                    const int kerne = std::max(1, std::min(4, int(std::thread::hardware_concurrency())));
+                    for (int f = 0; f < kerne; f++)
+                        faden.emplace_back([&, f] {
+                            for (int s = f; s < runden; s += kerne) {
+                                Welt x;
+                                std::array<int, 4> wer{-1, -1, -1, -1};
+                                for (int i = 0; i < viele; i++) wer[size_t(i)] = (s + i) % 5;
+                                x.starteLevel(w, plan, Stufe::Hardcore, wer, uint32_t(s * 77 + 5));
+                                x.lerne(6);
+                                for (int i = 0; i < viele; i++) {
+                                    auto& p = x.sp[size_t(i)];
+                                    p.computer = p.gelernt = true, p.wahl = (s + i) % 3;
+                                    if (stein) x.steineTragen(i, {3, 3, 0, 3, 0, 0, 0, 0});
+                                }
+                                auto& q = r[size_t(s)];
+                                for (; q.t < TAKT * 1200 && !x.gewonnen && !x.verloren; q.t++) {
+                                    std::array<Eingabe, 4> e;
+                                    for (int i = 0; i < viele; i++) e[size_t(i)] = computerspieler(x, i, k);
+                                    x.tick(e);
+                                    for (auto& z : x.ereignisse) q.blasen += z.art == EA::Blase;
+                                }
+                                q.gut = x.gewonnen, q.weit = x.wolkeWeit(), q.kampf = x.kampfZahl;
+                            }
+                        });
+                    for (auto& t : faden) t.join();
+                    int gut = 0, weit = 0, zeit = 0, blasen = 0;
+                    std::array<int, 8> wo{};
+                    for (auto& q : r) gut += q.gut, weit += q.weit, zeit += q.t / TAKT, blasen += q.blasen, wo[size_t(q.gut ? 7 : std::min(q.kampf, 6))]++;
+                    printf("  Steine %d Können %.2f zu %d: %3d%% geschafft, weit %3d%%, %4d s, %.1f Blasen | verloren nach 0 bis 6 Kämpfen: %d %d %d %d %d %d %d\n", stein, double(k), viele, gut * 100 / runden, weit / runden, zeit / runden,
+                           double(blasen) / runden, wo[0], wo[1], wo[2], wo[3], wo[4], wo[5], wo[6]);
+                    fflush(stdout);
+                }
+    }
+}

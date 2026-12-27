@@ -74,6 +74,7 @@ enum class Art : uint8_t {
     Maulwurf,    // Karrenmaulwurf: schiebt eine Schubkarre voll Steine, rennt geradeaus und kippt um
     Igel,        // Kristalligel: schießt seine Stacheln ab, danach ist er nackt
     Spinne,      // Ballonspinne: schwebt am Faden, sinkt herab und wickelt ein. Aus der Luft oder mit einem Schuss plumpst sie auf den Rücken
+    Kugelblitz,  // schwebt, springt einen Helden an und gleich zum Nächsten. Hiebe schubsen ihn nur, am Ableiter entlädt er sich
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -82,7 +83,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 38;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 39;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -1460,7 +1461,7 @@ struct Kampfplatz {
 // Welt 8, moor.cpp
 enum class Gold : uint8_t { Schuhe, Handschuhe, Ruestung, Helm, Waffe };  // Lohn der fünf Wolken, in ihrer Reihenfolge
 constexpr int GOLDTEILE = 5;
-constexpr float GOLD_SCHNELLER = 1.04f;
+constexpr float GOLD_SCHNELLER = 1.04f, GOLD_WECKT = 1.2f;
 constexpr int FEDERN = 5;            // wolke.cpp: so viele Fehler verzeiht eine Wolke
 constexpr float WIND_HOCH = 3.4f;   // so hoch trägt der Aufwind
 struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
@@ -1623,6 +1624,20 @@ struct Herde {
 // W-1, wolke.cpp: drei Wolken an einem Balken. kipp: -1 ganz links unten, 1 ganz rechts unten
 constexpr float WA_R = 1.35f, WA_GERADE = .3f;
 constexpr int WA_SCHWUNG = 3;
+// W-2, donner.cpp: drei Schläge zählen, beim vierten kracht es
+constexpr int DO_SCHLAG = 30, DO_LANG = 4 * DO_SCHLAG;
+struct Blitzfeld {
+    V2 pos;
+    float r = 1.7f;
+    int wann = 0;  // 0 jedes Mal, 1 und 2 im Wechsel
+};
+constexpr float KE_WEIT = 3.4f;  // so weit reicht eine Hand
+constexpr int KE_LAMPEN = 3;
+struct Kette {
+    std::array<bool, MAX_SPIELER> haelt{};
+    int drin = 0, lampen = 0;  // drin: wer von der Wolke aus angeschlossen ist, als Bits
+    bool zu = false;           // bis zum Tor geschlossen
+};
 struct Waage {
     std::array<int, 3> wer{-1, -1, -1};
     float kipp = 0, seite = 1, stoss = 0;
@@ -1657,6 +1672,8 @@ struct Pst {
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 10 Blitzkette: griffe und dritte die drei Plätze der Gewitterwolke, tor die Lampen, ort Mitte der Notenbrücke
+    V2 dritte, tor;
     // 9 Wolkenwaage: griffe die linke und die rechte Wolke, dazwischen die mittlere, ort Mitte der Wolkenbrücke dahinter
     // 8 Decke: griffe die beiden Zipfel, ort der eisige Atem dahinter
     // 7 Fracht: griff[0] hier steht die Lore, griff[1] vor dem Felsen, ort der Fels
@@ -2050,6 +2067,8 @@ struct LevelPlan {
         int alle = 270, lang = 105, ab = 0;
     };
     std::vector<Boe> boe;
+    std::vector<Blitzfeld> blitz;
+    std::vector<V2> ableiter;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
     std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
@@ -2384,6 +2403,7 @@ struct Gefahr {
     bool schnee = false;          // ein Schneeball, fliegt von nach hierher
     bool zapfen = false;          // ein Eiszapfen fällt herunter
     bool tinte = false;           // ein Klecks vom Kraken, fliegt von nach hierher
+    bool blitz = false;           // W-2: Blitzfeld, füllt sich in drei Schlägen
     bool haelt = false;           // Wurzeln: tut nicht weh, hält aber fest
     bool zeigt = false;           // nur die Fläche am Boden, den Schaden macht etwas anderes
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
@@ -3053,6 +3073,9 @@ enum class EA : uint16_t {
     BuRunde, BuGraebt, BuWeg, BuFund, BuKlonk, BuWackelt, BuRums, BuPlatt, BuStampft, BuBricht, BuHopp, BuLandet, BuHolt, BuFertig,  // Buddelschacht. nach.x = Höhe. Weg: wert = Farbe, nach.z = wie viele. Stampft: nach.z = wie viele zugleich, 0 = noch zu wenige Edelsteine
     PilzHuepf,  // wert = Held, nach = {1 mit B, welcher Pilz}
     WaageLos, WaageHopp, WaageFalsch, WaageSchwung, WaageKippt,  // Los: wert = Seite, sonst Held. Schwung: nach.x = der wievielte
+    DonnerTick, BlitzSchlag,  // Tick: wert = der wievielte Schlag, 1 bis 4. Schlag: wert = Radius
+    KbKnistert, KbFliegt, KbEntlaedt, KbLaedt,  // wert = Gegner. Knistert: nach = Ansage, der wievielte Sprung. Entlaedt: pos = Ableiter
+    KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
     SpinneSinkt, SpinnePlumpst, SpinneSteigt, SpinneZuHoch,  // wert = Gegner, SpinneZuHoch: Held
     WindTraegt, FederWeg, FederDa,  // Wolken. wert = Held, nach.x = welcher Aufwind. FederWeg: nach.x = so viele noch, FederDa: wert = so viele
     RiesenDruck, RiesenLandet, RiesenAllein, RiesenFliegt,  // Druck: wert = Held, nach.x 1 zur rechten Zeit. Landet: wert = wie viele. Allein: wert = wer. Fliegt: nach = wohin
@@ -3233,6 +3256,8 @@ struct Welt {
     std::vector<Herde> herde;  // schaefchen.cpp
     Decke decke;
     Waage waage;
+    Kette kette;
+    std::vector<int> ableiterRuhe;  // so lange glüht er noch und nimmt keinen an
     V2 waOrt(int k, int g) const { return plan.zwei[size_t(k)].griff[0] + (plan.zwei[size_t(k)].griff[1] - plan.zwei[size_t(k)].griff[0]) * (.5f * float(g)); }
     float waHoch(int g) const { return (g == 1 ? .12f * waage.stoss : (g ? -1.f : 1.f) * .42f * waage.kipp); }  // so hoch schwebt die Wolke gerade
     bool waageHeld(int i, const Eingabe& e);
@@ -3279,6 +3304,11 @@ struct Welt {
     std::vector<KlangLage> klang;
     std::vector<int> brueckeT, brueckeNass;  // so lange leuchtet sie noch, so oft plumpste hier schon jemand hinein
     Buddel buddel;  // buddeln.cpp
+    // donner.cpp
+    int donnerIn() const, keDran() const, ableiterBei(V2 p, float r) const;
+    bool blitztNoch(const Blitzfeld& b, int durchgang) const, ketteHeld(int i, const Eingabe& e), ketteComputer(int i, int k, float koennen, Eingabe& e) const;
+    V2 keWolke(int k) const, ersterHeld() const;
+    void donnerTakt(), ketteTakt(int k);
     // wolke.cpp
     int federn = FEDERN, federRuhe = 0;
     bool gold(int i, Gold t) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold >> int(t) & 1); }  // die eine Stelle, die fragt, ob ein goldenes Teil wirkt
@@ -4394,6 +4424,8 @@ private:
     void igel(int i, int ziel, float weit), igelSagtAn(int i), igelRollt(int i), igelNackt(int i);
     void spinne(int i, int ziel, float weit), spinnePlumpst(int i, int held);  // wolke.cpp
     bool spinneTreffer(int i, int held, Ha art);
+    void kugelblitz(int i, int ziel, float weit);  // donner.cpp
+    bool kugelblitzTreffer(int i, V2 richtung, float stoss, int held, Ha art);
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
     bool psHeld(int i, const Eingabe& e), psSpiel();

@@ -16,8 +16,10 @@ static float woDeck(const Welt& w, int i) {
     if (const int n = w.nass[size_t(i)]) return woFallHoch(n);
     return w.hopser.fliegt[size_t(i)] ? w.wurfHoch(i) : 0;
 }
+static const char* doPose(const Welt& w, int i);
 static const char* woPose(const Welt& w, int i) {
     const auto& p = w.sp[size_t(i)];
+    if (const char* n = doPose(w, i)) return n;
     if (w.nass[size_t(i)]) return w.nass[size_t(i)] < WO_FALL ? "Cheer" : "Sit_Floor_Idle";
     return w.hopser.fliegt[size_t(i)] || (p.traegt && p.z == SZ::Luft && w.windBei(p.pos, .2f) >= 0) ? "Cheer" : nullptr;
 }
@@ -29,9 +31,10 @@ static void woFlitz(V2 p, float y, float dreh, float gr, float schlag, float nei
         l.form[0] = s, l.form[3] = -s * schlag;
     }
 }
-static void woEingewickelt(const Welt& w), woWaageBild(const Welt& w);
+static void woEingewickelt(const Welt& w), woWaageBild(const Welt& w), doBild(const Welt& w), doBoden(const Welt& w), doTakt(const Welt& w), doZeichen(const Welt& w);  // do: donner.h
+static bool doTierBild(const Welt& w, int i), doEreignis(const Welt& w, const Ereignis& e), doDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static void woBild(const Welt& w) {
-    woEingewickelt(w), woWaageBild(w);
+    woEingewickelt(w), woWaageBild(w), doBild(w);
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size(); k++) {
         const auto& b = w.plan.blatt[k];
@@ -61,7 +64,7 @@ static void woBild(const Welt& w) {
 constexpr float SP_FALL = 1.6f;  // von hier plumpst sie
 static bool woTierBild(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    if (g.art != Art::Spinne) return false;
+    if (g.art != Art::Spinne) return doTierBild(w, i);
     const float T = w.takt + i * 37, neu = g.z == GZ::Entsteht ? std::min(1.f, g.t / 34.f) : 1, dreh = atan2f(g.blick.x, g.blick.z), mal = 1.15f;
     Toenung t = toenung(g);
     if (t.s < .05f) t.c = {70, 186, 214, 255}, t.s = .62f;  // himmelblau, damit sie zwischen den Knochen auffällt
@@ -160,6 +163,7 @@ static void woEingewickelt(const Welt& w) {  // Fäden rund um den Helden, je l�
             }
 }
 static void woBoden(const Welt& w) {
+    doBoden(w);
     if (const int k = woWaage(w); k >= 0 && !w.zwei[size_t(k)].offen)
         for (int g = 0; g < 3; g++) kreis(w.waOrt(k, g), .07f + .16f + w.waHoch(g), WA_R, w.waage.wer[size_t(g)] >= 0 ? WAAGEN[g] : mitA(WAAGEN[g], .55f + .4f * sinf(w.takt * .12f)), .14f, w.waage.wer[size_t(g)] >= 0 ? .28f : .12f);
     for (auto& g : w.ge)  // Schatten und Zielring: Hier kommt sie herunter
@@ -178,6 +182,7 @@ static void woBoden(const Welt& w) {
         if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.z == SZ::Luft && p.y > .5f) kreis(p.pos, .06f, .55f, w.plan.uferBei(p.pos) >= 0 ? SPF[i] : Color{255, 130, 130, 255}, .1f, .25f);
 }
 static void woTakt(const Welt& w) {
+    doTakt(w);
     if (w.takt < 3) woGelernt = {}, woFederUhr = 0, woBruecke = 0;
     bool offen = false;
     for (size_t k = 0; k < w.zwei.size(); k++) offen |= w.plan.zwei[k].art == 9 && w.zwei[k].offen;
@@ -223,7 +228,7 @@ static void woZeichen(const Welt& w) {
         const bool da = k < w.federn, neu = woFederUhr > 0 && k == (woFederArt == 1 ? w.federn : w.federn - 1);
         woFederBild(x0 + 34 * k, y - (neu ? 12 * hops : 0), neu ? 38 + 12 * hops : 38, da || (neu && woFederArt == 1 && woFederUhr / 5 % 2), .08f * sinf(w.takt * .04f + k));
     }
-    woWaageZeichen(w);
+    woWaageZeichen(w), doZeichen(w);
     std::array<int, MAX_SPIELER> bei{-1, -1, -1, -1};  // je Aufwind ein Hinweis, unter ihm: Der Nächste ist dran
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
@@ -246,6 +251,7 @@ static void woZeichen(const Welt& w) {
     }
 }
 static bool woEreignis(const Welt& w, const Ereignis& e) {
+    if (doEreignis(w, e)) return true;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     switch (e.art) {
@@ -278,7 +284,7 @@ static bool woEreignis(const Welt& w, const Ereignis& e) {
     }
 }
 static bool woDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
-    if (wer != "flitz") return false;
+    if (wer != "flitz") return doDorf(wer, tut, p, dreh, zeit);
     const bool froh = tut == "jubelt" || tut == "wippt", fliegt = tut == "fliegt" || tut == "ruft";
     woFlitz(p, fliegt ? 1.5f + .15f * sinf(zeit * 2.6f) : .52f + (froh ? .14f * fabsf(sinf(zeit * 4.5f)) : 0), dreh, 1.25f, fliegt ? .7f * sinf(zeit * 13) : froh ? .5f * sinf(zeit * 9) : -1.15f);
     return true;
