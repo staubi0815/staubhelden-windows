@@ -183,6 +183,13 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::RkKichert: ja('A', "Gekitzelt!"); break;
         case EA::KzFasst: ja('Y', "Festhalten!"); break;
         case EA::KzSchlaeft: alle(e.nach.x < e.nach.z ? "Eingeschlafen!" : "Knarz wackelt: an die Kordeln!"); break;
+        case EA::GrSteckt: e.wert >= 0 && antwortMensch(w, wer) ? ja('S', "Super gelockt! Sie steckt fest") : alle("Die Faust steckt fest!"); break;
+        case EA::GrDaneben: antworte(antwortMensch(w, wer) ? wer : -1, false, 'S', "Auf Stein! Lockt sie aufs Moos", antwortMensch(w, wer) ? w.sp[size_t(wer)].pos : e.pos); break;
+        case EA::GrKichert: ja('Y', "Hihihi! Weiter kitzeln!"); break;
+        case EA::GrDrueber: ja('B', "Drüber!"); break;
+        case EA::GrStolpert: nein('B', "Nicht gesprungen!"); break;
+        case EA::DnHaelt: alle("Gehalten!", 1.5f); break;
+        case EA::DnWeiter: antworte(-1, false, 'S', "Ein Haus ist gerutscht. Noch einmal!", e.pos, 1.5f); break;
         case EA::GmKlemmt: e.wert >= 0 ? ja('Y', "Festhalten!") : alle("Das Maul klemmt: draufhauen!"); break;
         case EA::GmFrueh: nein('Y', "Zu früh! Erst wenn er Haaa macht"); break;
         case EA::GmKaut: nein('Y', "Haps! Zu spät"); break;
@@ -230,7 +237,7 @@ static void antwortTakt(const Welt& w) {
         if (antwortWartet[k] > 0 && --antwortWartet[k] == 0) antworte(i, false, antwortTaste[k], antwortTaste[k] == 'Y' ? "Zu weit weg!" : "Daneben!", p.pos);
         if (r.art == RA::Trick && r.taste[0] != 'S' && !antwortWartet[k] && !(antwortDa[k] && antwort[k].t < 40)) {
             const char c = r.taste[0];
-            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Berta && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz && w.boss.art != BA::Grossmaul) || c == 'Y');  // Würfe melden sich selbst
+            const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Berta && w.boss.art != BA::Granit && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz && w.boss.art != BA::Grossmaul) || c == 'Y');  // Würfe melden sich selbst
             const bool gedrueckt = c == 'A' ? jetzt.angriff && !vor.angriff : c == 'Y' ? jetzt.sprung && !vor.sprung : false;
             const bool schaut = (w.boss.art == BA::Rasselina && i == w.rassel.opfer) || (w.boss.art == BA::Grossmaul && w.gmTraegt(i) < 0);  // er soll ablenken, nicht hinlaufen
             if (gedrueckt && traegt && !schaut) antwortTaste[k] = c, antwortWartet[k] = c == 'Y' ? 70 : 36;

@@ -123,6 +123,7 @@
     "rasselina": {"name": "Königin Rasselina", "leben": 840, "schaden": 1, "punkte": 34, "tempo": 2.3, "dick": 1.2},
     "knarz": {"name": "Das Haus Knarz", "leben": 600, "schaden": 1, "punkte": 34, "tempo": 1.7, "dick": 1.9},
     "grossmaul": {"name": "König Großmaul", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 1.0, "dick": 1.9},
+    "granit": {"name": "Opa Granit", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 0, "dick": 1.45},
     "berta": {"name": "Bohrmaschine Berta", "leben": 700, "schaden": 1, "punkte": 36, "tempo": 1.6, "dick": 1.55},
     "_meister": "Die Meister der Arena, siehe docs/ARENA.md",
     "kettenkarl":    {"name": "Kettenkarl", "leben": 230, "schaden": 1, "punkte": 10, "tempo": 2.0, "dick": 0.35},

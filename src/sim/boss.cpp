@@ -215,6 +215,7 @@ void Welt::bossStarten(BA a) {
                                                 (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
                                                 (helfer ? .75f : 1.f) * magier * arenaStark(1) *
                                                 (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
+    if (a == BA::Granit) boss.maxLeben = int(float(boss.maxLeben) * std::array{1.f, .62f, .72f, .8f}[size_t(n)]);  // einer kitzelt immer und haut nicht mit
     boss.leben = a == BA::Einsiedler || a == BA::Klunkerkoenig ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;
     boss.phase = haltepunkt;
     tau = Tau{}, krone = Krone{};
@@ -239,6 +240,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Knarz) kzStarten();
     if (a == BA::Grossmaul) gmStarten();
     if (a == BA::Berta) btStarten();
+    if (a == BA::Granit) grStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -262,6 +264,7 @@ void Welt::bossZustand(BZ z, int dauer) {
 void Welt::bossWanken(float um) {
     if (boss.art == BA::Grossmaul) return;  // ihn hält nur der Balken auf
     if (boss.art == BA::Berta) return;      // sie hält nur der Fels auf
+    if (boss.art == BA::Granit) return;     // ihn hält nur das Moos auf
     if (boss.art == BA::Knarz && !knarz.innen) return;  // ein Haus setzt sich nur, wenn zwei ziehen
     if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
         boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
@@ -376,6 +379,11 @@ void Welt::bossTakt() {
         gmTakt();
         if (b.z != vorher) return;
     }
+    if (b.art == BA::Granit) {
+        const auto vorher = b.z;
+        grTakt();
+        if (b.z != vorher) return;
+    }
     if (b.art == BA::Berta) {
         const auto vorher = b.z;
         btTakt();
@@ -408,7 +416,7 @@ void Welt::bossTakt() {
             if (b.ziel < 0 || !sp[b.ziel].aktiv || sp[b.ziel].z == SZ::Blase) bossZiel();
             if (b.art == BA::Grossmaul) gmLauert();
             if (b.ziel < 0) break;
-            if (b.art == BA::Grossmaul) {  // er liegt fest im Moor
+            if (b.art == BA::Grossmaul || b.art == BA::Granit) {  // er liegt fest im Moor, und Opa Granit sitzt
                 if (b.t >= b.dauer) bossZiel(), bossWeg();
                 break;
             }
@@ -468,6 +476,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Berta:
                     fertig = btAngriff();
+                    break;
+                case BA::Granit:
+                    fertig = grAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -570,7 +581,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2},  // Rasselina: siehe bossWeg
                                         {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3},      // Knarz: siehe bossWeg
                                         {{{0, 2, 1}, {3, 0, 4, 1, 2}}, -1, 3, 0},  // Großmaul: siehe bossWeg
-                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, 2, 1, 0}};  // Berta: siehe bossWeg
+                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, 2, 1, 0},  // Berta: siehe bossWeg
+                                        {{{0, 1, 2}, {3, 0, 1, 2}}, -1, 1, 0}};  // Opa Granit: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -621,6 +633,10 @@ void Welt::bossWeg() {
         const bool bereit = std::any_of(gross.balken.begin(), gross.balken.end(), [](auto& q) { return q.wer >= 0; });
         if (gross.seit >= (bereit ? 1 : 2)) a = 0;
         gross.seit = a ? gross.seit + 1 : 0;
+    }
+    if (b.art == BA::Granit) {  // spätestens jeder dritte Angriff ist die Faust
+        if (granit.seit >= 2) a = 0;
+        granit.seit = a ? granit.seit + 1 : 0;
     }
     if (b.art == BA::Berta) {  // klingelt es, fährt sie hin. Sonst spätestens jeder dritte Angriff
         if (berta.klang >= 0 || berta.seit >= 2) a = 0;

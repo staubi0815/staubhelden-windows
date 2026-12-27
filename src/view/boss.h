@@ -179,6 +179,7 @@ static void bossBild(const Welt& w) {
         if (w.boss.art == BA::Rasselina) rkBild(w);
         if (w.boss.art == BA::Knarz) kzBild(w);
         if (w.boss.art == BA::Grossmaul) gmBild(w);
+        if (w.boss.art == BA::Granit && w.kampf >= 0) grBild(w);
         if (istMeister(w.boss.art)) meisterBild(w);
         return;
     }
@@ -250,7 +251,7 @@ static void aepfelBild(const Welt& w) {
 // Dorfleute sind Holzfiguren: sie wippen, hüpfen und winken im Ganzen
 static bool schneeDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);  // schnee.h
 static bool dorfBild(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
-    if (gbDorf(wer, tut, p, dreh, zeit) || psDorf(wer, tut, p, dreh, zeit) || riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit) || qkDorf(wer, tut, p, dreh, zeit) || pgDorf(wer, tut, p, dreh, zeit) || hlDorf(wer, tut, p, dreh, zeit) || hsDorf(wer, tut, p, dreh, zeit) || gmDorf(wer, tut, p, dreh, zeit))
+    if (grDorf(wer, tut, p, dreh, zeit) || gbDorf(wer, tut, p, dreh, zeit) || psDorf(wer, tut, p, dreh, zeit) || riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit) || qkDorf(wer, tut, p, dreh, zeit) || pgDorf(wer, tut, p, dreh, zeit) || hlDorf(wer, tut, p, dreh, zeit) || hsDorf(wer, tut, p, dreh, zeit) || gmDorf(wer, tut, p, dreh, zeit))
         return true;
     if (wer == "leuchtturm") return stelle(T_LT_TURM, p, 0, -.18f, .62f), true;  // weit hinten am Ufer
     int was = wer == "oma" ? T_OMA : wer == "fiete" ? T_FIETE : wer == "moewe" ? T_MOEWE : wer == "flaschenpost" ? T_FLASCHENPOST : wer == "linse" ? T_LINSE : wer == "fietekarren" ? T_SG_KARREN : -1;
@@ -445,7 +446,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"König Großmaul!", "Reißt er das Maul auf, klemmt einen Balken hinein", "Jetzt bekommt er Schluckauf!",
          "Balken ins Maul, dann haut auf den wehen Zahn", "Hinein, zum Zähneputzen!"},
         {"Bohrmaschine Berta!", "Läutet eine Glocke und lauft weg", "Jetzt gräbt sie Tunnel!",
-         "Läutet, auch wenn sie unten ist", "Endlich Feierabend!"}};
+         "Läutet, auch wenn sie unten ist", "Endlich Feierabend!"},
+        {"Opa Granit!", "Lockt die Faust ins Moos, dann den Arm hinauf", "Hatschi! Jetzt wackelt der Berg!",
+         "Einer kitzelt den Daumen, die anderen klettern", "Endlich ist es still!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);

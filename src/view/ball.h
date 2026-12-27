@@ -200,7 +200,7 @@ static bool spielZeile(const Welt& w) {
         return true;
     }
     if (juZeile(w)) return true;
-    if (strandZeile(w) || tiefeZeile(w) || turmZeile(w) || sfZeile(w) || sandburgZeile(w) || glZeile(w) || wsZeile(w) || moZeile(w) || nbZeile(w) || qkZeile(w) || buZeile(w) || gkZeile(w) || psZeile(w) || zpZeile(w)) return true;
+    if (strandZeile(w) || tiefeZeile(w) || turmZeile(w) || sfZeile(w) || sandburgZeile(w) || glZeile(w) || wsZeile(w) || moZeile(w) || nbZeile(w) || qkZeile(w) || buZeile(w) || gkZeile(w) || psZeile(w) || dnZeile(w) || zpZeile(w)) return true;
     if (w.spiel.art == SA::Garten) {
         gaZeile(w);
         return true;

@@ -358,6 +358,18 @@ void takt(const Welt& w) {
             case EA::IgelPieks: nur(e.wert, .1f, .4f, 5); break;
             case EA::DeckeFasst: nur(e.wert, .2f, .15f, 5); break;
             case EA::DeckeSpannt: nur(e.wert, .35f, .1f, 10); break;
+            case EA::GrSaust: rings(e.pos, 12, e.wert >= 0 ? .4f : .7f, .15f, 14); break;
+            case EA::GrSteckt: alle(.3f, .25f, 14); break;
+            case EA::GrKichert: nur(e.wert, .1f, .3f, 12); break;
+            case EA::GrHaut: nur(e.wert, .3f, .25f, 7); break;
+            case EA::GrStolpert: nur(e.wert, .45f, .2f, 12); break;
+            case EA::GrKlatscht: rings(e.pos, 12, .6f, .3f, 12); break;
+            case EA::GrWischtLos: alle(.3f, .1f, 30); break;
+            case EA::GrTschi: alle(.7f, .3f, 24); break;
+            case EA::DnKippt: alle(e.wert > 0 ? .6f : .25f, .1f, e.wert > 0 ? 22 : 30); break;
+            case EA::DnFaellt: alle(.35f, .2f, 12); break;
+            case EA::DnHaelt: alle(.1f, .3f, 10); break;
+            case EA::DnFertig: alle(.3f, .25f, 26); break;
             case EA::PsStill: alle(.25f, .1f, 8); break;
             case EA::PsErwischt: e.wert < 0 ? alle(.5f, .2f, 16) : nur(e.wert, .5f, .2f, 16); break;
             case EA::PsBringt: nur(e.wert, .1f, .3f, 9); break;

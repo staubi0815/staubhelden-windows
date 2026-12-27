@@ -1725,6 +1725,109 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PsFertig:
                 ton::spiel(K::Sieg, .7f), ton::spiel(K::Mampf, .7f, 0, .7f);
                 break;
+            // ----- 9-5: Opa Granit und das Dorf in Not
+            case EA::GrDroht:
+                s(K::Schelle, .7f, .9f * z), s(K::Brummen, .6f, .8f);
+                break;
+            case EA::GrSperrt:
+                s(K::Anvisiert, .6f, .8f);
+                break;
+            case EA::GrSaust:
+                s(K::Rums, e.wert >= 0 ? .5f : 1.f, .6f * z), s(e.wert >= 0 ? K::Pluff : K::Knirsch, .8f, .6f);
+                break;
+            case EA::GrDaneben:
+                s(K::Splittern, .4f, .6f);
+                break;
+            case EA::GrSteckt:
+                s(K::Richtig, .7f), s(K::Brummen, .6f, 1.5f);
+                break;
+            case EA::GrKichert:
+                s(K::Kichern, .9f, .55f * z);
+                break;
+            case EA::GrHoch:
+                s(K::Hopp, .6f, .9f * z);
+                break;
+            case EA::GrHopst:
+                s(K::Hopp, .6f, 1.15f * z);
+                break;
+            case EA::GrTapp:
+                s(K::Tapp, .4f, .9f * z);
+                break;
+            case EA::GrOben:
+                s(K::Gefunden, .6f, 1.1f);
+                break;
+            case EA::GrHaut:
+                s(K::Pluff, .8f, .9f * z), s(K::Schelle, .6f, 1.3f * z);
+                break;
+            case EA::GrKiesel:
+                s(K::Rolle, .4f, 1.2f * z);
+                break;
+            case EA::GrDrueber:
+                s(K::Sternchen, .5f, 1.2f);
+                break;
+            case EA::GrStolpert:
+                s(K::Klonk, .6f, .8f * z), s(K::Rutsch, .5f, 1.2f);
+                break;
+            case EA::GrLocker:
+                s(K::Bereit, .6f, .7f);
+                break;
+            case EA::GrHebt:
+                s(K::Plopp, .9f, .5f), s(K::Brummen, .5f, 1.2f);
+                break;
+            case EA::GrRutscht:
+                s(K::Rutsch, .7f, 1.1f * z);
+                break;
+            case EA::GrMoos:
+                s(K::Bluete, .4f);
+                break;
+            case EA::GrHilft:
+                s(K::Sternchen, .7f, 1.1f);
+                break;
+            case EA::GrWischt:
+                s(K::Knirsch, .6f, .6f);
+                break;
+            case EA::GrWischtLos:
+                s(K::Schwung, .9f, .5f * z), s(K::Knirsch, .5f, .8f);
+                break;
+            case EA::GrHolt:
+                s(K::Schwung, .5f, .6f * z);
+                break;
+            case EA::GrKlatscht:
+                s(K::Donner, .6f, 1.4f), s(K::Rums, .8f, .9f);
+                break;
+            case EA::GrHaa:
+                ton::spiel(K::Pust, .8f, 0, .5f), ton::spiel(K::Brummen, .5f, 0, 1.8f);
+                break;
+            case EA::GrTschi:
+                ton::spiel(K::Niesen, 1.f, 0, .5f), ton::spiel(K::Rums, .7f, 0, .7f);
+                break;
+            case EA::DnRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::DnSagt:
+                ton::spiel(K::Knarren, .7f, 0, .7f), ton::spiel(K::Bereit, .5f, 0, .9f);
+                break;
+            case EA::DnKippt:
+                ton::spiel(e.wert > 0 ? K::Niesen : K::Brummen, .9f, 0, e.wert > 0 ? .5f : .9f);
+                break;
+            case EA::DnHaelt:
+                ton::spiel(K::Richtig, .8f);
+                break;
+            case EA::DnWeiter:
+                ton::spiel(K::Klonk, .5f, 0, .7f);
+                break;
+            case EA::DnFaellt:
+                s(K::Rutsch, .8f, .8f), s(K::Hopp, .5f, .7f);
+                break;
+            case EA::DnStellt:
+                s(K::Klonk, .7f, 1.1f * z), s(K::Pluff, .4f);
+                break;
+            case EA::DnSchiebt:
+                s(K::Knirsch, .3f, 1.3f * z);
+                break;
+            case EA::DnFertig:
+                ton::spiel(K::Sieg, .7f), ton::spiel(K::Glocke, .6f, 0, .9f);
+                break;
             // ----- 9-3: Loren, Fracht, Karrenmaulwürfe, Berta
             case EA::LoreKlingelt:
                 s(K::Bimm, .7f, 1.3f), s(K::Schelle, .5f, 1.1f);

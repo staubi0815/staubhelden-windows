@@ -1,14 +1,15 @@
 name: Bau
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 env:
   TEILE: 12
 jobs:
@@ -69,9 +70,16 @@ jobs:
             Staubhelden-Windows.zip
             probe/ausgabe/*.png
           retention-days: 14
-      - name: Veröffentlichung bei Versionsmarke
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        env:
+  veroeffentlichen:  # nur bei Versionsmarke, nur wenn alles grün ist
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [regeln, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: Staubhelden-Windows}
+      - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: gh release create "$GITHUB_REF_NAME" Staubhelden-Windows.zip --title "Staubhelden ${GITHUB_REF_NAME#v}" --notes "Für Windows 10 und 11. Zip entpacken, Staubhelden.exe starten. Mehr in der Anleitung."

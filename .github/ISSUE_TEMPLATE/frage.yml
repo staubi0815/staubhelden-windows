@@ -1,0 +1,10 @@
+name: Frage
+description: Ihr kommt nicht weiter, oder die Anleitung ist unklar
+labels: [question, neu]
+body:
+  - type: textarea
+    id: frage
+    attributes:
+      label: Was möchtet ihr wissen?
+      description: Was habt ihr schon probiert? English is fine, too.
+    validations: {required: true}

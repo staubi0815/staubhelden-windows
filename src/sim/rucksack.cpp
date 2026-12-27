@@ -131,7 +131,7 @@ bool Welt::itemBenutzen(int i) {
             p.fest = 0;
             break;
     }
-    p.tasche[p.item]--;
+    if (!schummel.items) p.tasche[p.item]--;
     p.itemPause = int(hart() ? w.k.item_pause_hart : w.k.item_pause);
     melde(EA::Item, p.pos, float(i), El::Kein, {float(int(it)), 0});
     if (!p.tasche[p.item]) itemWaehlen(i, 1);

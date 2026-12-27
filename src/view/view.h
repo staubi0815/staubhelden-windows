@@ -119,6 +119,19 @@ struct OptBild {
 };
 enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
 void viewOptionen(const OptBild& o, float zeit);
+// Testmodus: L und R halten, dann X X A A B B Y Y
+enum { T_HEIL, T_STARK, T_ITEMS, T_STERNE, T_ZAHLEN, T_OFFEN, T_KAMPF, T_BOSS, T_ZIEL, T_AUS, TESTZEILEN };
+struct TestBild {
+    int zeile = 0;
+    std::array<bool, TESTZEILEN> an{}, geht{};
+};
+struct TestZahlen {
+    int sekunden = 0, treffer = 0, blasen = 0, neustarts = 0, kampf = 0, kaempfe = 0, dauer = 0, davor = 0;  // dauer: dieser Kampf, davor: der letzte
+    float boss = -1;  // so viel hat er noch, unter 0: keiner da
+};
+void viewTestmodus(const TestBild& t);
+void viewTestZahlen(const TestZahlen& z);
+void viewTestZeichen();
 extern int viewWackeln;        // 0 aus, 1 wenig, 2 normal
 extern bool viewZeichenGross;  // Zeichen über den Helden immer groß
 std::string viewLesbar(const std::string& t);  // lässt weg, was die Schrift nicht kann

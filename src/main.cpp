@@ -212,7 +212,7 @@ static LevelPlan dorfJetzt(const stand::Stand& s) {
 static DorfBild dorfStand(const stand::Stand& s) {
     DorfBild d;
     d.noten = std::min(s.noten(), ton::LIEDTEILE * ton::UHRLIEDER);
-    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5") + s.geschafft("8-5");
+    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5") + s.geschafft("8-5") + s.geschafft("9-5");
     for (int k = 0; k <= KOSTUEME; k++) d.frei[k] = s.kleidFrei(k);
     return d;
 }
@@ -418,6 +418,32 @@ static int kartenBilder() {
     viewPlus = 1, viewSchlaeft[1] = false;
     zweimal("k5-frage", [&] { viewZeichne(w, {}, true), viewFrage(2); });
     return 0;
+}
+// Zum Prüfen am PC: STAUB_TASTEN="A.A*" drückt Tasten von selbst. A B X Y P(lus), u d l r, . wartet, [ ] hält L und R, * macht ein Bild (tast-1.png …)
+static bool tastenBild = false;
+static constexpr const char* KREUZ = "urdl";
+static void tastenSpur(Knoepfe& q, bool& ende) {
+    static const char* s = getenv("STAUB_TASTEN");
+    static int t = 0;
+    static bool haelt = false;
+    if (!s) return;
+    if (!*s) return void(ende = true);
+    const char c = *s;
+    if (c == '[' || c == ']') haelt = c == '[';
+    if (t < 2) {
+        q.ok |= c == 'A', q.spiel.angriff |= c == 'A', q.zurueck |= c == 'B', q.spiel.hoch |= c == 'B', q.spiel.spezial |= c == 'X';
+        q.zusatz |= c == 'Y', q.spiel.sprung |= c == 'Y', q.start |= c == 'P';
+        if (const char* k = strchr(KREUZ, c)) q.spiel.kreuz = int(k - KREUZ);
+        q.spiel.ok = q.ok;
+    }
+    q.spiel.fix |= haelt, q.spiel.renn |= haelt;
+    tastenBild = c == '*' && t == 3;
+    if (++t >= (c == '.' ? 12 : 4)) t = 0, s++;
+}
+static Knoepfe ruhe(const Knoepfe& q) {  // nichts gedrückt, aber der Controller ist noch da
+    Knoepfe r;
+    r.da = q.da, r.einzeln = q.einzeln, r.links = q.links;
+    return r;
 }
 static std::string naechstes(const std::string& nummer) {  // Name des Levels danach auf der Karte
     for (size_t i = 0; i + 1 < karte.stationen.size(); i++)
@@ -1107,6 +1133,15 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(1787, "gb12-laeutet", nach(12, 12)), mach(1788, "gb13-faehrt", nach(13, 8)), mach(1789, "gb14-steckt", nach(14, 60)), mach(1790, "gb15-brocken", nach(15, 30)), mach(1791, "gb16-dreht", nach(16, 3)), mach(1792, "gb17-taucht", nach(17, 40)), mach(1793, "gb18-hoch", nach(18, 5)), mach(1794, "gb19-schicht", nach(19, 80)), mach(1795, "gb20-nurfels", nach(20, 8)), mach(1796, "gb21-kampflore", nach(21, 40)), mach(1797, "gb22-rums2", nach(8, 60));
             mach(1798, "gb23-berta", w.bossKampf() && w.boss.t == 40);
             for (int k = 0; k < 20; k++) mach(1800 + k, TextFormat("gb%d-weg", k + 24), w.kampf < 0 && w.sp[0].pos.x > 4 + 16.f * float(k));
+        }
+        if (std::any_of(w.plan.kampf.begin(), w.plan.kampf.end(), [](auto& k) { return k.boss == BA::Granit; })) {
+            static std::array<int, 32> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
+            for (auto& q : w.ereignisse) merk(0, q.art == EA::GrDroht), merk(1, q.art == EA::GrSperrt), merk(2, q.art == EA::GrSaust), merk(3, q.art == EA::GrDaneben), merk(4, q.art == EA::GrSteckt), merk(5, q.art == EA::GrKichert), merk(6, q.art == EA::GrHoch), merk(7, q.art == EA::GrHopst), merk(8, q.art == EA::GrOben), merk(9, q.art == EA::GrHaut), merk(10, q.art == EA::GrStolpert), merk(11, q.art == EA::GrRutscht), merk(12, q.art == EA::GrWischt), merk(13, q.art == EA::GrWischtLos), merk(14, q.art == EA::GrHolt), merk(15, q.art == EA::GrKlatscht), merk(16, q.art == EA::GrHaa), merk(17, q.art == EA::GrTschi), merk(18, q.art == EA::GrHilft), merk(19, q.art == EA::DnRunde), merk(20, q.art == EA::DnSagt), merk(21, q.art == EA::DnKippt), merk(22, q.art == EA::DnFaellt), merk(23, q.art == EA::DnFaellt), merk(24, q.art == EA::DnStellt), merk(25, q.art == EA::DnHaelt), merk(26, q.art == EA::DnWeiter), merk(27, q.art == EA::DnFertig);
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1862, "gt0-droht", nach(0, 70)), mach(1863, "gt1-sperrt", nach(1, 12)), mach(1864, "gt2-saust", nach(2, 3)), mach(1865, "gt3-daneben", nach(3, 14)), mach(1866, "gt4-steckt", nach(4, 50)), mach(1867, "gt5-kichert", nach(5, 40)), mach(1868, "gt6-hoch", nach(6, 50)), mach(1869, "gt7-hopst", nach(7, 12)), mach(1870, "gt8-oben", nach(8, 20)), mach(1871, "gt9-haut", nach(9, 4)), mach(1872, "gt10-stolpert", nach(10, 10)), mach(1873, "gt11-rutscht", nach(11, 20)), mach(1874, "gt12-wischt", nach(12, 30)), mach(1875, "gt13-fegt", nach(13, 40)), mach(1876, "gt14-holt", nach(14, 30)), mach(1877, "gt15-klatscht", nach(15, 3)), mach(1878, "gt16-haa", nach(16, 36)), mach(1879, "gt17-tschi", nach(17, 30)), mach(1880, "gt18-hilft", nach(18, 20)), mach(1881, "gt19-dorf", nach(19, 60)), mach(1882, "gt20-sagt", nach(20, 40)), mach(1883, "gt21-kippt", nach(21, 60)), mach(1884, "gt22-faellt", nach(22, 24)), mach(1885, "gt23-faengt", nach(23, 80)), mach(1886, "gt24-stellt", nach(24, 14)), mach(1887, "gt25-haelt", nach(25, 14)), mach(1888, "gt26-weiter", nach(26, 14)), mach(1889, "gt27-fertig", nach(27, 100));
+            mach(1892, "gt30-auftritt", w.boss.art == BA::Granit && w.boss.z == BZ::Auftritt && w.boss.t == 50), mach(1893, "gt31-stille", w.boss.art == BA::Granit && w.boss.z == BZ::Befreit && w.boss.t == 110), mach(1894, "gt32-schlaeft", w.boss.art == BA::Granit && w.boss.z == BZ::Befreit && w.boss.t == 230);
+            mach(1895, "gt33-vorher", w.kampf < 0 && w.sp[0].pos.x > 243), mach(1896, "gt34-kopf", w.kampf < 0 && w.sp[0].pos.x > 276);
         }
         if (w.plan.schafe) {
             static std::array<int, 24> am{};
@@ -2314,7 +2349,7 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Pst ? 620 : m.art == SA::Gluehkinder ? 700 : m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Dorfnot ? 560 : m.art == SA::Pst ? 620 : m.art == SA::Gluehkinder ? 700 : m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {
@@ -2848,7 +2883,11 @@ int main(int c, char** v) {
         for (int k = 1; k <= KOSTUEME; k++)
             if (st.kleidFrei(k) && !hatteKleid[size_t(k)]) neuesKleid = k;
     };
+    std::optional<stand::Stand> echt;  // Testmodus: So sah der Spielstand davor aus. Solange er läuft, wird nichts gespeichert
+    std::array<Platz, 4> echtPlatz;
+    Stufe echtStufe = Stufe::Mittel;
     auto sichern = [&] {  // nur wenn sich etwas geändert hat
+        if (echt) return true;
         st.stufe = int(stufe), st.musik = ton::musikAn();
         alt.zaehler = st.zaehler;
         if (st.level == alt.level && st.platz == alt.platz && st.stufe == alt.stufe && st.musik == alt.musik &&
@@ -2893,6 +2932,11 @@ int main(int c, char** v) {
     double neuX = -1;  // Zurücksetzen: so lange ist X schon gehalten, -1: nicht frisch gedrückt
     bool neuFrage = false;
     std::array<bool, 4> engelTaste{};
+    std::array<Knoepfe, 4> roh;       // was wirklich gedrückt ist. Der Testmodus hält Tasten von den Menüs fern
+    std::array<int, 4> testFolge{};   // so weit ist die Tastenfolge
+    TestBild test;
+    bool testAuf = false;
+    int testKampf = -1, testAb = 0, testDavor = 0, testTreffer = 0, testBlasen = 0;
     bool pause = false, ende = false, hilfe = false;  // hilfe: Tastenbild vor dem ersten Kampf
     double fort[4] = {}, bHalten = 0, mHalten = 0;    // Controller fehlt seit, B und Minus gehalten seit
     double rest = 0, letzte = GetTime(), messAb = 0, protAb = GetTime();
@@ -2968,8 +3012,10 @@ int main(int c, char** v) {
         }
         viewFein = e.aufloesung = std::min(GUETE[dock][g].fein, feinGeht ? 2.f : 1.f), e.proben = glattGeht ? GUETE[dock][g].proben : 0;
         kernAnzeige(!glattGeht ? 0 : wo == Bildschirm::Messung ? MESS[mess].anzeige : GUETE[dock][g].anzeige);
-        a = k;
+        a = roh;
         pfLies(k);
+        if (!PF_KONSOLE) tastenSpur(k[0], ende);
+        roh = k;
         for (int i = 0; i < 4; i++) {
             fort[i] = k[i].da ? 0 : fort[i] + dt;
             if (!i) viewPlus = 0;
@@ -3083,6 +3129,84 @@ int main(int c, char** v) {
             for (auto& p : platz)
                 if (!p.computer) p.bereit = false;
         };
+        // ---------- Testmodus ----------
+        {
+            static constexpr int FOLGE[8] = {0, 0, 1, 1, 2, 2, 3, 3};  // X X A A B B Y Y
+            const bool imSpiel = wo == Bildschirm::Spiel, geht = wo != Bildschirm::Messung && wo != Bildschirm::Optionen;
+            bool auf = false;
+            for (int i = 0; i < 4 && geht && !testAuf; i++) {
+                const auto beide = [](const Knoepfe& q) { return q.spiel.fix && q.spiel.renn; };
+                if (!beide(k[i])) {
+                    testFolge[size_t(i)] = 0;
+                    continue;
+                }
+                engelTaste[size_t(i)] = false;  // gleich sieht das Menü beide Tasten als losgelassen
+                const bool neuDa[4] = {neu(i, X), neu(i, A), neu(i, B), neu(i, Y)};
+                for (int t = 0; t < 4; t++)
+                    if (neuDa[t]) testFolge[size_t(i)] = FOLGE[testFolge[size_t(i)]] == t ? testFolge[size_t(i)] + 1 : t == 0;
+                if (testFolge[size_t(i)] == 8 || (echt && (!imSpiel || pause) && !beide(a[i]))) auf = true, testFolge[size_t(i)] = 0;
+                if (!imSpiel || pause) k[i] = a[i] = ruhe(k[i]);  // die Folge soll im Menü nichts auslösen
+            }
+            if (auf) {
+                testAuf = true, test.zeile = 0;
+                if (!echt) ernten(), sichern(), echt = st, echtPlatz = platz, echtStufe = stufe, test.an = {}, test.an[T_ZAHLEN] = true;
+                if (imSpiel) pause = true;
+                ton::spiel(ton::K::Kombi, .8f);
+                for (int i = 0; i < 4; i++) k[i] = a[i] = ruhe(k[i]);
+            }
+            if (testAuf) {
+                const bool level = imSpiel && w.level && !arena && mini < 0 && !w.gewonnen && !w.verloren;
+                int boss = -1;
+                for (size_t n = 0; level && n < plan.kampf.size(); n++)
+                    if (plan.kampf[n].boss != BA::Keiner) boss = int(n);
+                test.geht.fill(true);
+                const int naechster = w.kampfZahl + (w.kampf >= 0);  // kampfZahl zählt die geschafften
+                test.geht[T_KAMPF] = level && naechster < int(plan.kampf.size()), test.geht[T_BOSS] = level && boss >= 0, test.geht[T_ZIEL] = level;
+                const auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.5f || q.spiel.kreuz == 0; };
+                const auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .5f || q.spiel.kreuz == 2; };
+                const int vor = test.zeile;
+                test.zeile = (test.zeile + einer(runter) + (TESTZEILEN - 1) * einer(hoch)) % TESTZEILEN;
+                if (vor != test.zeile) ton::spiel(ton::K::Knopf, .6f);
+                if (einer(B) || einer(P)) testAuf = false;
+                else if (einer(A) && !test.geht[size_t(test.zeile)]) ton::spiel(ton::K::Leer);
+                else if (einer(A)) {
+                    ton::spiel(ton::K::Bereit, .8f);
+                    auto& an = test.an[size_t(test.zeile)];
+                    if (test.zeile <= T_OFFEN) an = !an;
+                    if (test.zeile == T_OFFEN) {
+                        if (an) for (auto& q : karte.stationen) st.allesOffen(q.nummer);
+                        else st.level = echt->level, st.tor = echt->tor, st.diamanten = echt->diamanten, st.best = echt->best, st.alleKleider = echt->alleKleider;
+                    } else if (test.zeile == T_KAMPF || test.zeile == T_BOSS || test.zeile == T_ZIEL) {
+                        const int platzWar = abPlatz;
+                        const bool zielWar = amZiel;
+                        abPlatz = test.zeile == T_KAMPF ? naechster + 1 : test.zeile == T_BOSS ? boss + 1 : 0, amZiel = test.zeile == T_ZIEL;
+                        start(), abPlatz = platzWar, amZiel = zielWar, hilfe = testAuf = false;
+                    } else if (test.zeile == T_AUS) {
+                        const auto wunsch = st.wunsch;
+                        st = *echt, st.wunsch = wunsch, echt.reset(), test.an = {}, testAuf = false, w.schummel = {}, w.edel = false;
+                        if (wo != Bildschirm::Menue) zumMenue();
+                        stufe = echtStufe; kleidMerken();
+                        for (int i = 0; i < 4; i++)
+                            if (!platz[i].computer && !echtPlatz[i].computer) {  // Held, Kleid und Schutzengel wie vorher. Wer inzwischen dazukam, bleibt dabei
+                                const bool dabei = platz[i].dabei;
+                                platz[i] = echtPlatz[i], platz[i].dabei = dabei, platz[i].bereit = false;
+                            }
+                    }
+                }
+                if (!testAuf && imSpiel) pause = false;
+                for (int i = 0; i < 4; i++) {
+                    k[i] = a[i] = ruhe(k[i]);
+                    if (!testAuf) w.sp[i].vorher = roh[i].spiel;
+                }
+            }
+            auto& s = w.schummel;
+            s.heil = echt && test.an[T_HEIL], s.stark = echt && test.an[T_STARK], s.items = echt && test.an[T_ITEMS], s.sterne = echt && test.an[T_STERNE];
+            for (int i = 0; i < 4 && wo == Bildschirm::Spiel; i++) {
+                if (s.sterne) w.sp[i].energie = 100;
+                if (s.items && w.taschen && w.sp[i].aktiv)
+                    for (auto& n : w.sp[i].tasche) n = std::max(n, 1);
+            }
+        }
         auto zuOptionen = [&] {
             optZurueck = wo, wo = Bildschirm::Optionen, seiteAb = jetzt;
             optZeile = 0, optKonto = konto, neuFrage = false;
@@ -3424,7 +3548,8 @@ int main(int c, char** v) {
                     const int n = int(konten.size());
                     optKonto = (optKonto + dazu + n) % n;
                     const bool mit = einer(Y) && optStand[size_t(optKonto)].first;
-                    if (optKonto != konto && bereit && (einer(A) || mit)) {
+                    if (echt && optKonto != konto && (einer(A) || mit)) ton::spiel(ton::K::Leer);  // erst den Testmodus beenden
+                    else if (optKonto != konto && bereit && (einer(A) || mit)) {
                         const bool heil = sichern();  // geht das nicht, bleibt das alte Konto offen
                         const stand::Stand jetziger = st;
                         anlegen(optKonto);
@@ -3449,7 +3574,7 @@ int main(int c, char** v) {
                         } else
                             ton::spiel(ton::K::Leer), schreibe("protokoll.txt", "Konto ließ sich nicht wechseln\n");
                     }
-                } else if (optZeile == O_NEU && bereit && einer(A))
+                } else if (optZeile == O_NEU && !echt && bereit && einer(A))
                     neuFrage = true, neuX = -1, ton::spiel(ton::K::Frage);
                 if (!(u == davor) || warAn != ton::musikAn() || optZeile != zeileDavor || optKonto != kontoDavor) wende(), ton::spiel(ton::K::Knopf, .6f);
                 raus = bereit && einer(B);
@@ -3901,6 +4026,29 @@ int main(int c, char** v) {
                 schlimm = 0;
             }
         }
+        if (echt && wo != Bildschirm::Messung) {
+            if (wo == Bildschirm::Spiel) {
+                if (w.takt < testAb) testKampf = w.kampf, testAb = w.takt, testDavor = testTreffer = testBlasen = 0;  // Sprung oder von vorn
+                if (w.kampf != testKampf) {  // ein Kampf beginnt oder ist vorbei
+                    if (testKampf >= 0) {
+                        testDavor = (w.takt - testAb) / TAKT;
+                        snprintf(z, sizeof z, "Testmodus %s Stufe %d, Kampf %d: %d s, %d Treffer, %d Blasen, Neustarts %d%s%s\n", w.plan.nummer.c_str(), int(stufe), testKampf + 1, testDavor,
+                                 w.schummel.treffer - testTreffer, w.schummel.blasen - testBlasen, w.versuche, w.schummel.heil ? ", unbesiegbar" : "", w.schummel.stark ? ", superstark" : "");
+                        schreibe("protokoll.txt", z);
+                    }
+                    testKampf = w.kampf, testAb = w.takt, testTreffer = w.schummel.treffer, testBlasen = w.schummel.blasen;
+                }
+                if (test.an[T_ZAHLEN] && !testAuf && !pause && !tafel && !hilfe) {
+                    TestZahlen q;
+                    q.sekunden = w.takt / TAKT, q.treffer = w.schummel.treffer, q.blasen = w.schummel.blasen, q.neustarts = w.versuche, q.kampf = w.kampf + 1, q.kaempfe = int(w.plan.kampf.size());
+                    q.dauer = (w.takt - testAb) / TAKT, q.davor = testDavor;
+                    if (w.bossKampf()) q.boss = float(w.boss.leben) / float(std::max(1, w.boss.maxLeben));
+                    viewTestZahlen(q);
+                }
+            }
+            if (testAuf) viewTestmodus(test);
+            viewTestZeichen();
+        }
         {  // Vibration nur, wenn gerade gespielt wird (oder in den Optionen zur Probe)
             const bool spielt = (wo == Bildschirm::Spiel && !pause && !hilfe && !frage && !tafel) || wo == Bildschirm::Dorf;
             const bool probiert = wo == Bildschirm::Optionen && optZeile == O_RUETTEL;
@@ -3918,6 +4066,10 @@ int main(int c, char** v) {
             rlDrawRenderBatchActive();
             snprintf(z, sizeof z, "Bild %d gemalt", startBild);
             pfSpur(z);
+        }
+        if (tastenBild) {
+            static int nr = 0;
+            bildSpeichern(("tast-" + std::to_string(++nr)).c_str()), tastenBild = false;
         }
         EndDrawing();
         if (zeigt) snprintf(z, sizeof z, "Bild %d gezeigt", startBild), pfSpur(z);

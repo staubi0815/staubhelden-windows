@@ -138,6 +138,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.lebt && unten(g) && art == Ha::Knall) buddlerRaus(i, 140);  // eine Bombe holt ihn aus dem Sand
     if (!g.lebt || g.z == GZ::Entsteht || dahin(g)) return;
     if (nurLuft(g)) return trugPlatzt(i);
+    if (schummel.stark) schaden *= 5;
     weck(i);
     int held = wer(von);
     if (el == El::Eis && gluehend(g)) kaeferKalt(i, 90);  // zisch!
@@ -221,7 +222,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f);
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f);
     if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
         f *= .12f;
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
@@ -363,6 +364,8 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     if (zufall.f(0, 1) < s - e) e++;
     if (hart() && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
     if (plan.arena) e = std::min(e, std::max(2, int(float(p.maxLeben) * (hart() ? .7f : .45f))));  // auch in Welle 30 wirft kein einziger Treffer um
+    if (e && !p.computer) schummel.treffer++;
+    if (schummel.heil) e = 0;
     p.leben -= e;
     p.verloren += e;
     p.schutz = 60;
@@ -371,7 +374,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     if (p.leben <= 0) {
         if (klapperFaellt(i)) return;
         p.leben = 0;
-        p.z = SZ::Blase;
+        p.z = SZ::Blase, schummel.blasen++;
         p.t = p.ladung = 0;
         p.anvisiert = p.rettet = p.oeffnet = -1;
         p.rettung = 0;
@@ -756,13 +759,13 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
     if (!zwei.empty() && deckeHeld(i, e)) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || (zpLaeuft() && zpHeld(i, e))) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || grHeld(i, e, neuA, neuH) || (zpLaeuft() && zpHeld(i, e))) return;
     if (gmTraegt(i) >= 0) neuA = losA = neuS = neuB = neuR = neuY = e.angriff = e.spezial = e.abwehr = e.renn = e.sprung = false, p.ladung = 0;  // beide Hände voll
     if (fmHeld(i, e, neuA)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
@@ -773,6 +776,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (gkLaeuft() && gkHeld(i, e)) return;
     if (psLaeuft() && psHeld(i, e)) return;
+    if (dnLaeuft()) {  // laufen, rennen, springen, mehr braucht es nicht
+        if (hopsHeld(i)) return;
+        neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
+    }
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
     if (juLaeuft() && jux.art == JU_TORTEN) {  // A wirft Torten, sonst wird nur gelaufen, gesprungen und gerollt
         juHeld(i, e, neuA);

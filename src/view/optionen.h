@@ -88,4 +88,5 @@ void viewOptionen(const OptBild& o, float zeit) {
     viewText(a, 640, *b ? 574 : 592, g, WHITE, 1);
     viewText(b, 640, 612, 28, {255, 226, 150, 255}, 1);
     viewTasten(tasten, 640, 664, 32, WHITE);
+    viewText("Version " PF_FASSUNG, 1268, 674, 19, {200, 192, 220, 200}, 2);
 }

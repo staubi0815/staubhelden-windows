@@ -187,8 +187,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder, Pst };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 56;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder, Pst, Dorfnot };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 57;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1287,8 +1287,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul, Berta };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 21;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul, Berta, Granit };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 22;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1759,6 +1759,38 @@ struct Knarz {
     bool wurm = false;
     bool innen = false, ruecken = false;          // in der Stube, der Wecker liegt auf dem Rücken
     float kipp = 0, seite = 1;                    // so schief ist die Stube, 1 = alles rutscht nach rechts
+};
+// 9-5, dorfnot.cpp
+constexpr float DN_LANG = 24, DN_QUER = 15, DN_RX = 10.4f, DN_RZ = 6.2f, DN_R = 1.05f;
+constexpr int DN_HAEUSER = 5, DN_FERTIG = 170;
+enum { DN_RUHE, DN_SAGT, DN_KIPPT };
+struct DnHaus {
+    V2 pos, v, nach;     // von der Platzmitte aus
+    int weg = 0;         // gefallen: so lange dauert es, bis es wieder steht
+    float hoch = 0;      // macht gerade einen Satz
+};
+struct Dorfnot {
+    std::array<DnHaus, DN_HAEUSER> haus{};
+    V2 kipp, dort, neigt;  // kipp: Neigung. dort: Auf dieser Seite geht es hinunter. neigt: nur, was er selbst tut
+    int z = DN_RUHE, t = 0, dauer = 110, takt = 0, geschafft = 0, versuche = 0, gefallen = 0, fertig = 0;
+    bool fiel = false, niest = false;
+};
+// 9-5, granit.cpp
+enum { GR_FREI, GR_STECKT };
+constexpr float GR_LANG = 26, GR_QUER = 12, GR_KITZELT = 1.9f, GR_HOCH = 3.3f, GR_KLATSCHT = 5;
+constexpr int GR_MOOSE = 3;
+struct Granit {
+    int z = GR_FREI, hand = 0, lockt = -1;                            // hand: 0 links, 1 rechts. lockt: ihn meint die Faust
+    std::array<int, GR_MOOSE> platt{};                                // so lange ist dieses Moos noch platt
+    V2 schatten, wo;
+    bool gesperrt = false, ohr = false, wurm = false;                 // wurm: Ein Glühwürmchen kitzelt. gesperrt: Der Schatten steht, gleich kracht es
+    float schwebt = 0, seite = 1, breit = 1;
+    int fest = 0, rest = 0, restLang = 1, zieht = 0, gekitzelt = 0;   // fest: So lange hält es noch ohne Kitzeln
+    std::array<float, 4> auf{}, fiel{};                               // auf: 0 unten, 1 oben am Ohr
+    std::array<int, 4> kitzelt{}, hopst{}, stolpert{}, haut{};
+    std::vector<float> kiesel;                                        // wo auf dem Arm, 1 oben
+    int kieselT = 0, geduld = 0, male = 0, seit = 0, daneben = 0;  // daneben: so oft hintereinander ging die Faust auf Stein
+    int wischtT = 0, wischtAb = 1, wischtLang = 1, klatschtT = 0, klatschtAb = 1, niest = 0;
 };
 // 8-5, grossmaul.cpp und zaehne.cpp
 enum { GM_ZU, GM_AUF, GM_KLEMMT, GM_GURGELT };
@@ -2281,6 +2313,7 @@ struct Gefahr {
     bool haelt = false;           // Wurzeln: tut nicht weh, hält aber fest
     bool zeigt = false;           // nur die Fläche am Boden, den Schaden macht etwas anderes
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
+    bool hand = false;            // 9-5: Opa Granits flache Hand wischt vorbei, ebenso
     bool sessel = false;          // 8-3: ein Sessel rutscht vorbei, drüberspringen geht
     bool stamm = false;           // 8-5: König Großmaul rollt wie ein Baumstamm, ebenso
     int lore = 0;                 // 9-3: zeigt den Weg der Lore auf diesem Gleis, von 1 an gezählt
@@ -2951,6 +2984,9 @@ enum class EA : uint16_t {
     SchafLos, HerdeKlingelt, HerdeLos, TraumSchlaeft, TraumWach,  // wert = Schäfchen, Herde oder Gegner
     IgelRollt, IgelSchiesst, IgelKahl, IgelPieks, IgelWieder,     // wert = Gegner, Pieks: Held
     DeckeFasst, DeckeLos, DeckeSpannt,                            // wert = Held, nach.x = Zipfel
+    GrDroht, GrSperrt, GrSaust, GrDaneben, GrSteckt, GrKichert, GrHoch, GrHopst, GrTapp, GrOben, GrHaut, GrKiesel, GrDrueber, GrStolpert, GrLocker, GrHebt, GrRutscht, GrMoos, GrHilft,  // 9-5, granit.cpp. Sperrt, Saust: wert = Moos oder -1. Steckt: wert = wer ihn gelockt hat
+    DnRunde, DnSagt, DnKippt, DnHaelt, DnWeiter, DnFaellt, DnStellt, DnSchiebt, DnFertig,  // Dorf in Not. Sagt, Kippt: nach = dort geht es hinunter, wert = er niest
+    GrWischt, GrWischtLos, GrHolt, GrKlatscht, GrHaa, GrTschi,
     PsRunde, PsGleich, PsStill, PsSchnarcht, PsErwischt, PsBringt, PsTeddy, PsFertig,  // Erwischt: wert = Held oder -1, nach.x = Kissen. Bringt: nach = {wie viele, welche}
     GkRunde, GkRaus, GkHops, GkMoos, GkBett, GkZuDick, GkHilft, GkFertig,  // Glühkinder. wert = Held oder Kind, nach = {Höhe, Kind}
     BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
@@ -3174,6 +3210,15 @@ struct Welt {
     std::vector<Irr> irr;
     std::array<KnLeib, 4> leib{};
     Nebellampe nb;
+    // dorfnot.cpp
+    Dorfnot dorfnot;
+    bool dnLaeuft() const, dnComputer(int i, float koennen, Eingabe& e) const;
+    int dnSoll() const;
+    // granit.cpp
+    Granit granit;
+    V2 grMoos(int k) const, grRuht(int hand) const, grSchulter() const, grDaumen() const, grGelenk() const, grAufArm(float u) const;
+    int grMoosBei(V2 p, float weit) const;
+    bool grSteckt() const, grComputer(int i, float koennen, Eingabe& e) const;
     // grossmaul.cpp und zaehne.cpp
     Grossmaul gross;
     Zahnputz zaehne;
@@ -3292,6 +3337,10 @@ struct Welt {
         const auto& f = plan.kampf[size_t(kampf)].f;
         return knarz.innen ? Flaeche{f.mitte() - V2{KZ_STUBE_X, KZ_STUBE_Z}, f.mitte() + V2{KZ_STUBE_X, KZ_STUBE_Z}} : f;
     }
+    struct Schummel {  // Testmodus, siehe main.cpp. Bleibt sonst immer aus
+        bool heil = false, stark = false, items = false, sterne = false;
+        int treffer = 0, blasen = 0;  // gezählt wird immer, auch wenn es nicht wehtut
+    } schummel;
     V2 feldMitte() const { return kampf >= 0 ? plan.kampf[kampf].f.mitte() : V2{}; }
     V2 feldHalb() const { return platz().halb(); }
     bool begehbar(V2 p, float r = 0) const;
@@ -4205,6 +4254,10 @@ private:
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
     bool psHeld(int i, const Eingabe& e), psSpiel();
+    void dnStarten(), dnRunde();  // dorfnot.cpp
+    bool dnSpiel();
+    void grStarten(), grTakt(), grLoslassen(), grSteckenBleiben(int moos), grTreffer(float& f);  // granit.cpp
+    bool grAngriff(), grHeld(int i, const Eingabe& e, bool neuA, bool neuH);
     void btStarten(), btTakt(), btKlingt(int k, int held), btTreffer(float& f), btBohrtFest(int k), btFaehrt(int schaden);  // berta.cpp
     bool btAngriff(), btGlockeTreffer(int i, int held);
     void stapfTakt(), kzStarten(), kzTakt(), kzHinein(), kzZiehen(), kzFussFrei(), kzTreffer(int i, int schaden, float& f);  // haus.cpp

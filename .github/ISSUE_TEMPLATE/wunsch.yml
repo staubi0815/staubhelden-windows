@@ -1,0 +1,24 @@
+name: Wunsch oder Idee
+description: Ein neues Level, Minispiel, eine Attacke oder etwas, das besser gehen könnte
+labels: [enhancement, neu]
+body:
+  - type: markdown
+    attributes:
+      value: Ideen von Kindern sind ausdrücklich willkommen. Je Idee bitte ein eigener Eintrag. English is fine, too.
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was wünscht ihr euch?
+    validations: {required: true}
+  - type: textarea
+    id: warum
+    attributes:
+      label: Was wird dadurch schöner?
+      description: Was stört heute, oder was würde mehr Spaß machen?
+    validations: {required: true}
+  - type: dropdown
+    id: bauen
+    attributes:
+      label: Möchtet ihr es selbst bauen?
+      options: ["Nein, nur eine Idee", "Ja, gern", "Ja, mit etwas Hilfe"]
+    validations: {required: true}

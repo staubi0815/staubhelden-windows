@@ -4,7 +4,7 @@
 #include "sim.h"
 namespace sim {
 const char* const BOSS_NAMEN[BOSSE] = {"schuettelbaum", "schleimkoenig", "anklopfer",  "baumriese",    "wichtelturm",
-                                       "brummelyeti",   "knochenritter", "kanonengolems", "einsiedler", "drache", "staubkoenig", "kettenkarl",    "hammerhans", "bumerangbert", "goldritter", "klunkerkoenig", "ruediger", "rasselina", "knarz", "grossmaul", "berta"};
+                                       "brummelyeti",   "knochenritter", "kanonengolems", "einsiedler", "drache", "staubkoenig", "kettenkarl",    "hammerhans", "bumerangbert", "goldritter", "klunkerkoenig", "ruediger", "rasselina", "knarz", "grossmaul", "berta", "granit"};
 static V2 quer(V2 r) { return {r.z, -r.x}; }
 
 // ---------- Arena ----------

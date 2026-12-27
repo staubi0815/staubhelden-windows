@@ -178,7 +178,7 @@ static void pgBild(const Welt& w) {
     if (!w.plan.pilze) return;
     if (gkInnen(w)) return gkBild(w);
     pgPilze(w), pgRiese(w), gkAussen(w);
-    if (imBlick(w.plan.ziel, 44)) pgGleis(w.plan.ziel + V2{0, -4.6f});  // sie führen in die Grube, Level 9-3
+    if (spielPlatz(w, SA::Gluehkinder) >= 0 && imBlick(w.plan.ziel, 44)) pgGleis(w.plan.ziel + V2{0, -4.6f});  // sie führen in die Grube, Level 9-3
 }
 static void pgBoden(const Welt& w) {
     if (!w.plan.pilze || vonVorn(w)) return;

@@ -5,7 +5,7 @@ den Staub aus den Kleidern. Niemand stirbt: Besiegte Gegner zerfallen zu Staub, 
 
 ![Staubhelden](bilder/titel.jpg)
 
-- **Abenteuer:** 44 Level mit Geschichte, Bossen und einem Dorf. Hinter dem Sterntor warten Diamanten und Kraftsteine
+- **Abenteuer:** 45 Level mit Geschichte, Bossen und einem Dorf. Hinter dem Sterntor warten Diamanten und Kraftsteine
 - **Minispiele:** über 40, alle gemeinsam statt gegeneinander, jedes auf vier Stufen mit eigenen Zielen und Sternen
 - **Arena:** 31 Wellen am Stück mit einem großen Endboss, dazwischen Spaß-Level mit Torten und Hüpfburg. Wie weit kommt ihr?
 - **Vier Stufen** von Leicht bis Hardcore, Schutzengel für die Jüngsten
@@ -21,8 +21,8 @@ und eine Grafikkarte mit OpenGL 3.3. Windows warnt beim ersten Start, weil das P
 | | Controller | Tastatur (Spieler 1) |
 |---|---|---|
 | Laufen | linker Stick | Pfeiltasten |
-| Angriff, halten lädt auf. Im Menü: bestätigen | A | X |
-| Springen, in der Luft noch einmal | B oder einen Stick eindrücken | Leertaste |
+| Angriff, halten lädt auf. Im Menü: bestätigen | A oder einen Stick eindrücken | X |
+| Springen, in der Luft noch einmal | B | Leertaste |
 | Spezialattacke | X | V |
 | Helfen, öffnen, aufheben | Y | S |
 | Rennen, rollen, teleportieren, graben | R (rechte Schultertaste) | F |
@@ -41,6 +41,17 @@ Mit [MSYS2](https://www.msys2.org) (UCRT64) und den Paketen `gcc cmake ninja SDL
 
 Unter Linux geht es genauso. Die Spielregeln in `src/sim` kennen weder Bild noch Ton und werden mit eigenen Tests geprüft:
 `cmake -G Ninja -B bau-regeln -DNUR_REGELN=ON && cmake --build bau-regeln && tools/reihe.sh`. Level, Gegner und Musik stehen als Text in `data/`.
+
+## Mitmachen
+Fehler gefunden oder eine Idee? [Hier eintragen](../../issues/new/choose). Wer selbst mitbauen möchte, findet in
+[CONTRIBUTING.md](CONTRIBUTING.md), wie es geht. Kurz: Issue anlegen, wir sehen es uns an und weisen es zu, dann Pull Request.
+Was ins Spiel kommt, prüfen und entscheiden die Maintainer. Was geplant ist, steht im [Fahrplan](ROADMAP.md).
+
+## Und auf der Switch?
+Zu Hause läuft Staubhelden auch auf einer Nintendo Switch, als privater Eigenbau. Hier gibt es nur die Windows-Fassung: Eine Datei
+oder Anleitung für die Konsole bieten wir nicht an, und Fragen dazu können wir nicht beantworten. Spielregeln, Level und Minispiele sind
+dieselben, eure Fehlermeldungen und Beiträge helfen also beiden. Staubhelden ist ein Hobbyprojekt ohne Verbindung zu Nintendo.
+Nintendo Switch ist eine Marke von Nintendo.
 
 ## Rechtliches
 Eigenes Spiel mit eigener Geschichte, eigenen Figuren und eigener Musik. Freies Fremdmaterial ist in [assets/HERKUNFT.md](assets/HERKUNFT.md)

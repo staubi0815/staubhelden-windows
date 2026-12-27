@@ -1,0 +1,46 @@
+name: Fehler melden
+description: Etwas klemmt, stürzt ab oder sieht falsch aus
+labels: [bug, neu]
+body:
+  - type: markdown
+    attributes:
+      value: Danke fürs Melden! Bitte schaut kurz, ob es den Fehler hier schon gibt. Keine echten Namen und keine Fotos von Kindern hochladen. English is fine, too.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert?
+      description: Und was hättet ihr stattdessen erwartet?
+    validations: {required: true}
+  - type: input
+    id: wo
+    attributes:
+      label: Wo im Spiel?
+      placeholder: "Level 3-4, Minispiel, Arena Welle 12, Dorf, Menü ..."
+    validations: {required: true}
+  - type: textarea
+    id: wie
+    attributes:
+      label: Wie lässt es sich wiederholen?
+      placeholder: "1. Level 3-4 starten  2. bis zur Brücke laufen  3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht im Spiel unter Optionen unten rechts
+      placeholder: "0.65.0"
+    validations: {required: true}
+  - type: dropdown
+    id: stufe
+    attributes:
+      label: Stufe
+      options: [Leicht, Mittel, Schwer, Hardcore, Weiß ich nicht]
+  - type: input
+    id: spieler
+    attributes:
+      label: Wer hat mitgespielt?
+      placeholder: "2 Spieler und 1 Computerfreund, Runa, Finn und Pimm, zwei Controller"
+  - type: textarea
+    id: dazu
+    attributes:
+      label: Bild, Video oder Protokoll
+      description: Hilfreich ist die Datei protokoll.txt aus dem Ordner ausgabe neben dem Spiel. Bitte vorher hineinschauen, ob etwas Privates darin steht.

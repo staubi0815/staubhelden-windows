@@ -589,6 +589,7 @@ enum {
     T_BU_1, T_BU_2, T_BU_3, T_BU_4, T_BU_GEM, T_BU_HINTEN, T_BU_PLATTE, T_BU_RAND, T_BU_RISS, T_BU_STEIN, T_HL_DRUSE1, T_HL_DRUSE2, T_HL_DRUSE3, T_HL_FLUEGEL, T_HL_KRISTALL, T_HL_MAUS, T_HL_MAUSWEG, T_HL_OLLI, T_HL_SOCKEL, T_HL_STEIN, T_HL_STUMPF,
     T_PG_DICK, T_PG_GROSS1, T_PG_GROSS2, T_PG_HUT1, T_PG_HUT2, T_PG_HUT3, T_PG_HUT4, T_PG_HUTPLATT, T_PG_KIND, T_PG_KINDERHAUS, T_PG_KINDFLIEGT, T_PG_KINDSCHLAF, T_PG_MOOS, T_PG_MORCHEL, T_PG_RIESENHUT, T_PG_RIESENSTIEL, T_PG_BETT, T_PG_SCH_AUF, T_PG_SCH_ZU, T_PG_SCHIRM, T_PG_SN_HAUS, T_PG_SN_LEIB, T_PG_SN_WACH, T_PG_SN_WIRR, T_PG_STEG, T_PG_STIEL, T_PG_TRAGHUT,
     T_PS_AUGEAUF, T_PS_AUGEBLINZELT, T_PS_AUGEZU, T_PS_EIS, T_PS_FLICKEN1, T_PS_FLICKEN2, T_PS_FLICKEN3, T_PS_FLICKEN4, T_PS_GESICHT, T_PS_HAND, T_PS_HASE, T_PS_IGEL, T_PS_IGELKLEID, T_PS_IGELKUGEL, T_PS_IGELNACKT, T_PS_KOPFKISSEN, T_PS_MOOS, T_PS_MUNDAUF, T_PS_MUNDZU, T_PS_SAUM, T_PS_SCHAF, T_PS_SCHAFSEE, T_PS_STACHEL, T_PS_TEDDY, T_PS_WAERMFLASCHE, T_PS_Z, T_PS_ZIPFEL,
+    T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
     T_GB_BOHRER, T_GB_BROCKEN, T_GB_BRUMMEL, T_GB_BRUMMELBRILLE, T_GB_BT_BOESE, T_GB_BT_KLAPPE, T_GB_BT_LEIB, T_GB_BT_WACH, T_GB_BT_WIRR, T_GB_BT_ZU, T_GB_FELS, T_GB_FUHRE, T_GB_GLOCKE, T_GB_GLOCKEPLATT, T_GB_HEBELFUSS, T_GB_HEBELGRIFF, T_GB_HEU, T_GB_HUEGEL, T_GB_KARRE, T_GB_KARRELEER, T_GB_MW_LEIB, T_GB_MW_WIRR, T_GB_MW_ZU, T_GB_PFEIL, T_GB_RAHMEN, T_GB_SCHILD, T_GB_TOR, T_GB_TRUEMMER,
     T_QK_ARM, T_QK_BACKE, T_QK_BOESE, T_QK_GROSS, T_QK_HALM, T_QK_LEIB, T_QK_MAUL, T_QK_OMA, T_QK_PULT, T_QK_RIESE, T_QK_RUND, T_QK_SCHILD, T_QK_STEIN, T_QK_TON, T_QK_UNKE, T_QK_WACH, T_QK_WIRR, T_QK_ZU,
     T_HB_AUSLEGER, T_HB_FUSS, T_HB_GAEHN, T_HB_KNIE, T_HB_LEIB, T_HB_QUASTE, T_HB_SCHNUR, T_HB_SESSEL, T_HB_SOCKE, T_HB_SPUR, T_HB_STUBE, T_HB_WACH, T_HB_ZU, T_RP_FROH, T_RP_HAMMER, T_RP_LEIB, T_RP_SPITZE, T_RP_WACH, T_RP_WIRR, T_RP_ZEIGER, T_KN_BOESE, T_KN_GLIED, T_KN_KNOTEN, T_KN_KOPF, T_KN_MAUL, T_KN_RING, T_KN_SCHWANZ, T_KN_WACH, T_KN_WIRR, T_KN_ZU, T_KN_ZUNGE, T_NB_BLAU, T_NB_G_AUGEN, T_NB_G_BUH, T_NB_G_SCHRECK, T_NB_G_WACH, T_NB_GEIST, T_NB_GLUT, T_NB_GRUEN, T_NB_LATERNE, T_NB_MUHME, T_NB_ROSA,
@@ -1449,6 +1450,7 @@ static void ladeDinge() {
                              "bu_1", "bu_2", "bu_3", "bu_4", "bu_gem", "bu_hinten", "bu_platte", "bu_rand", "bu_riss", "bu_stein", "hl_druse1", "hl_druse2", "hl_druse3", "hl_fluegel", "hl_kristall", "hl_maus", "hl_mausweg", "hl_olli", "hl_sockel", "hl_stein", "hl_stumpf",
                              "pg_dick", "pg_gross1", "pg_gross2", "pg_hut1", "pg_hut2", "pg_hut3", "pg_hut4", "pg_hutplatt", "pg_kind", "pg_kinderhaus", "pg_kindfliegt", "pg_kindschlaf", "pg_moos", "pg_morchel", "pg_riesenhut", "pg_riesenstiel", "pg_bett", "pg_sch_auf", "pg_sch_zu", "pg_schirm", "pg_sn_haus", "pg_sn_leib", "pg_sn_wach", "pg_sn_wirr", "pg_steg", "pg_stiel", "pg_traghut",
                              "ps_augeauf", "ps_augeblinzelt", "ps_augezu", "ps_eis", "ps_flicken1", "ps_flicken2", "ps_flicken3", "ps_flicken4", "ps_gesicht", "ps_hand", "ps_hase", "ps_igel", "ps_igelkleid", "ps_igelkugel", "ps_igelnackt", "ps_kopfkissen", "ps_moos", "ps_mundauf", "ps_mundzu", "ps_saum", "ps_schaf", "ps_schafsee", "ps_stachel", "ps_teddy", "ps_waermflasche", "ps_z", "ps_zipfel",
+                             "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
                              "gb_bohrer", "gb_brocken", "gb_brummel", "gb_brummelbrille", "gb_bt_boese", "gb_bt_klappe", "gb_bt_leib", "gb_bt_wach", "gb_bt_wirr", "gb_bt_zu", "gb_fels", "gb_fuhre", "gb_glocke", "gb_glockeplatt", "gb_hebelfuss", "gb_hebelgriff", "gb_heu", "gb_huegel", "gb_karre", "gb_karreleer", "gb_mw_leib", "gb_mw_wirr", "gb_mw_zu", "gb_pfeil", "gb_rahmen", "gb_schild", "gb_tor", "gb_truemmer",
                              "qk_arm", "qk_backe", "qk_boese", "qk_gross", "qk_halm", "qk_leib", "qk_maul", "qk_oma", "qk_pult", "qk_riese", "qk_rund", "qk_schild", "qk_stein", "qk_ton", "qk_unke", "qk_wach", "qk_wirr", "qk_zu",
                              "hb_ausleger", "hb_fuss", "hb_gaehn", "hb_knie", "hb_leib", "hb_quaste", "hb_schnur", "hb_sessel", "hb_socke", "hb_spur", "hb_stube", "hb_wach", "hb_zu", "rp_froh", "rp_hammer", "rp_leib", "rp_spitze", "rp_wach", "rp_wirr", "rp_zeiger", "kn_boese", "kn_glied", "kn_knoten", "kn_kopf", "kn_maul", "kn_ring", "kn_schwanz", "kn_wach", "kn_wirr", "kn_zu", "kn_zunge", "nb_blau", "nb_g_augen", "nb_g_buh", "nb_g_schreck", "nb_g_wach", "nb_geist", "nb_glut", "nb_gruen", "nb_laterne", "nb_muhme", "nb_rosa",
@@ -1533,6 +1535,11 @@ static bool gkInnen(const Welt& w), vonVorn(const Welt& w), gkKamera(const Welt&
 static const char *gkPose(const Welt& w, int i), *gbPose(const Welt& w, int i), *psPose(const Welt& w, int i);  // gb: grube.h, ps: pst.h
 static float pgDeck(const Welt& w, int i), gbDeck(const Welt& w, int i), psDeck(const Welt& w, int i);
 static bool gbTierBild(const Welt& w, int i), gbDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static const Welt* ringWelt = nullptr;
+static void grBild(const Welt& w);  // granit.h
+static float grDeck(const Welt& w, int i);
+static const char* grPose(const Welt& w, int i);
+static bool dnInnen(const Welt& w), dnZeile(const Welt& w), grDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool psTierBild(const Welt& w, int i), psDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit), psZeile(const Welt& w);
 static bool pgTierBild(const Welt& w, int i), pgEreignis(const Welt& w, const Ereignis& e), pgDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* buPose(const Welt& w, int i);
@@ -1693,6 +1700,7 @@ static bool passt(const Welt& w, float mx, float mz, float weit) {
     if (w.boss.art == BA::Kanonengolems && w.boss.z != BZ::Befreit)
         for (int t : w.boss.teil)
             if (t >= 0 && !drin(w.ge[size_t(t)].pos, 1.8f)) return false;
+    if (w.boss.art == BA::Granit) return drin(w.feldMitte() + V2{0, -(w.feldHalb().z + 1.6f)}, 6.9f);  // sein Gesicht. Die Hände liegen auf dem Platz
     V2 o = bossOrt(w);
     const float hoch = w.boss.art == BA::Wichtelturm
                            ? (w.boss.phase ? 8.2f : 9.8f)  // über ihm liegt noch die Bossleiste
@@ -2238,6 +2246,7 @@ void viewEreignisse(const Welt& w) {
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Kegeln    ? "Alle Neune! Und noch ein paar mehr"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Sphinx    ? "„Ja! Jetzt fällt mir alles wieder ein!“"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Sumo ? "Alle nass! Und alle lachen."
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Dorfnot ? "Alle Häuser stehen noch. Fast gerade"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Pst ? "Zugedeckt, mit Teddy: Er schläft tief und fest"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Gluehkinder ? "Alle im Bett. Und Onkel Schirm ist wach!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Buddeln ? "Unten! Und die Taschen voller Edelsteine."
@@ -2481,6 +2490,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Huetchen ? "Das Hütchenspiel!"
                              : w.spiel.art == SA::Kegeln   ? "Mumienkegeln!"
                              : w.spiel.art == SA::Sphinx   ? "Das Rätsel der Sphinx!"
+                             : w.spiel.art == SA::Dorfnot ? "Dorf in Not!"
                              : w.spiel.art == SA::Pst ? "Pst!"
                              : w.spiel.art == SA::Gluehkinder ? "Glühkinder!"
                              : w.spiel.art == SA::Buddeln ? "Buddelschacht!"
@@ -2536,6 +2546,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Huetchen ? (w.spielerzahl() > 1 ? "Merkt euch, wo eure Dattel steckt!" : "Merk dir, wo deine Dattel steckt!")
                              : w.spiel.art == SA::Kegeln ? (w.spielerzahl() > 1 ? "Kegelt sie um, bevor sie bei euch sind!" : "Kegle sie um, bevor sie bei dir sind!")
                              : w.spiel.art == SA::Sphinx ? (w.spielerzahl() > 1 ? "Einer schaut auf die Tafel, die anderen drehen!" : "Merk dir die Zeichen und stell sie ein!")
+                             : w.spiel.art == SA::Dorfnot ? "Lauft dorthin, wo es hochgeht!"
                              : w.spiel.art == SA::Pst ? "Schnarcht er, lauft. Ist er still, steht!"
                              : w.spiel.art == SA::Gluehkinder ? (w.spielerzahl() > 1 ? "Fangt sie auf, damit sie ins Bett hüpfen!" : "Fang sie auf, damit sie ins Bett hüpfen!")
                              : w.spiel.art == SA::Buddeln ? (w.spielerzahl() > 1 ? "Sammelt Edelsteine, dann bricht die Platte!" : "Sammle Edelsteine, dann bricht die Platte!")
@@ -3384,6 +3395,7 @@ static Color kraftFarbe(Kr k);
 #include "pilze.h"
 #include "grube.h"
 #include "pst.h"
+#include "granit.h"
 #include "hoehle.h"
 #include "grossmaul.h"
 #include "bruch.h"
@@ -4384,6 +4396,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("2H_Melee_Attack_Chop"), 9 + (14 - w.buddel.wer[size_t(i)].graebt) * 1.2f, false, .4f);
     else if (const char* t = buPose(w, i))
         pose(f, b, A(t), w.takt * .6f + i * 9, true, .3f);
+    else if (const char* t = grPose(w, i))
+        pose(f, b, A(t), w.takt * (t[0] == 'D' || t[0] == '2' ? .9f : .5f) + i * 9, true, .2f);
     else if (const char* t = psPose(w, i))
         pose(f, b, A(t), w.takt * .5f + i * 9, true, .2f);
     else if (const char* t = gbPose(w, i))
@@ -4405,7 +4419,7 @@ static void spielerBild(const Welt& w, int i) {
     if (p.held == Held::Klapper) klArme(w, i, f, b);
     if (p.taucht) klKopfueber(f, b);
     if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b)) return;
-    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i) + gbDeck(w, i) + psDeck(w, i);
+    y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i) + gbDeck(w, i) + psDeck(w, i) + grDeck(w, i);
     V2 wo = p.pos;
     if (!schlSitzt(w, i, wo, y)) return;
     rollSitzt(w, i, wo, y);
@@ -4682,7 +4696,6 @@ static void punkte(float x, float y, int welche, Color c, float g = 1) {
         DrawCircleV({x + dx[q] * g, y + dy[q] * g}, (q == welche ? 6.5f : 3.5f) * g,
                     q == welche ? c : Color{150, 140, 170, 255});
 }
-static const Welt* ringWelt = nullptr;
 static bool ringGedrueckt(Vector2 m, int welche) {  // der nächste Held zu diesem Zeichen
     if (!ringWelt) return false;
     float weit = 260;
@@ -5024,7 +5037,7 @@ static void dingeBild(const Welt& w) {  // alles, was im Level steht
 }
 void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     ringWelt = &w;
-    kulissenWeg = sfSegelt(w) || tpFliegt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w) || hsInnen(w) || gmInnen(w) || vonVorn(w), bodenWeg = dfFliegt(w) || vonVorn(w);
+    kulissenWeg = sfSegelt(w) || tpFliegt(w) || lrFaehrt(w) || dfFliegt(w) || stkEng(w) || hsInnen(w) || gmInnen(w) || dnInnen(w) || vonVorn(w), bodenWeg = dfFliegt(w) || dnInnen(w) || vonVorn(w);
     auf.clear();
     baender.clear();
     for (int i = 0; i < 4; i++)
@@ -5592,6 +5605,7 @@ void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeiche
 #include "erfolge.h"
 #include "arenawahl.h"
 #include "optionen.h"
+#include "testen.h"
 #include "titel.h"
 // ---------- Levelkarte ----------
 void viewKarte(const Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,

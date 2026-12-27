@@ -1,8 +1,9 @@
 Staubhelden. Copyright (c) 2026 staubi0815. Alle Rechte vorbehalten.
 
 Das fertige Spiel darf kostenlos heruntergeladen, gespielt und unverändert weitergegeben werden.
-Den Quellcode darf jeder lesen und für sich selbst bauen. Wer mehr damit vorhat, fragt bitte vorher
-mit einem Issue.
+Den Quellcode darf jeder lesen und für sich selbst bauen. Wer mitmachen möchte, darf ihn dafür in einer
+eigenen Kopie (Fork) ändern und die Änderung als Pull Request anbieten: siehe CONTRIBUTING.md.
+Wer mehr damit vorhat, fragt bitte vorher mit einem Issue.
 
 Fremdes Material steht unter eigenen, freien Lizenzen: siehe assets/HERKUNFT.md, extern/json-LICENSE.txt
 und assets/fertig/schrift-OFL.txt.

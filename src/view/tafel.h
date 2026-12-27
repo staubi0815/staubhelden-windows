@@ -387,7 +387,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"Y", "Einen Balken nehmen und vor dem Maul warten"}, {"Y", "Haaaa! Balken hinein und Y festhalten"}, {"A", "Die anderen hauen auf den wehen Zahn"}}},
         {"Bohrmaschine Berta!",
          "Brummel sieht nichts. Er fährt dahin, wo es klingelt!",
-         {{"A", "Einer haut an eine Glocke am Rand"}, {"S", "Dann schnell weg da: Berta kommt!"}, {"A", "Steckt der Bohrer im Fels: alle hinten draufhauen!"}}}};
+         {{"A", "Einer haut an eine Glocke am Rand"}, {"S", "Dann schnell weg da: Berta kommt!"}, {"A", "Steckt der Bohrer im Fels: alle hinten draufhauen!"}}},
+        {"Opa Granit!",
+         "Es klingelt in seinem Ohr! Holt den Staub heraus!",
+         {{"S", "Dich meint er? Lauf auf ein Moos und dann schnell weg"}, {"Y", "Die Faust steckt: Einer hält Y und kitzelt den Daumen"}, {"A", "Die anderen laufen den Arm hinauf und hauen oben auf den Staub"}}}};
     static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
         {"Tauziehen!",
          "Zieht den Baumriesen um!",
@@ -502,6 +505,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"", "Der helle Fleck am Boden zeigt, wo es landet"},
                                          {"", "Fällt eins ins Moos, klettert es zurück und kommt noch mal"}}}};
     if (nr == int(SA::Gluehkinder)) return &KINDER[allein];
+    static const Anleitung DORFNOT[] = {{"Dorf in Not!",
+                                         "Haltet Opa Granits Kopf gerade!",
+                                         {{"S", "Sein Kopf kippt: Lauft dorthin, wo es hochgeht"},
+                                          {"", "Die Pfeile am Boden zeigen den Weg"},
+                                          {"", "Fällt dabei kein Haus herunter, habt ihr es geschafft"}}},
+                                        {"Dorf in Not!",
+                                         "Halte Opa Granits Kopf gerade!",
+                                         {{"S", "Sein Kopf kippt: Lauf dorthin, wo es hochgeht"},
+                                          {"", "Die Pfeile am Boden zeigen den Weg"},
+                                          {"", "Fällt dabei kein Haus herunter, hast du es geschafft"}}}};
+    if (nr == int(SA::Dorfnot)) return &DORFNOT[allein];
     static const Anleitung PST[] = {{"Pst!",
                                      "Bringt Opa Granit seine Kuschelsachen!",
                                      {{"S", "Schnarcht er laut: lauft! Lasst los, sobald oben „Gleich …“ steht"},

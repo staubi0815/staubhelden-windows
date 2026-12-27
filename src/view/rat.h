@@ -53,6 +53,10 @@ static Rat bossRat(const Welt& w) {
             for (auto& t : w.meister.torte)
                 if (t.z == z) return z == 3 ? rTrick("Torte in sein Gesicht werfen!", "A") : rBei(rTrick("Torte holen!"), t.o, 1.6f);
     if (b.z == BZ::Wanken && b.art == BA::Berta && w.btSteckt()) return rBei(rDrauf("Hinten auf den Kessel hauen!"), o - w.btWand(w.berta.steckt) * 1.6f, 2.8f);
+    if (b.z == BZ::Wanken && b.art == BA::Granit) {  // unten kitzeln, oben hauen
+        const bool oben = std::any_of(w.granit.auf.begin(), w.granit.auf.end(), [](float u) { return u >= 1; }), kitzelt = w.granit.wurm || std::any_of(w.granit.kitzelt.begin(), w.granit.kitzelt.end(), [](int k) { return k > 0; });
+        return oben ? rDrauf("Auf den Staub im Ohr hauen!") : kitzelt || w.spielerzahl() < 2 ? rBei(rTrick("Den Arm hinauflaufen!"), w.grGelenk(), 1.6f) : rBei(rTrick("Einer kitzelt den Daumen!", "Y"), w.grDaumen(), 1.8f);
+    }
     if (b.z == BZ::Wanken) return rBei(rDrauf(b.art == BA::Grossmaul ? (w.gross.klemmt >= 0 ? "Einer hält, alle anderen hauen!" : "Auf den wehen Zahn hauen!") : "Jetzt draufhauen!"), o, b.art == BA::Baumriese || b.art == BA::Staubkoenig ? 3.f : kopf);
     if (b.art == BA::Baumriese) {
         for (auto& p : w.sp)
@@ -196,6 +200,12 @@ static Rat bossRat(const Welt& w) {
             if (a == 4) return rWeg("Über den Strahl springen!", "B");
             return Rat{};
         }
+        case BA::Granit:
+            if (a == 0) return w.granit.gesperrt ? rWeg("Weg von der Faust!") : rTrick("Lockt die Faust aufs Moos!");
+            if (a == 1) return rWeg("Über den Arm springen!", "B");
+            if (a == 2) return rWeg("Er klatscht: raus aus dem Streifen!");
+            if (a == 3) return rWeg("Hatschi! Weg von den Kreisen!");
+            return Rat{};
         case BA::Berta: {
             const auto& z = w.berta;
             const bool hoert = z.klang >= 0 || z.zielK >= 0;

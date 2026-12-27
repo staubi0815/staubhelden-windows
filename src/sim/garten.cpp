@@ -141,6 +141,8 @@ bool Welt::gaErwischt(int i) {  // wahr: Alles beginnt von vorn
         neuerVersuch();
         return true;
     }
+    if (schummel.heil) return false;
+    schummel.blasen++;
     p.leben = 0, p.z = SZ::Blase, p.t = p.ladung = 0, p.rettung = 0;
     p.anvisiert = p.rettet = p.oeffnet = -1;
     melde(EA::Blase, p.pos, float(i));
