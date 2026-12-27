@@ -6,7 +6,7 @@
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
-                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete", "schwarm"};
+                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete", "schwarm", "tropfschnecke"};
 
 float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
@@ -22,7 +22,7 @@ bool Welt::gesehen(const Gegner& g) const {  // schaut gerade irgendein Held zu 
 }
 bool Welt::darfAngreifen() const {  // nur wenige greifen gleichzeitig an, die anderen warten
     int n = 0;
-    for (auto& o : ge) n += o.lebt && o.z == GZ::Ansage && !o.gekickt && !o.trug && o.art != Art::Schatz;
+    for (auto& o : ge) n += o.lebt && (o.z == GZ::Ansage || (o.art == Art::Schnecke && o.zahl == 1)) && !o.gekickt && !o.trug && o.art != Art::Schatz;
     return n < w.stufe[int(stufe)].angreifer * spielerzahl();
 }
 void Welt::geschafft(int i, int held) {  // zerfällt zu Staub und zählt
@@ -173,6 +173,8 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             return kroete(i, ziel, weit), true;
         case Art::Schwarm:
             return schwarm(i, ziel, weit), true;
+        case Art::Schnecke:
+            return schnecke(i, ziel, weit), true;
         case Art::Lunte:
             return lunte(i, ziel, weit), true;
         case Art::Kipp:

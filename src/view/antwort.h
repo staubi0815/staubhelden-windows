@@ -109,6 +109,18 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (e.nach.z < .5f) nein('A', "Erst noch Edelsteine sammeln!");
             else if (e.nach.z < 1.5f && w.spielerzahl() > 1) ja('A', "Jetzt noch ein Freund!");
             break;
+        case EA::RiesenDruck:
+            if (e.nach.x < .5f) nein('B', "Erst beim Landen!");
+            break;
+        case EA::RiesenAllein:
+            if (e.nach.x > 1.5f) nein('B', "Nur einer! Alle beide zugleich");
+            else nein('B', "Dazu braucht es zwei!");
+            break;
+        case EA::RiesenFliegt: alle("Zusammen! Huiiii!"); break;
+        case EA::SchneckeFaellt:
+            if (const int i = antwortNah(w, e.pos, 4); i >= 0 && laenge(w.sp[size_t(i)].pos - e.pos) > SN_R + .4f) antworte(i, true, 'A', "Sie steckt fest: draufhauen!", w.sp[size_t(i)].pos);
+            break;
+        case EA::GkZuDick: nein('S', "Zu schwer! Noch ein Hut daneben"); break;
         case EA::SchwarmFaellt: alle("Sie liegen! Draufhauen!"); break;
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
         case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;

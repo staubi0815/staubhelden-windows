@@ -9,7 +9,7 @@
 namespace sim {
 namespace {
 constexpr int KANTE = 7, FROSCHMAUL = 40, SPUCKT = 48, GEDRAENGE = 2;
-constexpr float SPRUNG_BLATT = 2.3f, SPRUNG_UFER = 2.1f;
+constexpr float SPRUNG_BLATT = 2.3f, SPRUNG_UFER = 2.1f, SPRUNG_PILZ = 3.7f;  // so breit darf die Lücke sein, von Rand zu Rand
 constexpr float ROLL_LANG = 7.5f, ROLL_TEMPO = 7.2f, ROLL_HALB = 1.35f, SCHNAPP_WEIT = 2.7f, SCHNAPP_BREIT = .75f, HAELT_R = 1.45f;
 constexpr int KROKO_RUHE[STUFEN] = {130, 105, 85, 66}, MAUL_ZU[STUFEN] = {230, 185, 150, 120}, MAX_HALTEN[STUFEN] = {330, 270, 220, 180};
 }  // namespace
@@ -40,9 +40,17 @@ void LevelPlan::teichNetz() {
     for (int a = 0; a < n; a++) {
         const auto& q = blatt[size_t(a)];
         for (int b = a + 1; b < n; b++)
-            if (laenge(q.pos - blatt[size_t(b)].pos) - q.r - blatt[size_t(b)].r <= SPRUNG_BLATT) nah(a, b);
-        for (auto& f : boden)
-            if (!f.nass && laenge(V2{std::clamp(q.pos.x, f.a.x, f.b.x), std::clamp(q.pos.z, f.a.z, f.b.z)} - q.pos) - q.r <= SPRUNG_UFER) nah(a, n + f.ufer);
+            if (const float l = laenge(q.pos - blatt[size_t(b)].pos) - q.r - blatt[size_t(b)].r; l <= SPRUNG_BLATT) nah(a, b);
+            else if (l <= SPRUNG_PILZ) {  // vom Pilz aus kommt man weiter als zum Pilz hin
+                if (q.pilz) netz[size_t(a)][size_t(b)] = 1;
+                if (blatt[size_t(b)].pilz) netz[size_t(b)][size_t(a)] = 1;
+            }
+        for (auto& f : boden) {
+            if (f.nass) continue;
+            const float l = laenge(V2{std::clamp(q.pos.x, f.a.x, f.b.x), std::clamp(q.pos.z, f.a.z, f.b.z)} - q.pos) - q.r;
+            if (l <= SPRUNG_UFER) nah(a, n + f.ufer);
+            else if (q.pilz && l <= SPRUNG_PILZ) netz[size_t(a)][size_t(n + f.ufer)] = 1;
+        }
     }
     for (int m = 0; m < alle; m++)  // kürzeste Wege zwischen allen
         for (int a = 0; a < alle; a++)
@@ -104,7 +112,7 @@ void Welt::teichTakt() {
             continue;
         }
         const bool wer = std::count(auf.begin(), auf.end(), int(k)) > 0;
-        if (plan.blatt[k].licht >= 0) continue;  // hoehle.cpp
+        if (plan.blatt[k].licht >= 0 || plan.blatt[k].pilz) continue;  // hoehle.cpp, pilze.cpp
         if (plan.blatt[k].bluete) {
             b.last = wer ? std::min(b.last + 1, 20) : std::max(0, b.last - 1);
             continue;
@@ -136,7 +144,8 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
     if (!n || kampf >= 0) return false;
     const auto& p = sp[size_t(i)];
     if (nass[size_t(i)] || hopser.fliegt[size_t(i)]) return true;
-    const bool luft = p.z == SZ::Luft;
+    const bool landpilz = p.z == SZ::Luft && p.puff && plan.uferBei(p.pos) >= 0;  // an Land hochgeworfen: weiter wie zu Fuß, sonst landete er wieder auf demselben Pilz
+    const bool luft = p.z == SZ::Luft && !landpilz;
     auto ort = [&](V2 q) {  // Blatt oder Ufer, sonst das nächste Blatt
         if (const int u = plan.uferBei(q); u >= 0) return n + u;
         int b = -1;
@@ -167,7 +176,7 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
             if (weit(k, dort) == 255 || (k < n && blatt[size_t(k)].weg > 12)) continue;
             const V2 q = k < n ? plan.blatt[size_t(k)].pos : land(k - n, p.pos, .6f);
             const float l = laenge(q - p.pos), kurz = l - (k < n ? plan.blatt[size_t(k)].r - .1f : .5f) - kommt;
-            if (const float wert = l + 4 * float(weit(k, dort)) + (kurz > (noch ? 2.2f : 0) ? 30.f : 0.f); l < 5 && wert < gut) gut = wert, z = q, fehlt = kurz;
+            if (const float wert = l + (p.puff ? 9 : 4) * float(weit(k, dort)) + (kurz > (noch ? 2.2f : 0) ? 30.f : 0.f); l < (p.puff ? 8 : 5) && wert < gut) gut = wert, z = q, fehlt = kurz;
         }
         if (gut > 1e8f) return false;
         const V2 d = z - p.pos;
@@ -203,7 +212,7 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
         return true;
     }
     e.weg = norm(z - p.pos);
-    if (const V2 vor = p.pos + e.weg * .42f; imTeich(vor) && blattBei(vor) < 0) e.hoch = !p.vorher.hoch;
+    if (const V2 vor = p.pos + e.weg * .42f; imTeich(vor) && blattBei(vor) < 0) e.hoch = !p.vorher.hoch && !landpilz;
     return true;
 }
 // ---------- Blattwippe ----------

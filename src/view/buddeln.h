@@ -125,6 +125,7 @@ static bool buZeile(const Welt& w) {
              : s.hier >= s.brauch      ? (viele ? (stampft ? "Jetzt noch einer!" : "Genug! Stampft zu zweit auf die Platte!") : "Genug! Stampf auf die Platte!")
              : w.spiel.runde == 1      ? (viele ? "Grabt euch zu den Edelsteinen!" : "Grab dich zu den Edelsteinen!")
              : w.spiel.runde == 2      ? "Gleiche Farben verschwinden zusammen!"
+             : w.rundeNr() < w.teile() ? "Weiter hinunter!"
                                        : "Letzter Abschnitt!",
              640, 8, 30, WHITE, 1);
     return true;

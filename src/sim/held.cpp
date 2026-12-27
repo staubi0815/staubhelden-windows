@@ -34,7 +34,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g) || schneckeOben(g)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -746,6 +746,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
+    if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
     if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || (zpLaeuft() && zpHeld(i, e))) return;
@@ -757,6 +758,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
+    if (gkLaeuft() && gkHeld(i, e)) return;
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
     if (juLaeuft() && jux.art == JU_TORTEN) {  // A wirft Torten, sonst wird nur gelaufen, gesprungen und gerollt
         juHeld(i, e, neuA);

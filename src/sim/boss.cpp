@@ -68,10 +68,10 @@ void Welt::gefahrenTakt() {
         f.t++;
         const Art wer = f.von >= 0 ? ge[f.von].art : Art::Teil;
         if ((f.nass && wer == Art::Schleim) || wer == Art::Flatterling ||
-            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Schwarm)) {  // getroffen: fällt aus
+            wer == Art::Murmel || wer == Art::Kaefer || (wer >= Art::Lunte && wer <= Art::Schnecke)) {  // getroffen: fällt aus
             auto& g = ge[f.von];
             if (g.lebt && g.z == GZ::Ansage && g.eis > 0) g.z = GZ::Pause, g.t = 0, g.dauer = 30;
-            if (!g.lebt || g.z != GZ::Ansage) {
+            if (!g.lebt || (wer == Art::Schnecke ? g.zahl != 1 && g.zahl != 2 : g.z != GZ::Ansage)) {  // die Schnecke fällt, ohne auszuholen
                 f.lebt = false;
                 continue;
             }

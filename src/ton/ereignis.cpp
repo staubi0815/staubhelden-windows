@@ -1657,6 +1657,59 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::SchwarmHoch:
                 s(K::Rascheln, .6f, 1.7f * z), s(K::Bereit, .3f, 1.5f);
                 break;
+            // ----- 9-2: Leuchtpilze, Riesenpilz, Tropfsteinschnecke, Glühkinder
+            case EA::PilzHuepf:
+                s(K::Hopp, e.nach.x > .5f ? .8f : .5f, (e.nach.x > .5f ? .72f : .95f) * z), s(K::Pluff, .4f, e.nach.x > .5f ? 1.5f : 1.2f);
+                if (e.nach.x > .5f) s(K::Sternchen, .4f, 1.4f);
+                break;
+            case EA::RiesenDruck:
+                s(K::Tick, .6f, e.nach.x > .5f ? 1.5f : .7f);
+                break;
+            case EA::RiesenLandet:  // der Takt zum Mitzählen
+                s(K::Trommel, .7f, .8f), s(K::Hopp, .5f, .6f);
+                break;
+            case EA::RiesenAllein:
+                s(K::Pfft, .5f, .9f);
+                break;
+            case EA::RiesenFliegt:
+                s(K::Hopp, 1, .5f), s(K::Pfiff, .7f, .8f), s(K::Kombi, .7f);
+                break;
+            case EA::SchneckeLos:
+                s(K::Knarren, .6f, 1.5f * z), s(K::Platsch, .2f, 1.8f);
+                break;
+            case EA::SchneckeFaellt:
+                s(K::Rums, .7f, 1.1f * z), s(K::Knirsch, .5f), s(K::Schwindel, .5f, 1.2f);
+                break;
+            case EA::SchneckePlatt:
+                s(K::Klonk, .7f, .8f), s(K::Schwindel, .5f);
+                break;
+            case EA::SchneckeHoch:
+                s(K::Plopp, .7f, .7f * z);
+                break;
+            case EA::GkRunde:
+                ton::spiel(K::Glocke, .5f, 0, 1.2f);
+                break;
+            case EA::GkRaus:
+                s(K::Kichern, .4f, 1.7f * z);
+                break;
+            case EA::GkHops:
+                s(K::Hopp, .6f, 1.1f * z), s(K::Klangstab, .4f, e.wert < .5f ? 1.f : e.wert < 1.5f ? 1.26f : e.wert < 2.5f ? 1.5f : 2.f);
+                break;
+            case EA::GkMoos:
+                s(K::Pluff, .8f, .9f * z), s(K::Rascheln, .4f, 1.2f);
+                break;
+            case EA::GkBett:
+                s(K::Sternchen, .6f, 1.f), s(K::Bimm, .5f, 1.2f);
+                break;
+            case EA::GkZuDick:
+                s(K::Pfft, .7f, .7f), s(K::Klonk, .5f, .7f);
+                break;
+            case EA::GkHilft:
+                s(K::Bereit, .7f, 1.4f);
+                break;
+            case EA::GkFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Klangstab, .8f, 0, 2.f);
+                break;
             case EA::BuRunde:
                 ton::spiel(K::Glocke, .5f, 0, 1.1f);
                 break;

@@ -29,7 +29,9 @@ void Welt::luftsprint(int i, V2 weg) {
 void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     auto& p = sp[i];
     if (p.kante > 0) p.kante--;
-    if (neuH && p.luft < maxSpruenge(i) && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
+    if (neuH && plan.pilze && p.vy < 0 && p.y < 2.6f && pilzBei(p.pos, .4f) >= 0)  // gleich landet er auf einem Leuchtpilz: Das B ist für den gemeint
+        p.hMerken = 16;
+    else if (neuH && p.luft < maxSpruenge(i) && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
         springen(i);
     else if (neuH)  // kurz vor dem Boden ist der nächste Sprung gemeint
         p.hMerken = 8;

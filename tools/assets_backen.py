@@ -4317,10 +4317,93 @@ def hoehle():
     bau('bu_hinten', [kasten((0, 0, -1.0), (10.6, .76, .12), (66, 56, 98))] + [fels((x, y, -.86), (r, r * .7, .1), (80, 70, 114), 70 + k, 7) for k, (x, y, r) in enumerate((float(z.uniform(-10, 10)), float(z.uniform(-.5, .5)), float(z.uniform(.2, .42))) for _ in range(14))])
 
 
+def pilzgarten():
+    """9-2: Leuchtpilze, Riesenpilz, Tropfsteinschnecke, Frau Morchel, Glühkinder, Onkel Schirm und Pilzkulisse"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def an(L, m, g=1., w=0.): c, s = math.cos(w), math.sin(w); return [([np.array((p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)) * g + np.array(m, float) for p in P], [np.array((n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c)) for n in N], C) for P, N, C in L]
+    def dreh(prof, n=20, wer=None):  # Drehkörper aus (Radius, Höhe, Farbe) von unten nach oben; wer(k, i) -> Radiusfaktor
+        P, N, C = [], [], []; q = lambda k, i: np.array((math.cos(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1), prof[i][1], math.sin(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1)))
+        nn = []
+        for i in range(len(prof)):
+            a, b = prof[max(0, i - 1)], prof[min(len(prof) - 1, i + 1)]; d = (b[1] - a[1], -(b[0] - a[0])); l = math.hypot(*d) or 1; nn.append((d[0] / l, d[1] / l))
+        for k in range(n):
+            for i in range(len(prof) - 1):
+                e = [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]
+                for t in ((0, 1, 2), (0, 2, 3)):
+                    for j in t: kk, ii = e[j]; w = kk * math.tau / n; P.append(q(kk, ii)); N.append(np.array((math.cos(w) * nn[ii][0], nn[ii][1], math.sin(w) * nn[ii][0]))); C.append(tuple(prof[ii][2]) + (255,))
+        return P, N, C
+    WE, CR, CR2, DU = (255, 250, 238), (250, 238, 214), (226, 204, 176), (52, 40, 66)
+    hell = lambda f, k=.4: tuple(int(c + (255 - c) * k) for c in f)
+    tief = lambda f, k=.78: tuple(int(c * k) for c in f)
+    def hut(r, h, f, rand=None, n=22): g = hell(f, .35); return dreh([(r * .30, 0, CR2), (r * .8, -.02 * r, CR), (r * .97, .02 * r, rand or hell(f, .6)), (r, .1 * r, f), (r * .93, h * .5, f), (r * .74, h * .78, f), (r * .42, h * .96, g), (.001, h, g)], n)
+    def punkte(r, h, orte, f=WE):  # helle Tupfen, flach auf dem Hut
+        L = []
+        for w, u, g in orte:
+            y = h * math.sqrt(max(0, 1 - u * u)) * .97 + .04 * r; L.append(ei((math.cos(w) * r * u, y, math.sin(w) * r * u), (g * r, g * r * .42, g * r), f, 8))
+        return L
+    TUP = [(.3, .55, .15), (1.6, .62, .12), (2.7, .5, .16), (3.9, .66, .12), (5.1, .52, .15), (0, 0, .15), (2.1, .84, .08), (4.5, .85, .08), (.95, .82, .09), (5.8, .84, .08)]
+    # ---- Leuchtpilz zum Hüpfen: Radius 1, der Hut federt im Spiel eigens. Stiel reicht bis unter das Wasser
+    bau('pg_stiel', [dreh([(.5, -.9, CR2), (.36, -.4, CR2), (.32, .1, CR), (.42, .34, WE)], 12), ei((0, .1, 0), (.46, .09, .46), hell(CR2, .3), 12)])
+    for k, f in enumerate(((66, 206, 214), (244, 112, 176), (250, 176, 70), (150, 122, 246))): bau('pg_hut%d' % (k + 1), [hut(1, .5, f)] + punkte(1, .5, TUP))
+    # ---- Der Riesenpilz: flach und breit wie ein Trampolin, mit Zielscheibe und zwei Fußstapfen-Kreisen
+    R1, R2 = (232, 82, 92), (255, 236, 214)
+    bau('pg_riesenhut', [hut(3, .72, R1, R2, 34), ei((0, .66, 0), (1.0, .14, 1.0), R2, 20), ei((0, .76, 0), (.62, .1, .62), hell(R1, .25), 16)] + punkte(3, .7, [(w, .68, .11) for w in (k * math.tau / 8 for k in range(8))] + [(w + .39, .88, .06) for w in (k * math.tau / 8 for k in range(8))], R2))
+    bau('pg_riesenstiel', [dreh([(1.5, -.1, CR2), (1.05, .3, CR), (.95, .9, WE), (1.3, 1.3, WE)], 18), dreh([(1.2, .62, CR2), (1.62, .5, CR), (1.7, .58, WE), (1.0, .8, CR)], 18)])
+    bau('pg_steg', [hut(1, .3, (142, 124, 236), None, 16)] + punkte(1, .3, TUP[:6]))   # Stufen über die Schlucht
+    # ---- Tropfsteinschnecke: das Haus ist ein gedrehter Tropfstein, Spitze nach unten. Nullpunkt: Öffnung des Hauses
+    H1, H2, H3 = (126, 112, 168), (166, 150, 206), (98, 86, 136); S1, S2 = (255, 196, 128), (255, 222, 172)
+    L = []
+    for i in range(6):  # Windungen werden nach unten kleiner
+        r = .62 * (1 - i / 6.6); L.append(ei((.05 * math.sin(i * 2.1), -.06 - i * .25, .05 * math.cos(i * 2.1)), (r, .2, r), (H1, H2)[i % 2], 14)); L.append(ei((.05 * math.sin(i * 2.1), .02 - i * .25, .05 * math.cos(i * 2.1)), (r * .95, .06, r * .95), H3, 12))
+    bau('pg_sn_haus', L + [ast((0, -1.4, 0), (0, -1.78, 0), .16, .02, H2, 8)] + [ei((math.cos(w) * .5, -.12, math.sin(w) * .5), (.1, .08, .1), (190, 236, 226), 6) for w in (.6, 2.4, 4.6)])
+    bau('pg_sn_leib', [ei((0, .16, 0), (.48, .26, .5), S1, 14), ei((0, .42, .12), (.34, .34, .34), S1, 13), ei((0, .36, .3), (.24, .22, .2), S2, 10)] + [q for v in (-1, 1) for q in (glatt((v * .13, .66, .14), (v * .24, .98, .2), .07, .05, S1, 7), ei((v * .3, .42, .38), (.07, .05, .04), (255, 150, 140), 7))])
+    aug = lambda art: [q for q in an(augen(.25, 0, .0, .13, art), (0, 1.04, .2))]
+    bau('pg_sn_wach', aug('') + mund(.36, .5, .09)); bau('pg_sn_wirr', aug('schwindlig') + mund(.34, .48, .12, 'offen'))
+    # ---- Frau Morchel: Wabenhut wie eine Morchel, Schürze, Gießkanne, rote Backen
+    W1, W2 = (196, 148, 92), (132, 90, 58)
+    kopf = dreh([(.27, 1.1, W1), (.42, 1.2, W1), (.47, 1.42, W1), (.4, 1.7, W1), (.23, 1.96, W1), (.001, 2.06, W1)], 16)
+    waben = [ei((math.cos(w) * r, y, math.sin(w) * r), (.1, .115, .1), W2, 7) for y, r, n, v in ((1.28, .42, 9, 0), (1.48, .425, 9, .35), (1.68, .375, 7, .1), (1.87, .26, 5, .5)) for w in (v + k * math.tau / n for k in range(n))]
+    L = [dreh([(.42, 0, (120, 158, 98)), (.44, .1, (120, 158, 98)), (.3, .62, (148, 186, 118)), (.2, .78, (148, 186, 118))], 14), ei((0, .92, .02), (.31, .28, .3), CR, 14), kopf] + waben
+    L += [ei((0, .36, .2), (.27, .3, .2), WE, 12), ei((0, .24, .37), (.12, .07, .04), (240, 214, 190), 8)] + [ei((v * .19, .82, .25), (.06, .04, .03), (255, 150, 140), 7) for v in (-1, 1)] + [ei((v * .16, .03, .16), (.13, .08, .18), (126, 84, 66), 8) for v in (-1, 1)]
+    L += [q for v in (-1, 1) for q in (glatt((v * .24, .62, .04), (v * .42, .42, .2), .08, .06, (148, 186, 118), 7), kugel((v * .44, .4, .23), .075, CR, 1, 8))]
+    K = (108, 170, 214); L += [scheibe(.2, .2, .13, .12, K, tief(K), 12, 1, (.52, 0, .34)), glatt((.62, .26, .4), (.8, .44, .5), .03, .025, K, 6), ei((.82, .46, .51), (.055, .05, .055), hell(K), 7), glatt((.43, .42, .3), (.6, .42, .37), .02, .02, tief(K), 5)]
+    bau('pg_morchel', L + augen(.11, .96, .29, .062) + mund(.84, .315, .07) + [ei((0, .89, .34), (.045, .04, .04), (244, 196, 160), 7)])
+    # ---- Glühkind: kleiner runder Leuchtpilz mit Gesicht. Dickerchen ist dasselbe in breit, schlafend mit Bogenaugen
+    G1, G2, GB = (255, 226, 120), (255, 246, 200), (255, 158, 84)
+    def kind(auge, mu, f, b=1.): r = .37 * b; return [ei((0, .34, 0), (.3 * b, .35, .29 * b), G2, 13), dreh([(.18, .56, G2), (r * .95, .54, hell(f, .6)), (r, .6, f), (r * .8, .8, f), (r * .42, .92, hell(f)), (.001, .95, hell(f))], 16)] + [ei((math.cos(w) * r * .72, .8, math.sin(w) * r * .72), (.08, .05, .08), WE, 6) for w in (.9, 2.5, 4.1, 5.6)] + [ei((0, .93, 0), (.08, .04, .08), WE, 6)] + [q for v in (-1, 1) for q in (ei((v * .27 * b, .22, .08), (.09, .08, .08), G1, 7), ei((v * .13 * b, .02, .05), (.1, .07, .13), GB, 7), ei((v * .2 * b, .26, .24 * (1 + (b - 1) * .4)), (.05, .035, .03), (255, 160, 130), 6))] + augen(.12 * b, .4, .25 * (1 + (b - 1) * .95), .07 * b, auge) + mu
+    bau('pg_kind', kind('', mund(.23, .29, .08), GB)); bau('pg_kindfliegt', kind('froh', mund(.22, .28, .15, 'offen'), GB))
+    bau('pg_dick', kind('', mund(.22, .39, .1), (240, 104, 130), 1.45)); bau('pg_kindschlaf', kind('froh', mund(.22, .28, .05, 'offen'), GB))
+    # ---- Fanghut: ein umgedrehter Pilzhut, oben offen wie eine Schüssel. Nullpunkt: Boden der Schüssel
+    F1 = (90, 196, 232)
+    bau('pg_traghut', [dreh([(.001, 0, F1), (.5, .04, F1), (.92, .22, F1), (1.12, .5, hell(F1, .3))], 20), dreh([(1.12, .5, hell(F1, .5)), (1.02, .5, CR), (.8, .3, CR), (.4, .17, CR2), (.001, .14, CR2)], 20)] + [ei((math.cos(w) * .86, .2, math.sin(w) * .86), (.13, .1, .13), WE, 7) for w in (k * math.tau / 7 for k in range(7))])
+    bau('pg_hutplatt', [dreh([(.001, 0, F1), (.8, .02, F1), (1.24, .08, hell(F1, .3)), (1.2, .12, CR), (.6, .13, CR2), (.001, .12, CR2)], 20)])
+    M1, M2 = (92, 168, 108), (132, 204, 128)
+    z = np.random.default_rng(92)
+    bau('pg_moos', [ei((x, .05, q), (r, r * .62, r * .9), (M1, M2)[k % 2], 9) for k, (x, q, r) in enumerate((float(z.uniform(-.8, .8)), float(z.uniform(-.5, .5)), float(z.uniform(.3, .5))) for _ in range(9))])
+    # ---- Onkel Schirm: der große Lampenpilz mit Schlafmütze und Bettchen im Hut. Gesicht am Stiel, Blick nach z
+    O1 = (246, 150, 74)
+    bau('pg_schirm', [dreh([(1.5, -.1, CR2), (1.24, .5, CR), (1.05, 1.6, WE), (1.1, 2.5, WE), (1.3, 3.1, CR)], 20), an([hut(3.3, 1.9, O1, None, 30)] + punkte(3.3, 1.9, TUP), (0, 3.1, 0))[0]] + an(punkte(3.3, 1.9, TUP), (0, 3.1, 0)) + [ei((0, 1.62, 1.08), (.28, .24, .24), (244, 206, 172), 10), ei((0, 1.24, 1.02), (.62, .2, .2), WE, 10)] + [ei((v * .42, 1.27, 1.0), (.34, .15, .16), WE, 9) for v in (-1, 1)] + [ei((v * .72, 1.58, .84), (.17, .12, .08), (255, 176, 150), 8) for v in (-1, 1)])
+    bau('pg_sch_zu', augen(.4, 1.98, 1.0, .2, 'froh') + mund(1.02, 1.12, .12, 'offen')); bau('pg_sch_auf', augen(.4, 1.98, .98, .2) + mund(1.02, 1.12, .24))
+    HO, HO2 = (176, 122, 78), (142, 94, 62)
+    bau('pg_bett', [kasten((0, .16, 0), (1.05, .16, .6), HO), kasten((-1.05, .42, 0), (.09, .42, .64), HO2), kasten((1.05, .3, 0), (.09, .3, .64), HO2), ei((0, .36, 0), (.98, .18, .56), (250, 246, 255), 14), ei((.3, .46, 0), (.72, .18, .6), (138, 170, 246), 14), ei((-.72, .52, 0), (.24, .13, .4), WE, 10)])
+    # ---- Kinderhaus der Glühkinder: Pilzhaus, hinter dem rechten Rand geht oben das Fenster auf
+    bau('pg_kinderhaus', [dreh([(1.9, -.2, CR2), (1.6, .8, CR), (1.45, 5, WE), (1.6, 6.6, WE), (1.9, 7.2, CR)], 22)] + an([hut(3.1, 2.4, (222, 92, 138), None, 30)] + punkte(3.1, 2.4, TUP), (0, 9.2, 0)) + [dreh([(1.6, 7.0, WE), (1.55, 9.3, WE)], 22), kasten((1.62, 8.6, .1), (.1, .95, .95), HO), kasten((1.7, 8.6, .1), (.07, .76, .76), (255, 222, 130)), kasten((2.0, 7.66, .1), (.42, .1, 1.0), HO2), ei((.2, 1.0, 1.52), (.62, 1.0, .14), HO, 12), kugel((.52, 1.0, 1.66), .07, (255, 214, 110), 1, 7)] + [kasten((-.2, y, 1.5), (.42, .5, .08), (255, 222, 130)) for y in (3.6, 5.4)] + [kasten((-.2, y, 1.52), (.5, .06, .08), HO2) for y in (3.1, 4.1, 4.9, 5.9)])
+    # ---- Kulisse
+    def baum(f, r, h, hh): fein = r > .7; return [dreh([(r * .36, 0, CR2), (r * .24, h * .4, CR), (r * .22, h, WE)], 12 if fein else 7)] + ([ei((0, h * .72, 0), (r * .36, r * .07, r * .36), CR, 10)] if fein else []) + an([hut(r, hh, f, None, 20 if fein else 11)] + punkte(r, hh, TUP[:7 if fein else 4]), (0, h, 0))
+    bau('pg_gross1', baum((236, 96, 110), 1.55, 2.5, 1.0) + an(baum((250, 176, 90), .6, .8, .45), (1.1, 0, .5)))
+    bau('pg_gross2', baum((92, 188, 206), 1.3, 1.7, 1.1) + an(baum((176, 140, 244), .55, .6, .4), (-1.0, 0, .45)))
+    bau('pg_klein1', baum((250, 176, 90), .42, .42, .3) + an(baum((236, 96, 110), .28, .26, .2), (.5, 0, .16)) + an(baum((250, 176, 90), .2, .18, .16), (-.36, 0, .22)))
+    bau('pg_klein2', baum((92, 196, 210), .36, .55, .34) + an(baum((244, 130, 186), .26, .3, .2), (-.42, 0, .1)))
+    bau('pg_beet', [ei((0, .02, 0), (1.35, .16, .55), (110, 76, 70), 14)] + [q for x in (-.95, -.48, 0, .48, .95) for q in an(baum(((236, 96, 110), (92, 188, 206), (250, 176, 90))[int(abs(x) * 2.1) % 3], .19, .2, .14), (x, .1, .04 * math.sin(x * 9)))] + [kasten((v * 1.5, .22, 0), (.05, .24, .05), HO) for v in (-1, 1)])
+    bau('pg_topf', [dreh([(.001, .22, (84, 82, 104)), (.42, .26, (84, 82, 104)), (.62, .55, (100, 98, 122)), (.56, .92, (100, 98, 122)), (.66, 1.0, (128, 126, 150)), (.56, 1.0, (128, 126, 150)), (.54, .9, (236, 176, 96)), (.001, .9, (246, 196, 116))], 18)] + [ei((x, .92, q), (.1, .06, .1), f, 7) for x, q, f in ((.2, .1, (236, 96, 110)), (-.22, .16, WE), (0, -.24, (92, 188, 206)))] + [glatt((math.cos(w) * .42, 0, math.sin(w) * .42), (math.cos(w) * .36, .34, math.sin(w) * .36), .06, .06, HO2, 6) for w in (.5, 2.6, 4.7)] + [glatt((.1, .9, 0), (.52, 1.5, -.1), .035, .035, HO, 6)] + [ei((math.cos(w) * .2, .1, math.sin(w) * .2), (.13, .13, .13), (255, 160, 70), 7) for w in (0, 2.1, 4.2)])
+    bau('pg_laterne', [glatt((0, 0, 0), (.05, 1.7, 0), .07, .05, HO2, 7), glatt((.05, 1.7, 0), (.42, 1.86, 0), .045, .035, HO2, 6), glatt((.42, 1.86, 0), (.42, 1.62, 0), .015, .015, DU, 5), ei((.42, 1.42, 0), (.16, .18, .16), (255, 232, 140), 10), ei((.42, 1.6, 0), (.21, .08, .21), (236, 96, 110), 10)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); sturm()

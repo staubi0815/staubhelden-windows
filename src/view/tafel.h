@@ -488,6 +488,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                           {"", "Gleiche Farben verschwinden auf einen Schlag. Vorsicht, was darüber wackelt!"},
                                           {"A", "Genug Edelsteine? Auf die Platte stampfen!"}}}};
     if (nr == int(SA::Buddeln)) return &SCHACHT[allein];
+    static const Anleitung KINDER[] = {{"Glühkinder!",
+                                        "Fangt sie auf, damit sie ins Bett hüpfen!",
+                                        {{"S", "Lauft unter das Kind: Der Hut federt es weiter"},
+                                         {"", "Der helle Fleck am Boden zeigt, wo es landet"},
+                                         {"", "Dickerchen ist schwer: zwei Hüte nebeneinander!"}}},
+                                       {"Glühkinder!",
+                                        "Fang sie auf, damit sie ins Bett hüpfen!",
+                                        {{"S", "Lauf unter das Kind: Der Hut federt es weiter"},
+                                         {"", "Der helle Fleck am Boden zeigt, wo es landet"},
+                                         {"", "Fällt eins ins Moos, klettert es zurück und kommt noch mal"}}}};
+    if (nr == int(SA::Gluehkinder)) return &KINDER[allein];
     static const Anleitung ZAEHNE[] = {{"Zähneputzen!",
                                         "Putzt König Großmaul die Zähne!",
                                         {{"Y", "Am staubigen Zahn halten und schrubben, bis er blitzt"},

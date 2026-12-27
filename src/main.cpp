@@ -416,7 +416,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1760> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1800> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1045,6 +1045,19 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(1610, "gm10-taucht", nach(20, 30)), mach(1611, "gm11-traegt", nach(11, 60)), mach(1612, "gm12-blank", nach(12, 6)), mach(1613, "gm13-klebt", nach(13, 4)), mach(1614, "gm14-spuelt", nach(14, 34)), mach(1615, "gm15-welle", nach(14, 95)), mach(1616, "gm16-aaa", nach(15, 50)), mach(1617, "gm17-mmm", nach(16, 30)), mach(1618, "gm18-kneift", nach(17, 10)), mach(1619, "gm19-plopp", nach(18, 24)), mach(1620, "gm20-tuba", nach(18, 120));
             mach(1621, "gm21-frei", nach(19, 100)), mach(1622, "gm22-knackt", nach(21, 20)), mach(1623, "gm23-putzen", w.zpLaeuft() && w.spiel.runde == 1 && w.zaehne.t == 60), mach(1624, "gm24-schleime", w.zpLaeuft() && w.spiel.runde == 2 && w.zaehne.t == 420), mach(1625, "gm25-auftritt", w.boss.art == BA::Grossmaul && w.boss.z == BZ::Auftritt && w.boss.t == 60), mach(1626, "gm26-hicks2", nach(8, 58)), mach(1627, "gm27-rollt2", nach(5, 130));
             for (int k = 0; k < 9; k++) mach(1630 + k, TextFormat("gm%d-weg", k + 30), w.kampf < 0 && w.sp[0].pos.x > 6 + 24.5f * float(k));
+        }
+        if (w.plan.pilze) {
+            static std::array<int, 20> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::PilzHuepf), merk(1, q.art == EA::PilzHuepf && q.pos.x > 30), merk(2, q.art == EA::RiesenLandet && q.wert > 1.5f), merk(3, q.art == EA::RiesenFliegt), merk(4, q.art == EA::SchneckeLos), merk(5, q.art == EA::SchneckeFaellt), merk(6, q.art == EA::SchneckeHoch), merk(7, q.art == EA::SchneckePlatt);
+                merk(8, q.art == EA::GkHops), merk(9, q.art == EA::GkMoos), merk(10, q.art == EA::GkBett), merk(11, q.art == EA::GkZuDick), merk(12, q.art == EA::GkFertig), merk(13, q.art == EA::GkRunde && q.wert > 2.5f), merk(14, q.art == EA::RiesenAllein);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1740, "pg0-huepf", nach(0, 4)), mach(1741, "pg1-luft", nach(0, 34)), mach(1742, "pg2-see", nach(1, 26)), mach(1743, "pg3-riese", nach(2, 0)), mach(1744, "pg4-riesehoch", nach(2, 39)), mach(1745, "pg5-fliegt", nach(3, 10)), mach(1746, "pg6-steg", nach(3, 130)), mach(1747, "pg7-schatten", nach(4, 30)), mach(1748, "pg8-faellt", nach(5, -4) || nach(5, 1)), mach(1749, "pg9-steckt", nach(5, 50)), mach(1750, "pg10-klettert", nach(6, 26)), mach(1751, "pg11-platt", nach(7, 6));
+            if (w.gkLaeuft()) mach(1752, "pg12-stube", w.spiel.runde == 1 && w.stube.t == 60), mach(1753, "pg13-fangen", w.spiel.runde == 1 && w.stube.t == 520), mach(1754, "pg14-mehr", w.spiel.runde == 2 && w.stube.imBett > 4);
+            mach(1755, "pg15-hops", nach(8, 4)), mach(1756, "pg16-moos", nach(9, 6)), mach(1757, "pg17-bett", nach(10, 14)), mach(1758, "pg18-zudick", nach(11, 8)), mach(1759, "pg19-wach", nach(12, 70)), mach(1760, "pg20-dick", w.gkLaeuft() && w.spiel.runde == 3 && std::any_of(w.stube.kind.begin(), w.stube.kind.end(), [](auto& q) { return q.dick && q.z == GK_FLIEGT && q.t == 60; }));
+            for (int k = 0; k < 14; k++) mach(1761 + k, TextFormat("pg%d-weg", k + 21), w.kampf < 0 && w.sp[0].pos.x > 4 + 24.f * float(k));
         }
         if (w.plan.hoehle && w.plan.nummer == "9-1") {
             static std::array<int, 20> am{};
@@ -2222,7 +2235,7 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Gluehkinder ? 700 : m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {

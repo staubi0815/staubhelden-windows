@@ -91,6 +91,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             ok |= x.schiff.fertig >= SF_LAND && vor.schiff.fertig < SF_LAND;    // alle gehen von Bord
             ok |= x.loren.fertig >= LR_LAND && vor.loren.fertig < LR_LAND;
             ok |= (x.teppich.fertig >= TP_LAND && vor.teppich.fertig < TP_LAND) || x.tpLaeuft();  // sitzt auf dem Teppich, hängt an der Franse oder steigt ab
+            ok |= x.gkLaeuft() || vor.gkLaeuft();
             ok |= x.buLaeuft() || vor.buLaeuft();  // von der Seite gesehen gelten andere Orte
             ok |= x.fmLaeuft() && x.spiel.t <= 3;  // steigt auf seinen Frosch
             ok |= p.sinkt || vor.sp[i].sinkt;                                                // unter dem Treibsand unterwegs
@@ -346,10 +347,13 @@ static void sammler(int r) {
         std::array<Eingabe, 4> e;
         bool wurf = false;  // an der Schlucht wirft er mit
         for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && (plan.zwei[k].art == 2 || plan.zwei[k].art == 4) && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
+        bool riese = false;  // auf dem Riesenpilz hüpft er mit den anderen im Takt
+        for (size_t k = 0; k < x.zwei.size(); k++) riese |= plan.zwei[k].art == 6 && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 12 && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
+        wurf |= riese;
         x.sp[0].computer = x.kampf >= 0 || wurf;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
         auto& p = x.sp[0];
-        if (x.kampf < 0 && !x.wahlZeit && p.z != SZ::Blase && !x.gegnerBei(p.pos, 7)) {
+        if (x.kampf < 0 && !riese && !x.wahlZeit && p.z != SZ::Blase && !x.gegnerBei(p.pos, 7)) {
             if (ziel < 0 || x.dinge[ziel].fertig || x.takt % 60 == 0) {  // das nächste Ding, zu Fuß gemessen
                 ziel = -1;
                 auto weit = schritte(x, p.pos);
@@ -471,7 +475,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

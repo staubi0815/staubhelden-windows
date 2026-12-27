@@ -20,7 +20,7 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p) {
     std::vector<Flaeche> L;
     if (p.moor) {  // Welt 8: Das Ufer ist genau dort, wo man gehen kann. Oben und unten geht das Land weiter, außer dort liegt ein Teich
         for (auto& f : p.boden) {
-            if (f.nass || (f.nachZwei >= 0 && p.zwei[size_t(f.nachZwei)].art == 4)) continue;  // hinter der Wippe liegt Wasser mit einer Knüppelbrücke
+            if (f.nass || (f.nachZwei >= 0 && (p.zwei[size_t(f.nachZwei)].art == 4 || p.zwei[size_t(f.nachZwei)].art == 6))) continue;  // hinter der Wippe liegt Wasser mit einer Knüppelbrücke
             L.push_back({f.a - V2{.3f, .3f}, f.b + V2{.3f, .3f}});
             for (int s = 0; s < 2; s++) {
                 Flaeche q = s ? Flaeche{{f.a.x - .3f, f.b.z - 2}, {f.b.x + .3f, f.b.z + 9}} : Flaeche{{f.a.x - .3f, f.a.z - 6}, {f.b.x + .3f, f.a.z + 2}};

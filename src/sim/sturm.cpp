@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[6] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[7] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R, 0}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -53,6 +53,10 @@ void Welt::zweiTakt() {
             korbTakt(int(k));
             continue;
         }
+        if (q.art == 6) {
+            riesenTakt(int(k));
+            continue;
+        }
         if (q.art == 5) {
             echoTakt(int(k));
             continue;
@@ -87,15 +91,17 @@ void Welt::zweiTakt() {
 bool Welt::einerInBlase() const {
     return std::any_of(sp.begin(), sp.end(), [](auto& q) { return q.aktiv && q.z == SZ::Blase; });
 }
-bool Welt::zweiComputer(int i, Eingabe& e) const {
+bool Welt::zweiComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[size_t(i)];
     if (kampf >= 0 || p.z == SZ::Blase || einerInBlase()) return false;  // erst befreien
     for (size_t k = 0; k < zwei.size(); k++) {
         const auto& q = plan.zwei[k];
         if (zwei[k].offen || std::fabs(q.ort.x - p.pos.x) > ZWEI_WEIT || (!gerade(p.pos, q.griff[0]) && !(q.art >= 2 && gerade(p.pos, q.griff[1])))) continue;
+        if (q.art == 6 && p.pos.x > q.ort.x) continue;  // schon drüben
         if (q.art == 2) return wurfComputer(i, int(k), e);
         if (q.art == 3) return korbComputer(i, int(k), e);
         if (q.art == 4) return wippeComputer(i, int(k), e);
+        if (q.art == 6) return riesenComputer(i, int(k), koennen, e);
         std::array<int, 2> wem{-1, -1};
         for (int runde = 0; runde < 2; runde++)  // erst die Menschen, dann die Computer der Reihe nach
             for (int s = 0; s < MAX_SPIELER; s++) {

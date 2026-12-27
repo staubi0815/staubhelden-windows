@@ -348,6 +348,13 @@ void takt(const Welt& w) {
             case EA::Klingt: rings(e.pos, 5, .05f, .3f, 9); break;
             case EA::SchwarmZaust: nur(e.wert, .12f, .3f, 8); break;
             case EA::SchwarmFaellt: rings(e.pos, 8, .3f, .15f, 10); break;
+            case EA::PilzHuepf: nur(e.wert, .08f, e.nach.x > .5f ? .35f : .18f, e.nach.x > .5f ? 9 : 6); break;
+            case EA::RiesenLandet: rings(e.pos, 3.5f, .25f, .05f, 7); break;
+            case EA::RiesenFliegt: alle(.35f, .2f, 18); break;
+            case EA::SchneckeFaellt: rings(e.pos, 5, .4f, .1f, 12); break;
+            case EA::GkHops: nur(e.wert, .06f, .25f, 6); break;
+            case EA::GkZuDick: nur(e.wert, .45f, .15f, 16); break;
+            case EA::GkFertig: alle(.3f, .15f, 18); break;
             case EA::BuGraebt: nur(e.wert, .04f, .12f, 4); break;
             case EA::BuFund: nur(e.wert, .08f, .35f, 7); break;
             case EA::BuKlonk: nur(e.wert, .3f, .1f, 6); break;

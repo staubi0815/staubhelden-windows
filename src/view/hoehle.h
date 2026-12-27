@@ -71,6 +71,7 @@ static bool hlTierBild(const Welt& w, int i) { return w.ge[size_t(i)].art == Art
 static void hlBild(const Welt& w) {
     if (!w.plan.hoehle) return;
     if (buInnen(w)) return buBild(w);
+    if (gkInnen(w)) return pgBild(w);
     hlKristalle(w), hlSteine(w);
     const float T = w.takt;
     for (int i = 0; i < MAX_SPIELER; i++) {  // Olli trägt jeden heim, der hineinplumpst
@@ -80,10 +81,11 @@ static void hlBild(const Welt& w) {
         const int seit = w.takt - moSpuck[size_t(i)].seit;
         if (seit >= 0 && seit < 60) hlOlli(moSpuck[size_t(i)].pos, -.12f - 1.1f * stGlatt(std::max(0.f, float(seit - 26) / 34)), moSpuck[size_t(i)].dreh, 1.25f, T);
     }
-    buAussen(w);
+    buAussen(w), pgBild(w);
 }
 static void hlBoden(const Welt& w) {
-    if (!w.plan.hoehle || buInnen(w)) return;
+    if (!w.plan.hoehle || vonVorn(w)) return;
+    pgBoden(w);
     const float T = w.takt;
     for (size_t k = 0; k + 1 < w.plan.blatt.size() && k + 1 < moTief.size(); k++) {  // zwischen den Steinen liegt das Licht
         const auto &a = w.plan.blatt[k], &b = w.plan.blatt[k + 1];
@@ -117,7 +119,7 @@ static void hlBoden(const Welt& w) {
         }
 }
 static void hlTakt(const Welt& w) {
-    if (!w.plan.hoehle) return void(buDrin = false);
+    if (!w.plan.hoehle) return void(buDrin = pgDrin = false);
     if (w.takt < 3) hlGlut = {}, buBlende = 0, buDrin = false;
     for (size_t k = 0; k < w.klang.size() && k < hlGlut.size(); k++) {
         const int b = w.plan.klang[k].bruecke;
@@ -131,10 +133,12 @@ static void hlTakt(const Welt& w) {
     }
     for (auto& g : w.ge)
         if (g.lebt && g.art == Art::Schwarm && g.starr > 0 && w.takt % 9 == 0 && imBlick(g.pos, 26)) plus(FA::Stern, g.pos + V2{(zf() - .5f) * 1.6f, (zf() - .5f)}, .7f, .28f, 26, GOLDGELB, {0, .025f, 0});
-    buTakt(w);
+    buTakt(w), pgTakt(w);
 }
 static void hlKamera(const Welt& w, V2& ziel, float& weit) {
     if (!w.plan.hoehle || w.kampf >= 0) return;
+    for (auto& p : w.sp)
+        if (p.aktiv && w.riesenPilz(p.pos) >= 0) return void((ziel.z -= 1.6f, weit = std::max(weit, 29.f)));  // so hoch, wie sie dort fliegen, reicht das Bild sonst nicht
     for (int i = 0; i < MAX_SPIELER; i++)  // auf der Brücke: das Ufer drüben gehört ins Bild
         if (w.sp[size_t(i)].aktiv && w.plan.uferBei(w.sp[size_t(i)].pos) < 0) {
             ziel.x += .6f, weit = std::max(weit, 30.f);
@@ -144,7 +148,8 @@ static void hlKamera(const Welt& w, V2& ziel, float& weit) {
 static void hlZeichen(const Welt& w) {
     if (!w.plan.hoehle) return;
     if (buBlende > .01f) DrawRectangle(0, 0, 1280, 720, {22, 14, 40, (unsigned char)(255 * std::min(1.f, buBlende))});
-    if (w.wahlZeit || w.gewonnen) return;
+    pgZeichen(w);
+    if (w.wahlZeit || w.gewonnen || gkInnen(w)) return;
     if (buInnen(w)) return buZeichen(w);
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
@@ -208,7 +213,8 @@ static bool hlEreignis(const Welt& w, const Ereignis& e) {
 }
 // ---------- Kulisse ----------
 template <class S, class G>
-static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G geh) {
+static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setzt, G geh) {
+    auto setz = [&](const char* n, float x, float y, float dreh, float gr, float hoch) { setzt(p.pilze ? pgStatt(n, z.n()) : n, x, y, dreh, gr, hoch); };
     const auto L = strandLand(p);
     const float ab = p.hoehleAb < 1e8f ? p.hoehleAb : -1e9f;
     auto verdeckt = [&](float x, float y, float hoch) {
@@ -259,6 +265,10 @@ static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setz, G g
             const float w = z.f(0, 6);
             float nah = 9;
             for (V2 q : p.weg) nah = std::min(nah, laenge(q - o));
+            if (p.pilze && i % 9 == 4 && nah > 3.6f && landTiefe(L, o) > 1.6f && laenge(p.start - o) > 12 && laenge(p.ziel - o) > 12) {
+                setz(i % 2 ? "pg_beet" : "pg_laterne", o.x, o.z, i % 2 ? .3f * z.f(-1, 1) : w, 1.f, 0.f);
+                continue;
+            }
             if (nah > 3 && landTiefe(L, o) > .9f && !klang(o.x, o.z)) setz(i % 3 == 2 ? "hl_pilz" : "hl_geroell", o.x, o.z, w, i % 3 == 2 ? .5f + .25f * float(i % 2) : .55f, 0.f);
         }
     }
