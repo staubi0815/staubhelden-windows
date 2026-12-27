@@ -76,7 +76,7 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float w=texture(bild,p.xz/5.).a-.5; v
   float q=p.x*.8+p.z*.55+.5*sin(p.z*.7)+.4*sin(p.x*.33),r=fract(q*.21); vec3 k=mix(vec3(.50,.76,.93),vec3(.62,.85,.97),smoothstep(.5,.95,e))+vec3(.24,.13,.04)*(smoothstep(.02,.05,r)*smoothstep(.17,.13,r)+.7*smoothstep(.22,.24,r)*smoothstep(.29,.27,r));
   f=mix(mix(w,k,smoothstep(.49,.52,e)),f,c.a); }  // Schnee, ohne ihn ist c.a 1
  vec2 q=p.xz/vec2(2.2,1.5); q.x+=.5*mod(floor(q.y),2.); vec2 k=floor(q); q=abs(fract(q)-.5); float d=max((q.x-.5)*2.2,(q.y-.5)*1.5); float r=fract(sin(dot(k,vec2(12.9,78.2)))*43758.5);
- vec3 s=mix(vec3(.50,.49,.56),vec3(.66,.63,.66),r)+w*.10; s*=mix(.60,1.,smoothstep(-.015,-.075,d)); s+=.07*smoothstep(-.06,-.09,d)*smoothstep(-.16,-.10,d);
+ vec3 s=mix(vec3(.25,.26,.38),vec3(.32,.32,.44),r)+w*.06; s*=mix(.60,1.,smoothstep(-.015,-.075,d)); s+=.07*smoothstep(-.06,-.09,d)*smoothstep(-.16,-.10,d);
  vec3 t=mix(vec3(.66,.17,.20),vec3(.72,.22,.23),step(.5,fract(p.x*1.4+p.z*1.4)))+w*.05; t=mix(t,vec3(.93,.72,.30),smoothstep(.635,.645,ka.r)*smoothstep(.70,.69,ka.r));
  s=mix(s,t,smoothstep(.605,.615,ka.r)); s=mix(vec3(.13,.11,.19),s,smoothstep(.45,.55,ka.a));
  f=mix(f,s,step(burg,p.x)*max(step(burg,-1e8),step(.5,ka.a))); f*=f;
@@ -101,7 +101,7 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
 // Pyramide: derselbe Boden wie in der Burg, nur aus hellem Sandstein und mit einem türkisen Band statt des Teppichs
 static std::string pyramidenProgramm() {
     std::string s = F_BURG;
-    for (auto [alt, neu] : {std::pair{"vec3(.50,.49,.56),vec3(.66,.63,.66)", "vec3(.80,.66,.45),vec3(.91,.78,.56)"}, {"vec3(.66,.17,.20),vec3(.72,.22,.23)", "vec3(.24,.56,.58),vec3(.30,.63,.63)"}, {"vec3(.13,.11,.19)", "vec3(.12,.08,.13)"}})
+    for (auto [alt, neu] : {std::pair{"vec3(.25,.26,.38),vec3(.32,.32,.44)", "vec3(.80,.66,.45),vec3(.91,.78,.56)"}, {"vec3(.66,.17,.20),vec3(.72,.22,.23)", "vec3(.24,.56,.58),vec3(.30,.63,.63)"}, {"vec3(.13,.11,.19)", "vec3(.12,.08,.13)"}})
         s.replace(s.find(alt), strlen(alt), neu);
     return s;
 }
@@ -2618,7 +2618,7 @@ void viewEreignisse(const Welt& w) {
                              : baut ? (w.spielerzahl() > 1 ? "Stellt Türme auf und beschützt die Torte!" : "Stell Türme auf und beschütze die Torte!")
                              : lichter ? (w.spielerzahl() > 1 ? "Merkt euch, wie sie leuchten. Dann haut sie an!" : "Merk dir, wie sie leuchten. Dann hau sie an!")
                              : orgelt ? "Jede Taste pustet eine Bahn frei. Der Schritt ist der Ton!"
-                             : stein_ ? "Lauft oben drauf, dorthin rollt sie! Vor Balken: B"
+                             : stein_ ? "Bleibt oben im Ring! Kommt ein Balken: B"
                              : dreht ? (w.spielerzahl() > 1 ? "Stellt euch alle zugleich in die Lichter!" : "Bleib im Licht, auch wenn der Boden sich dreht!")
                              : wurm  ? "Fangt sie ein und füllt damit die Laternen!"
                              : kickt ? "Drei Tore, dann lassen euch die Knochlinge durch!"
@@ -2628,7 +2628,7 @@ void viewEreignisse(const Welt& w) {
                              : rollt ? "Lauft dagegen und schiebt sie durch die Mauern"
                              : licht ? (w.spielerzahl() > 1 ? "Einer trägt Funkel, die anderen stellen sich in den Wind"
                                                             : "Hände um Funkel oder hinter einen Eisfels, wenn es weht")
-                             : schl  ? "Stick lenkt, B hüpft. Fahrt der Schneekugel davon!"
+                             : schl  ? "Stick lenkt, B hüpft, R halten: schneller!"
                              : bruecke ? "Holt Steine (Y) und legt sie in den Bach, bevor die Flut kommt"
                              : busch   ? "Alle zusammen schieben. Schaut die Eule: stillhalten!"
                              : krake   ? "Zieht an seinem Arm (Y), dann schnell Pfeffer ins Maul!"
@@ -3029,7 +3029,7 @@ static void umrisse(const Matrix& vp) {
         rlSetUniform(oRand.kn, a.b->jetzt, RL_SHADER_UNIFORM_VEC4, a.f->knochen * 3);
         rlEnableVertexArray(a.f->vao);
         for (int k = 0; k < 5; k++) {  // erst das Punktmuster, dann viermal leicht versetzt der Rand
-            const float dick = k ? 2.4f : 0, durch = k || rProben.id ? 0.f : 1.f;
+            const float dick = !k ? 0 : bLevel && bPlan.burg ? 3.8f : 2.4f, durch = k || rProben.id ? 0.f : 1.f;
             const float rand[2] = {(k & 1 ? dick : -dick) / 640, (k & 2 ? dick : -dick) / 360};
             rlSetUniform(uRand, rand, RL_SHADER_UNIFORM_VEC2, 1), rlSetUniform(uRandDurch, &durch, RL_SHADER_UNIFORM_FLOAT, 1);
             if (rProben.id) kernDeckung(k ? 1.f : .5f);
@@ -3643,6 +3643,7 @@ static void effekte(const Welt* w) {
                 p.energie >= 50)  // Spezialattacke bereit: goldener Schein am Boden
                 flach(zei(6), p.pos, .045f + skDeck(*w, i), 1.5f + .12f * sinf(w->takt * .1f), 0, {255, 214, 90, 210});
             klBoden(*w, i);
+            if (!i) skRing(*w);
             if (p.z == SZ::Spezial && p.held == Held::Ritter) {
                 float v = std::min(1.f, p.t / float(WIRBEL_AB));
                 kreis(p.pos, .055f, w->xRadius(i) * 1.06f, mitA({255, 214, 110, 235}, v));
@@ -4492,8 +4493,9 @@ static void spielerBild(const Welt& w, int i) {
         return;
     }
     bool blink = p.schutz > 0 && p.z != SZ::Rolle && p.z != SZ::Spezial && p.z != SZ::Haufen && (p.schutz / 5) % 2;
-    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : SPF[i],
-                  blink ? .45f : 0, viewKostuem[i]);
+    const bool drin = w.plan.burg && !w.plan.pyramide;  // Rüstung auf Steinboden: in der Burg leuchtet jeder Held warm und hat einen dickeren Rand
+    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
+                  blink ? .45f : drin ? .2f : 0, viewKostuem[i]);
     a.wer = p.sinkt || w.nass[size_t(i)] ? 0 : i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;  // unter dem Sand hat er keinen Umriss
     if (p.sinkt) a.ort[3] += .35f * float(p.sinkt);
     static float wippe[4] = {};  // streckt sich in der Luft, staucht sich beim Landen
@@ -4701,12 +4703,12 @@ static bool ringGedrueckt(Vector2 m, int welche) {  // der nächste Held zu dies
         const auto& p = ringWelt->sp[size_t(i)];
         if (!p.aktiv || p.computer || !viewArt[i]) continue;
         const Vector2 o = bildOrt({p.pos.x, 2.6f, p.pos.z}, kam);
-        if (const float l = Vector2Distance(o, m); l < weit) weit = l, ja = welche == 2 ? p.vorher.hoch : welche ? p.vorher.angriff : p.vorher.sprung;
+        if (const float l = Vector2Distance(o, m); l < weit) weit = l, ja = welche == 4 ? p.vorher.renn || p.vorher.sprung : welche == 2 ? p.vorher.hoch : welche ? p.vorher.angriff : p.vorher.sprung;
     }
     return ja;
 }
 // Taste mit rundem Balken: Blase befreien, Truhe öffnen
-// welche: 0 Y, 1 A, 2 B
+// welche: 0 Y, 1 A, 2 B, 3 ZL, 4 R
 static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche = 0) {
     const bool unten = ringGedrueckt(m, welche);  // leuchtet, solange der Held darunter sie drückt
     float puls = unten ? .9f : laeuft ? 1.f : 1 + .08f * sinf(takt * .2f), r = 34 * puls;
@@ -4716,9 +4718,9 @@ static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int t
     if (welche == 3)  // Schultertaste
         viewText(quer ? "SR" : "ZL", m.x, m.y - 21, 40, WHITE, 1);
     else if (quer)
-        punkte(m.x, m.y, welche == 2 ? 2 : 1 - welche, WHITE, 1.4f);
+        punkte(m.x, m.y, welche == 4 ? 1 : welche == 2 ? 2 : 1 - welche, WHITE, 1.4f);
     else
-        viewText(welche == 2 ? "B" : welche ? "A" : "Y", m.x, m.y - 24, 48, WHITE, 1);
+        viewText(welche == 4 ? "R" : welche == 2 ? "B" : welche ? "A" : "Y", m.x, m.y - 24, 48, WHITE, 1);
     viewText(text, m.x, m.y - r - 48, 32, {190, 255, 200, 255}, 1);
 }
 // Tamo erklärt sich beim Spielen: Womit er ein Totem baut, wann Trommeln es weckt, und dass Freunde draufhauen dürfen

@@ -50,7 +50,7 @@ bool Gefahr::trifft(V2 p) const {
     return drin(p);
 }
 int Welt::ansagezeit(int grund) const {
-    return std::max(1, int(grund * w.stufe[int(stufe)].ansage * (helfer ? 1.35f : 1.f)));
+    return std::max(1, int(grund * w.stufe[int(stufe)].ansage * (arenaDa() ? w.stufe[int(stufe)].arenaAnsage : 1.f) * (helfer ? 1.35f : 1.f)));
 }
 Gefahr* Welt::gefahr(GF form, V2 pos, V2 nach, float r, float breit, int ansage, int dauer, int schaden, int von) {
     for (auto& f : gf)

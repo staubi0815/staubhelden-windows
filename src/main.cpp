@@ -1601,9 +1601,19 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(341, "k1-anfang", w.wellenPause <= 0 && w.spiel.t == 90);
             for (auto& d : s.dinge) {
                 const float ab = d.pos.x - s.pos.x;
-                mach(342, "k2-balken", d.art == SkArt::Balken && !d.weg && ab < 6 && ab > 4);
+                if (d.art == SkArt::Balken && !d.weg && ab < 4 && ab > 2) {
+                    const int alt = std::exchange(viewArt[0], 1);
+                    mach(342, "k2-balken", w.skRuft(0) && w.spiel.t > 260);
+                    viewArt[0] = alt;
+                }
                 mach(343, "k3-sprung", d.art == SkArt::Balken && !d.weg && ab < 1.2f && ab > .4f);
-                mach(344, "k4-saeule", d.art == SkArt::Saeule && !d.weg && ab < 9 && ab > 7);
+                if (d.art == SkArt::Saeule && !d.weg && ab < 9 && ab > 7 && !da[344]) {
+                    const int alt = std::exchange(viewArt[0], 1);
+                    const V2 o = w.steinkugel.reiter[0].o;
+                    w.steinkugel.reiter[0].o = {0, 1.35f}, w.sp[0].pos = s.pos + V2{0, 1.35f};
+                    mach(344, "k4-saeule", w.skBalken(0) > 2 || w.skBalken(0) < 0);
+                    w.steinkugel.reiter[0].o = o, viewArt[0] = alt;
+                }
                 mach(345, "k5-noten", d.art == SkArt::Note && !d.weg && ab < 4 && ab > 2);
                 mach(346, "k6-topf", d.art == SkArt::Topfling && !d.weg && ab < 7 && ab > 5);
             }
@@ -1719,7 +1729,12 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 schanze |= q.hops == 24 && q.luft > SCHL_HOPS, klebt |= q.kugel && cosf(s.dreht + q.klebt) > .8f;
             for (auto& q : s.strecke) robbe |= !q.weg && q.art == SD::Robbe && std::fabs(q.pos.x - s.x - 5) < 1;
             mach(190, "b0-bereit", w.wellenPause == 40);
-            mach(191, "b1-los", w.spiel.t == 90);
+            for (int q : {0, 1}) {
+                const int alt = std::exchange(viewArt[0], 1);
+                if (q) mach(1897, "b1b-schwung", s.r[0].rast && s.r[0].schwung < .7f);
+                else mach(191, "b1-los", w.spiel.t > 160 && s.r[0].hops < 0);
+                viewArt[0] = alt;
+            }
             mach(192, "b2-tor", w.spiel.t > 120 && tor);
             for (auto& q : s.strecke)
                 if (!q.weg && q.art == SD::Stamm && q.pos.x - s.x > 4 && q.pos.x - s.x < 7) {

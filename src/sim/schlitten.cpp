@@ -9,6 +9,7 @@ constexpr float ZURUECK = 6.5f;   // so weit fällt zurück, wer gegen einen Fel
 constexpr float ABSPRUNG = .25f;  // so viele Sekunden vor dem Stamm springt er am besten ab
 constexpr float MAX_AB = 13;      // größerer Vorsprung bringt nichts
 constexpr int KLEBT = 170;
+constexpr float SCHWUNG_WEG = 1 / 2.f, SCHWUNG_NEU = 1 / 5.f;  // R: So schnell ist der Vorrat leer und wieder voll, je Sekunde
 float Welt::schlTempo(int runde) const {
     const float basis[3] = {8.4f, 9.8f, 11.f}, mal[STUFEN] = {.8f, 1.f, 1.17f, 1.3f};
     return basis[std::clamp(runde, 0, 2)] * mal[int(stufe)];
@@ -85,7 +86,7 @@ float Welt::schlStamm(int i) const {
             nah = dx;
     return nah;
 }
-// Stick nach oben und unten lenkt, nach vorn und hinten gibt etwas Gas. A, B oder Y hüpft
+// Stick nach oben und unten lenkt. A oder B hüpft, R halten macht schneller, bis der Schwung alle ist
 void Welt::schlHeld(int i, const Eingabe& e, bool huepft) {
     auto& p = sp[i];
     auto& s = schlitten;
@@ -106,7 +107,14 @@ void Welt::schlHeld(int i, const Eingabe& e, bool huepft) {
         p.blick = p.laeuft ? norm(d) : V2{1, 0};
         return;
     }
-    const bool luft = r.hops >= 0;
+    const bool luft = r.hops >= 0, will = e.renn || e.sprung;
+    if (!will) r.leer = false;
+    if (const bool vorher = r.rast; (r.rast = will && !r.leer && r.schwung > 0 && r.wackelt <= 0 && !s.aus && !s.alle)) {
+        if (!vorher) melde(EA::SchlRast, r.pos, float(i));
+        r.schwung -= SCHWUNG_WEG * DT;
+        if (r.schwung <= 0) r.schwung = 0, r.leer = true;
+    } else
+        r.schwung = std::min(1.f, r.schwung + SCHWUNG_NEU * DT);
     const float hin = s.aus ? (feldMitte().z + (i - 1.5f) * 1.6f - r.pos.z) * 1.2f : e.weg.z * 8.2f;
     r.v.z += (hin - r.v.z) * (luft ? .018f : .06f);
     if (r.wackelt > 0) r.wackelt--;
@@ -117,13 +125,15 @@ void Welt::schlHeld(int i, const Eingabe& e, bool huepft) {
     if ((r.bereit ? stamm <= std::max(4.f, s.tempo) * ABSPRUNG : huepft) && !luft && !s.aus && r.wackelt < 40)
         r.bereit = false, r.hops = 0, r.luft = SCHL_HOPS, melde(EA::SchlHuepft, r.pos, float(i));
     if (luft && ++r.hops > r.luft) r.hops = -1, melde(EA::SchlLandet, r.pos, float(i));
-    const float soll = s.x + schlSitz(i) + (s.aus ? 0 : e.weg.x * 2.6f) - (r.wackelt > 30 ? ZURUECK : 0);
+    const float soll = s.x + schlSitz(i) + (s.aus ? 0 : e.weg.x * 2.6f + (r.rast ? 2.6f : 0)) - (r.wackelt > 30 ? ZURUECK : 0);
     const float schnell = r.wackelt > 30 ? .05f : .035f;
     r.v.x = (soll - r.pos.x) * schnell * TAKT;
     r.pos.x += s.tempo * DT + (soll - r.pos.x) * schnell;
     r.pos.z += r.v.z * DT;
     const auto& f = plan.kampf[kampf].f;
-    if (const float rand = 1.f; r.pos.z < f.a.z + rand || r.pos.z > f.b.z - rand) {
+    // Vor dem Ziel stehen links und rechts die großen Felsen: Dort wird die Bahn schmal, sonst führe man mitten hindurch
+    const float ziel = f.a.x + SCHL_AB + float(teile()) * SCHL_RUNDE;
+    if (const float rand = 1 + 3.3f * std::clamp((r.pos.x - ziel + 14) / 12, 0.f, 1.f); r.pos.z < f.a.z + rand || r.pos.z > f.b.z - rand) {
         r.pos.z = std::clamp(r.pos.z, f.a.z + rand, f.b.z - rand);
         r.v.z *= -.4f;
     }
@@ -163,7 +173,9 @@ bool Welt::schlSpiel() {
     // Tempo. Nach dem Ziel gleiten alle aus
     if (!s.aus && s.x > ziel) s.aus = 1;
     if (s.aus) s.aus++;
-    const float soll = s.aus ? std::max(0.f, (f.b.x - 7 - s.x) * .75f) : schlTempo(q.runde - 1);
+    float rast = 0;  // dieser Teil der Gruppe hält R
+    for (int i = 0; i < MAX_SPIELER; i++) rast += sp[i].aktiv && !s.r[i].kugel && s.r[i].rast ? 1.f / n : 0;
+    const float soll = s.aus ? std::max(0.f, (f.b.x - 7 - s.x) * .75f) : schlTempo(q.runde - 1) * (1 + .4f * rast);
     s.tempo += std::clamp(soll - s.tempo, -.16f, .1f);
     s.x += s.tempo * DT;
     if (q.runde < teile() && s.x > f.a.x + SCHL_AB + q.runde * SCHL_RUNDE) {
@@ -175,6 +187,7 @@ bool Welt::schlSpiel() {
     if (!s.geplatzt) {
         const float vorher = s.abstand;
         s.abstand -= s.aus ? std::min(0.f, s.tempo - 8) * DT * -1 : druck[int(stufe)] * (.9f + .1f * float(std::min(q.runde, 3))) * DT;
+        if (rast > 0 && !s.aus) s.abstand = std::max(s.abstand, std::min(MAX_AB, s.abstand + .7f * std::max(0.f, s.tempo - schlTempo(q.runde - 1)) * DT));
         const float zurueck = std::min(s.mehr, std::max(.05f, s.mehr * .05f));  // nie mit einem Ruck
         s.mehr -= zurueck, s.abstand += zurueck;
         s.dreht += std::max(4.f, s.tempo) * DT / s.kugelR(q.runde);
@@ -199,7 +212,8 @@ bool Welt::schlSpiel() {
     auto rumst = [&](int i, V2 wo) {
         auto& r = s.r[i];
         r.wackelt = 80, r.v.z *= -.3f, r.hops = -1;
-        s.abstand -= .9f / n;
+        s.abstand -= .9f / n, s.tempo *= 1 - .4f / n;
+        r.rast = false;
         melde(EA::SchlRumst, wo, float(i));
     };
     for (auto& d : s.strecke) {
@@ -217,27 +231,31 @@ bool Welt::schlSpiel() {
             auto& r = s.r[i];
             if (!sp[i].aktiv || r.kugel) continue;
             const float dx = std::fabs(d.pos.x - r.pos.x), dz = std::fabs(d.pos.z - r.pos.z), hoch = r.hoehe();
-            const bool heil = r.wackelt > 0 || s.aus || r.schutz > 60;
+            const bool heil = r.wackelt > 0 || s.aus || r.schutz > 60;  // tut nicht noch einmal weh, aber durch nichts fährt man einfach hindurch
             switch (d.art) {
                 case SD::Fels:
-                    if (heil || dx > 1.2f || dz > 1.2f || hoch > 1.5f) break;
+                    if (dx > 1.4f || dz > 1.4f || hoch > 1.5f) break;
                     d.weg = true;
                     melde(EA::Splittern, d.pos);
-                    rumst(i, d.pos);
+                    if (heil)
+                        r.v.z += r.pos.z < d.pos.z ? -2.f : 2.f;
+                    else
+                        rumst(i, d.pos);
                     break;
                 case SD::Stamm:
+                    if (heil && dx < 1.6f && r.hops < 0) r.hops = 0, r.luft = SCHL_HOPS;  // er holpert darüber
                     if (heil || dx > .7f || hoch > .3f) break;
                     rumst(i, {d.pos.x, r.pos.z});
                     break;
                 case SD::Robbe:
-                    if (heil || dx > 1.1f || dz > 1.1f || hoch > .8f) break;
+                    if (dx > 1.1f || dz > 1.1f || hoch > .8f) break;
                     d.weg = true;
                     melde(EA::SchlRobbe, d.pos, float(i));
-                    rumst(i, d.pos);
+                    if (!heil) rumst(i, d.pos);
                     break;
                 case SD::Stern:
                     if (dx > 1.1f || dz > 1.35f) break;
-                    d.weg = true, s.sterne++;
+                    d.weg = true, s.sterne++, r.schwung = std::min(1.f, r.schwung + .15f);
                     gutschrift(i, 1);
                     s.mehr = std::min(std::max(0.f, MAX_AB - s.abstand), s.mehr + .12f);
                     melde(EA::SternDa, d.pos, float(s.sterne));
@@ -280,7 +298,7 @@ bool Welt::schlSpiel() {
         const float schub = n > 1 ? .3f + 1.9f * float(wie) / n : 2.4f;
         s.mehr = std::min(std::max(0.f, MAX_AB - s.abstand), s.mehr + schub);
         for (int i = 0; i < MAX_SPIELER; i++)
-            if (t.wer >> i & 1) gutschrift(i, alle ? 3 : 2);
+            if (t.wer >> i & 1) gutschrift(i, alle ? 3 : 2), s.r[size_t(i)].schwung = std::min(1.f, s.r[size_t(i)].schwung + .25f);
         for (auto& r : s.r)  // jedes Tor holt die Festgeklebten schneller heraus
             if (r.kugel > 1) r.kugel = std::max(1, r.kugel - 45);
         melde(EA::SchlTorJa, {t.x, t.z}, alle ? 1.f : 0.f, El::Kein, {float(wie), float(n)});
@@ -344,6 +362,7 @@ Eingabe Welt::schlComputer(int i, float koennen) const {
             e.angriff = takt % 2;
     }
     if (s.abstand < 6) e.weg.x = 1;
+    e.renn = r.schwung > .1f && (s.abstand < 7 || (r.rast && r.schwung > .3f) || (r.schwung > .95f && wuerfel(takt / 60, 11) < .3f * koennen));
     return e;
 }
 }  // namespace sim

@@ -1499,6 +1499,66 @@ int main() {
         for (int t = 0; t < 12; t++) x.tick({});
         PRUEFE(x.sp[0].leben == 1 && x.sp[0].z != SZ::Blase);
     }
+    auto platz = [&](const char* datei, SA was, int n, uint32_t saat) {
+        std::ifstream l(datei);
+        std::stringstream t;
+        t << l.rdbuf();
+        const auto q = LevelPlan::lade(t.str(), datei);
+        std::array<int, 4> h{-1, -1, -1, -1};
+        for (int i = 0; i < n; i++) h[size_t(i)] = i;
+        Welt x;
+        x.starteLevel(w, q, Stufe::Mittel, h, saat);
+        for (size_t k = 0; k < q.kampf.size(); k++)
+            if (q.kampf[k].spiel == was) x.nurSpielen(int(k));
+        for (int z = 0; z < 20 * TAKT && (x.kampf < 0 || x.wellenPause > 0); z++) x.tick({});
+        return x;
+    };
+    puts("Schlitten: R macht schneller, bis der Schwung alle ist. Durch einen Fels fährt keiner hindurch");
+    {
+        float weit[2]{}, rest = 1;
+        for (int r : {0, 1}) {
+            Welt x = platz("data/level-3-1.json", SA::Schlitten, 1, 4);
+            x.schlitten.strecke.clear(), x.schlitten.tore.clear();
+            for (int z = 0; z < 130; z++) x.tick({});  // erst in Fahrt kommen
+            const float ab = x.schlitten.x;
+            std::array<Eingabe, 4> e{};
+            for (int z = 0; z < 130; z++) {
+                e[0].renn = r;
+                x.tick(e);
+                if (r) rest = std::min(rest, x.schlitten.r[0].schwung);
+            }
+            weit[r] = x.schlitten.r[0].pos.x - ab;
+        }
+        PRUEFE(weit[1] > weit[0] + 3);
+        PRUEFE(rest <= 0);
+        for (int wackelt : {0, 40}) {  // auch wer noch vom letzten Rums taumelt, schiebt den Fels aus dem Weg
+            Welt x = platz("data/level-3-1.json", SA::Schlitten, 1, 4);
+            auto& s = x.schlitten;
+            s.strecke.clear(), s.tore.clear();
+            for (int z = 0; z < 120; z++) x.tick({});
+            s.r[0].wackelt = wackelt;
+            s.strecke.push_back({SD::Fels, s.r[0].pos + V2{3, 0}});
+            bool kracht = false;
+            for (int z = 0; z < 60; z++) {
+                x.tick({});
+                for (auto& q : x.ereignisse) kracht |= q.art == EA::Splittern;
+            }
+            PRUEFE(kracht && s.strecke[0].weg);
+        }
+    }
+    puts("An einer Ecke zweier Flächen bleibt niemand hängen, der geradeaus drückt");
+    for (float schraeg : {0.f, .02f, -.02f}) {
+        std::ifstream l("data/level-2-1.json");
+        std::stringstream t;
+        t << l.rdbuf();
+        Welt x;
+        x.starteLevel(w, LevelPlan::lade(t.str(), "2-1"), Stufe::Mittel, {2, -1, -1, -1}, 1);
+        x.kampfZahl = 1, x.wegNr = 5, x.sp[0].pos = {60.5f, -3.6f};
+        std::array<Eingabe, 4> e{};
+        e[0].weg = {1, schraeg};
+        for (int z = 0; z < 150; z++) x.tick(e);
+        PRUEFE(x.sp[0].pos.x > 64);
+    }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;
 }

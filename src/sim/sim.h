@@ -179,6 +179,8 @@ struct StufeWerte {
     std::array<float, 4> team;  // Schaden mal je Spielerzahl. Freunde befreien einander, das gleicht Hardcore hier aus
     // Arena, von Welle 1 bis Welle 30 gleichmäßig: so viele kommen, so hart hauen sie, und um so viel mehr je weiterem Spieler
     float anzahlAb = 1, anzahlBis = 1, wuchtAb = 1, wuchtBis = 1, wuchtTeam = 0;
+    int arenaAngreifer = 0;  // 0: so viele wie im Abenteuer
+    float arenaAnsage = 1;   // mal der Ansagezeit
 };
 // ---------- Superkräfte ----------
 enum class Kr : uint8_t { Keine, Riese, Stern, Zeit };
@@ -352,6 +354,8 @@ struct Rodler {
     bool bereit = false;                     // hat schon gedrückt, der Stamm ist nur noch zu weit weg
     int wackelt = 0, kugel = 0, schutz = 0;  // kugel: so lange klebt er noch in der Schneekugel
     float klebt = 0;                         // Winkel, unter dem er darin steckt
+    float schwung = 1;                       // Vorrat für R, 0 … 1
+    bool rast = false, leer = false;         // leer: erst loslassen, dann geht es wieder
     float hoehe() const {
         const float f = float(hops) / luft;
         return hops < 0 ? 0 : (luft > SCHL_HOPS ? 13.f : 5.f) * f * (1 - f);
@@ -1132,11 +1136,12 @@ struct SkReiter {
     V2 o, u;
     float hoch = 0, vy = 0;
     int faellt = 0, schutz = 0;  // faellt: so lange noch in der Blase
+    bool bereit = false;         // hat schon gedrückt, der Balken ist nur noch zu weit weg
 };
 struct Steinkugel {
     bool da = false, platzt = false;
     V2 pos, v;
-    float r = 4, weg = 0;
+    float r = 4, weg = 0, neigt = 0;  // neigt: In der Kurve zieht es alle nach außen, -1 … 1
     std::array<SkReiter, 4> reiter;
     std::vector<SkDing> dinge;
     int alle = 0, fertig = 0, patzer = 0, noten = 0, platt = 0, kegel = 0, zusammen = 0;
@@ -2908,7 +2913,8 @@ enum class EA : uint16_t {
     SchlHuepft,      // wert = Spieler, nach.x = 1: von der Schanze
     SchlLandet,
     SchlRumst,       // wert = Spieler
-    SchlRobbe,       // eine Robbe umgefahren
+    SchlRobbe,                 // eine Robbe umgefahren
+    SchlRast,                  // hält R und saust los
     SchlKugel,       // wert = Spieler, er klebt in der Schneekugel
     SchlRaus,        // wert = Spieler
     SchlBald,        // die Kugel ist gleich da
@@ -3047,7 +3053,7 @@ enum class EA : uint16_t {
     DrFelsFaellt, DrFelsLiegt, DrFelsKnackt, DrFelsWeg, DrHa, DrHatschi, DrPlumps, DrKling, DrRichtet, DrWind, DrKlopft, DrFegt, DrHebt, DrFliegt, DrLandet, DrHicks, DrTuch, DrPackt, DrZieht, DrTroet,
     DfLos, DfAnsage, DfHicks, DfDrueber, DfKurve, DfSturz, DfPackt, DfSetzt, DfKlopft, DfFluse, DfWirbelt, DfFaellt, DfZurueck, DfHa, DfHatschi, DfWand, DfKitzelt, DfRunde, DfFertig,
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
-    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
+    StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
@@ -3583,6 +3589,7 @@ struct Welt {
     std::vector<Art> starke;         // Arena: diese Starken kommen in der Welle noch
     int zyklus = 0, leben = 0;       // Arena: so oft schon alle Wellen geschafft. leben: so viele Versuche sind noch übrig
     bool zweiter = false;            // der zweite Boss der Welle ist dran
+    int schub = 0, schuebe = 0;      // Arena: So oft kommt in dieser Welle noch Nachschub, und so oft insgesamt
     int portalZeit = 0, passiert = 0;  // so lange steht schon jemand im Portal, durch so viele sind sie schon gegangen
     bool torGlanz() const;  // Sternenglanz schützt auch das Tor
     int bremsen() const { return 3 + 2 * spielerzahl(); }  // so viele Treffer werfen den Anklopfer um
@@ -3728,6 +3735,8 @@ struct Welt {
     int wuZeit() const;               // in Takten, 0: keine Eile
     int wuSchweif(int wer) const;     // so viele folgen ihm
     bool wuComputer(int i, float koennen, Eingabe& e) const;
+    float skBalken(int i) const;  // Sekunden bis zum nächsten Balken, unter 0: keiner da
+    bool skRuft(int i) const;     // ein Druck auf Springen zählt jetzt für den Balken
     float skKante() const;            // Steinkugel: hier rutscht man hinunter
     float skHoehe(V2 o) const;
     bool skComputer(int i, float koennen, Eingabe& e) const;
@@ -4164,7 +4173,7 @@ private:
     void schiesse(GA a, V2 pos, V2 v, int ttl, int schaden, int besitzer, int durch, El el = El::Kein,
                   bool voll = false);
     int zielFuer(V2 pos, V2 blick, float weit, float kegel, bool haufen = true) const;
-    void welleStarten(int n);
+    void welleStarten(int n), warteschlangeFuellen(float mal), nachschubStarten();
     void geschosseUndZonen();
     void ablauf();
     void unterwegs();

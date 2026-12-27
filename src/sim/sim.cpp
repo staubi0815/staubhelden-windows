@@ -45,18 +45,13 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
     welleStarten(0);
 }
 
-void Welt::welleStarten(int n) {
-    welle = n;
-    for (auto& p : sp) p.goldWeg = false;
-    if (arenaDa()) torHeil();
-    warteschlange.clear();
-    wellenPause = plan.arena && n ? 180 : 120;
-    float f = w.mehrAnzahl[size_t(mitspieler() - 1)] * w.stufe[int(stufe)].anzahl * arenaAnzahl();
+void Welt::warteschlangeFuellen(float mal) {
+    float f = w.mehrAnzahl[size_t(mitspieler() - 1)] * w.stufe[int(stufe)].anzahl * arenaAnzahl() * mal;
     if (regel() == Rg::Riesen) f = std::sqrt(f);  // wenige, dafür groß
     if (hart() && amTor()) f *= .7f;  // Tor und Helden zugleich schützen ist schon schwer genug
     const auto& wl = wellen();
     for (int a = 0; a < ARTEN; a++) {
-        int m = wl[n][a] ? std::max(1, int(std::lround(wl[n][a] * f))) : 0;
+        int m = wl[size_t(welle)][a] ? std::max(1, int(std::lround(wl[size_t(welle)][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
         if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel) m = std::min(m, 4);
@@ -64,6 +59,24 @@ void Welt::welleStarten(int n) {
         if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));
     }
+}
+void Welt::nachschubStarten() {
+    schub--;
+    warteschlangeFuellen(.8f);
+    for (size_t i = warteschlange.size(); i > 1; i--) std::swap(warteschlange[i - 1], warteschlange[zufall.n() % i]);
+    for (auto& p : sp)
+        if (p.aktiv && p.z != SZ::Blase) p.leben = std::min(p.maxLeben, p.leben + (stufe == Stufe::Leicht ? 1 : 2));
+    melde(EA::Nachschub, feldMitte(), float(schuebe - schub), El::Kein, {float(schuebe), 0});
+}
+void Welt::welleStarten(int n) {
+    welle = n;
+    for (auto& p : sp) p.goldWeg = false;
+    if (arenaDa()) torHeil();
+    warteschlange.clear();
+    wellenPause = plan.arena && n ? 180 : 120;
+    warteschlangeFuellen(1);
+    // Arena: Sind die meisten geschafft, kommt gleich die nächste Schar dazu. Mit einem Boss nur einmal
+    schub = schuebe = !arenaDa() || plan.kampf[size_t(kampf)].spiel != SA::Keins ? 0 : bossHier() != BA::Keiner ? 1 : arenaWelle() < 3 ? 2 : 3;
     bool wind = false;  // zu jeder Welle pustet der Staubwind die Laternen aus
     for (auto& d : dinge)
         if (d.art == DA::Laterne && kampf >= 0 && d.platz == kampf)
@@ -684,7 +697,7 @@ void Welt::ablauf() {
         nachschub--;
         if (g >= 0) ge[g].matt = true, da++;
     }
-    if (!starke.empty() && takt % 80 == 0 && (boss.art == BA::Keiner || (boss.z != BZ::Auftritt && boss.z != BZ::Wandel && boss.z != BZ::Befreit)) && int(warteschlange.size()) <= 3 + 2 * spielerzahl()) {
+    if (!starke.empty() && takt % 80 == 0 && (!schuebe || schub < schuebe) && (boss.art == BA::Keiner || (boss.z != BZ::Auftritt && boss.z != BZ::Wandel && boss.z != BZ::Befreit)) && int(warteschlange.size()) <= 3 + 2 * spielerzahl()) {
         const float a = zufall.f(0, 6.283f);  // erst die Kleinen, dann stapft einer von den Starken herein
         const V2 h = feldHalb();
         if (const int g = erzeuge(starke.back(), feldMitte() + V2{std::cos(a) * h.x * .9f, std::sin(a) * h.z * .85f}); g >= 0) {
@@ -748,6 +761,7 @@ void Welt::ablauf() {
         return;
     }
     trugTakt();
+    if (schub > 0 && da <= 1 + spielerzahl()) return nachschubStarten();
     if (da == 0 && starke.empty()) {
         trugAlle();
         bool mehr = welle + 1 < int(wellen().size());
@@ -1014,6 +1028,8 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
+    for (auto& p : sp)  // Netz für seltene Fälle: getroffen und im selben Takt versunken, verschluckt oder geworfen
+        if (p.aktiv && p.leben <= 0 && p.z != SZ::Blase) p.leben = 0, p.z = SZ::Blase, p.t = p.ladung = 0, p.sinkt = 0, melde(EA::Blase, p.pos, float(&p - sp.data()));
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && sp[i].energie / 50 > geladen[i]) melde(EA::Bereit, sp[i].pos, float(i));
     if (arenaDa()) arenaTakt();

@@ -44,7 +44,7 @@ void Welt::sandTakt() {
         }
         if (!p.sinkTief) melde(EA::SandZieht, p.pos, float(i));
         if (p.z == SZ::Angriff || ++p.sinkTief < SINKT_NACH) continue;  // wer zuschlägt, sinkt nicht tiefer
-        p.sinkTief = 0, p.sinkt = 1, p.sinkAus = sandAus(k);
+        p.sinkTief = 0, p.sinkt = 1, p.sinkAus = sandAus(k), p.schutz = std::max(p.schutz, 3);  // sonst trifft ihn noch im selben Takt etwas
         for (int o = 0; o < MAX_SPIELER; o++)  // sind die Freunde drüben schon zu weit weg, kommt er hier wieder heraus
             if (o != i && sp[size_t(o)].aktiv && kampf < 0)
                 if (const V2 d = sp[size_t(o)].pos - plan.treibsand[size_t(p.sinkAus)].pos; std::fabs(d.x) > WEITE_X - 1 || std::fabs(d.z) > weiteZ()) p.sinkAus = k;
@@ -70,6 +70,7 @@ void Welt::sandFaengt(int i, int k) {  // bis zum Hals, und jeder Schlag zählt 
 bool Welt::sandHeld(int i) {
     auto& p = sp[size_t(i)];
     if (!p.sinkt) return false;
+    if (p.z == SZ::Blase) return p.sinkt = 0, false;
     p.z = SZ::Frei, p.y = p.vy = 0, p.t = 0, p.laeuft = p.rennt = p.voll = p.halten = false, p.ladung = 0, p.schub = p.gleit = {}, p.schutz = std::max(p.schutz, 3);
     const V2 hin = plan.treibsand[size_t(p.sinkAus)].pos;
     if (++p.sinkt < SAND_WEG) return true;

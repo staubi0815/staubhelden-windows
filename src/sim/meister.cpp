@@ -85,6 +85,7 @@ void Welt::arenaTakt() {
         erzeuge(warteschlange.back(), feldMitte() + V2{std::cos(a) * h.x * .9f, std::sin(a) * h.z * .85f});
         warteschlange.pop_back();
     }
+    if (b.art != BA::Keiner && schub > 0 && warteschlange.empty() && b.z == BZ::Laeuft && takt % 60 == 0 && gegnerzahl() <= 2) nachschubStarten();
     if (regel() == Rg::Sterne && takt % (hart() ? 24 : stufe == Stufe::Leicht ? 60 : 38) == 0) {
         // Sternschnuppen treffen alle, auch die Bande. Ab und zu bleibt etwas liegen
         const V2 m = feldMitte(), h = feldHalb();

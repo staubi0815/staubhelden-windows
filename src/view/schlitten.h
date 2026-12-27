@@ -60,7 +60,8 @@ static void schlBild(const Welt& w) {
             continue;
         }
         const float wild = r.wackelt > 0 ? sinf(r.wackelt * .45f) * r.wackelt / 80.f : 0;
-        const float dreh = atan2f(std::max(6.f, s.tempo), r.v.z) + (w.spiel.t > 0 ? 1.2f * wild : 0);
+        const float um = r.wackelt > 30 ? float(80 - r.wackelt) / 50 : 0;  // nach einem Rums kreiselt er einmal ganz herum
+        const float dreh = atan2f(std::max(6.f, s.tempo), r.v.z) + (w.spiel.t > 0 ? (um > 0 ? 2 * PI * um * (2 - um) : 1.2f * wild) : 0);
         auto& l = stelle(was, r.pos, .02f + r.hoehe(), dreh, 1.3f * da, schlNick(r));
         l.form[3] = .2f * std::clamp(r.v.z / 8, -1.f, 1.f) + .25f * wild;
     }
@@ -150,6 +151,9 @@ static void schlSpur(const Welt& w) {
                  SCHNEEWEISS, {.05f, .035f, 0}, zf() * 360);
         if (s.abstand < 9) wackel = std::max(wackel, .05f + .016f * (9 - s.abstand));
     }
+    for (int i = 0; i < 4; i++)  // R gehalten: Striche hinter dem Schlitten
+        if (auto& r = s.r[i]; w.sp[i].aktiv && r.rast && !r.kugel)
+            for (float q : {-.7f, .7f}) plus(FA::Funke, r.pos + V2{-1.3f - zf(), q}, .4f + .5f * zf(), .42f, 16, i % 2 ? WHITE : GOLDGELB, {-.2f, 0, 0});
     if (s.tempo > 6 && w.takt % 4 == 0)  // Fahrtwind
         plus(FA::Funke, {s.x + 10 + 9 * zf(), w.feldMitte().z + (zf() - .5f) * 13}, 1.f + 2 * zf(), .2f, 30,
              {255, 255, 255, 210}, {-.24f, -.01f, 0});
@@ -162,7 +166,22 @@ static void schlZeichen(const Welt& w) {
     const int runde = std::max(1, w.spiel.runde);
     for (int i = 0; i < 4; i++) {
         auto& r = s.r[i];
-        if (!w.sp[i].aktiv || !viewArt[i] || r.kugel || r.hops >= 0 || s.aus || runde > 2) continue;
+        if (!w.sp[i].aktiv || !viewArt[i] || r.kugel || s.aus) continue;
+        {  // der Schwung für R: ein kleiner Balken am Schlitten. Beim ersten Mal steht die Taste dabei
+            const Vector2 u = bildOrt({r.pos.x - .4f, 0, r.pos.z + 1.7f}, kam);
+            const float B = 74, x = u.x - B / 2, y = u.y;
+            DrawRectangleRounded({x - 4, y - 4, B + 8, 18}, 1, 8, {40, 30, 62, 220});
+            if (r.schwung > .08f) DrawRectangleRounded({x, y, B * r.schwung, 10}, 1, 8, r.leer ? Color{150, 140, 170, 255} : r.rast ? WHITE : GOLDGELB);
+            static int gelernt[4];
+            if (w.spiel.t < 5) gelernt[i] = 0;
+            if (r.rast) gelernt[i]++;
+            if (runde == 1 && w.spiel.t > 150 && gelernt[i] < 40 && r.schwung > .5f && r.hops < 0 && w.schlStamm(i) <= 0 && r.wackelt <= 0) {
+                const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
+                tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}, 0, viewArt[i] == 2, "halten: schneller!", w.takt, false, 4);
+                continue;
+            }
+        }
+        if (r.hops >= 0 || runde > 2) continue;
         if (w.schlStamm(i) <= 0 || r.bereit) continue;  // die Taste erscheint, sobald ein Druck zählt
         const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
         tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}, 0, viewArt[i] == 2, "hüpfen!",
@@ -224,9 +243,13 @@ static bool schlEreignis(const Welt& w, const Ereignis& e) {
             stiebt(o, 7, .8f);
             return true;
         case EA::SchlRumst:
-            stiebt(o, 12, 1.1f);
-            ringsum(FA::Stern, o, 1.4f, 6, .4f, 40, WHITE, .07f, .08f);
+            stiebt(o, 20, 1.5f);
+            ringsum(FA::Stern, o, 1.4f, 9, .55f, 46, WHITE, .1f, .1f), plus(FA::Ring, o, .3f, 4, 20, WHITE);
             sagt("Rums!", o, ROSA);
+            wackel = std::max(wackel, .8f);
+            return true;
+        case EA::SchlRast:
+            stiebt(o, 6, .8f);
             return true;
         case EA::SchlRobbe:
             sagt("Quiek!", o + V2{0, 1.2f}, WHITE);

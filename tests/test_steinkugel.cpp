@@ -65,21 +65,57 @@ int main(int c, char** v) {
             }
             PRUEFE(kegel == 10 && balken >= 2, "%d Kegel, %d Balken", kegel, balken);
         }
-    puts("Vorn stehen rollt schneller, seitlich stehen lenkt");
+    puts("Sie rollt von selbst, gleich schnell, egal wo jemand steht. In der Kurve zieht es nach außen");
     {
-        float weit[3]{}, quer[3]{};
+        float weit[3]{};
         for (int wie = 0; wie < 3; wie++) {
             Welt x = leer(2, Stufe::Mittel);
             const V2 ab = x.steinkugel.pos;
-            for (int t = 0; t < 90; t++) {
-                for (auto& r : x.steinkugel.reiter) r.o = {wie == 1 ? 1.4f : 0.f, wie == 2 ? 1.4f : 0.f};
+            for (int t = 0; t < 120; t++) {
+                for (auto& r : x.steinkugel.reiter) r.o = {wie == 1 ? .9f : 0.f, wie == 2 ? 1.f : 0.f};
                 x.tick(NIX);
             }
-            weit[wie] = x.steinkugel.pos.x - ab.x, quer[wie] = x.steinkugel.pos.z - ab.z;
+            weit[wie] = x.steinkugel.pos.x - ab.x;
         }
-        PRUEFE(weit[1] > weit[0] + .8f && std::fabs(quer[0]) < .3f && quer[2] > .8f, "%.1f %.1f %.1f, %.1f %.1f", weit[0], weit[1], weit[2], quer[0], quer[2]);
+        PRUEFE(weit[0] > 4 && std::fabs(weit[1] - weit[0]) < .1f && std::fabs(weit[2] - weit[0]) < .1f, "%.1f %.1f %.1f", weit[0], weit[1], weit[2]);
+        Welt x = leer(1, Stufe::Mittel);
+        float zug = 0;
+        for (int t = 0; t < 600; t++) {
+            x.steinkugel.reiter[0].o = {};
+            x.tick(NIX);
+            if (std::fabs(x.steinkugel.neigt) > .15f) PRUEFE(x.steinkugel.neigt * x.steinkugel.v.z < .3f, "zieht nach innen: %.2f bei %.2f", x.steinkugel.neigt, x.steinkugel.v.z);
+            zug = std::max(zug, std::fabs(x.steinkugel.neigt));
+        }
+        PRUEFE(zug > .2f, "Zug %.2f", zug);
     }
-    puts("Der Stick gilt vom Bild aus: hoch geht den Gang entlang, rechts nach +z");
+    puts("Säulen: Die Kugel findet allein daran vorbei");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (int n = 1; n <= 4; n++) {
+            Welt x = neu(n, st, uint32_t(n * 7 + int(st)));
+            int rums = 0;
+            for (int t = 0; t < 120 * TAKT && !x.steinkugel.fertig; t++) {
+                for (auto& r : x.steinkugel.reiter) r.o = {}, r.schutz = 9;
+                x.tick(NIX);
+                for (auto& e : x.ereignisse) rums += e.art == EA::SkRums && e.wert > .5f;
+            }
+            PRUEFE(!rums && x.steinkugel.fertig, "Stufe %d mit %d: %d-mal gegen eine Säule, fertig %d", int(st), n, rums, x.steinkugel.fertig);
+        }
+    puts("Zu früh gedrückt zählt: Der Sprung kommt im richtigen Augenblick");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
+        Welt x = leer(1, st);
+        x.steinkugel.dinge.push_back({SkArt::Balken, x.steinkugel.pos + V2{14, 0}});
+        int bumm = 0;
+        bool gedrueckt = false;
+        for (int t = 0; t < 500; t++) {
+            std::array<Eingabe, 4> e{};
+            if (!x.steinkugel.reiter[0].faellt) x.steinkugel.reiter[0].o = {};
+            if (!gedrueckt && x.skRuft(0)) e[0].hoch = gedrueckt = true;  // im allerersten Augenblick
+            x.tick(e);
+            bumm += war(x, EA::SkBumm);
+        }
+        PRUEFE(gedrueckt && !bumm, "Stufe %d: gedrückt %d, %d Treffer", int(st), gedrueckt, bumm);
+    }
+    puts("Der Stick gilt vom Bild aus: rechts hält nach +z dagegen, hoch geht ein wenig nach vorn");
     for (V2 stick : {V2{0, -1}, V2{1, 0}}) {
         Welt x = leer(1, Stufe::Leicht);
         std::array<Eingabe, 4> e{};
@@ -87,7 +123,7 @@ int main(int c, char** v) {
         const V2 o = x.steinkugel.reiter[0].o;
         for (int t = 0; t < 14; t++) x.tick(e);
         const V2 d = x.steinkugel.reiter[0].o - o;
-        PRUEFE(stick.x > 0 ? d.z > .4f && std::fabs(d.x) < .2f : d.x > .4f && std::fabs(d.z) < .2f, "%.2f %.2f", d.x, d.z);
+        PRUEFE(stick.x > 0 ? d.z > .4f && std::fabs(d.x) < .3f : d.x > .15f && std::fabs(d.z) < .25f, "%.2f %.2f", d.x, d.z);
     }
     puts("Wer nichts tut, rutscht ab, schwebt in der Blase und kommt von selbst zurück. Ohne Schaden");
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {

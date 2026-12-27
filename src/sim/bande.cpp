@@ -23,7 +23,8 @@ bool Welt::gesehen(const Gegner& g) const {  // schaut gerade irgendein Held zu 
 bool Welt::darfAngreifen() const {  // nur wenige greifen gleichzeitig an, die anderen warten
     int n = 0;
     for (auto& o : ge) n += o.lebt && (o.z == GZ::Ansage || (o.art == Art::Schnecke && o.zahl == 1)) && !o.gekickt && !o.trug && o.art != Art::Schatz;
-    return n < w.stufe[int(stufe)].angreifer * spielerzahl();
+    const auto& s = w.stufe[int(stufe)];
+    return n < (arenaDa() && s.arenaAngreifer ? s.arenaAngreifer : s.angreifer) * spielerzahl();
 }
 void Welt::geschafft(int i, int held) {  // zerfällt zu Staub und zählt
     auto& g = ge[i];

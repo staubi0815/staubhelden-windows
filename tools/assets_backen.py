@@ -1818,10 +1818,14 @@ def burg():
     for t in ('wall', 'wall_arched', 'wall_archedwindow_gated', 'barrier', 'torch_mounted', 'banner_shield_yellow', 'banner_patternB_red'): bauteil(t)
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
     S1, S2, S3, GO, GD, H1, H2, DU = (150, 146, 168), (178, 174, 194), (122, 118, 142), (250, 204, 84), (206, 150, 56), (196, 140, 88), (224, 176, 120), (52, 44, 66)
-    # Piekser: goldener Rahmen, neun Löcher. Stacheln aus Holz, oben rund, mit Goldring: sie pieksen nur
-    lo = [(x * .82, z * .82) for x in (-1, 0, 1) for z in (-1, 0, 1)]
-    bau('piekser', [kasten((0, .025, 0), (1.3, .04, 1.3), GD), kasten((0, .045, 0), (1.18, .04, 1.18), S1)] + [kasten((x * .82, .06, z * .82), (.37, .04, .37), S2 if (x + z) % 2 else S1) for x in (-1, 0, 1) for z in (-1, 0, 1)] + [scheibe(.09, .02, .27, .27, DU, DU, 12, 1, (x, 0, z)) for x, z in lo])
-    bau('stacheln', [t for x, z in lo for t in (ast((x, 0, z), (x, .62, z), .21, .13, H1, 8), ei((x, .64, z), (.135, .22, .135), H2, 8), scheibe(.48, .1, .175, .165, GO, GO, 10, 1, (x, 0, z)))])
+    # Piekser: dunkle Eisenplatte mit Goldrand und Nieten. In neun Fassungen stecken Stahlspitzen, schlank und hell
+    lo = [(x * .8, z * .8) for x in (-1, 0, 1) for z in (-1, 0, 1)]
+    P1, P2, P3, ST, SH, SW = (74, 68, 100), (92, 86, 122), (58, 52, 80), (148, 158, 190), (206, 214, 234), (250, 252, 255)
+    bau('piekser', [kasten((0, .03, 0), (1.3, .045, 1.3), GD), kasten((0, .05, 0), (1.2, .04, 1.2), P3), kasten((0, .062, 0), (1.14, .04, 1.14), P1)]
+        + [kasten((s * .4, .066, 0), (.035, .04, 1.14), P2) for s in (-1, 1)] + [kasten((0, .066, s * .4), (1.14, .04, .035), P2) for s in (-1, 1)]
+        + [ei((x * 1.25, .08, z * 1.25), (.075, .05, .075), GO, 7) for x in (-1, 0, 1) for z in (-1, 0, 1) if x or z]
+        + [scheibe(.085, .05, .235, .215, GD, GD, 12, 1, (x, 0, z)) for x, z in lo] + [scheibe(.112, .01, .175, .175, DU, DU, 12, 1, (x, 0, z)) for x, z in lo])
+    bau('stacheln', [t for x, z in lo for t in (scheibe(.3, .6, .15, .13, ST, ST, 10, 1, (x, 0, z)), scheibe(.62, .07, .165, .165, GO, GO, 10, 1, (x, 0, z)), scheibe(.77, .24, .135, .075, SH, SH, 10, 1, (x, 0, z)), scheibe(.98, .18, .075, .02, SW, SW, 10, 1, (x, 0, z)), ei((x, 1.06, z), (.028, .03, .028), SW, 6))])
     # Steinmaul: Löwenkopf, der aus der Wand schaut, das Maul ist ein großes dunkles Loch
     L = [ei((math.sin(w) * 1.28, 1.12 + math.cos(w) * 1.2, .05), (.36, .36, .26), S3 if q % 2 else S1, 8) for q in range(14) for w in (q * 2 * math.pi / 14,)]
     L += [ei((0, 1.15, 0), (1.18, 1.12, .3), S2, 14), ei((0, .92, .2), (.88, .86, .16), DU, 14)]
@@ -1829,7 +1833,7 @@ def burg():
     L += [ei((0, 1.66, .36), (.26, .17, .16), S3, 9)] + [ei((s * .42, 1.62, .32), (.09, .24, .09), (246, 240, 226), 7) for s in (-1, 1)]
     bau('steinmaul', L)
     # Guckguck-Rüstung: Zierrüstung mit Schild und Federbusch. Im Helm ist es dunkel, nur zwei Augen schauen heraus
-    E1, E2, E3, RO, RD, CR = (134, 142, 178), (174, 182, 212), (96, 100, 138), (222, 84, 92), (176, 58, 78), (252, 244, 226)
+    E1, E2, E3, RO, RD, CR = (134, 142, 178), (174, 182, 212), (96, 100, 138), (150, 98, 214), (112, 66, 172), (252, 244, 226)  # lila wie der Staub: Rot tragen nur die Helden
     L = [ei((s * .2, .1, .07), (.16, .12, .25), E3, 8) for s in (-1, 1)] + [ast((s * .19, .16, 0), (s * .2, .5, 0), .13, .15, E1, 8) for s in (-1, 1)] + [kugel((s * .2, .36, .1), .09, GO, .8, 7) for s in (-1, 1)]
     L += [scheibe(.42, .16, .4, .33, E3, None, 14), ei((0, .82, 0), (.42, .4, .34), E2, 14), scheibe(.52, .08, .37, .37, GD, None, 14), ei((0, .86, .27), (.07, .26, .1), E1, 8), kugel((0, 1.0, .33), .07, GO, 1, 8)]
     L += [ei((s * .46, 1.02, 0), (.21, .19, .22), E1, 10) for s in (-1, 1)] + [scheibe(.93, .05, .2, .2, GD, None, 10, 1, (s * .46, 0, 0)) for s in (-1, 1)]

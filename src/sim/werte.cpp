@@ -49,6 +49,7 @@ Werte Werte::lade(const std::string& text) {
                 auto& a = s.at("arena");
                 w.stufe[i].anzahlAb = a.at("anzahl").at(0), w.stufe[i].anzahlBis = a.at("anzahl").at(1);
                 w.stufe[i].wuchtAb = a.at("wucht").at(0), w.stufe[i].wuchtBis = a.at("wucht").at(1), w.stufe[i].wuchtTeam = a.at("team");
+                w.stufe[i].arenaAngreifer = a.value("angreifer", 0), w.stufe[i].arenaAnsage = a.value("ansage", 1.f);
             }
             if (s.contains("team"))
                 for (int n = 0; n < 4; n++) w.stufe[i].team[n] = s.at("team").at(n);

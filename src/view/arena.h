@@ -420,6 +420,9 @@ static bool arenaEreignis(const Welt& w, const Ereignis& e) {
             portalBlitz = 1.15f, kSprung = true;
             ringsum(FA::Stern, e.nach, .4f, 16, .5f, 46, {214, 190, 255, 255}, .13f, .07f), plus(FA::Ring, e.nach, .3f, 6, 34, {190, 230, 255, 255});
             return true;
+        case EA::Nachschub:
+            melden(e.wert < e.nach.x ? "Da kommen noch mehr!" : "Die Letzten dieser Welle!", GOLDGELB, 130);
+            return true;
         case EA::Starker: {
             const Art a = Art(int(e.wert));
             melden(starkRat(a), GOLDGELB, 170);

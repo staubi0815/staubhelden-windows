@@ -8,10 +8,10 @@ static bool fallenDing(const Welt& w, const Ding& d) {
         const float ruck = z == FP::Warnt ? .035f * sinf(T * 1.3f) * (.4f + wie) : 0;
         auto& p = stelle(T_PIEKSER, d.pos + V2{ruck, 0}, 0, 0, 1, 0, {255, 120, 90, 255}, z == FP::Warnt ? .12f + .3f * wie * (.5f + .5f * sinf(T * .5f)) : 0);
         p.form[0] = d.loch.x / 1.3f, p.form[2] = d.loch.z / 1.3f;
-        // Beim Warnen gucken die Spitzen schon ein Stück heraus, dann schnellen sie hoch und sinken langsam zurück
-        const float hoch = z == FP::Warnt ? .16f * std::min(1.f, wie * 4) : z == FP::Trifft ? (wie < .1f ? wie * 11 : wie < .62f ? 1.f : 1 - (wie - .62f) / .38f) : 0;
-        if (hoch <= 0) return true;
-        auto& s = stelle(T_STACHELN, d.pos + V2{ruck, 0}, -.92f + .95f * hoch, 0, 1);
+        // In Ruhe schauen nur die Spitzen heraus: So sieht jeder, was das ist. Beim Warnen kommen sie ein Stück höher
+        // und zittern, dann schnellen sie hoch und sinken langsam zurück
+        const float hoch = z == FP::Warnt ? .22f * std::min(1.f, wie * 4) : z == FP::Trifft ? (wie < .1f ? wie * 11 : wie < .62f ? 1.f : 1 - (wie - .62f) / .38f) : 0;
+        auto& s = stelle(T_STACHELN, d.pos + V2{ruck, 0}, -.85f + .84f * std::min(hoch, 1.f), 0, 1);
         s.form[0] = d.loch.x / 1.3f, s.form[2] = d.loch.z / 1.3f;
         return true;
     }

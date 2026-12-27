@@ -774,7 +774,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (spiel.art == SA::Ritt && !gewonnen) return e.angriff |= e.hoch, rittHeld(i, e);
     if (spiel.art == SA::Busch && !gewonnen) return buschHeld(i, e, neuA);
-    if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
+    if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
@@ -1391,8 +1391,17 @@ void Welt::spieler(int i, const Eingabe& roh) {
     p.schub = p.schub * .86f;
     if (drehen && p.laeuft && (!p.halten || (p.rennt && p.anvisiert < 0)) && p.z != SZ::Schild) p.blick = norm(e.weg);
     if (p.z == SZ::Schild && p.laeuft && !p.halten) p.blick = norm(p.blick + norm(e.weg) * .2f);
-    const V2 wollte = p.pos;
+    const V2 wollte = p.pos, alt = stand[size_t(i)];
     imFeld(p.pos, .5f);
+    // An einer Ecke, an der zwei Flächen aneinanderstoßen, bliebe sonst hängen, wer genau geradeaus drückt: um die Ecke gleiten
+    if (level && kampf < 0 && p.laeuft && laenge(p.gleit) > 1 && laenge(p.pos - alt) < .25f * laenge(p.gleit) * DT) {
+        const V2 hin = norm(e.weg);
+        for (float q : {.1f, -.1f, .22f, -.22f, .36f, -.36f})
+            if (const V2 seit = alt + V2{-hin.z, hin.x} * q; begehbar(seit, .5f) ? begehbar(seit + hin * .3f, .5f) : false) {
+                p.pos = alt + V2{-hin.z, hin.x} * std::clamp(q, -.06f, .06f), imFeld(p.pos, .5f);
+                break;
+            }
+    }
     if (laenge(wollte - p.pos) > .02f) p.gleit = p.gleit * .8f;  // an der Wand entlang
 }
 }  // namespace sim

@@ -107,7 +107,8 @@ void takt(const Welt& w) {
             case EA::KatapultSchuss: nur(e.wert, .5f, .3f, 12); break;
             case EA::AbVoll: dort(e.pos, 0, .28f, 4); break;
             case EA::AbSchuss: nur(e.wert, .18f + .16f * std::min(2.f, laenge(e.nach)), .2f, 9); break;
-            case EA::SchlRumst: nur(e.wert, .45f, .2f, 11); break;
+            case EA::SchlRumst: nur(e.wert, .75f, .4f, 18); break;
+            case EA::SchlRast: nur(e.wert, .15f, .3f, 10); break;
             case EA::KrakeHaelt: nur(e.wert, .4f, .3f, 18); break;
             case EA::MbSchlag: nur(e.wert, .3f * std::max(.5f, e.nach.x), .15f, 6); break;
             case EA::SuPlatsch: nur(e.wert, .2f, .15f, 6); break;

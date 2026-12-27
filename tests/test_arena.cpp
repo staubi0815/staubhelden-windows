@@ -134,6 +134,20 @@ int main(int argc, char** argv) {
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
         PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
     }
+    for (int st = 0; st < STUFEN; st++) {  // Nachschub: in Welle 1 zweimal, in Welle 3 dreimal, mit dem Boss einmal
+        Welt x;
+        x.starteLevel(w, p, Stufe(st), {0, 1, -1, -1}, 7);
+        for (auto& q : x.sp) q.computer = q.aktiv;
+        std::array<int, 8> schub{};
+        for (int t = 0; t < 60 * 60 * 9 && x.kampfZahl < 1; t++) {
+            E4 e{};
+            for (int i = 0; i < 2; i++) e[size_t(i)] = computerspieler(x, i, .8f), x.sp[size_t(i)].leben = x.sp[size_t(i)].maxLeben;
+            const int nr = x.kampf >= 0 ? x.arenaWelle() : 0;
+            x.tick(e);
+            schub[size_t(std::min(nr, 7))] += gab(x, EA::Nachschub);
+        }
+        PRUEFE(x.kampfZahl == 1 && schub[1] == 2 && schub[2] == 2 && schub[3] == 3 && schub[4] == 3 && schub[5] <= 1);
+    }
     {  // später einsteigen: Welle zählt richtig, die Punkte sind nachgeholt
         Welt x;
         x.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3);
