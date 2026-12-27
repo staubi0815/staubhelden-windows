@@ -88,6 +88,7 @@ void takt(const Welt& w) {
             case EA::Sturzhieb: dort(e.pos, .5f, .25f, 11); break;
             case EA::Huepfkopf: nur(e.wert, .15f, .3f, 5); break;
             case EA::Kraftschlag: nur(e.wert, .34f, .3f, 9); break;
+            case EA::KraftLauf: nur(e.wert, e.nach.x < .5f ? .3f : .15f, e.nach.x < .5f ? .45f : .2f, e.nach.x < .5f ? 14 : 6); break;
             case EA::Luftsprint: nur(e.wert, .06f, .2f, 5); break;
             case EA::Wucht: dort(e.pos, .36f, .16f, 7); break;
             case EA::Sprungschlag: dort(e.pos, .36f, .12f, 8); break;

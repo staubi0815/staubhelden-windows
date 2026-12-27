@@ -22,6 +22,7 @@ und eine Grafikkarte mit OpenGL 3.3. Windows warnt beim ersten Start, weil das P
 |---|---|---|
 | Laufen | linker Stick | Pfeiltasten |
 | Angriff, halten lädt auf. Im Menü: bestätigen | A oder einen Stick eindrücken | X |
+| Kraft-Sprint: Angriff voll aufladen, weiter halten, dann rennen | A halten, dann R | X halten, dann F |
 | Springen, in der Luft noch einmal | B | Leertaste |
 | Spezialattacke | X | V |
 | Helfen, öffnen, aufheben | Y | S |

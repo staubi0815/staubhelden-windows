@@ -3005,6 +3005,14 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Klappern, .6f, 1.3f), s(e.nach.x > 1.5f ? K::Befreit : K::Stoss, .7f, e.nach.x > .5f ? .8f : 1.1f);
                 if (e.nach.x > .5f && e.nach.x < 1.5f) s(K::Kichern, .6f, .8f);
                 break;
+            case EA::KraftLauf:  // los, Knochen, fertig
+                if (e.nach.x < .5f) {
+                    static const float HOCH[5] = {1, 1.4f, 1.2f, .7f, .85f};
+                    const float h = HOCH[std::clamp(int(w.sp[size_t(std::clamp(int(e.wert), 0, 3))].held), 0, 4)];
+                    s(K::SchwungGross, .9f, h), s(K::Bereit, .7f, h), s(K::Rolle, .7f, .8f * h);
+                } else if (e.nach.x < 1.5f) s(K::Klappern, .6f, 1.2f), s(K::Plopp, .5f, 1.2f);
+                else s(K::Wucht, .5f, 1.2f);
+                break;
             case EA::KnGraebt:  // hinein, kopfüber, Aufprall, heraus
                 if (e.nach.x < .5f) s(K::Rolle, .8f, .7f), s(K::Plopp, .5f, .7f);
                 else if (e.nach.x < 1.5f) s(K::Schwung, .7f, 1.4f);

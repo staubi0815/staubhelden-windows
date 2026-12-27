@@ -2326,6 +2326,48 @@ static int ablaeufe(const std::string& nur) {
 }
 
 // Für die Auswahl: jedes Spiel mitten im Geschehen, ohne Anzeige. tools/spielbilder.py macht daraus assets/fertig/spiele.png
+// Kraft-Sprint: jeder Held einmal quer durch eine Reihe, Pimm in allen drei Richtungen
+static int kraftlaufBilder() {
+    Einstellung e;
+    static Welt w;
+    auto zeige = [&](const Welt& w, const char* n) {
+        viewKamera(w, true);
+        for (int i = 0; i < 2; i++) {
+            BeginDrawing();
+            viewZeichne(w, e, true);
+            if (i) {
+                bildSpeichern(n);
+            }
+            EndDrawing();
+        }
+        printf("%s: %d Dreiecke, %d Aufrufe\n", n, viewDreiecke, viewAufrufe);
+    };
+    struct Szene { int held, wahl; const char* name; };
+    for (const Szene z : {Szene{0, -1, "runa"}, {1, 0, "pimm-feuer"}, {1, 1, "pimm-eis"}, {1, 2, "pimm-licht"}, {2, -1, "finn"}, {3, -1, "tamo"}, {4, -1, "klapper"}}) {
+        w.starte(werte, Stufe::Mittel, {z.held, 0, -1, -1}, 11);
+        richte(w, {z.wahl, -1, -1, -1});
+        w.teamPunkte = 0;
+        for (int n = 0; n < 6; n++) w.erzeuge(n % 3 == 2 ? Art::Krieger : Art::Knochling, {-2.6f + 1.4f * float(n), 1 + (n % 2 ? 1.f : -1.f) * (z.held == 2 ? 1.7f : .5f)});
+        for (int t = 0; t < 60; t++) w.tick({});
+        for (auto& g : w.ge) g.leben = g.maxLeben = 30;
+        auto& p = w.sp[0];
+        p.z = SZ::Frei, p.t = 0, p.pos = {-5, 1}, p.blick = {1, 0}, p.leben = p.maxLeben;
+        w.sp[1].pos = {0, 3.2f};
+        viewKamera(w, true), viewEreignisse(w);
+        const int voll = w.ladezeit(0) + 30;
+        const auto wo = w.ge;
+        for (int t = 0; t < voll + 90; t++) {
+            if (t < voll) w.ge = wo, w.sp[1].pos = {-7, 4.5f}, p.pos = {-5, 1}, p.leben = p.maxLeben;
+            std::array<Eingabe, 4> ein{};
+            ein[0].angriff = t < voll + 2, ein[0].renn = t == voll, ein[0].weg = t >= voll && p.kraftlauf + (t < voll + 2) ? V2{1, 0} : V2{};
+            w.sp[1].schutz = 2;
+            w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+            for (int wann : {-2, 6, 16, 30, 46, 64, 84})
+                if (t == voll + wann) zeige(w, (std::string("kraftlauf-") + z.name + "-" + std::to_string(wann + 2)).c_str());
+        }
+    }
+    return 0;
+}
 static int spielBilder() {
     {
         stand::Stand s;
@@ -2708,7 +2750,7 @@ static int titelBilder() {
 int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
-         willWesen = false, willDorf = false, willSpiele = false, willTitel = false;
+         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
     std::string willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
@@ -2717,6 +2759,7 @@ int main(int c, char** v) {
         willWesen |= !strcmp(v[i], "--wesen");
         willKarte |= !strcmp(v[i], "--karte");
         willSpiele |= !strcmp(v[i], "--spielbilder");
+        willLauf |= !strcmp(v[i], "--kraftlauf");
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
         if (!strcmp(v[i], "--wertung")) willWert = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         if (!strcmp(v[i], "--bosse")) willBoss = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
@@ -2781,6 +2824,7 @@ int main(int c, char** v) {
     if (willDorf) return dorfBilder();
     if (willTitel) return titelBilder();
     if (willSpiele) return spielBilder();
+    if (willLauf) return kraftlaufBilder();
     if (willArena) return arenaBilder(willArena);
     if (willBoss >= 0) return bossBilder(willBoss);
     if (willWert >= 0) return wertBilder(willWert);

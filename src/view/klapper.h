@@ -148,7 +148,7 @@ static void klBoden(const Welt& w, int i) {
         kreis(p.pos, .06f, r * v, mitA({160, 246, 240, 255}, .8f * (1 - v)), .12f);
     }
     if (p.graebt > 5) {  // hier kommt er heraus
-        const float v = float(p.graebt) / w.w.k.grab_lang;
+        const float v = std::min(1.f, float(p.graebt) / (p.kraftlauf ? 60 : w.w.k.grab_lang));
         kreis(p.pos, .055f, w.w.k.grab_radius, mitA(SPF[i], .35f + .3f * v), .1f, .1f);
         kreis(p.pos, .06f, w.w.k.grab_radius * v, {255, 226, 120, 200}, .08f);
     }

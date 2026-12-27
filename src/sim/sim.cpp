@@ -818,7 +818,7 @@ void Welt::auswahlStarten() {
         p.zeiger = 0;
         p.gewaehlt = false;
         p.laeuft = p.halten = p.rennt = p.voll = false;
-        p.ladung = 0;
+        p.ladung = p.graebt = p.kraftlauf = 0;
         p.anvisiert = -1;
         p.schub = p.gleit = {};
         if (p.z == SZ::Blase) befreie(int(&p - sp.data()), -1);

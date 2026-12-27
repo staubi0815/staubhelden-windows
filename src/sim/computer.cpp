@@ -690,9 +690,11 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     uint32_t lang = uint32_t(w.takt / 150 * 31 + i * 17) % 100;
     bool laden = p.ladung > 8 || (lang < 25 + 45 * k && nahe >= 2);
     if (weit < (ritter ? reich + .4f : tamo ? 2.3f : klapper ? 5.4f : 9.f) || p.ladung > 8) {
-        if (laden)
+        if (laden) {
             e.angriff = p.ladung <= w.ladezeit(i) + int((1 - k) * 25);
-        else
+            // Voll geladen und eine ganze Reihe vor sich: Kraft-Sprint mitten hindurch
+            if (e.angriff && w.kampf >= 0 && k > .3f && nahe >= 3 && weit < 6.5f && lang % 3 == 0 && w.darfKraftlauf(i)) e.weg = norm(d), e.renn = !p.vorher.renn;
+        } else
             e.angriff = zf < .35f + k * .65f && w.takt % 6 < 3;
     }
     e.spezial = nahe >= 3 && zf < k && w.takt % 8 < 4;

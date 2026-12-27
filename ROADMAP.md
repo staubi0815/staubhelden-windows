@@ -3,11 +3,10 @@
 Was wir vorhaben, in dieser Reihenfolge. Termine gibt es keine, es ist ein Feierabendprojekt.
 
 ## Als Nächstes
-1. **Kraft-Sprint:** Attacke aufladen, dann rennen. Jeder Held macht daraus etwas anderes
-2. **Arena mit Wegen:** Nach jeder Welle wird jeder in Angriff, Spezialattacke oder Schutz stärker. Dazu Schadenszahlen
-3. **Fähigkeiten in der Kampagne:** Nach bestimmten Leveln lernt ein Held etwas dazu und behält es
-4. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
-5. **Version 1.0**
+1. **Arena mit Wegen:** Nach jeder Welle wird jeder in Angriff, Spezialattacke oder Schutz stärker. Dazu Schadenszahlen
+2. **Fähigkeiten in der Kampagne:** Nach bestimmten Leveln lernt ein Held etwas dazu und behält es
+3. **Wolkenlevel 46 bis 50 und das große Finale:** für alle, die es wirklich schwer mögen
+4. **Version 1.0**
 
 ## Dabei könnt ihr helfen
 - Mitspielen und melden, wo es hakt, zu leicht oder zu schwer ist oder wo man nicht versteht, was zu tun ist

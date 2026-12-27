@@ -1609,8 +1609,10 @@ int viewPlus = 1;
 bool viewSchlaeft[4] = {};
 int viewArt[4] = {1, 1, 1, 1};
 int viewKostuem[4] = {};
+static void kfLeeren();  // kraftlauf.h
 static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     noten.clear(), eff.clear(), worte.clear(), scherben.clear();
+    kfLeeren();
     meldungZeit = kreisZeit = 0;
     bannerZeit = 0;
     torBrach = pfahlTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
@@ -1918,6 +1920,9 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e);
 static bool klEreignis(const Welt& w, const Ereignis& e);
 static void klArmSpur(const Welt& w, const Geschoss& s);  // klapper.h
 static void klBoden(const Welt& w, int i);
+static bool kfEreignis(const Welt& w, const Ereignis& e);  // kraftlauf.h
+static void kfTakt(const Welt& w);
+static void kfHinweis(const Welt& w, const Ereignis& e);
 static void lzTakt(const Welt& w);
 static void ritterTaktBild(const Welt& w);
 static void lzZeile(const Welt& w);
@@ -2117,6 +2122,7 @@ void viewEreignisse(const Welt& w) {
                         .02f);
                 break;
             case EA::Voll:
+                kfHinweis(w, e);
                 plus(FA::Ring, e.pos, .7f, 1.5f, 14, {255, 240, 150, 255});
                 plus(FA::Funke, e.pos, .9f, 2.4f, 10, {255, 240, 170, 255});
                 ringsum(FA::Funke, e.pos, .9f, 8, .45f, 18, {255, 236, 140, 255}, .08f, .08f);
@@ -2674,7 +2680,7 @@ void viewEreignisse(const Welt& w) {
                 break;
             default:
                 if (!wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
-                    !rucksackEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
+                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
                     !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e))
@@ -2735,6 +2741,7 @@ void viewTakt(const Welt& w) {
     if (meldungZeit > 0 && bannerZeit <= 0) meldungZeit--;  // wartet, bis das Banner weg ist
     for (auto& t : worte) t.zeit++;
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
+    kfTakt(w);
     for (int i = 0; i < 4; i++) {
         if (bereitZeit[i] > 0) bereitZeit[i]--;
         if (leerZeit[i] > 0) leerZeit[i]--;
@@ -2742,7 +2749,7 @@ void viewTakt(const Welt& w) {
         if (ringZeit[i] > 0) ringZeit[i]--;
         if (w.sp[i].aktiv && w.sp[i].vorher.kreuz >= 0 && w.sp[i].vorher.kreuz % 2 == 0 && w.sp[i].gelernt && w.ruhig() && !w.wahlZeit)
             ringZeit[i] = std::max(ringZeit[i], 44);
-        if (w.sp[i].aktiv && w.sp[i].z == SZ::Rolle && !w.sp[i].graebt && w.sp[i].t % 5 == 2)
+        if (w.sp[i].aktiv && w.sp[i].z == SZ::Rolle && !w.sp[i].graebt && !w.sp[i].kraftlauf && w.sp[i].t % 5 == 2)
             plus(FA::Staub, w.sp[i].pos, .15f, .5f + zf() * .2f, 18, {255, 250, 232, 255}, {0, .008f, 0}, zf() * 360);
         auto& p = w.sp[i];
         if (!p.aktiv || w.wahlZeit) continue;
@@ -4212,6 +4219,7 @@ void viewText(const char* t, float x, float y, float g, Color f, int a) {
 static Vector3 heldOrt[4];  // hier wurde er zuletzt gezeichnet
 static int heldTakt[4];
 #include "klapper.h"
+#include "kraftlauf.h"
 #include "jux.h"
 static std::string uhrzeit(int takte) { return TextFormat("%d:%02d", takte / TAKT / 60, takte / TAKT % 60); }
 #include "wertung.h"
@@ -4232,7 +4240,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("Cheer"), w.takt * .4f + i * 7, true);
     else if (juPose(w, i, f, b)) {
     }
-    else if (p.held == Held::Klapper && klPose(w, i, f, b)) {
+    else if (p.kraftlauf && kfPose(w, i, f, b)) {
+    } else if (p.held == Held::Klapper && klPose(w, i, f, b)) {
     } else if (w.schlacht.warf[i] > 0 && p.z == SZ::Frei && w.spiel.art == SA::Schlacht)
         pose(f, b, A("Throw"), 9 + (16 - w.schlacht.warf[i]) * 1.1f, false, .5f);
     else if (w.spiel.art == SA::Glocken && w.glocken.schlug[i] > 0 && p.z == SZ::Frei)
@@ -4418,14 +4427,14 @@ static void spielerBild(const Welt& w, int i) {
     const bool bald = p.kraft != Kr::Keine && p.kraftZeit < KRAFT_BALD && w.takt / 6 % 2;
     if (p.held == Held::Klapper) klArme(w, i, f, b);
     if (p.taucht) klKopfueber(f, b);
-    if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b)) return;
+    if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b) || kfLicht(w, i)) return;
     y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i) + gbDeck(w, i) + psDeck(w, i) + grDeck(w, i);
     V2 wo = p.pos;
     if (!schlSitzt(w, i, wo, y)) return;
     rollSitzt(w, i, wo, y);
     lzSitzt(w, i, wo, y);
     if (w.spiel.art == SA::Talfahrt) y += sinf(fahrtNick(w)) * laengs(p.pos - w.karren.pos, w.karren.blick);
-    y += p.y;
+    y += p.y + kfHoch(w, i);
     if (p.hopps > 0) y += 1.4f * sinf(PI * p.hopps / 26.f);
     if (const float v = klSatz(w, i); v < 1) y += .95f * sinf(PI * v) - .5f * (1 - std::min(1.f, v * 5));
     if (p.kraft == Kr::Stern || bald) {  // goldener Schimmer, am Ende blinkt es
@@ -5117,7 +5126,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     meisterFigur(w), ritterFigur(w);
     takteSeit = 0;
     lagen.clear();
-    klTeile(w);
+    klTeile(w), kfTeile(w);
     pfahlBild(w), kraftBild(w), baerBild(w);
     if (w.level) {
         dingeBild(w);
@@ -5349,17 +5358,18 @@ void viewHilfe(const Welt& w) {
     const char* hu[HELDEN] = {"Ansturm, halten: rennen", "Teleport, halten: rennen", "Rolle, halten: rennen",
                               "Rolle, halten: rennen", "graben, halten: weiter"};
     const char* luft[HELDEN] = {"springen, +A: Sturzhieb", "springen, lang: schweben", "springen, +A: Pfeilhagel", "springen, +A: Stampfer", "springen, +A: Hüpfkopf"};
+    const char* kf[HELDEN] = {"geladen: Wirbelwind", "geladen: Zauberspur", "geladen: Pfeilrolle", "geladen: rollendes Totem", "geladen: Knochengraben"};
     const char* sp[HELDEN] = {"Wirbel (Stern)", "Zauberkreis (Stern)", "Pfeilregen (Stern)", "Riesentotem (Stern)", "Kopf-Kegeln (Stern)"};
     for (int i = 0; i < 4; i++) {
         if (!w.sp[i].aktiv || !viewArt[i]) continue;
         int h = int(w.sp[i].held);
         bool e = viewArt[i] == 2;
-        const int zeilen = w.taschen ? 8 : 7;  // ohne Rucksack ist ZR frei
+        const int zeilen = w.taschen ? 9 : 8;  // ohne Rucksack ist ZR frei
         float x = 24 + i * 312.f, y = 620 - 28.f * zeilen;
         DrawRectangleRounded({x - 8, y - 10, 292, 14 + 28.f * zeilen}, .14f, 8, {40, 30, 62, 225});
-        const char* voll[8] = {"A", "B", "X", "Y", "R", "ZL", "L", "ZR"};
-        const char* quer[8] = {"rechts", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
-        const char* was[8] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", luft[h], sp[h], "helfen, öffnen, heben", hu[h],
+        const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", "L", "ZR"};
+        const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
+        const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
                               ab[h], "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         int bilder = 0;  // schon ausgesuchte Verbesserungen
         for (int v = 0; v < 4; v++)
@@ -5367,7 +5377,7 @@ void viewHilfe(const Welt& w) {
                 DrawTexturePro(tSymbol, sym(symbolVb(v)), {x + bilder * 44.f, y - 58, 42, 42}, {}, 0, WHITE);
         for (int n = 0; n < zeilen; n++) {
             viewText(e ? quer[n] : voll[n], x + 6, y + n * 28.f, 25, {255, 220, 110, 255});
-            viewText(was[n], x + (e ? 76 : 44), y + n * 28.f + (e ? 3 : 1), e ? 20 : 23, WHITE);
+            viewText(was[n], x + (e ? 76 : n == 1 ? 56 : 44), y + n * 28.f + (e ? 3 : 1), e ? 20 : 23, WHITE);
         }
     }
 }

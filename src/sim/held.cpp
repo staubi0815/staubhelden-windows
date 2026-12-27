@@ -727,6 +727,7 @@ void Welt::befreie(int i, int retter) {
 void Welt::spieler(int i, const Eingabe& roh) {
     auto& p = sp[i];
     if (!p.aktiv) return;
+    if (p.z != SZ::Rolle) p.graebt = p.kraftlauf = 0;  // gleich hier: Viele Minispiele kehren weiter unten vorher um
     const auto& h = w.held[int(p.held)];
     Eingabe e = roh;
     const bool nurHilfe = e.hilf && !e.sprung;  // Y am großen Controller rollt und rennt nicht
@@ -944,6 +945,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (*z > 0) --*z;
     if (!p.spurtZeit) p.spurt = 0;
     if (p.graebt && p.z != SZ::Rolle) p.graebt = 0;
+    if (p.kraftlauf && p.z != SZ::Rolle) p.kraftlauf = 0;
     if (p.taucht && p.z != SZ::Luft) p.taucht = false;
     if (p.hMerken > 0) p.hMerken--;
     if (p.stein || p.z == SZ::Blase) neuH = false;
@@ -1022,7 +1024,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     // kurz
     if (neuS && p.energie >= 50 && p.z != SZ::Blase && p.z != SZ::Spezial && p.z != SZ::Kegeln) p.xMerken = 40;
     if (p.xMerken > 0 && p.energie >= 50 && p.fest <= 0 &&
-        (p.z == SZ::Angriff || p.z == SZ::Schild || p.z == SZ::Getroffen || p.z == SZ::Luft || (p.z == SZ::Rolle && p.t > 8 && !p.graebt)))
+        (p.z == SZ::Angriff || p.z == SZ::Schild || p.z == SZ::Getroffen || p.z == SZ::Luft || (p.z == SZ::Rolle && p.t > 8 && !p.graebt && !p.kraftlauf)))
         p.z = SZ::Frei, p.voll = false;
     // Kein Druck geht verloren: Was gerade nicht geht, kommt gleich danach. Rolle und Schild brechen den Ausklang eines
     // Schlages ab, die Rolle auch den einer Spezialattacke
@@ -1096,6 +1098,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         case SZ::Rolle: {
             tempo = 0;
             drehen = false;
+            if (p.kraftlauf) {
+                kraftlaufen(i, e);
+                break;
+            }
             if (p.graebt) {
                 graben(i, e);
                 break;
@@ -1312,6 +1318,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 }
             } else if (p.hMerken > 0)
                 springen(i);
+            else if ((neuR || (neuY && !nurHilfe)) && darfKraftlauf(i))
+                kraftlaufStarten(i, e.weg);
             else if (((neuY && !nurHilfe) || neuR || p.yMerken > 0) && p.sprungPause == 0)
                 p.yMerken = 0, sprung(i, e.weg);
             else if (p.held == Held::Ritter && e.abwehr) {

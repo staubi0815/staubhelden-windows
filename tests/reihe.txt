@@ -99,6 +99,7 @@ test_hof
 test_kanonen 3
 test_katapult
 test_klapper
+test_kraftlauf
 test_klassiker
 test_koenig 6
 test_kraft
