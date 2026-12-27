@@ -158,7 +158,7 @@ bool Welt::glockenSpiel() {
     if (l.t < l.lang * l.schlag + l.fenster + 20) return true;
     const float gut = l.soll ? float(l.getroffen) / l.soll : 1;
     if (gut < glockenQuote()) {
-        l.versuch++, l.pause = RUHE;
+        l.versuch += mitgemacht(), l.pause = RUHE;
         melde(EA::GsNochmal, feldMitte(), gut);
         return true;
     }

@@ -164,6 +164,23 @@ static void schlZeichen(const Welt& w) {
     if (!schlLaeuft(w) || w.wellenPause > 0 || w.spiel.t <= 0) return;
     auto& s = w.schlitten;
     const int runde = std::max(1, w.spiel.runde);
+    const bool eng = w.spielerzahl() > 2;  // zu viert stehen große Tasten im Weg: jeder bekommt eine kleine in seiner Farbe
+    auto klein = [&](Vector2 m, int i, int welche, const char* text) {
+        m = {std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 34, 150.f, 540.f)};
+        DrawCircleV(m, 24, {40, 30, 62, 235});
+        DrawRing(m, 21, 26, 0, 360, 32, SPF[i]);
+        if (viewArt[i] == 2) punkte(m.x, m.y, welche == 4 ? 1 : 2, WHITE, .8f);
+        else viewText(welche == 4 ? "R" : "B", m.x, m.y - 16, 32, WHITE, 1);
+        viewText(text, m.x, m.y - 60, 30, {190, 255, 200, 255}, 1);
+    };
+    std::array<Vector2, 4> ring{};  // Fahren zwei nebeneinander, rücken ihre Tasten auseinander, und nur bei einer steht der Text
+    int ringe = 0;
+    auto frei = [&](Vector2 m) {
+        for (int runden = 0; runden < 4; runden++)
+            for (int k = 0; k < ringe; k++)
+                if (fabsf(ring[size_t(k)].x - m.x) < 110 && fabsf(ring[size_t(k)].y - m.y) < 80) m.x = ring[size_t(k)].x + (ring[size_t(k)].x > 1000 ? -112.f : 112.f);
+        return ring[size_t(ringe++)] = m;
+    };
     for (int i = 0; i < 4; i++) {
         auto& r = s.r[i];
         if (!w.sp[i].aktiv || !viewArt[i] || r.kugel || s.aus) continue;
@@ -177,14 +194,21 @@ static void schlZeichen(const Welt& w) {
             if (r.rast) gelernt[i]++;
             if (runde == 1 && w.spiel.t > 150 && gelernt[i] < 40 && r.schwung > .5f && r.hops < 0 && w.schlStamm(i) <= 0 && r.wackelt <= 0) {
                 const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
-                tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}, 0, viewArt[i] == 2, "halten: schneller!", w.takt, false, 4);
+                const bool erster = !ringe;
+                if (eng) {
+                    klein(m, i, 4, erster ? "halten: schneller!" : ""), ringe++;
+                    continue;
+                }
+                tastenRing(frei({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}), 0, viewArt[i] == 2, erster ? "halten: schneller!" : "", w.takt, false, 4);
                 continue;
             }
         }
         if (r.hops >= 0 || runde > 2) continue;
         if (w.schlStamm(i) <= 0 || r.bereit) continue;  // die Taste erscheint, sobald ein Druck zählt
         const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
-        tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}, 0, viewArt[i] == 2, "hüpfen!",
+        const bool erster = !ringe;
+        if (eng) klein(m, i, 2, erster ? "hüpfen!" : ""), ringe++;
+        else tastenRing(frei({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}), 0, viewArt[i] == 2, erster ? "hüpfen!" : "",
                    w.takt * 2, false, 2);
     }
     if (!s.geplatzt && !s.alle && s.abstand < 5) {

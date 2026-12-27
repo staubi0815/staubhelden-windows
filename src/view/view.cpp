@@ -5376,17 +5376,26 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         rucksackZeichen(w);
         pfahlZeichen(w);
         wgZahlenBild(w);
+        const float meldungY = w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84;
+        std::vector<Rectangle> voll;  // hier steht schon Text, das nächste Wort rückt darunter
+        if (meldungZeit > 0 && bannerZeit <= 0)
+            if (const float b = MeasureTextEx(schrift, meldung, 38, 0).x; b > 0) voll.push_back({640 - b / 2, meldungY, b, 38});
         for (auto& t : worte) {
             Vector2 m = vonVorn(w) ? bildOrt({t.p.x, t.p.z, kMitte.z}, kam) : bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
             if (antwortDeckt(m)) continue;
             float auf = std::min(1.f, .6f + t.zeit * .08f);
-            viewText(t.t, std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - 20, 80.f, 580.f), 38 * auf,
-                     mitA(t.f, (60 - t.zeit) / 14.f), 1);
+            const float br = MeasureTextEx(schrift, t.t, 38, 0).x, x = std::clamp(m.x, std::max(110.f, br / 2 + 10), std::min(1170.f, 1270 - br / 2));
+            Rectangle platz{x - br / 2, std::clamp(m.y - 20, 80.f, 580.f), br, 36};
+            for (int k = 0; k < 4; k++)
+                for (auto& q : voll)
+                    if (CheckCollisionRecs(platz, q)) platz.y = q.y + q.height + 1;
+            voll.push_back(platz);
+            viewText(t.t, x, platz.y, 38 * auf, mitA(t.f, (60 - t.zeit) / 14.f), 1);
         }
         ratBand(w);
         antwortBild(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, meldungY, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) wgKarten(w);
     if (w.gewonnen && w.level) {

@@ -239,7 +239,7 @@ bool Welt::tpSpiel() {
             g.x += .14f, g.y += .12f;
     }
     if (s.faden <= 0) {  // zerfranst: noch einmal von vorn, die Mäuse nähen ihn schnell
-        s.versuch++, s.pause = 110, s.kristalle = s.sicher;
+        s.versuch += mitgemacht(), s.pause = 110, s.kristalle = s.sicher;
         s.dinge.clear(), s.geier.fill({}), s.haengt.fill(0);
         return melde(EA::TpNochmal, m, float(s.versuch)), true;
     }

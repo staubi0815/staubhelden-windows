@@ -175,7 +175,7 @@ bool Welt::wlSpiel() {
     const int fort = int(std::count_if(s.kind.begin(), s.kind.end(), [](auto& q) { return q.z != 0; }));
     if (fort >= WL_FORT) {  // zu viele fort: alle krabbeln heim, dieselbe Flut noch einmal
         for (auto& q : s.kind) q.z = 0, q.wer = -1, q.o = q.heim, q.t = 0;
-        s.versuch++, s.flut = 0, s.pause = PAUSE;
+        s.versuch += mitgemacht(), s.flut = 0, s.pause = PAUSE;
         melde(EA::WlNochmal, m, float(s.versuch));
         return true;
     }

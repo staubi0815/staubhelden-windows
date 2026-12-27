@@ -50,7 +50,7 @@ void Welt::sxAntwort(int i) {
         for (int k = 0; k < MAX_SPIELER; k++)
             if (sp[size_t(k)].aktiv) gutschrift(k, 4);
     } else
-        s.versuch++;
+        s.versuch += mitgemacht();
     melde(alle ? EA::SxRichtig : EA::SxFast, sxPlatte(), float(s.richtig), El::Kein, {float(i), float(s.ist.size())});
 }
 bool Welt::sxHeld(int i, bool neuA, bool neuY) {  // wahr: Y ist verbraucht

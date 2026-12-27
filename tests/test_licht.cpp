@@ -158,6 +158,13 @@ int main(int n, char** a) {
         PRUEFE(frei > .7f);
         PRUEFE(freund < .12f && freund >= 0);
         PRUEFE(hand < .5f && hand > .2f);
+        for (int b = 0; b < 2; b++) {  // mit Funkel in der Hand geht kein R und kein B, das zeigt ein rotes X
+            auto y = x;
+            E4 e{};
+            (b ? e[0].hoch : e[0].renn) = true, e[0].weg = {1, 0};
+            y.tick(e);
+            PRUEFE(gab(y, EA::GehtNicht) && y.sp[0].z == SZ::Frei);
+        }
         {  // Zuwerfen und fangen
             auto y = x;
             y.sp[2].pos = y.sp[0].pos + V2{5, 0};

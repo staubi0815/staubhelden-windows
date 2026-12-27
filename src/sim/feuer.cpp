@@ -179,7 +179,7 @@ bool Welt::lfSpiel() {
                 q.z = 4, s.staub = WISCHEN + n / 2, s.gepustet++;
                 melde(EA::LfPustet, lfOrt(q.o), float(s.gepustet));
                 if (const int d = lfDarf(); d && s.gepustet >= d) {
-                    s.versuch++, lfRunde();
+                    s.versuch += mitgemacht(), lfRunde();
                     melde(EA::LfNochmal, m, float(s.versuch));
                     return true;
                 }

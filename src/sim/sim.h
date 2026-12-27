@@ -216,6 +216,8 @@ struct Spiel {
     int wen = -1, wurf = 0, schlaege = 0;  // wer zuletzt an der Reihe war, wie lange der Riesenapfel schon fliegt
     float eile = 0;                        // gemeinsame Fahrt: So viele der Menschen halten R, 1 = alle
     uint8_t eilt = 0;                      // je Held ein Bit
+    std::array<int, 4> verzogen{};         // Apfel-Tennis: viel zu früh geschlagen, so lange klappt kein Schlag
+    uint8_t gemerkt = 0;                   // etwas zu früh gedrückt: Der Schlag kommt im richtigen Augenblick
 };
 constexpr float FAHRT_RUNDE = 96;  // so lang ist einer der drei Abschnitte
 constexpr float FAHRT_RAMPE = 7.44f, FAHRT_KANTE = 2.1f;  // Länge und Höhe der Sprungrampe am Ende
@@ -224,7 +226,7 @@ struct Hindernis {
     FD art;
     V2 pos;
     bool weg = false;
-    int t = 0;  // Kuchen: unter 0 noch in der Luft
+    int t = 0;  // Kuchen: unter 0 noch in der Luft. Stamm: unter 0 schon darübergeholpert
     V2 von;
 };
 struct Fahrt {  // Karren ohne Bremse
@@ -443,7 +445,7 @@ struct Schneewurf {
 struct Schlacht {
     int platz = -1, nr = 0;
     float ab = 0, mitte = 0;  // hier beginnt der erste Abschnitt, hier verläuft die Schlucht
-    std::array<int, 4> seite{-1, -1, -1, -1}, schicht{}, schmilzt{}, mann{}, ladung{}, ruhe{}, warf{}, fern{}, ruht{};
+    std::array<int, 4> seite{-1, -1, -1, -1}, schicht{}, schmilzt{}, mann{}, ladung{}, will{}, ruhe{}, warf{}, fern{}, ruht{};
     std::vector<Schneeburg> burg;
     std::array<Scheibe, 2> scheibe;             // je Seite, immer die am nächsten Tor
     std::array<std::array<int, 2>, 8> tor{};    // seit so vielen Takten offen, 0: zu
@@ -507,6 +509,7 @@ struct Fussball {
     int pause = 0, jubel = 0, tore = 0, gegen = 0, fertig = 0, versuch = 0, letzter = -1;  // jubel unter 0: sie
     V2 fleck;        // hier war der Ball zuletzt, bevor er weiterkam
     int klemmt = 0;  // so lange kommt er schon nicht mehr davon weg
+    uint8_t holt = 0;  // je Held ein Bit: hat am Ball A gedrückt, der Schuss kommt beim Loslassen
 };
 // Glühwürmchen fangen
 constexpr int WU_MAX = 40, WU_FALTER = 6, WU_SCHWEIF = 6;
@@ -2182,6 +2185,7 @@ struct Spieler {
     float rettung = 0;                        // in der Blase: 0 … 1, bis sie platzt
     int hilfe = 0, retter = -1, rettet = -1;  // hilfe: gerade hält jemand Y. rettet: wen dieser Held befreit
     int oeffnet = -1;                         // Truhe, die dieser Held gerade öffnet
+    bool tippt = false;                       // hat Y erst am geladenen Katapult gedrückt, nicht schon beim Laden
     bool stein = false;                       // trägt einen Stein fürs Katapult
     int stemmt = 0;                           // hält gerade einen Griff vom Zweier
     int zieht = -1;                           // am Bandende dieser Mumie
@@ -2518,6 +2522,7 @@ struct Stueck {  // springt aus der Truhe, je Held eines in seiner Farbe
     int t = 0, fuer = 0;
 };
 
+enum class GN : uint8_t { Frueh, SchweifVoll, MitFunkel, YLaenger, ZumBach, MitStein };  // Warum eine Taste im Minispiel gerade nichts bringt
 enum class EA : uint16_t {
     Treffer,
     Staub,
@@ -3092,6 +3097,7 @@ enum class EA : uint16_t {
     WertLos, WertPunkt, WertFehler, WertKnapp, WertEnde,  // wert: so viele Punkte, nach.x: ein Staubkristall, nach.z: wer
     StkWaechst, StkSog, StkHustet, StkHaende, StkKlatscht, StkSinkt, StkTaucht, StkZielt, StkPatscht, StkErinnert, StkPlumpst, StkLaedt, StkSchuss, StkLuft, StkDecke, StkSturm, StkSpielt, StkKlingt, StkStille, StkRing, StkUmarmt, StkGeschafft, Starker, Nachschub, Portal, LunteZischt, KippHopst, KippFaellt, KippTritt, KippBricht, KippKlonk, KippHoch, GolemTritt, GolemHebt, GolemFels, GolemStampft, TrollHaut, TrollNascht, TrollSatt, TrollKeks, MagusWeg, MagusDa, MagusZaubert, MagusWirkt, MagusKonfetti, TrugPlatzt, SchuetzSpannt, SchuetzSchuss, SchuetzOha, SchuetzRegen, HexeStellt, HexeWirft, KesselDa, KesselBrodelt, KesselSpuckt, KesselUm, SchatzGraebt, SchatzPuste, SchatzVerliert, SchatzWeg, SchatzGefangen,  // Starker: ein großer Gegner stapft herein. Portal: nach = dort kommen alle an. Gibt: nach = Freund, wie viel er hat. Kühlt oben: Kühlt: nach = Zellen, wie viele Spuren
     JuPunkt, JuStern, JuLos, JuRiese, JuPlumps, JuRieseTreffer, JuFertig, JuMuster, JuBricht, JuLandet, JuWirft, JuSahne, JuHeldSahne, JuMampf, JuBauch, JuPling, JuPlatsch, JuBums, JuTritt, JuHopst, JuFedert, JuPeng, JuVersuch, KlGlanz, KlMatt, KlTorte, KlLiegt, KlNimmt, KlWirft, KlPlatsch, KlSprung, KlLandet, KlRegen,  // Punkt: wert = Held, nach = Punkte, Höhe,
+    GehtNicht,  // Taste im Minispiel, die gerade nichts bringt: rotes X und warum. wert = Held, nach.x = GN
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
 };
@@ -3658,6 +3664,8 @@ struct Welt {
     void tick(const std::array<Eingabe, MAX_SPIELER>& ein);
     int spielerzahl() const;
     int mitspieler() const;            // ohne die, die ihren Controller weggelegt haben: für sie kommen keine Gegner mit
+    bool gelenkt() const;     // ein Mensch oder ein Computerfreund ist dabei. Fährt der Karren ganz allein, kommt er nicht heil unten an
+    bool mitgemacht() const;  // jemand hat gerade eben noch mitgespielt. Nur dann wird es nach einem Fehlversuch leichter
     bool dabei(int i) const { return sp[size_t(i)].aktiv && (sp[size_t(i)].computer || takt - sp[size_t(i)].regt < 40 * TAKT); }
     int gegnerzahl() const;
     int erzeuge(Art a, V2 pos, bool einzeln = false);  // eine Socke bringt die andere gleich mit
@@ -3723,6 +3731,7 @@ struct Welt {
     float katapultR(const Ding& d) const { return d.hilfT > 0 ? RIESEN_R : STEIN_R; }
     float fahrtHoehe() const;
     bool fahrtStamm() const;
+    int apfelHaengt() const { constexpr int H[STUFEN] = {40, 26, 18, 12}; return H[int(stufe)]; }  // so lange hängt der Tennisapfel vor dem Helden
     float fahrtTempo(int runde) const;
     V2 fahrtSitz(int i) const;
     Eingabe fahrtComputer(int i, float koennen) const;
@@ -3925,6 +3934,7 @@ private:
     void apfelWurf(int i);
     void apfelTakt(int i);
     void apfelZurueck(int i, int held);
+    void tennisHeld(int i, Eingabe& e, bool& neuA, bool& losA);
     void dingeFest(V2& p, float r, V2 will, float y = -1) const;  // y: Höhe eines Helden, Gegner haben keine
     void podestTakt();
     void itemWaehlen(int i, int um);
@@ -3937,6 +3947,8 @@ private:
     void steinLos(V2 von, V2 nach, int dauer, float r, int wer);
     bool katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS);
     bool steinTun(int i, int k);
+    V2 steinTraf;           // hier traf zuletzt ein Stein
+    int steinWann = -999;
     void fahrtStarten();
     void fahrtHeld(int i, const Eingabe& e, bool huepft);
     void fahrtRumst();
@@ -3994,7 +4006,7 @@ private:
     void rollBauen();
     void rollNeu(V2 wo, float r);
     void rollStarten();
-    bool rollHeld(int i, bool neuA);
+    bool rollHeld(int i, const Eingabe& e, bool neuA, bool& neuR, bool& neuY);
     void rollPhysik();
     void rollSchluckt(int g);
     void rollRand(V2& p, float r) const;
@@ -4126,6 +4138,7 @@ private:
     void fussTritt(V2 r, float kraft, float hoch, int wer, bool feuer);
     void fussPurzelt(int i, V2 r, int dauer);
     void fussHelden();
+    void fussHeld(int i, Eingabe& e, bool& neuA, bool& losA);
     void fussKicker();
     bool fussBall();
     bool fussSpiel();

@@ -94,7 +94,7 @@ void Welt::irrTakt() {
                 hopsen(j, V2{g.a - 3.5f, g.z[1] + (float(j) - 1.5f) * 1.2f}, 70);
                 melde(EA::IrrFalsch, von, float(m), El::Kein, {float(j), float(k)});
             }
-            s.versuch++, s.seit = takt;
+            s.versuch += mitgemacht(), s.seit = takt;
             if (stufe >= Stufe::Schwer) irrWuerfeln(k), s.t = 0;
             else s.aus[size_t(l)] = true;
         }

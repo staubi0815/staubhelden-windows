@@ -552,6 +552,12 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
     if (nr >= 120 && nr < 120 + int(std::size(MITTEN))) return &MITTEN[nr - 120];
     if (nr > 80 && nr <= 80 + int(std::size(BOSS))) return &BOSS[nr - 81];
     if (nr >= 60 && nr < 60 + int(std::size(AUFGABE))) return &AUFGABE[nr - 60];
+    static const Anleitung TORE = {"Fußball!",
+                                   "Schießt so viele Tore, wie ihr könnt!",
+                                   {{"S", "In den Ball laufen: Er rollt mit euch"},
+                                    {"A", "Schießen, halten: Feuerschuss"},
+                                    {"A", "Knochlinge umhauen, bevor sie schießen"}}};
+    if (nr == int(SA::Fussball) && w.frist()) return &TORE;
     if (nr > 0 && nr <= int(std::size(SPIEL))) return &SPIEL[nr - 1];
     return nullptr;
 }

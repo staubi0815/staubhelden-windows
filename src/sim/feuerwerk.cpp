@@ -137,7 +137,7 @@ bool Welt::fwSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++) s.vorrat[size_t(i)] = std::min(float(FW_VORRAT), s.vorrat[size_t(i)] + 1.f / float(LADEN[st]));
     if (s.dunkel) {  // alle Lichter aus: noch einmal von vorn, mit weniger Funken
         if (++s.dunkel < DUNKEL) return true;
-        s.versuch++, s.licht.fill(true);
+        s.versuch += mitgemacht(), s.licht.fill(true);
         fwWelle();
         melde(EA::FwNochmal, lavaOrt({FW_LANG / 2, 0}), float(spiel.runde));
         return true;

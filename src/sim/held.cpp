@@ -474,6 +474,11 @@ void Welt::angriffStarten(int i, V2 weg) {
         for (auto& g : ge)
             if (g.lebt && g.art == Art::Ball && g.z == GZ::Ansage && laenge(g.pos - p.pos) < 5)
                 p.blick = norm(g.pos - p.pos), stick = false;
+    if (spiel.art == SA::Wuermchen && !stick) {  // ohne Stick schnappt er nach dem nächsten Glühwürmchen
+        float nah = 2.1f;
+        for (auto& q : wuerm.w)
+            if (const float l = laenge(q.pos - p.pos); q.da && q.wer < 0 && q.ruhe <= 0 && l < nah && l > .1f) nah = l, p.blick = norm(q.pos - p.pos);
+    }
     const int glocke = btGlockeNah(i);
     int z = glocke >= 0 ? -1 : p.anvisiert;
     if (z < 0 && glocke < 0)
@@ -798,7 +803,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
-    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuY)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (gkLaeuft() && gkHeld(i, e)) return;
     if (psLaeuft() && psHeld(i, e)) return;
@@ -812,7 +817,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
+    if (lrLaeuft() && lrHeld(i, e, neuA, neuH)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
@@ -835,7 +840,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (neuA) lichtPust(i);
         neuA = losA = neuS = e.angriff = e.spezial = false;
     }
-    if (roll.da && rollHeld(i, neuA)) return;
+    if (roll.da && rollHeld(i, e, neuA, neuR, neuY)) return;
+    if (spiel.art == SA::Tennis && !gewonnen) tennisHeld(i, e, neuA, losA);
+    if (spiel.art == SA::Fussball && !gewonnen) fussHeld(i, e, neuA, losA);
     if (spiel.art == SA::Schlacht && spiel.runde && !gewonnen) {  // hier fliegen nur Schneebälle
         if (schlachtHeld(i, e, neuA)) return;
         neuA = losA = neuS = e.angriff = e.spezial = false;
@@ -953,6 +960,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (lichtTraegt() == i) {
         lichtHeld(i, e, neuA, neuS);
+        if ((neuR || neuH) && p.z == SZ::Frei) melde(EA::GehtNicht, p.pos, float(i), El::Kein, {float(GN::MitFunkel), 0});
         neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = false;
         if (blaseBei(i) < 0) neuY = e.sprung = false;  // mit Funkel rennt und rollt niemand
     }
@@ -973,6 +981,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (p.kraftlauf && p.z != SZ::Rolle) p.kraftlauf = 0;
     if (p.taucht && p.z != SZ::Luft) p.taucht = false;
     if (p.hMerken > 0) p.hMerken--;
+    if (neuH && p.stein && spiel.art != SA::Keins && p.z != SZ::Blase) melde(EA::GehtNicht, p.pos, float(i), El::Kein, {float(GN::MitStein), 0});
     if (p.stein || p.z == SZ::Blase) neuH = false;
     if (neuH && p.z != SZ::Luft) p.hMerken = MERKT;
     p.yFrisch = neuY ? 30 : e.sprung ? std::max(0, p.yFrisch - 1) : 0;

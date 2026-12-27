@@ -117,7 +117,7 @@ bool Welt::loSpiel() {
     if (const int z = loZeit(); z > 0) {
         if (s.uhr == z - 10 * TAKT) melde(EA::LoKnapp, feldMitte());
         if (s.uhr >= z) {
-            s.versuch++, spiel.t = 0, loRunde(), s.pause = 0, s.kommt = 100;
+            s.versuch += mitgemacht(), spiel.t = 0, loRunde(), s.pause = 0, s.kommt = 100;
             melde(EA::LoNochmal, feldMitte(), float(s.versuch));
             return true;
         }

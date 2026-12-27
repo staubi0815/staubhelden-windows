@@ -1,0 +1,3 @@
+test_boss
+test_schnee
+test_ball

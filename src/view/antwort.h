@@ -59,6 +59,12 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
             break;
         case EA::SchildKling: hart(int(e.wert), "Schild! Kurz warten!"); break;
+        case EA::GehtNicht: {
+            static const struct { char taste; const char* text; } T[] = {{'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"}};
+            const auto& q = T[std::clamp(int(e.nach.x), 0, int(std::size(T)) - 1)];
+            nein(q.taste, q.text);
+            break;
+        }
         case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
         case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;

@@ -178,7 +178,7 @@ bool Welt::mbSpiel() {
     if (std::none_of(s.kugel.begin(), s.kugel.end(), [](auto& k) { return k.lebt; })) {
         if (s.neu <= 0) {  // die letzte ist weg
             if (stufe != Stufe::Leicht && --s.vorrat <= 0) {
-                s.versuch++, spiel.t = 0;
+                s.versuch += mitgemacht(), spiel.t = 0;
                 mbRunde();
                 s.neu = 120;
                 melde(EA::MbNochmal, feldMitte(), float(s.versuch));

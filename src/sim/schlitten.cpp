@@ -160,8 +160,8 @@ bool Welt::schlSpiel() {
         s.x += s.tempo * DT, s.dreht += s.tempo * DT / s.kugelR(q.runde);
         if (++s.alle < 100) return true;
         s.alle = 0;
-        const int puffer[STUFEN] = {99, 1, 0, 0};
-        if (++s.patzer > puffer[int(stufe)] + (hart() ? 0 : pech)) {
+        const int puffer[STUFEN] = {6, 0, 0, 0};
+        if (++s.patzer > (gelenkt() ? puffer[int(stufe)] + (hart() ? 0 : pech) : 0)) {
             neuerVersuch();
             return true;
         }
@@ -179,11 +179,12 @@ bool Welt::schlSpiel() {
     s.tempo += std::clamp(soll - s.tempo, -.16f, .1f);
     s.x += s.tempo * DT;
     if (q.runde < teile() && s.x > f.a.x + SCHL_AB + q.runde * SCHL_RUNDE) {
-        haltepunkt = q.runde++;
+        if (gelenkt()) haltepunkt = q.runde;
+        q.runde++;
         melde(EA::SpielRunde, {s.x, f.mitte().z}, float(q.runde));
     }
     // Die Kugel kommt langsam, aber sicher näher
-    const float druck[STUFEN] = {.75f, 1.4f, 1.75f, 2.35f};
+    const float druck[STUFEN] = {.75f, 1.65f, 2.2f, 2.5f};
     if (!s.geplatzt) {
         const float vorher = s.abstand;
         s.abstand -= s.aus ? std::min(0.f, s.tempo - 8) * DT * -1 : druck[int(stufe)] * (.9f + .1f * float(std::min(q.runde, 3))) * DT;

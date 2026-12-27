@@ -54,6 +54,17 @@ int main() {
         };
         halte(x.dinge[kat].pos + V2{0, 1.7f}, 40);
         PRUEFE(x.sp[0].schuetze == kat);
+        {  // nur angetippt: Das reicht nicht, und ein rotes X sagt es
+            auto y = x;
+            bool nein = false, schuss = false;
+            for (int t = 0; t < 40; t++) {
+                E4 e{};
+                e[0].sprung = t >= 10 && t < 15;
+                y.tick(e), nein |= gab(y, EA::GehtNicht), schuss |= t > 9 && gab(y, EA::KatapultSchuss);
+                if (t < 10) y.dinge[size_t(kat)].nr = 1;
+            }
+            PRUEFE(nein && !schuss);
+        }
         const V2 a = x.katapultZiel(x.dinge[kat]);
         E4 e{};
         e[0].sprung = true;
