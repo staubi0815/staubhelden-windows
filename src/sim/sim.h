@@ -66,6 +66,8 @@ enum class Art : uint8_t {
     Loewe,     // Ameisenlöwe, sitzt in seinem Trichter. Nur Geworfenes holt ihn heraus
     Mumie,     // Wickelmumie, von vorn dick eingepackt. Am losen Bandende zieht man sie zum Kreisel
     Kroko,     // Stammkrokodil, rollt quer heran. Nach dem Schnapper hält ihm einer das Maul zu
+    Knoten,    // Knotenschlange, ihr Leib versperrt den Weg. Kreuzt ihr Kopf ihn, ist sie verknotet
+    Nebelgeist,  // nur im Licht zu fassen
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -74,11 +76,11 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 30;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 32;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
-inline bool schwer(Art a) { return a == Art::Krieger || a == Art::Kipp || a == Art::Golem || a == Art::Troll || a == Art::Magus || a == Art::Kessel || a == Art::Kroko || a >= Art::Teil; }  // lässt sich kaum schieben und unterbrechen
+inline bool schwer(Art a) { return a == Art::Krieger || a == Art::Kipp || a == Art::Golem || a == Art::Troll || a == Art::Magus || a == Art::Kessel || a == Art::Kroko || a == Art::Knoten || a >= Art::Teil; }  // lässt sich kaum schieben und unterbrechen
 inline bool riesig(Art a) { return a >= Art::Golem && a <= Art::Schatz; }  // von Haus aus groß oder besonders
 inline bool kugelt(Art a) { return a == Art::Pustepilz || a == Art::Lunte; }  // ein Schlag schießt ihn davon
 enum class Stufe : uint8_t { Leicht, Mittel, Schwer, Hardcore };
@@ -180,8 +182,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 50;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 51;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1453,6 +1455,35 @@ struct Froschmaul {
     int t = 0, satt = 0, gesamt = 0, neu = 0, nr = 0, pause = 0, fertig = 0;
     int rutscht = 0;  // so oft ist die Zunge am Brummer abgerutscht, weil keiner half. Dann wird er müde
 };
+// 8-2, nebel.cpp
+constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 1.6f;  // NB_NIMMT: so nah an der Laterne wirkt Y
+struct Gabel {  // drei Gassen von a bis b, z ist ihre Mitte
+    float a = 0, b = 0;
+    std::array<float, 3> z{};
+};
+struct Irr {
+    std::array<int, 3> art{}, wen{};  // Spruch: 0 bei mir, 1 bei mir nicht, 2 bei X, 3 bei X nicht, 4 X flunkert
+    std::array<bool, 3> aus{};        // hier geht es nicht mehr hinein
+    int richtig = 0, versuch = 0, geloest = 0, t = 0, seit = -999, wer = -1;
+    bool nah = false;
+    bool stimmt(int k, int weg) const;
+    int loesung() const;
+};
+constexpr float KN_SCHRITT = .3f, KN_DICK = .82f;
+constexpr int KN_PUNKTE = 44, KN_HALS = 11;  // so viele Punkte hinter dem Kopf zählen noch zum Hals
+struct KnLeib {
+    int wer = -1, ruht = 0, jagt = 0, wut = 0, mal = 0;
+    bool frei = false;
+    V2 knoten;
+    std::array<V2, KN_PUNKTE> spur{};  // die Spur des Kopfes, dort liegt der Leib
+};
+constexpr float NB_LANG = 26, NB_QUER = 18;
+constexpr int NEBEL_FEST = 7;  // so lange muss Licht auf einen Nebelgeist fallen
+struct Nebellampe {
+    V2 ort;
+    int wer = -1, t = 0, hatT = 0, blitz = 0, leuchtet = 0, soll = 0, da = 0, neu = 0, muhme = -1, stand = 0, fertig = 0, gesehen = 0;
+    bool begonnen = false;
+};
 // Ab Level 31, sturm.cpp: Aufgaben, die nur zwei schaffen
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
@@ -1718,6 +1749,8 @@ struct LevelPlan {
     std::vector<ZweiPlan> zwei;
     bool moor = false;                 // Welt 8: Moos und Sumpfwasser
     float moorAb = 1e9f;               // nur Levelkarte: hier beginnt das Moor
+    std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
+    bool nebel = false;                // Schwaden über dem Boden
     std::vector<Blatt> blatt;
     int ufer = 0;                            // so viele Stücke Land, die nur das Wasser trennt
     std::vector<std::vector<uint8_t>> netz;  // so viele Sprünge von hier nach dort. Erst alle Blätter, dann alle Ufer
@@ -1951,12 +1984,15 @@ float mumieHaelt(const Gegner& g, V2 richtung);
 V2 krokoMaul(const Gegner& g);
 bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
+bool knotenFest(const Gegner& g);
+float knotenHaelt(const Gegner& g);
+inline bool nebelFest(const Gegner& g) { return g.zahl >= NEBEL_FEST; }
 inline bool nurLuft(const Gegner& g) { return g.lebt && g.trug && g.art != Art::Magus; }                // Trugbild der Wüste
 inline bool unten(const Gegner& g) {  // Buddler oder Ameisenlöwe ist unter dem Sand
     if (g.art == Art::Loewe) return (g.zahl == 0 || g.zahl == 5) && g.z == GZ::Laeuft;
     return g.art == Art::Buddler && g.eis <= 0 && g.netz <= 0 && (g.z == GZ::Laeuft || g.z == GZ::Ansage);
 }
-inline bool dahin(const Gegner& g) { return g.steckt > 0 || g.gleich > 0 || unten(g); }  // den trifft nichts (mehr)
+inline bool dahin(const Gegner& g) { return g.steckt > 0 || g.gleich > 0 || unten(g) || (g.art == Art::Nebelgeist && !nebelFest(g)); }  // den trifft nichts (mehr)
 constexpr float ROBBE_TEMPO = 9.5f;
 inline float abstand(const Gegner& g, V2 p) { return laenge(g.pos - p) - g.dick; }  // bis zur Haut
 enum class GA : uint8_t { Pfeil, Zauber, Feind, Arm };
@@ -2661,6 +2697,9 @@ enum class EA : uint16_t {
     TeichPlumps, TeichSpuckt, BlattWackelt, BlattTaucht, BlattHoch, WippeFliegt, WippeLeer,  // wert = Held oder Blatt, Spuckt: nach = wohin
     KrokoStamm, KrokoRollt, KrokoSteht, KrokoAuf, KrokoSchnapp, KrokoZu, KrokoHaelt, KrokoLos, KrokoFrueh,  // wert = Gegner, Hält, Los und Früh: Held
     FmRunde, FmSchnappt, FmHapps, FmDaneben, FmKlebt, FmPlumps, FmRutscht, FmSatt, FmFertig,  // wert = Held, Happs: nach.x = Art
+    IrrNah, IrrFalsch, IrrRichtig,  // wert = Gabelung, sonst Gasse, nach.x = Held. Richtig: nach.y = so oft falsch
+    KnJagt, KnZischt, KnBeisst, KnKnoten, KnLos,  // wert = Gegner, Jagt und Knoten: Held, nach.x = Gegner
+    NbRunde, NbKommt, NbDa, NbHat, NbAb, NbBlitz, NbLeer, NbHolt, NbBuh, NbHusch, NbFertig,  // wert = Held oder Geist, Blitz: nach.x = so viele, Husch: nach = wohin
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
     TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
     TpRunde, TpNochmal, TpSprung, TpFertig,
@@ -2829,6 +2868,17 @@ struct Welt {
     std::array<V2, 4> sicher{};
     bool imTeich(V2 p) const, teichWeg(int i, V2 nach, Eingabe& e) const, wippeComputer(int i, int k, Eingabe& e) const, krokoComputer(int i, float koennen, Eingabe& e) const;
     int blattBei(V2 p, float rand = 0) const, blattTraegt() const, fmSoll() const;
+    // nebel.cpp
+    std::vector<Irr> irr;
+    std::array<KnLeib, 4> leib{};
+    Nebellampe nb;
+    int irrVor() const, irrGasse(size_t k, V2 p) const, nbBereit() const, nbMunter() const;
+    bool irrWeg(int i, V2 nach, Eingabe& e) const, knotenComputer(int i, float koennen, Eingabe& e) const, nbComputer(int i, float koennen, Eingabe& e) const;
+    void knotenHopp(int i, Eingabe& e) const;
+    const KnLeib* knLeib(int g) const;
+    bool nbLaeuft() const, nbTraeumt() const, nbHell(V2 q, float dick = 0) const;
+    float nbWeit() const, nbHalb() const, nbGlut() const;
+    int nbTraegt() const { return nbLaeuft() ? nb.wer : -1; }
     bool fmLaeuft() const, fmComputer(int i, float koennen, Eingabe& e) const;  // froschmaul.cpp
     V2 fmSitz(int i) const, fmSpitze(int i) const;
     int trugOffen = 0;                              // so viele Trugbilder kommen in dieser Welle noch
@@ -3810,6 +3860,12 @@ private:
     void teichTakt(), wippeTakt(int k), kroko(int i, int ziel, float weit), krokoSagtAn(int i), krokoTakt();  // moor.cpp
     bool teichHeld(int i), krokoHeld(int i, const Eingabe& e, bool neuY);
     void fmStarten(), fmRunde(), fmFliege(int art);  // froschmaul.cpp
+    void irrWuerfeln(size_t k), irrTakt(), knoten(int i, int ziel, float weit), knotenSagtAn(int i), knotenTakt();  // nebel.cpp
+    KnLeib* knLeib(int g);
+    void nbStarten(), nbRunde(), nebelgeist(int i, int ziel, float weit), nebelSagtAn(int i);
+    int nbGeist(V2 o, bool gross);
+    V2 nbDunkel(int nr);
+    bool nbSpiel(), nbHeld(int i, Eingabe& e, bool neuA, bool neuS, bool neuY);
     bool fmHeld(int i, const Eingabe& e, bool neuA), fmSpiel();
     bool mumieHeld(int i, const Eingabe& e);
     bool zweiHeld(int i, const Eingabe& e), sturmHeld(int i, const Eingabe& e);  // sturm.cpp

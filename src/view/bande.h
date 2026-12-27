@@ -31,6 +31,10 @@ static Vorstellung vorstellung(int art) {
             return {"Ein Ameisenlöwe!", "Hauen nützt nichts. Heb seinen Sandball auf und wirf ihn hinein!"};
         case Art::Mumie:
             return {"Wickelmumien!", "Von vorn zu dick eingepackt. Lauft nach hinten, haltet Y und zieht am Band!"};
+        case Art::Knoten:
+            return {"Knotenschlange!", "Wen sie jagt, der läuft im Kreis. Kreuzt sie sich selbst, ist sie verknotet: draufhauen!"};
+        case Art::Nebelgeist:
+            return {"Nebelgeister!", "Nur im Licht könnt ihr sie treffen!"};
         case Art::Kroko:
             return {"Stammkrokodile!", "Hat es zugeschnappt, hält einer mit Y das Maul zu. Die anderen hauen drauf!"};
         case Art::Lunte:

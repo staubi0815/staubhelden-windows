@@ -36,7 +36,8 @@ def streue(pfad):
                 G = [(x, z)] + [(x + math.cos(w + k * 1.25) * 1.25, z + math.sin(w + k * 1.25) * 1.25) for k in range(n - 1)]
                 gut = lambda p: frei(p, R) and all(math.hypot(p[0] - q[0], p[1] - q[1]) > 2.6 for q in fest) and all(math.hypot(p[0] - q[0], p[1] - q[1]) > 5 for q in da) and abstand_weg(p, weg) > 1.7 and not any(drin(p, k, -1.5) for k in spiel)
                 gut_platz = lambda p: all(not drin(p, k) or min(p[0] - k['x'][0], k['x'][1] - p[0], p[1] - k['z'][0], k['z'][1] - p[1]) < 2.4 for k in platz)
-                G = [p for p in G if gut(p) and gut_platz(p)]
+                gasse = lambda p: any(g['x'][0] - 3 < p[0] < g['x'][1] + 1 for g in d.get('gabel', []))  # die Gassen der Irrlichter bleiben frei
+                G = [p for p in G if gut(p) and gut_platz(p) and not gasse(p)]
                 if not G: continue
                 da += G
                 for p in G: aus.setdefault(r.choice(art), []).append([round(p[0], 1), round(p[1], 1)])

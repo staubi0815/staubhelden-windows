@@ -34,7 +34,7 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
@@ -47,7 +47,7 @@ void Welt::betaeube(int i, int dauer) {
 
 void Welt::einfrieren(int i, int von) {
     auto& g = ge[i];
-    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g) || loeweSitzt(g)) return;
+    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g) || dahin(g) || loeweSitzt(g)) return;
     if (g.art == Art::Teil) {  // friert nicht ein, wankt aber und glitzert
         g.kaelte = 0;
         g.frost = 90;
@@ -209,6 +209,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.sand > 0 || stachelSteckt(g) || (g.art == Art::Loewe && g.zahl == 4)) f *= 2;  // steckt fest oder liegt auf dem Rücken
     if (g.art == Art::Mumie) f *= mumieHaelt(g, richtung);
     if (g.art == Art::Kroko) f *= krokoHaelt(g);
+    if (g.art == Art::Knoten) f *= knotenHaelt(g);
     if (g.art == Art::Kipp) f *= .5f;  // auf den Rücken springen hilft viel mehr
     if (taumel && f == 1 && (g.z == GZ::Betaeubt || g.eis > 0)) f = 1.5f;
     if (ganz && ritterTreffer(i, held, richtung, art, f)) {
@@ -742,7 +743,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if (!plan.zwei.empty() && spiel.art == SA::Keins && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty()) && spiel.art == SA::Keins && hopsHeld(i)) return;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
     if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY)) return;
     if (fmHeld(i, e, neuA)) return;
@@ -892,6 +893,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         abHeld(i, e);
     }
     if (krLaeuft()) neuS = e.spezial = false;
+    if (nbHeld(i, e, neuA, neuS, neuY)) {  // die Laterne im Nebel
+        if (blaseBei(i) < 0) neuY = e.sprung = false;  // befreien geht auch mit der Laterne
+        if (nbTraegt() == i) neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = e.hoch = false;
+    }
     if (lichtTraegt() == i) {
         lichtHeld(i, e, neuA, neuS);
         neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = false;
@@ -935,7 +940,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix, neuN);
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
-    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || hofTraegt(i) >= 0 ? .84f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
+    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? w.k.mut_tempo : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo

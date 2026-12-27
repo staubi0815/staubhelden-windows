@@ -320,6 +320,17 @@ void takt(const Welt& w) {
             case EA::RkTakt: alle(.22f, .12f, 9); break;
             case EA::RkSchere: rings(e.pos, 4, .3f, .2f, 9); break;
             case EA::RkKichert: nur(e.wert, .05f, .25f, 7); break;
+            case EA::IrrFalsch: nur(e.nach.x, .25f, .1f, 16); break;
+            case EA::IrrRichtig: alle(.2f, .3f, 14); break;
+            case EA::KnBeisst: rings(e.pos, 2.4f, .3f, .1f, 7); break;
+            case EA::KnKnoten: rings(e.pos, 7, .3f, .3f, 16); break;
+            case EA::KnLos: rings(e.pos, 4, .3f, .1f, 9); break;
+            case EA::NbHat: nur(e.wert, .1f, .25f, 8); break;
+            case EA::NbBlitz: nur(e.wert, .15f, e.nach.x > .5f ? .4f : .15f, 8); break;
+            case EA::NbLeer: nur(e.wert, .05f, .1f, 4); break;
+            case EA::NbBuh: rings(e.pos, 3, .4f, .1f, 14); break;
+            case EA::NbHusch: alle(.1f, .2f, 10); break;
+            case EA::NbFertig: alle(.3f, .12f, 18); break;
             case EA::TeichPlumps: nur(e.wert, .35f, .15f, 14); break;
             case EA::TeichSpuckt: nur(e.wert, .1f, .3f, 10); break;
             case EA::WippeFliegt: nur(e.wert, .35f, .3f, 14); break;

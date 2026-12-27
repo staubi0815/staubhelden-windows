@@ -57,6 +57,7 @@ void Welt::welleStarten(int n) {
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
         if (Art(a) == Art::Kroko) m = std::min(m, 4);
+        if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
         if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));
     }
@@ -989,7 +990,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), teichTakt(), zweiTakt(), mumienTakt(), krokoTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), teichTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (int i = 0; i < MAX_SPIELER; i++)

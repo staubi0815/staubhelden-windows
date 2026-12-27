@@ -196,9 +196,9 @@ int Welt::wurfGetragen(int i) const {
 float Welt::wurfHoch(int i) const {  // so hoch hängt er gerade über dem Boden
     for (auto& z : zwei)
         if (z.last == i) return WURF_HOCH * std::min(1.f, float(z.hebt) / 9);
-    if (plan.zwei.empty() || spiel.art != SA::Keins || !hopser.fliegt[size_t(i)]) return 0;
+    if ((plan.zwei.empty() && plan.gabel.empty() && plan.blatt.empty()) || spiel.art != SA::Keins || !hopser.fliegt[size_t(i)]) return 0;
     const float u = float(hopser.fliegt[size_t(i)]) / float(std::max(1, hopser.dauer[size_t(i)]));
-    return hopsBogen(i) + WURF_HOCH * (1 - u);
+    return hopsBogen(i) + (plan.zwei.empty() ? 0 : WURF_HOCH * (1 - u));
 }
 int Welt::wurfFreund(int k, int i) const {  // wen könnte er jetzt hochheben
     int b = -1;

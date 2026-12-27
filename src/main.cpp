@@ -353,6 +353,7 @@ static int kartenBilder() {
     mach("k17-tor2-zu", 34, 60);
     s.tor[1] = true, torAuf = 1.4f, mach("k17-tor2-auf", 34, 70), torAuf = 99;
     mach("k18-karte-moor", 35, 60);
+    s.merke("8-1", {true, true, false}, 1), mach("k19-karte-nebel", 36, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -406,7 +407,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1500> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1550> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -981,6 +982,20 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             }
             for (int k = 0; k < 9; k++) mach(1434 + k, TextFormat("rk%d-weg", k + 25), w.kampf < 0 && laenge(w.sp[0].pos - std::array{V2{8, 2}, V2{50, 2}, V2{100, 2}, V2{113, 22}, V2{116, 38}, V2{66, 38}, V2{14, 54}, V2{41, 74}, V2{88, 74}}[size_t(k)]) < 3);
             mach(1443, "rk34-wartet", w.kampf < 0 && w.kampfZahl == int(w.plan.kampf.size()) - 1 && w.sp[0].pos.x > 97 && w.sp[0].pos.z > 60);
+        }
+        if (w.plan.nebel) {
+            static std::array<int, 14> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::IrrNah), merk(1, q.art == EA::IrrFalsch), merk(2, q.art == EA::IrrRichtig), merk(3, q.art == EA::KnJagt), merk(4, q.art == EA::KnZischt), merk(5, q.art == EA::KnKnoten), merk(6, q.art == EA::KnLos), merk(7, q.art == EA::NbHat);
+                merk(8, q.art == EA::NbBlitz && q.nach.x > .5f), merk(9, q.art == EA::NbBuh), merk(10, q.art == EA::NbHusch), merk(11, q.art == EA::NbKommt && q.wert > .5f);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1480, "nb0-gabel", nach(0, 100)), mach(1481, "nb1-falsch", nach(1, 24)), mach(1482, "nb2-richtig", nach(2, 50)), mach(1483, "nb3-jagt", nach(3, 90)), mach(1484, "nb4-zischt", nach(4, 24)), mach(1485, "nb5-knoten", nach(5, 60)), mach(1486, "nb6-los", nach(6, 14));
+            mach(1487, "nb7-leuchtet", nach(7, 160)), mach(1488, "nb8-blitz", nach(8, 6)), mach(1489, "nb9-buh", nach(9, 5)), mach(1490, "nb10-husch", nach(10, 16)), mach(1491, "nb11-muhme", nach(11, 200));
+            if (w.nbLaeuft()) mach(1492, "nb12-anfang", w.spiel.runde == 1 && w.nb.t == 60), mach(1493, "nb13-zwei", w.spiel.runde == 2 && w.nb.t == 330), mach(1494, "nb14-fertig", w.nb.fertig == 80);
+            mach(1495, "nb15-haus", w.sp[0].pos.x > w.plan.ziel.x - 5 && w.kampf < 0);
+            for (int k = 0; k < 10; k++) mach(1500 + k, TextFormat("nb%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > 6 + 33.f * float(k));
         }
         if (w.plan.moor) {
             static std::array<int, 14> am{};
@@ -2143,11 +2158,12 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {
             if (m.art == SA::Sphinx) return w.sphinx.offen == 30;
+            if (m.art == SA::Laterne) return w.nb.wer >= 0 && std::count_if(w.ge.begin(), w.ge.end(), [](auto& g) { return g.lebt && g.art == Art::Nebelgeist && nebelFest(g); }) > 1;
             if (m.art == SA::Froschmaul) return std::count_if(w.frosch.z.begin(), w.frosch.z.end(), [](auto& q) { return q.z == 1 || q.z == 2; }) > 1;
             if (m.art != SA::Kegeln) return true;
             return std::count_if(w.bahn.m.begin(), w.bahn.m.end(), [](auto& q) { return q.z == KM_STEHT; }) > 5 && std::any_of(w.bahn.m.begin(), w.bahn.m.end(), [](auto& q) { return q.z == KM_DREHT; });

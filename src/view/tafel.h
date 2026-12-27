@@ -449,6 +449,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"Y", "An einer Säule: das nächste Zeichen"},
                                          {"Y", "Auf der Platte: fertig! Dann schaut die Sphinx, was stimmt"}}}};
     if (nr == int(SA::Sphinx)) return &SPHINX[allein];
+    static const Anleitung LAMPE[] = {{"Laterne im Nebel!",
+                                       "Nur im Licht könnt ihr die Nebelgeister treffen!",
+                                       {{"Y", "Einer nimmt die Laterne und leuchtet. Y stellt sie wieder ab"},
+                                        {"A", "Blitz! Alle Geister im Licht bleiben kurz starr stehen"},
+                                        {"", "Die anderen hauen drauf, solange es hell ist"}}},
+                                      {"Laterne im Nebel!",
+                                       "Nur im Licht kannst du die Nebelgeister treffen!",
+                                       {{"Y", "Nimm die Laterne oder stell sie ab. Am Boden leuchtet sie ringsum"},
+                                        {"A", "Blitz! Alle Geister im Licht bleiben kurz starr stehen"},
+                                        {"", "Dann hau drauf, solange es hell ist!"}}}};
+    if (nr == int(SA::Laterne)) return &LAMPE[allein];
     static const Anleitung MAUL[] = {{"Froschmaul!",
                                       "Macht die Frösche satt!",
                                       {{"A", "Die Zunge schnellt heraus, dorthin, wo der Frosch schaut"},

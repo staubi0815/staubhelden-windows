@@ -110,7 +110,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
                 return "Held springt ohne Grund";
             }
         }
-        if (x.kampf < 0 && x.kampfZahl < int(x.plan.kampf.size()) && !x.plan.kampf[x.kampfZahl].f.drin(p.pos, -2.5f) &&
+        if (x.kampf < 0 && !x.hopser.fliegt[size_t(i)] && x.kampfZahl < int(x.plan.kampf.size()) && !x.plan.kampf[x.kampfZahl].f.drin(p.pos, -2.5f) &&
             !vorher[x.kampfZahl][raster(p.pos)])
             return "Kampfplatz übersprungen";
         for (int k = 0; k < i; k++)
@@ -184,7 +184,7 @@ static void wild(int r) {
     uint32_t s = 7919u * (r + 1);
     auto z = [&](int n) { return s = s * 1664525u + 1013904223u, int((s >> 10) % n); };
     int n = 1 + r % 4;
-    if (n < 2 && (!plan.zwei.empty() || plan.sturm)) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
+    if (n < 2 && (!plan.zwei.empty() || plan.sturm || !plan.gabel.empty())) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = z(HELDEN);
     x.starteLevel(w, plan, Stufe(r / 4 % STUFEN), h, s);
@@ -252,6 +252,9 @@ static void wild(int r) {
 }
 // Kürzester Weg auf einem Raster von einem halben Meter
 static bool frei(const Welt& x, V2 p, bool trocken = false) {  // begehbar, und kein Orgelgehäuse oder riesiges Gedeck im Weg
+    if (x.kampf < 0)  // eine zugewehte Gasse bei den Irrlichtern
+        for (size_t g = 0; g < x.irr.size(); g++)
+            if (const int l = x.irrGasse(g, p); l >= 0 && !x.irr[g].geloest && x.irr[g].aus[size_t(l)]) return false;
     for (auto& k : x.plan.kampf)
         if (k.spiel == SA::Orgel && std::fabs(p.x - k.f.a.x - 33.5f) < 1.7f && std::fabs(p.z - k.f.mitte().z) > 1.2f) return false;
     for (auto& k : x.plan.kampf) {  // Flucht und Loren kann man nur spielen, nicht hindurchlaufen
@@ -331,7 +334,7 @@ static std::vector<int> schritte(const Welt& x, V2 von) {
 static void sammler(int r) {
     Welt x;
     int n = 1 + r % 4;
-    if (n < 2 && (!plan.zwei.empty() || plan.sturm)) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
+    if (n < 2 && (!plan.zwei.empty() || plan.sturm || !plan.gabel.empty())) n = 2;  // ab Level 31 ist im Spiel immer ein Computerfreund dabei
     std::array<int, 4> h{-1, -1, -1, -1};
     for (int i = 0; i < n; i++) h[i] = (r / 4 + i) % HELDEN;
     x.starteLevel(w, plan, Stufe(r / 12 % 3), h, 31u * r + 5);
@@ -398,6 +401,8 @@ static void sammler(int r) {
         if (auto f = pruefe(x, vor)) return melde(f, r, x);
         if (plan.arena && x.verloren) return void(za.alles++);  // allein darf man hier auch verlieren
         for (auto& q : x.ereignisse) truhen += q.art == EA::Truhe;
+        for (auto& q : x.ereignisse)
+            if (q.art == EA::IrrFalsch) gibAuf = 0;  // er rät nur, auf Schwer wird jedes Mal neu gewürfelt: daneben ist nicht festgehangen
     }
     auto z = x.ziele();
     if (!z[0]) {
@@ -461,7 +466,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

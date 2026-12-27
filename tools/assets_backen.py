@@ -3875,10 +3875,86 @@ def sumpf():
     bau('mo_linse', [scheibe(0, .02, .16 + .05 * (k % 3), .16 + .05 * (k % 3), ((168, 210, 90), (140, 190, 80), G2)[k % 3], None, 7, 1, (math.cos(k * 2.4) * (.12 + .09 * k), .004 * (k % 3), math.sin(k * 2.4) * (.12 + .09 * k))) for k in range(9)])
 
 
+def nebel():
+    """8-2: Irrlichter, Knotenschlange, Nebelgeister, Laterne und das Haus mit den Froschfüßen"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def rot(L, w, a, b):
+        c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array([p[a] * c - p[b] * s_ if k == a else p[a] * s_ + p[b] * c if k == b else p[k] for k in range(3)])
+        return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    rx = lambda L, w: rot(L, w, 1, 2); ry = lambda L, w: rot(L, w, 2, 0); rz = lambda L, w: rot(L, w, 0, 1)
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    WE, DU, GO, GD, RO = (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58), (236, 96, 92)
+    B1, B2, B3, B4 = (146, 104, 72), (114, 78, 60), (182, 138, 96), (212, 176, 128)
+    MO, MD = (120, 176, 78), (84, 138, 70)
+    # ---- Irrlicht: runder Tropfen mit geringelter Flammenspitze, Ärmchen und Backen. Mitte im Nullpunkt, Blick nach z
+    def irr(f, h, d, locke):
+        L = [ei((0, 0, 0), (.5, .46, .46), f, 16), ei((0, -.06, .08), (.42, .36, .4), h, 14)]
+        q = [(0, .3, .5 * .8), (.03 * locke, .52, .27), (.14 * locke, .74, .18), (.32 * locke, .88, .11), (.44 * locke, .8, .05)]
+        for (x, y, r), (x2, y2, r2) in zip(q, q[1:]): L.append(ast((x, y, -.04), (x2, y2, -.04), r, r2, f, 10))
+        L += augen(.17, .06, .4, .125) + [ei((v * .32, -.08, .36), (.09, .06, .05), d, 7) for v in (-1, 1)] + mund(-.13, .47, .11)
+        return L + [t for v in (-1, 1) for t in (ast((v * .44, -.1, .05), (v * .66, .06, .12), .08, .06, f, 6), kugel((v * .69, .1, .13), .09, h, 1, 7))]
+    bau('nb_blau', irr((92, 170, 255), (176, 222, 255), (255, 170, 200), 1)); bau('nb_gruen', irr((104, 214, 120), (196, 250, 176), (255, 190, 150), -1)); bau('nb_rosa', irr((255, 130, 190), (255, 206, 228), (255, 110, 120), 1))
+    # ---- Knotenschlange. Kopf: Mitte im Nullpunkt, Blick nach z. Glieder werden zu einem dicken Leib aneinandergelegt
+    S1, S2, S3, SB = (70, 178, 170), (44, 138, 144), (255, 214, 104), (232, 246, 206)
+    L = [ei((0, .06, 0), (.62, .5, .6), S1, 18), ei((0, -.06, .44), (.5, .33, .46), S1, 15), ei((0, -.2, .3), (.5, .28, .56), SB, 14), ei((0, .32, -.2), (.42, .28, .42), S2, 12)]
+    L += [ei((v * .3, .4, .16), (.24, .22, .24), S1, 10) for v in (-1, 1)] + [ei((v * .42, -.04, .44), (.12, .09, .1), (255, 150, 150), 8) for v in (-1, 1)] + [ei((v * .11, .1, .86), (.045, .035, .03), DU, 5) for v in (-1, 1)]
+    L += [ei((x, .55 - abs(x) * .3, z), (.11, .05, .11), S3, 7) for x, z in ((0, -.28), (.24, -.36), (-.24, -.36), (0, -.52))] + mund(-.14, .88, .2)
+    bau('kn_kopf', L)
+    bau('kn_zunge', [glatt((0, 0, 0), (0, -.02, .34), .05, .04, (255, 96, 120), 6)] + [glatt((0, -.02, .32), (v * .12, .02, .5), .035, .015, (255, 96, 120), 5) for v in (-1, 1)])
+    bau('kn_maul', [ei((0, -.1, .62), (.36, .3, .28), (150, 52, 74), 13), ei((0, -.24, .66), (.27, .12, .22), (255, 130, 150), 10)] + [ast((v * .2, .12, .84), (v * .2, -.06, .88), .055, .012, WE, 6) for v in (-1, 1)])
+    bau('kn_wach', augen(.29, .46, .34, .19)); bau('kn_wirr', augen(.29, .46, .34, .2, 'schwindlig')); bau('kn_zu', augen(.29, .42, .4, .18, 'froh')); bau('kn_boese', augen(.29, .46, .34, .19, 'böse'))
+    bau('kn_glied', [ei((0, 0, 0), (.46, .42, .36), S1, 13), ei((0, -.16, 0), (.4, .28, .33), SB, 10)])
+    bau('kn_ring', [ei((0, .015, 0), (.47, .43, .3), S3, 13), ei((0, .03, 0), (.485, .42, .13), S2, 12), ei((0, -.16, 0), (.4, .29, .3), SB, 10)])
+    # Schwanzspitze mit Schleife, z zeigt nach vorn zum Leib
+    L = [ast((0, 0, .1), (0, .02, -.7), .2, .06, S1, 9)] + [ei((v * .22, .2, -.3), (.2, .13, .09), RO, 9) for v in (-1, 1)] + [kugel((0, .2, -.28), .1, (255, 150, 120), 1, 7)] + [ast((v * .05, .14, -.32), (v * .2, -.04, -.44), .05, .06, RO, 5) for v in (-1, 1)]
+    bau('kn_schwanz', L)
+    # Der Knoten: eine Brezel aus Schlange, liegt flach, Halbmesser etwa 1
+    n = 44; q = [np.array(((math.sin(t) + 2 * math.sin(2 * t)) * .34, .42 - .26 * math.sin(3 * t), (math.cos(t) - 2 * math.cos(2 * t)) * .34)) for t in (k * math.tau / n for k in range(n))]
+    bau('kn_knoten', [glatt(q[k], q[(k + 1) % n] + (q[(k + 1) % n] - q[k]) * .5, .3, .3, S3 if k % 6 == 0 else S1 if k % 6 > 2 else (84, 194, 180), 10) for k in range(n)])
+    # ---- Nebelgeist: weiches Laken mit Wellensaum, Ärmchen. Unten bei 0, Blick nach z. Gesichter getrennt
+    G1, G2, G3 = (206, 222, 246), (232, 242, 255), (168, 190, 230)
+    def laken(f1, f2, f3, b=.52, h=1.25):
+        L = [ei((0, h * .62, 0), (b, h * .42, b * .92), f1, 17), ei((0, h * .64, .13), (b * .8, h * .34, b * .84), f2, 14), scheibe(.2, h * .42, b * .98, b * .96, f1, None, 18)]
+        L += [ei((math.cos(w) * b * .74, .2, math.sin(w) * b * .74), (b * .33, .2, b * .33), (f1, f3)[k % 2], 8) for k, w in ((k, k * math.tau / 8) for k in range(8))]
+        return L + [t for v in (-1, 1) for t in (ast((v * b * .8, h * .56, .1), (v * b * 1.3, h * .68, .3), .11, .085, f1, 7), kugel((v * b * 1.34, h * .71, .33), .12, f2, 1, 8))]
+    bau('nb_geist', laken(G1, G2, G3))
+    bau('nb_g_wach', augen(.18, .86, .43, .13) + mund(.64, .49, .1) + [ei((v * .33, .7, .37), (.08, .055, .05), (255, 176, 200), 7) for v in (-1, 1)])
+    bau('nb_g_buh', augen(.18, .92, .42, .14, 'böse') + [ei((0, .62, .44), (.17, .2, .12), (108, 60, 110), 11), ei((0, .52, .5), (.1, .08, .08), (255, 130, 160), 8)])
+    bau('nb_g_schreck', augen(.19, .9, .42, .17) + [ei((0, .62, .47), (.07, .09, .05), (108, 60, 110), 8)])
+    bau('nb_g_augen', [ei((v * .18, .88, .44), (.1, .14, .07), (255, 244, 190), 10) for v in (-1, 1)] + [ei((v * .18, .88, .5), (.04, .1, .04), (120, 80, 150), 7) for v in (-1, 1)])
+    # Nebelmuhme: dieselbe Gestalt mit Rüschenhaube und Häkeltuch
+    L = laken((186, 176, 226), (218, 210, 246), (150, 138, 202), .56, 1.25) + [ei((0, 1.12, -.08), (.5, .3, .46), WE, 15)] + [kugel((math.cos(w) * .5, 1.02 + .1 * math.sin(w), -.02 + math.sin(w) * .46), .095, (255, 236, 244), 1, 7) for w in (k * math.tau / 14 for k in range(14))]
+    L += [ei((0, 1.36, -.22), (.14, .1, .14), RO, 8)] + [ei((math.sin(w) * .5, .56 - .06 * math.cos(w * 2), math.cos(w) * .48), (.17, .15, .13), ((236, 120, 140), (255, 176, 150))[k % 2], 8) for k, w in ((k, -1.5 + k * .33) for k in range(10))] + [kugel((0, .5, .58), .09, GO, 1, 7)]
+    bau('nb_muhme', L)
+    # ---- Laterne: Henkel oben im Nullpunkt, hängt nach unten. Dach wie ein Seerosenblatt
+    L = [scheibe(-.62, .08, .24, .26, B2, B1, 12), scheibe(-.2, .05, .27, .2, MD, MO, 12), ei((0, -.14, 0), (.17, .08, .17), MO, 9), ei((0, -.06, 0), (.06, .05, .06), RO, 6)]
+    L += [glatt((math.cos(w) * .21, -.55, math.sin(w) * .21), (math.cos(w) * .21, -.18, math.sin(w) * .21), .025, .025, B2, 5) for w in (k * math.tau / 5 for k in range(5))]
+    L += [ast((math.cos(a) * .16, math.sin(a) * .14 - .06, 0), (math.cos(b) * .16, math.sin(b) * .14 - .06, 0), .022, .022, GD, 5) for a, b in ((k * math.pi / 6, (k + 1) * math.pi / 6) for k in range(6))]
+    bau('nb_laterne', L); bau('nb_glut', [ei((0, -.37, 0), (.16, .18, .16), (255, 232, 140), 12), ei((0, -.42, 0), (.1, .1, .1), (255, 190, 90), 8)])
+    # ---- Das Haus: Leib unten bei 0 (steht auf dem Bauch), Fenster sind Augen, die Tür ist der Mund. Blick nach z
+    W1, W2, D1, D2 = (240, 222, 184), (222, 196, 154), (150, 96, 150), (178, 122, 176)
+    L = [kasten((0, 1.25, 0), (1.7, 1.25, 1.35), W1), kasten((0, .16, 0), (1.82, .18, 1.47), (150, 146, 156)), ei((0, .5, 0), (1.86, .62, 1.5), W2, 14)]
+    L += [kasten((v * 1.66, 1.3, z), (.13, 1.25, .13), B2) for v in (-1, 1) for z in (-1.3, 1.3)] + [kasten((0, 2.46, z), (1.8, .12, .12), B2) for z in (-1.34, 1.34)] + [ast((v * 1.5, .75, 1.38), (v * .95, 2.3, 1.38), .09, .09, B1, 6) for v in (-1, 1)]
+    for k in range(7):  # Dach: runde Schindelreihen, oben schief wie eine Zipfelmütze
+        t = k / 6; y = 2.5 + 1.75 * t; g = 1 - .82 * t; L.append(ei((.22 * t * t * 1.6, y, -.05 * t), (2.25 * g + .1, .3, 1.85 * g + .1), (D1, D2)[k % 2], 16))
+    L += [ast((.36, 4.3, -.05), (.75, 4.85, -.05), .24, .1, D1, 9), kugel((.82, 4.95, -.05), .16, GO, 1, 8)]
+    L += [kasten((-1.05, 3.5, -.4), (.24, .75, .24), (176, 120, 110)), kasten((-1.05, 4.28, -.4), (.32, .1, .32), (150, 98, 96))]
+    L += [ei((x, y, z), g, MO, 8) for x, y, z, g in ((1.4, 2.72, 1.2, (.5, .16, .4)), (-1.6, 2.7, .6, (.4, .14, .5)), (.4, 3.45, 1.1, (.4, .13, .25)))] + [ei((0, .82, 1.42), (.44, .62, .1), B2, 14), ei((0, .8, 1.47), (.35, .54, .09), B1, 13), kugel((.2, .8, 1.58), .06, GO, 1, 6)]
+    for v in (-1, 1): L += [ei((v * .92, 1.62, 1.33), (.42, .42, .1), B2, 14)]
+    bau('hb_leib', L)
+    bau('hb_zu', [t for v in (-1, 1) for t in (ei((v * .92, 1.62, 1.38), (.34, .34, .1), (232, 206, 160), 13), *[ast((v * .92 + q * .24, 1.56 - .08 * (1 - q * q), 1.5), (v * .92 + (q + .5) * .24, 1.56 - .08 * (1 - (q + .5) ** 2), 1.5), .035, .035, DU, 5) for q in (-1, -.5, 0, .5)])])
+    bau('hb_wach', [ei((v * .92, 1.62, 1.38), (.34, .34, .1), (255, 240, 170), 13) for v in (-1, 1)] + augen(.92, 1.62, 1.42, .2))
+    # Froschfuß: Knöchel im Nullpunkt, Zehen nach z, liegt flach
+    L = [ei((0, .22, 0), (.42, .3, .5), (108, 196, 104), 12), ei((0, .1, .5), (.5, .13, .5), (134, 218, 112), 12)]
+    for v in (-1, 0, 1): L += [ast((v * .22, .12, .5), (v * .56, .1, 1.12 - .1 * abs(v)), .14, .12, (108, 196, 104), 7), ei((v * .58, .12, 1.18 - .1 * abs(v)), (.18, .13, .18), (190, 238, 142), 8)]
+    bau('hb_fuss', L)
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); sturm()

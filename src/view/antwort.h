@@ -78,6 +78,16 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::WippeFliegt: ja('S', "Und hoch!"); break;
         case EA::WippeLeer: nein('S', "Da sitzt noch keiner!"); break;
+        case EA::IrrRichtig:
+            if (const int i = int(e.nach.x); antwortMensch(w, i)) antworte(i, true, 'S', "Richtig!", w.sp[size_t(i)].pos);
+            break;
+        case EA::IrrFalsch:
+            if (const int i = int(e.nach.x); antwortMensch(w, i)) antworte(i, false, 'S', "Geflunkert!", w.sp[size_t(i)].pos);
+            break;
+        case EA::KnKnoten: ja('S', "Verknotet! Draufhauen!"); break;
+        case EA::NbHat: ja('Y', "Du leuchtest! Dreh dich zu den Geistern"); break;
+        case EA::NbBlitz: e.nach.x > 0 ? ja('A', TextFormat("%d geblendet!", int(e.nach.x))) : nein('A', "Kein Geist im Licht"); break;
+        case EA::NbLeer: nein('A', "Sie glimmt noch!"); break;
         case EA::KrokoHaelt: ja('Y', "Festgehalten! Jetzt draufhauen!"); break;
         case EA::KrokoFrueh: nein('Y', "Zu früh! Erst zuschnappen lassen"); break;
         case EA::KrokoLos: nein('Y', "Losgezappelt!"); break;

@@ -1449,6 +1449,64 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Kichern, .8f, 1.2f * z), s(K::Sternchen, .5f);
                 break;
             // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
+            // ----- 8-2: Irrlichter, Knotenschlange, Laterne
+            case EA::IrrNah:
+                s(K::Klangstab, .5f, 1.3f), s(K::Kichern, .4f, 1.6f);
+                break;
+            case EA::IrrFalsch:
+                s(K::Pfft, .7f, .8f), s(K::Kichern, .6f, 1.5f * z);
+                break;
+            case EA::IrrRichtig:
+                ton::spiel(K::Kombi, .8f), s(K::Klangstab, .6f, 1.5f);
+                break;
+            case EA::KnJagt:
+                s(K::Fauchen, .35f, 1.5f * z);
+                break;
+            case EA::KnZischt:
+                s(K::Fauchen, .6f, 1.3f * z);
+                break;
+            case EA::KnBeisst:
+                s(K::Schwung, .6f, .8f * z), s(K::Knack, .5f, 1.2f);
+                break;
+            case EA::KnKnoten:
+                s(K::Netz, .8f, .8f * z), s(K::Knarren, .6f, 1.3f), s(K::Richtig, .6f);
+                break;
+            case EA::KnLos:
+                s(K::Plopp, .7f, .7f * z), s(K::Los, .4f, .9f);
+                break;
+            case EA::NbRunde:
+                ton::spiel(K::Glocke, .6f, 0, .8f);
+                break;
+            case EA::NbKommt:
+                s(K::Pust, e.wert > .5f ? .7f : .3f, e.wert > .5f ? .5f : .8f * z);
+                break;
+            case EA::NbDa:
+                s(K::Klangstab, .3f, 1.7f * z);
+                break;
+            case EA::NbHat:
+                s(K::Bereit, .6f, 1.1f), s(K::Klangstab, .4f, 1.2f);
+                break;
+            case EA::NbAb:
+                s(K::Klonk, .4f, 1.2f * z);
+                break;
+            case EA::NbBlitz:
+                s(K::Zauber, .7f, 1.4f), s(K::Klangstab, .6f, e.nach.x > .5f ? 1.8f : .8f);
+                break;
+            case EA::NbLeer:
+                s(K::Leer, .6f);
+                break;
+            case EA::NbHolt:
+                s(K::Pust, .5f, .6f * z);
+                break;
+            case EA::NbBuh:
+                s(K::Troete, .5f, .6f * z), s(K::Stoss, .5f, .9f);
+                break;
+            case EA::NbHusch:
+                s(K::Pfft, .7f, .7f), s(K::Kichern, .6f, .7f);
+                break;
+            case EA::NbFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Kichern, .5f, 0, .8f);
+                break;
             // ----- 8-1: Seerosen, Blattwippe, Stammkrokodile, Froschmaul
             case EA::TeichPlumps:
                 s(K::Platsch, .8f, 1.1f * z), s(K::Blubber, .5f);

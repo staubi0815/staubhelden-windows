@@ -251,6 +251,19 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             p.blatt.push_back(b);
         }
         p.teichNetz();
+        p.nebel = j.value("nebel", false);
+        for (auto& x : j.value("gabel", json::array())) {
+            Gabel g;
+            g.a = x.at("x").at(0), g.b = x.at("x").at(1);
+            for (size_t k = 0; k < 3; k++) {
+                g.z[k] = x.at("z").at(k);
+                for (float u = g.a - 1; u <= g.b + 1; u += 1)
+                    for (float q : {-GASSE_HALB + .6f, GASSE_HALB - .6f})
+                        if (!frei({u, g.z[k] + q})) throw std::runtime_error("gabel: Die Gasse hat eine Lücke " + x.dump());
+            }
+            if (g.b - g.a < 14) throw std::runtime_error("gabel: Die Gassen sind zu kurz " + x.dump());
+            p.gabel.push_back(g);
+        }
         for (size_t k = 0; k < p.blatt.size(); k++)
             if (p.uferBei(p.blatt[k].pos) >= 0 || !frei(p.blatt[k].pos) || p.netz[k][p.blatt.size()] == 255) throw std::runtime_error("Das Blatt liegt nicht im Wasser oder zu weit weg: " + std::to_string(k));
         if (p.moor && (p.uferBei(p.ziel) < 0 || p.netz[p.blatt.size()][p.blatt.size() + size_t(p.uferBei(p.ziel))] == 255)) throw std::runtime_error("Über die Blätter kommt man nicht bis zum Ziel");
@@ -409,6 +422,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("das Mumienkegeln braucht 27 mal 14 m");
             if (k.spiel == SA::Froschmaul && (std::fabs(k.f.b.x - k.f.a.x - FM_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FM_QUER) > .1f))
                 throw std::runtime_error("das Froschmaul braucht 26 mal 16 m");
+            if (k.spiel == SA::Laterne && (std::fabs(k.f.b.x - k.f.a.x - NB_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - NB_QUER) > .1f))
+                throw std::runtime_error("die Laterne im Nebel braucht 26 mal 18 m");
             if (k.spiel == SA::Sphinx && (k.f.b.x - k.f.a.x < 26 || k.f.b.z - k.f.a.z < 17)) throw std::runtime_error("das Gedächtnis der Sphinx braucht 26 mal 17 m");
             if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
                 throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
@@ -671,7 +686,9 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), sturm = {};
-    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {};
+    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {};
+    irr.assign(plan.gabel.size(), {});
+    for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
     for (auto& q : sp) q.stemmt = 0;
     oasenStarten();
@@ -681,7 +698,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {
@@ -710,6 +727,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     for (auto& d : dinge) v(d.pos), v(d.loch);
     for (auto& q : treibsand) v(q.pos);
     for (auto& q : blatt) v(q.pos);
+    for (auto& q : gabel) x(q.a), x(q.b);
     for (auto& q : zwei) v(q.griff[0]), v(q.griff[1]), v(q.ort);
     for (auto& q : seil) {
         f(q.f);
@@ -876,7 +894,7 @@ void Welt::oeffne(int k) {
 void Welt::holen(int i, V2 nach) {
     auto& p = sp[i];
     V2 alt = p.pos;
-    if (!plan.zwei.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
+    if (!plan.zwei.empty() || !plan.gabel.empty()) hopser.fliegt[size_t(i)] = 0;  // sonst fliegt er vom neuen Ort zurück
     p.pos = nach + V2{(i - 1.5f) * .8f, .6f};
     imFeld(p.pos, .5f);
     if (!plan.blatt.empty()) {  // nicht ins Wasser: dorthin, wo der andere zuletzt sicher stand
