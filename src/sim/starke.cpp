@@ -4,9 +4,9 @@
 #include "sim.h"
 namespace sim {
 static V2 wendet(V2 von, V2 nach, float hoechstens) {
-    float a = std::atan2(von.x, von.z), d = std::remainder(std::atan2(nach.x, nach.z) - a, 6.28319f);
+    float a = arctan2(von.x, von.z), d = std::remainder(arctan2(nach.x, nach.z) - a, 6.28319f);
     a += std::clamp(d, -hoechstens, hoechstens);
-    return {std::sin(a), std::cos(a)};
+    return {sinus(a), kosinus(a)};
 }
 // Bester Weg fort von allen Helden, ohne in einer Ecke zu landen
 V2 Welt::fluchtweg(const Gegner& g) const {
@@ -14,7 +14,7 @@ V2 Welt::fluchtweg(const Gegner& g) const {
     V2 best = g.blick;
     float wert = -1e9f;
     for (int k = 0; k < 12; k++) {
-        const V2 r{std::sin(k * .5236f), std::cos(k * .5236f)}, q = g.pos + r * 2.6f;
+        const V2 r{sinus(k * .5236f), kosinus(k * .5236f)}, q = g.pos + r * 2.6f;
         float nah = 8;
         for (auto& p : sp)
             if (p.aktiv && p.z != SZ::Blase) nah = std::min(nah, std::min(laenge(p.pos - q), laenge(p.pos - (g.pos + r)) + .5f));
@@ -62,7 +62,7 @@ void Welt::magusSpringt(int i) {
     const int echt = int(zufall.n() % 3);
     auto ort = [&](int k) {
         const float a0 = w0 + 2.0944f * float(k);
-        return m + V2{std::cos(a0) * h.x * .62f, std::sin(a0) * h.z * .62f};
+        return m + V2{kosinus(a0) * h.x * .62f, sinus(a0) * h.z * .62f};
     };
     int da = trugbilder(i);
     if (!da && ge[i].frist % 2 == 0)
@@ -127,7 +127,7 @@ void Welt::schuetz1(int i, int ziel, float weit) {
         melde(EA::SchuetzSpannt, g.pos, float(g.zahl));
         return;
     }
-    const V2 r = weit < 5.5f ? fluchtweg(g) : weit > 10 ? d : V2{d.z, -d.x} * (std::sin(float(g.t) * .02f + float(i)) > 0 ? 1.f : -1.f);
+    const V2 r = weit < 5.5f ? fluchtweg(g) : weit > 10 ? d : V2{d.z, -d.x} * (sinus(float(g.t) * .02f + float(i)) > 0 ? 1.f : -1.f);
     g.pos = g.pos + r * (lauftempo(g) * (weit < 5.5f ? 1.f : .6f) * DT);
 }
 bool Welt::schuetzZielt(int i) {
@@ -227,7 +227,7 @@ void Welt::kesselTakt(int i) {
     for (auto& q : ge) eigene += q.lebt && q.art == Art::Schleim && q.quelle == i;
     if (eigene >= 2 + spielerzahl() || gegnerzahl() > 16) return;
     const float w0 = zufall.f(0, 6.283f);
-    if (const int k = erzeuge(Art::Schleim, g.pos + V2{std::cos(w0), std::sin(w0)} * 1.7f); k >= 0) {
+    if (const int k = erzeuge(Art::Schleim, g.pos + V2{kosinus(w0), sinus(w0)} * 1.7f); k >= 0) {
         ge[size_t(k)].matt = true, ge[size_t(k)].quelle = i;
         melde(EA::KesselSpuckt, g.pos, 0, El::Kein, ge[size_t(k)].pos);
     }
@@ -274,9 +274,9 @@ bool Welt::starkSagtAn(int i) {
             if (g.t < g.dauer) return true;
             if (!g.trug && g.zahl) {
                 const int n = stufe == Stufe::Leicht ? 1 : 2;
-                const float v = stufe == Stufe::Leicht ? 3.2f : 4.6f, w0 = std::atan2(g.blick.x, g.blick.z);
+                const float v = stufe == Stufe::Leicht ? 3.2f : 4.6f, w0 = arctan2(g.blick.x, g.blick.z);
                 for (int k = -n; k <= n; k++) {
-                    const V2 r{std::sin(w0 + .3f * float(k)), std::cos(w0 + .3f * float(k))};
+                    const V2 r{sinus(w0 + .3f * float(k)), kosinus(w0 + .3f * float(k))};
                     schiesse(GA::Feind, g.pos + r * .8f, r * v, k ? 150 : 210, a.schaden, i, 0);
                 }
                 for (auto& s : gs)  // die mittlere ist golden, die schlägt man zurück

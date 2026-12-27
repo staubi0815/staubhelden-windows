@@ -41,7 +41,7 @@ void Welt::klTakt() {
                 if (!t.z) {
                     const V2 mi = feldMitte(), h = feldHalb();
                     const float a = zufall.f(0, 6.283f);
-                    V2 hin = g.pos + V2{std::sin(a), std::cos(a)} * zufall.f(4.5f, 7);
+                    V2 hin = g.pos + V2{sinus(a), kosinus(a)} * zufall.f(4.5f, 7);
                     imFeld(hin, 1.5f);
                     t = {}, t.z = 1, t.o = hin, t.v = V2{hin.x > mi.x ? mi.x + h.x + 2 : mi.x - h.x - 2, mi.z - h.z - 1};  // v: von dort kommt sie
                     melde(EA::KlTorte, hin, 0, El::Kein, t.v);
@@ -112,7 +112,7 @@ bool Welt::klunker(int a) {
         }
         const float f = std::clamp(float(b.t - je + flug) / float(flug), 0.f, 1.f);
         if (b.t == je - flug + 1) melde(EA::KlSprung, g.pos);
-        g.pos = g.von + (g.nach - g.von) * f, m.sprung = 5.2f * std::sin(f * 3.1416f);
+        g.pos = g.von + (g.nach - g.von) * f, m.sprung = 5.2f * sinus(f * 3.1416f);
         if (b.t == je) m.sprung = 0, melde(EA::KlLandet, g.pos), melde(EA::BossWirkt, g.pos, 4);
         if (b.t < je + (b.schritt < b.phase ? 22 : 12)) return false;
         if (++b.schritt <= b.phase) {

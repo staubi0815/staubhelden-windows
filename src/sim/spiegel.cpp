@@ -206,7 +206,7 @@ bool Welt::spSpiel() {
         }
         if (laenge(d) > .1f) k.blick = norm(d);
         const V2 quer{-k.blick.z, k.blick.x};
-        k.o = k.o + (k.blick * 2.5f + quer * (1.6f * std::sin(float(k.t) * .09f))) * DT;
+        k.o = k.o + (k.blick * 2.5f + quer * (1.6f * sinus(float(k.t) * .09f))) * DT;
         if (laenge(d) < .5f) {
             k.z = 2, k.t = 0, k.o = hin, s.sp[size_t(k.ziel)].blind = 1;
             melde(EA::SpSetzt, spOrt(hin));

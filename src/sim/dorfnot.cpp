@@ -21,7 +21,7 @@ void Welt::dnStarten() {
     auto& s = dorfnot;
     for (int k = 0; k < DN_HAEUSER; k++) {
         const float a = float(k) * 6.2832f / DN_HAEUSER + .3f;
-        s.haus[size_t(k)].pos = {std::sin(a) * DN_RX * .45f, std::cos(a) * DN_RZ * .45f};
+        s.haus[size_t(k)].pos = {sinus(a) * DN_RX * .45f, kosinus(a) * DN_RZ * .45f};
     }
     int nr = 0;
     for (int i = 0; i < MAX_SPIELER; i++)

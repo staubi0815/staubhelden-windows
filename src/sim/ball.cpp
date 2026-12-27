@@ -58,7 +58,7 @@ void Welt::dickPlatzt(int i) {  // der dicke Schleim zerspringt in lauter kleine
     melde(EA::BallPlatzt, p, float(held));
     for (int k = 0; k < n; k++) {
         const float a = k * 6.283f / n + .4f;
-        const V2 r{std::sin(a), std::cos(a)};
+        const V2 r{sinus(a), kosinus(a)};
         if (int b = ballLegen(BS::Schleim, p + r * .7f); b >= 0)
             ge[b].schub = r * 6.f, ge[b].haltVon = held, ge[b].blitz = 6;
     }
@@ -341,7 +341,7 @@ bool Welt::spielAblauf() {
         takt % 90 == 0 && gegnerzahl() < (hart() && n > 1 ? 1 + n : (n + 1) / 2)) {
         const float a = zufall.f(0, 6.283f);
         const V2 h = feldHalb();
-        if (int g = erzeuge(Art::Knochling, feldMitte() + V2{std::cos(a) * h.x * .85f, std::sin(a) * h.z * .8f});
+        if (int g = erzeuge(Art::Knochling, feldMitte() + V2{kosinus(a) * h.x * .85f, sinus(a) * h.z * .8f});
             g >= 0)
             ge[g].matt = true;
     }
@@ -427,7 +427,7 @@ bool Welt::billard() {
     for (int k = 0; k < wie; k++) {
         const float a = dreh + k * 6.283f / wie, weit = wie < 2 ? 0.f : 2.2f + (k % 2) * 1.3f;
         const int b = ballLegen(s.runde < 2 ? BS::Schleim : BS::Dick,
-                                feldMitte() + V2{std::sin(a) * weit * 1.5f, std::cos(a) * weit});
+                                feldMitte() + V2{sinus(a) * weit * 1.5f, kosinus(a) * weit});
         if (b < 0) continue;
         if (s.runde == 2) ge[b].leben = ge[b].maxLeben = 3;
         melde(EA::Entsteht, ge[b].pos);

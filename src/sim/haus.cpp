@@ -303,7 +303,7 @@ bool Welt::kzAngriff() {
                 if (da(sp[size_t(i)])) gefahr(GF::Kreis, sp[size_t(i)].pos, sp[size_t(i)].pos, 1.15f, 0, klein, 1, schaden, nr);
             for (int k = 0; k < 2 + st + n; k++) {
                 const float a = zufall.f(0, 6.283f), r = zufall.f(3.4f, 8.f);
-                V2 q = g.pos + V2{std::sin(a), std::cos(a)} * r;
+                V2 q = g.pos + V2{sinus(a), kosinus(a)} * r;
                 imFeld(q, .8f);
                 gefahr(GF::Kreis, q, q, 1.15f, 0, klein + int(zufall.n() % 14), 1, schaden, nr);
             }
@@ -360,7 +360,7 @@ bool Welt::kzAngriff() {
     if (b.angriff == 4) {  // der große Zeiger geht einmal herum
         const int lang = std::max(110, 190 - 24 * st);
         if (b.t == 1) {
-            const float ab = std::atan2(ort(b.ziel).x - g.pos.x, ort(b.ziel).z - g.pos.z) + (zufall.n() % 2 ? 1.9f : -1.9f), dreh = zufall.n() % 2 ? 6.6f : -6.6f;
+            const float ab = arctan2(ort(b.ziel).x - g.pos.x, ort(b.ziel).z - g.pos.z) + (zufall.n() % 2 ? 1.9f : -1.9f), dreh = zufall.n() % 2 ? 6.6f : -6.6f;
             gefahr(GF::Zeiger, g.pos, {ab, ab + dreh}, 13, .4f, b.ansage, lang, schaden, nr);
             if (st > 1) gefahr(GF::Zeiger, g.pos, {ab + PI_KZ, ab + PI_KZ + dreh}, 13, .4f, b.ansage, lang, schaden, nr);  // ab Schwer auch der kleine
         }

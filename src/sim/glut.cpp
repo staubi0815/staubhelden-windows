@@ -80,7 +80,7 @@ void Welt::murmel(int i, int ziel, float weit) {
         gefahr(GF::Kreis, g.nach, g.nach, MURMEL_R[gr], 0, g.dauer, 1, a.schaden, i);
         return;
     }
-    const float hopst = std::fabs(std::sin(g.t * .14f + i));  // hüpft in kleinen Sätzen
+    const float hopst = std::fabs(sinus(g.t * .14f + i));  // hüpft in kleinen Sätzen
     if (weit > 1.2f) g.pos = g.pos + d * (lauftempo(g) * (gr == 1 ? 1.25f : gr == 2 ? 1.f : .82f) * (.5f + .8f * hopst) * DT);
 }
 void Welt::murmelTeilt(int i, V2 richtung) {  // die große ist geplatzt

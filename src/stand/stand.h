@@ -45,6 +45,7 @@ struct Wunsch {  // Optionen, seit 0.36.3
     bool zeichen = false;        // Zeichen über den Helden immer groß
     bool tafeln = true;          // Erklärungen von selbst zeigen
     int zahlen = 1;              // Schadenszahlen: 0 nie, 1 in der Arena, 2 immer. Seit 0.67.0
+    bool aufnahme = true;        // Tastendrücke mitschreiben, siehe aufnahme.h
     bool operator==(const Wunsch&) const = default;
 };
 struct Stand {

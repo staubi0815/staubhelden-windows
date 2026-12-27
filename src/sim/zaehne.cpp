@@ -63,7 +63,7 @@ bool Welt::zpHeld(int i, const Eingabe& e) {  // Y halten: schrubben oder ziehen
             if (s.schmutz[size_t(k)] > 0 && laenge(p.pos - zpZahn(k)) < nah) nah = laenge(p.pos - zpZahn(k)), b = k;
         if (b < 0) return false;
         s.putzt[size_t(i)] = b;
-        const float quer = std::sin(float(takt) * .35f + float(i)) * .45f;  // schrubbt hin und her
+        const float quer = sinus(float(takt) * .35f + float(i)) * .45f;  // schrubbt hin und her
         zu = zpZahn(b) + V2{quer + (float(i) - 1.5f) * .2f, b < 5 ? 1.05f : -1.05f};
         if (takt % 18 == i * 4) melde(EA::ZpPutzt, zpZahn(b), float(i));
     }

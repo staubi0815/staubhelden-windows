@@ -210,7 +210,7 @@ bool Welt::wichtGetroffen(int i, V2 richtung, float stoss, int held, Ha art, int
             continue;
         }
         auto& o = ge[k];
-        const float a = (n - (weg - 1) * .5f) * .75f, c = std::cos(a), s = std::sin(a);
+        const float a = (n - (weg - 1) * .5f) * .75f, c = kosinus(a), s = sinus(a);
         const V2 q{r.x * c - r.z * s, r.x * s + r.z * c};
         o.stapel = 1, o.matt = matt;
         o.pos = p + q * .4f;

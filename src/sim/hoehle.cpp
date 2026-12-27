@@ -118,7 +118,7 @@ void Welt::schwarm(int i, int ziel, float weit) {
     }
     const V2 dort = sp[size_t(ziel)].pos, d = norm(dort - g.pos), quer{d.z, -d.x};
     g.blick = norm(g.blick + d * .12f);
-    const float schwankt = std::sin(float(takt) * .06f + float(i) * 1.7f);
+    const float schwankt = sinus(float(takt) * .06f + float(i) * 1.7f);
     if (g.frist < SCHWARM_RUHE[st]) {  // kreist in der Nähe und sucht sich einen aus
         const float r = weit - 4.2f;
         g.pos = g.pos + norm(quer * (i % 2 ? 1.f : -1.f) + d * std::clamp(r, -1.f, 1.f) + quer * (schwankt * .4f)) * (lauftempo(g) * DT);

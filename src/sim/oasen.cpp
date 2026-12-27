@@ -30,7 +30,7 @@ void Welt::trugTakt() {
     if (!trugOffen || takt % 40) return;
     const V2 h = feldHalb();
     const float a = zufall.f(0, 6.283f);
-    if (const int g = erzeuge(Art::Knochling, feldMitte() + V2{std::cos(a) * h.x * .85f, std::sin(a) * h.z * .8f}); g >= 0) {
+    if (const int g = erzeuge(Art::Knochling, feldMitte() + V2{kosinus(a) * h.x * .85f, sinus(a) * h.z * .8f}); g >= 0) {
         auto& q = ge[size_t(g)];
         q.trug = q.matt = true, q.quelle = -1, q.leben = q.maxLeben = 1;
         trugOffen--;
@@ -81,7 +81,7 @@ void Welt::oasenTakt() {
         const float f = w.mehrAnzahl[size_t(std::max(0, spielerzahl() - 1))] * w.stufe[size_t(stufe)].anzahl;
         for (int a = 0, m = 0; a < ARTEN; a++)
             for (int z = d.schar[size_t(a)] ? std::max(1, int(std::lround(float(d.schar[size_t(a)]) * f))) : 0; z-- > 0; m++)
-                erzeuge(Art(a), d.pos + V2{std::sin(float(m) * 2.1f), std::cos(float(m) * 2.1f)} * (.8f + float(m) * .2f));
+                erzeuge(Art(a), d.pos + V2{sinus(float(m) * 2.1f), kosinus(float(m) * 2.1f)} * (.8f + float(m) * .2f));
     }
 }
 

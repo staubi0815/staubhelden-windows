@@ -82,7 +82,7 @@ void Welt::arenaTakt() {
         gegnerzahl() < 3 + 2 * spielerzahl()) {
         const float a = zufall.f(0, 6.283f);
         const V2 h = feldHalb();
-        erzeuge(warteschlange.back(), feldMitte() + V2{std::cos(a) * h.x * .9f, std::sin(a) * h.z * .85f});
+        erzeuge(warteschlange.back(), feldMitte() + V2{kosinus(a) * h.x * .9f, sinus(a) * h.z * .85f});
         warteschlange.pop_back();
     }
     if (b.art != BA::Keiner && schub > 0 && warteschlange.empty() && b.z == BZ::Laeuft && takt % 60 == 0 && gegnerzahl() <= 2) nachschubStarten();
@@ -219,7 +219,7 @@ bool Welt::kettenkarl(int a) {
         if (b.t == 1) {
             m.los = true, m.getroffen = 0, m.weit = 1.1f + g.dick;
             const V2 d = m.kugel - g.pos;
-            m.dreh = std::atan2(d.x, d.z);
+            m.dreh = arctan2(d.x, d.z);
             if (auto* f = gefahr(GF::Kreis, g.pos, g.pos, weit + .8f, 0, b.ansage, lang, 0, nr)) f->zeigt = true;
         }
         const int nun = b.t - b.ansage;
@@ -237,7 +237,7 @@ bool Welt::kettenkarl(int a) {
             for (auto& f : gf)
                 if (f.lebt && f.zeigt && f.von == nr) f.pos = f.nach = g.pos;
         }
-        m.kugel = g.pos + V2{std::sin(m.dreh), std::cos(m.dreh)} * m.weit;
+        m.kugel = g.pos + V2{sinus(m.dreh), kosinus(m.dreh)} * m.weit;
         if (nun % 34 == 0) m.getroffen = 0, melde(EA::KetteSaust, m.kugel, voll);
         if (nun > 0)
             for (int i = 0; i < MAX_SPIELER; i++) {
@@ -265,7 +265,7 @@ bool Welt::kettenkarl(int a) {
         }
         if (b.t <= je) {  // schwingt sie über dem Kopf
             m.dreh += .1f + .12f * b.t / je;
-            const V2 oben = g.pos + V2{std::sin(m.dreh), std::cos(m.dreh)} * .9f;
+            const V2 oben = g.pos + V2{sinus(m.dreh), kosinus(m.dreh)} * .9f;
             m.kugel = m.kugel + (oben - m.kugel) * .25f, m.hoch += (2.6f + g.dick - m.hoch) * .12f;
             if (b.t == je) melde(EA::KetteSaust, g.pos, 2);
             return false;
@@ -289,7 +289,7 @@ bool Welt::kettenkarl(int a) {
     const int runde = std::max(66, 104 - 12 * st);
     if (b.t == 1) {
         if (b.ziel >= 0) g.blick = norm(sp[b.ziel].pos - g.pos);
-        const float ab = std::atan2(g.blick.x, g.blick.z) + 3.1416f, rum = b.schritt ? -6.283f : 6.283f;
+        const float ab = arctan2(g.blick.x, g.blick.z) + 3.1416f, rum = b.schritt ? -6.283f : 6.283f;
         if (b.schritt) b.ansage = std::max(ansagezeit(w.br.klein), 34);
         gefahr(GF::Zeiger, g.pos, {ab, ab + rum}, lang, .45f, b.ansage, runde, schaden, nr);
         m.los = true, m.dreh = ab, m.weit = b.schritt ? lang : 1.2f + g.dick;
@@ -297,10 +297,10 @@ bool Welt::kettenkarl(int a) {
     const float f = std::clamp(float(b.t - b.ansage) / runde, 0.f, 1.f), ab = m.dreh;
     const float w0 = ab + (b.schritt ? -6.283f : 6.283f) * f;
     m.weit += (lang - .4f - m.weit) * .07f, m.hoch *= .8f;
-    m.kugel = g.pos + V2{std::sin(w0), std::cos(w0)} * m.weit;
+    m.kugel = g.pos + V2{sinus(w0), kosinus(w0)} * m.weit;
     imFeld(m.kugel, .4f);
     if (b.t > b.ansage) {
-        g.blick = {std::sin(w0), std::cos(w0)};
+        g.blick = {sinus(w0), kosinus(w0)};
         if (b.t % 26 == 0) melde(EA::KetteSaust, m.kugel, 1);
     }
     if (b.t < b.ansage + runde + 6) return false;
@@ -364,7 +364,7 @@ bool Welt::hammerhans(int a) {
         if (!b.schritt) b.von = {zufall.f(0, 6.283f), 0};
         for (int k = 0; k < spalten; k++) {
             const float w0 = b.von.x + (k + .5f * (b.schritt % 2)) * 6.2832f / spalten;
-            const V2 r{std::sin(w0), std::cos(w0)};
+            const V2 r{sinus(w0), kosinus(w0)};
             const V2 bis = rand(g.pos, r, .2f);
             const float l = std::min(11.f, laenge(bis - g.pos));
             if (l > 2) gefahr(GF::Bahn, g.pos + r * (.5f + g.dick), g.pos + r * l, 1, .72f, je, 1, schaden, nr);
@@ -463,7 +463,7 @@ bool Welt::meisterComputer(int i, float koennen, Eingabe& e) const {
     for (auto& f : gf) {
         if (!f.lebt || f.form != GF::Zeiger || f.t < f.ansage - 10 || !merkt(f.nr) || (f.getroffen >> i & 1)) continue;
         const V2 d = p.pos - f.pos;
-        const float l = laenge(d), a = std::remainder(std::atan2(d.x, d.z) - f.winkel(f.t + 9), 6.2832f);
+        const float l = laenge(d), a = std::remainder(arctan2(d.x, d.z) - f.winkel(f.t + 9), 6.2832f);
         if (l > f.r + .6f || std::fabs(a) * l > 1.1f) continue;
         e = Eingabe{}, e.hoch = true;
         return true;

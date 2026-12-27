@@ -184,8 +184,8 @@ void Welt::lichtGegner() {
     const int pause[STUFEN] = {200, 120, 90, 60};
     l.gegnerPause = pause[st] / (n > 2 ? 2 : 1);
     // sie kommen aus dem Dunkeln, mal von vorn, mal von hinten
-    const float weit = zufall.f(6.5f, 9.5f) * (zufall.n() % 4 ? 1.f : -1.f);
-    V2 wo{l.ort.x + weit, feldMitte().z + (zufall.n() % 2 ? 1.f : -1.f) * zufall.f(2, 5.4f)};
+    const float ab = zufall.f(6.5f, 9.5f), weit = zufall.n() % 4 ? ab : -ab, seite = zufall.n() % 2 ? 1.f : -1.f;
+    V2 wo{l.ort.x + weit, feldMitte().z + seite * zufall.f(2, 5.4f)};
     wo.x = std::clamp(wo.x, plan.kampf[l.platz].f.a.x + 1, l.nr < teile() - 1 ? lichtWand(l.nr) - 1.5f : lichtWand(l.nr));
     const uint32_t z = zufall.n() % 10;
     const Art a = l.nr == 0 ? Art::Knochling : z < 6 ? Art::Wicht : z < 8 ? Art::Knochling : Art::Kobold;

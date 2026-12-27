@@ -278,7 +278,10 @@ bool Welt::grAngriff() {
             };
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (da(sp[size_t(i)])) wirf(sp[size_t(i)].pos, 0);
-            for (int k = 0; k < 3 + st + n / 2; k++) wirf(m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)}, int(zufall.n() % 16));
+            for (int k = 0; k < 3 + st + n / 2; k++) {
+                const V2 q = m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)};  // einzeln: Die Reihenfolge in einem Aufruf legt C++ nicht fest
+                wirf(q, int(zufall.n() % 16));
+            }
         }
         if (mal) z.niest = 0;
         return false;

@@ -41,7 +41,7 @@ void Welt::schleim(int i, int ziel, float weit) {
         V2 fort = norm(g.pos - sp[ziel].pos), best = fort;
         float gut = -9;
         for (int n = 0; n < 12; n++) {
-            V2 r{std::sin(n * .5236f), std::cos(n * .5236f)};
+            V2 r{sinus(n * .5236f), kosinus(n * .5236f)};
             float platz = 0;
             while (platz < 4 && begehbar(g.pos + r * (platz + .8f), .5f)) platz += .8f;
             float wert = punkt(r, fort) * 1.2f + platz * .5f + punkt(r, g.blick) * .4f;
@@ -128,7 +128,7 @@ void Welt::bueschelTakt() {
         float f = w.mehrAnzahl[std::max(0, spielerzahl() - 1)] * w.stufe[int(stufe)].anzahl;
         for (int a = 0, n = 0; a < ARTEN; a++)
             for (int m = d.schar[a] ? std::max(1, int(std::lround(d.schar[a] * f))) : 0; m-- > 0; n++)
-                erzeuge(Art(a), d.pos + V2{std::sin(n * 2.1f), std::cos(n * 2.1f)} * (.6f + n * .2f));
+                erzeuge(Art(a), d.pos + V2{sinus(n * 2.1f), kosinus(n * 2.1f)} * (.6f + n * .2f));
     }
 }
 }  // namespace sim

@@ -200,7 +200,10 @@ bool Welt::btAngriff() {
             };
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (da(sp[size_t(i)])) wirf(sp[size_t(i)].pos, 0);
-            for (int k = 0; k < 2 + st + n / 2; k++) wirf(m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)}, int(zufall.n() % 16));
+            for (int k = 0; k < 2 + st + n / 2; k++) {
+                const V2 q = m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)};  // einzeln: Die Reihenfolge in einem Aufruf legt C++ nicht fest
+                wirf(q, int(zufall.n() % 16));
+            }
         }
         return false;
     }
@@ -209,7 +212,7 @@ bool Welt::btAngriff() {
         if (mal >= male) return true;
         if (t == 1) gefahr(GF::Kreis, g.pos, g.pos, BT_RUND, 0, erst, 1, schaden, nr), melde(EA::BtDreht, g.pos, 0);
         if (t == erst) melde(EA::BtDreht, g.pos, 1);
-        if (t > erst - 14) g.blick = norm(V2{std::sin(float(b.t) * .45f), std::cos(float(b.t) * .45f)});
+        if (t > erst - 14) g.blick = norm(V2{sinus(float(b.t) * .45f), kosinus(float(b.t) * .45f)});
         return false;
     }
     if (b.angriff == 3) {  // Schichtglocke: zwei Karrenmaulwürfe kommen zur Arbeit

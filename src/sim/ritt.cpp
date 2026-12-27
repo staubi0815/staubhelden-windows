@@ -180,7 +180,7 @@ void Welt::koboldRitt(RittKobold& k) {
         if (const int hin = rittFlucht(k.pos, 15); hin >= 0) {
             const float a = zufall.f(0, 6.283f);
             k.blick = norm(rittInsel(hin) - k.pos);
-            los(k.h, k.pos, rittInsel(hin) + V2{std::cos(a), std::sin(a)} * .7f, HOPS_FLUCHT);
+            los(k.h, k.pos, rittInsel(hin) + V2{kosinus(a), sinus(a)} * .7f, HOPS_FLUCHT);
             melde(EA::RittHops, k.pos, -1);
         }
     }
@@ -317,7 +317,7 @@ Eingabe Welt::rittComputer(int i, float koennen) const {
     const float w1 = float((h >> 7) % 1000) / 1000;
     if (w1 > .4f + .6f * koennen && !r.ladung) {  // träumt oder hüpft irgendwohin
         const float a = float(h % 628) / 100;
-        if (w1 > .8f) e.weg = {std::cos(a), std::sin(a)};
+        if (w1 > .8f) e.weg = {kosinus(a), sinus(a)};
         return e;
     }
     const auto& c = ritt.chef;

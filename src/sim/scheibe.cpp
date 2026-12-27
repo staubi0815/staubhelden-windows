@@ -32,7 +32,7 @@ void Welt::dsLichter() {
     for (int k = 0; k < s.lichter; k++)
         for (int n = 0; n < 40; n++) {
             const float a = zufall.f(0, 6.283f), weit = zufall.f(1.6f, DS_RADIUS - 1.7f);
-            s.licht[size_t(k)] = feldMitte() + V2{std::sin(a), std::cos(a)} * weit;
+            s.licht[size_t(k)] = feldMitte() + V2{sinus(a), kosinus(a)} * weit;
             bool frei = true;
             for (int q = 0; q < k; q++) frei &= laenge(s.licht[size_t(k)] - s.licht[size_t(q)]) > 3.9f - n * .05f;
             if (spielerzahl() == 1)  // allein soll es wenigstens ein Stück Weg sein
@@ -82,11 +82,12 @@ void Welt::dsFaesser() {
         for (auto& f : s.fass) {
             if (f.z) continue;
             // rollt dicht an einem Licht vorbei, sonst stört es niemanden
-            const V2 ziel = s.licht[size_t(zufall.n() % uint32_t(std::max(1, s.lichter)))] + V2{zufall.f(-1, 1), zufall.f(-1, 1)};
+            const size_t welches = size_t(zufall.n() % uint32_t(std::max(1, s.lichter)));
+            const V2 ziel = s.licht[welches] + V2{zufall.f(-1, 1), zufall.f(-1, 1)};
             const float a = zufall.f(0, 6.283f);
             f = Rollfass{};
             f.z = 1;
-            f.r = {std::sin(a), std::cos(a)};
+            f.r = {sinus(a), kosinus(a)};
             const V2 o = ziel - feldMitte();  // von dort, wo die Bahn den Rand schneidet
             const float b = punkt(o, f.r), rand = DS_RADIUS + .8f;
             f.pos = ziel - f.r * (b + std::sqrt(std::max(0.f, b * b - punkt(o, o) + rand * rand)));

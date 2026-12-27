@@ -40,7 +40,7 @@ void Welt::golemKippt(int held) {
     const float dreh = zufall.f(0, 6.283f);
     for (int k = 0; k < 3; k++) {
         auto& g = ge[size_t(b.teil[size_t(k)])];
-        g.pos = m + V2{std::sin(dreh + float(k) * 2.094f), std::cos(dreh + float(k) * 2.094f)} * 2.3f;
+        g.pos = m + V2{sinus(dreh + float(k) * 2.094f), kosinus(dreh + float(k) * 2.094f)} * 2.3f;
         imFeld(g.pos, .5f + g.dick);
         s.hoch[size_t(k)] = 0;
     }
@@ -79,7 +79,7 @@ void Welt::golemTakt() {
             if (!golemWach(k) || (k == b.krone && b.z == BZ::Laeuft)) continue;
             auto& g = ge[size_t(b.teil[size_t(k)])];
             const float dreh = float(k) * 2.094f + float(takt) * .0022f;
-            const V2 d = feldMitte() + V2{std::sin(dreh) * feldHalb().x * .42f, std::cos(dreh) * feldHalb().z * .42f} - g.pos;
+            const V2 d = feldMitte() + V2{sinus(dreh) * feldHalb().x * .42f, kosinus(dreh) * feldHalb().z * .42f} - g.pos;
             if (laenge(d) > .3f) g.pos = g.pos + norm(d) * (bossWerte().tempo * .8f * w.stufe[st].tempo * (g.frost > 0 ? .5f : 1.f) * DT);
             int nah = -1;
             for (int i = 0; i < MAX_SPIELER; i++)
@@ -278,7 +278,7 @@ bool Welt::kanonengolems() {
     for (int k = 0; k < 3; k++) {
         auto& g = ge[size_t(b.teil[size_t(k)])];
         const float a = s.dreh * (k == 1 ? -1.f : 1.f) + float(k) * 2.1f;
-        g.pos = g.nach, g.blick = {std::sin(a), std::cos(a)}, s.hoch[size_t(k)] = GO_HOCH * float(k);
+        g.pos = g.nach, g.blick = {sinus(a), kosinus(a)}, s.hoch[size_t(k)] = GO_HOCH * float(k);
     }
     s.wackel = std::max(0.f, s.wackel - .0004f);
     if (v >= ringe) {

@@ -158,7 +158,7 @@ void Welt::knoten(int i, int ziel, float weit) {
     }
     const V2 dort = sp[size_t(g.jagt)].pos, d = norm((level && kampf < 0 ? wegZu(g.pos, dort) : dort) - g.pos);
     weit = laenge(dort - g.pos);
-    const float dreh = std::atan2(g.blick.x * d.z - g.blick.z * d.x, punkt(g.blick, d)), darf = KN_DREH[int(stufe)] * (1 + .06f * float(l->wut)) * DT;
+    const float dreh = arctan2(g.blick.x * d.z - g.blick.z * d.x, punkt(g.blick, d)), darf = KN_DREH[int(stufe)] * (1 + .06f * float(l->wut)) * DT;
     g.blick = norm(dreht(g.blick, std::clamp(dreh, -darf, darf)));
     if (++g.frist > KN_RUHE[int(stufe)] && weit < w.gegner[size_t(g.art)].reichweite && punkt(g.blick, d) > .88f && darfAngreifen()) {
         g.frist = 0, g.z = GZ::Ansage, g.t = 0, g.zahl = 1, g.dauer = std::max(34, ansagezeit(w.gegner[size_t(g.art)].ansage)), g.blick = d, g.von = g.pos;
@@ -265,7 +265,7 @@ bool Welt::nbHell(V2 q, float dick) const {
     const V2 d = q - p.pos;
     const float l = laenge(d);
     if (l < NB_NAH + dick) return true;
-    return l < nbWeit() + dick && std::acos(std::clamp(punkt(norm(d), p.blick), -1.f, 1.f)) < nbHalb() + dick / l;
+    return l < nbWeit() + dick && arccos(std::clamp(punkt(norm(d), p.blick), -1.f, 1.f)) < nbHalb() + dick / l;
 }
 int Welt::nbBereit() const { return NB_BLITZ[int(stufe)]; }
 void Welt::nbStarten() {
@@ -278,7 +278,7 @@ void Welt::nbStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)  // jeder an seinem Platz rund um die Laterne, nicht alle auf einem Haufen
         if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) {
             const float a = (float(nr++) - float(spielerzahl() - 1) / 2) * 1.5708f;
-            if (const V2 hin = nb.ort + V2{std::sin(a), std::cos(a)} * 2.6f; laenge(sp[size_t(i)].pos - hin) > 1) hopsen(i, hin, 40);
+            if (const V2 hin = nb.ort + V2{sinus(a), kosinus(a)} * 2.6f; laenge(sp[size_t(i)].pos - hin) > 1) hopsen(i, hin, 40);
         }
     spiel.runde = std::min(haltepunkt, 2) + 1;
     nbRunde();
@@ -303,7 +303,7 @@ V2 Welt::nbDunkel(int nr) {  // am Rand, wo gerade kein Licht hinfällt
     V2 q{};
     for (int n = 0; n < 12; n++) {
         const float w = nr >= 0 && !n ? float(nr % 2) * PII + zufall.f(-.5f, .5f) : zufall.f(0, 2 * PII);
-        q = o + V2{std::cos(w) * 11.5f, std::sin(w) * 7.4f};
+        q = o + V2{kosinus(w) * 11.5f, sinus(w) * 7.4f};
         bool gut = !nbHell(q, .8f);
         for (auto& p : sp) gut &= !p.aktiv || laenge(p.pos - q) > 4.5f;
         if (gut) break;
@@ -322,10 +322,10 @@ void Welt::nebelgeist(int i, int ziel, float weit) {
         if (++g.frist > 24 && darfAngreifen()) g.frist = 0, g.z = GZ::Ansage, g.t = 0, g.dauer = std::max(36, ansagezeit(a.ansage)), melde(EA::NbHolt, g.pos, float(i));
         return;
     }
-    V2 geht = d + quer * (hell ? 0.f : .7f * std::sin(float(g.t) * .035f + float(i)));
+    V2 geht = d + quer * (hell ? 0.f : .7f * sinus(float(g.t) * .035f + float(i)));
     if (!hell && nb.wer >= 0 && stufe > Stufe::Leicht) {  // sie schleichen um den Lichtkegel herum und kommen von der Seite
         const V2 b = sp[size_t(nb.wer)].blick, l = g.pos - sp[size_t(nb.wer)].pos;
-        if (laenge(l) < nbWeit() + 3 && laenge(l) > 2.5f && std::acos(std::clamp(punkt(norm(l), b), -1.f, 1.f)) < nbHalb() + .35f) geht = d * .35f + V2{-b.z, b.x} * (punkt({-b.z, b.x}, l) >= 0 ? 1.f : -1.f);
+        if (laenge(l) < nbWeit() + 3 && laenge(l) > 2.5f && arccos(std::clamp(punkt(norm(l), b), -1.f, 1.f)) < nbHalb() + .35f) geht = d * .35f + V2{-b.z, b.x} * (punkt({-b.z, b.x}, l) >= 0 ? 1.f : -1.f);
     }
     g.pos = g.pos + norm(geht) * (lauftempo(g) * (hell ? NB_LAHM[int(stufe)] : g.gross ? .8f : 1.f) * DT);
 }

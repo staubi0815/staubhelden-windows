@@ -99,7 +99,7 @@ void Welt::zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH) {
     const V2 o = lavaO(i);
     if (s.auf[n]) {  // auf dem Schleimkönig: B im Takt
         p.z = SZ::Frei, p.y = p.vy = 0, p.laeuft = p.rennt = false, p.schub = {};
-        const V2 mitte = ZG_ORT[ZG_SCHLEIM] + V2{.55f * std::sin(1.6f * float(i)), .55f * std::cos(1.6f * float(i))};
+        const V2 mitte = ZG_ORT[ZG_SCHLEIM] + V2{.55f * sinus(1.6f * float(i)), .55f * kosinus(1.6f * float(i))};
         p.pos = p.pos + (lavaOrt(mitte) - p.pos) * .3f;
         if (neuH || neuA) s.druck[n] = s.auf[n];
         if (laenge(e.weg) > .6f) p.blick = norm(e.weg), s.will[n]++;
@@ -177,7 +177,7 @@ bool Welt::zgSpiel() {
         if (da < 1 + spielerzahl() && ++s.spuckt > 110) {
             ZgDing d;
             const float w = zufall.f(-.7f, 1.4f);
-            d.art = ZG_GOLEM, d.z = 2, d.von = ZG_SCHLOT, d.nach = ZG_SCHLOT + V2{std::cos(w), std::sin(w)} * zufall.f(2.4f, 3.6f), d.o = d.von;
+            d.art = ZG_GOLEM, d.z = 2, d.von = ZG_SCHLOT, d.nach = ZG_SCHLOT + V2{kosinus(w), sinus(w)} * zufall.f(2.4f, 3.6f), d.o = d.von;
             s.dinge.push_back(d), s.spuckt = 0;
             melde(EA::ZgSpuckt, lavaOrt(ZG_SCHLOT));
         }
@@ -238,7 +238,7 @@ bool Welt::zgSpiel() {
             const V2 zur = V2{13, 0} - d.o;
             const bool pause = (s.uhr / 45) % 5 == 4;  // schaut sich um
             const float tempo = pause ? .3f : laenge(weg) > .1f ? KOPF[st] * std::max(.5f, 1 - float(s.uhr) / float(2 * ZAEH)) : 1.2f;
-            const V2 will = norm((laenge(weg) > .1f ? norm(weg) : V2{}) + zur * .09f + V2{std::sin(float(s.uhr) * .03f), std::cos(float(s.uhr) * .023f)} * .35f) * tempo;
+            const V2 will = norm((laenge(weg) > .1f ? norm(weg) : V2{}) + zur * .09f + V2{sinus(float(s.uhr) * .03f), kosinus(float(s.uhr) * .023f)} * .35f) * tempo;
             d.v = d.v + (will - d.v) * .07f;
             d.o = d.o + d.v * DT;
             if (d.o.x < 1.5f || d.o.x > ZG_TOR - 3) d.v.x = -d.v.x;

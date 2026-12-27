@@ -758,9 +758,9 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
                     if (std::count_if(ge.begin(), ge.end(), [](auto& q) { return q.lebt; }) >= MAX_GEGNER - 18)
                         break;
                     else if (int g =
-                                 erzeuge(Art(a), d.pos + V2{std::sin(n * 2.4f), std::cos(n * 2.4f)} * (n ? 1.3f : 0.f));
+                                 erzeuge(Art(a), d.pos + V2{sinus(n * 2.4f), kosinus(n * 2.4f)} * (n ? 1.3f : 0.f));
                              g >= 0)
-                        ge[g].z = GZ::Schlaeft, ge[g].blick = {std::sin(g * 1.9f) * .8f, 1};
+                        ge[g].z = GZ::Schlaeft, ge[g].blick = {sinus(g * 1.9f) * .8f, 1};
         }
     for (auto& d : dinge) zuSammeln += d.art == plan.sammeln && d.platz < 0;
     if (plan.sammeln == DA::Schneehaufen)
@@ -972,7 +972,7 @@ void Welt::oeffne(int k) {
     for (int i = 0; i < MAX_SPIELER; i++) {
         if (!sp[i].aktiv) continue;
         float a = (n++ - (alle - 1) * .5f) * .75f;  // im Bogen nach vorn
-        V2 z = d.pos + V2{std::sin(a), std::cos(a)} * 2.6f;
+        V2 z = d.pos + V2{sinus(a), kosinus(a)} * 2.6f;
         imFeld(z, .5f);
         for (auto& s : stuecke)
             if (!s.lebt) {

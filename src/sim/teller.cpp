@@ -48,7 +48,7 @@ void Welt::teWirft() {  // wohin? Nicht auf den Stapel und nicht dorthin, wo gle
         q.art = r > 1 && wuerfel < 20 ? 1 : wuerfel > 82 ? 2 : 0;
     q.r = (q.art == 3 ? 2.5f : q.art == 1 ? 2.f : q.art == 2 ? 1.6f : RING[st]) * std::min(1.35f, .5f + .5f * ruhiger);
     q.dauer = int(float(FLIEGT[st]) * ruhiger * (q.art == 3 ? 2.1f : q.art == 1 ? 1.6f : 1.f) * (n == 1 ? 1.1f : 1.f));
-    q.von = {std::sin(float(s.t) * .013f) * 4, -8.5f};
+    q.von = {sinus(float(s.t) * .013f) * 4, -8.5f};
     float best = -1;
     for (int k = 0; k < 8; k++) {
         const V2 o{zufall.f(-1, 1) * (TE_LANG / 2 - 2.2f), zufall.f(-TE_QUER / 2 + 2.4f, TE_QUER / 2 - 1.8f)};
@@ -74,7 +74,7 @@ void Welt::teLandet(TeWurf& q) {
     std::vector<int> da;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && sp[i].z != SZ::Blase && laenge(sp[i].pos - o) < q.r + .35f) da.push_back(i);
-    std::sort(da.begin(), da.end(), [&](int a, int b) { return laenge(sp[a].pos - o) < laenge(sp[b].pos - o); });
+    std::stable_sort(da.begin(), da.end(), [&](int a, int b) { return laenge(sp[a].pos - o) < laenge(sp[b].pos - o); });
     if (q.art == 2) {  // heiß! Alle hüpfen und lassen einen Teller fallen
         for (int i : da) {
             sp[i].schub = norm(sp[i].pos - o + V2{0, .01f}) * 8, s.heiss[size_t(i)] = 70;
@@ -133,7 +133,7 @@ bool Welt::teSpiel() {
         if (--s.pause == 0) teRunde(), melde(EA::TeRunde, feldMitte(), float(spiel.runde));
         return true;
     }
-    if (spiel.runde == 3) s.stapel = {5.5f * std::sin(float(s.t) * .0055f), 2.6f};
+    if (spiel.runde == 3) s.stapel = {5.5f * sinus(float(s.t) * .0055f), 2.6f};
     for (size_t k = 0; k < s.wurf.size(); k++)
         if (++s.wurf[k].t >= s.wurf[k].dauer) {
             TeWurf q = s.wurf[k];
@@ -214,7 +214,7 @@ bool Welt::teComputer(int i, float koennen, Eingabe& e) const {
         // Ist noch Zeit, erst schnell abladen
         const float um = laenge(ich - s.stapel) + laenge(s.stapel - q.nach);
         if (s.traegt[size_t(i)] && um / tempo + 30 < float(q.dauer - q.t)) return lauf(s.stapel, STAPEL_NAH - .4f), true;
-        const V2 daneben = V2{std::sin(float(i) * 2.1f), std::cos(float(i) * 2.1f)} * (q.art ? .9f : (1 - koennen) * .9f);
+        const V2 daneben = V2{sinus(float(i) * 2.1f), kosinus(float(i) * 2.1f)} * (q.art ? .9f : (1 - koennen) * .9f);
         return lauf(q.nach + daneben, .25f), true;
     }
     if (s.traegt[size_t(i)]) return lauf(s.stapel, STAPEL_NAH - .4f), true;

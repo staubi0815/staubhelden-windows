@@ -60,10 +60,10 @@ bool Welt::fmHeld(int i, const Eingabe& e, bool neuA) {
     if (laenge(e.weg) > .25f && z.z != 1) {
         s.blind[size_t(i)] = 0;
         // Der Winkel wird gedreht, immer obenherum: von rechts nach links geht es sofort los. Genau nach unten bleibt er, wie er ist
-        const float a = std::atan2(p.blick.x, -p.blick.z), b = std::clamp(std::atan2(e.weg.x, -e.weg.z), -1.69f, 1.69f);
+        const float a = arctan2(p.blick.x, -p.blick.z), b = std::clamp(arctan2(e.weg.x, -e.weg.z), -1.69f, 1.69f);
         if (std::fabs(e.weg.x) > .2f || e.weg.z < 0) {
             const float c = std::clamp(a, -1.69f, 1.69f) + std::clamp((b - a) * .3f, -.24f, .24f);
-            p.blick = {std::sin(c), -std::cos(c)};
+            p.blick = {sinus(c), -kosinus(c)};
         }
     }
     auto& merkt = s.merkt[size_t(i)];  // A während die Zunge noch unterwegs ist: Sie schnappt, sobald sie frei ist
@@ -78,7 +78,7 @@ bool Welt::fmHeld(int i, const Eingabe& e, bool neuA) {
         const float l = laenge(f.pos - p.pos);
         if (l > FM_WEIT + .4f) continue;
         const V2 q = norm(f.pos + f.v * (l / RAUS) - p.pos);
-        if (const float w = std::acos(std::clamp(punkt(q, p.blick), -1.f, 1.f)); w < best) best = w, d = q;
+        if (const float w = arccos(std::clamp(punkt(q, p.blick), -1.f, 1.f)); w < best) best = w, d = q;
     }
     merkt = 0;
     z = FmZunge{1, 0, 0, -1, 0, d};

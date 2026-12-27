@@ -99,7 +99,7 @@ void Welt::einsiedlerTakt() {
         t = 0;
         // Rums aufs Dach, danach springt der Held zur freien Seite herunter
         V2 weg = norm(feldMitte() + V2{0, feldHalb().z * .4f} - g.pos + V2{.01f * float(i + 1), 0});
-        p.pos = g.pos + V2{weg.x * std::cos(float(i) - 1.5f) - weg.z * std::sin(float(i) - 1.5f), weg.x * std::sin(float(i) - 1.5f) + weg.z * std::cos(float(i) - 1.5f)} * (g.dick + 1.7f);
+        p.pos = g.pos + V2{weg.x * kosinus(float(i) - 1.5f) - weg.z * sinus(float(i) - 1.5f), weg.x * sinus(float(i) - 1.5f) + weg.z * kosinus(float(i) - 1.5f)} * (g.dick + 1.7f);
         imFeld(p.pos, .5f);
         p.y = 2.2f, p.vy = 2, p.luft = 2, p.schutz = 45;
         const bool erster = s.gelandet++ == 0;
@@ -217,7 +217,7 @@ bool Welt::einsiedler() {
     if (b.angriff == 5) {  // der Anker kreist an der Kette
         const int lang = 150 - 12 * st;
         if (b.t == 1) {
-            const float a = std::atan2(g.blick.x, g.blick.z), dreh = (zufall.n() % 2 ? 1.f : -1.f) * (st > 1 ? 9.4f : 7.6f);
+            const float a = arctan2(g.blick.x, g.blick.z), dreh = (zufall.n() % 2 ? 1.f : -1.f) * (st > 1 ? 9.4f : 7.6f);
             s.winkel = a + 1.2f, s.dreht = dreh, s.weit = g.dick + 3.9f;
             gefahr(GF::Zeiger, g.pos, {s.winkel, s.winkel + dreh}, s.weit, .5f, b.ansage, lang, schaden, nr);
             melde(EA::EsKette, g.pos);
@@ -241,7 +241,7 @@ bool Welt::einsiedlerComputer(int i, float koennen, Eingabe& e) const {
     for (auto& f : gf)
         if (f.lebt && f.form == GF::Zeiger && f.t > f.ansage - 6 && wurf < .3f + .65f * koennen) {
             const V2 d = p.pos - f.pos;
-            const float l = laenge(d), a = std::atan2(d.x, d.z), jetzt = f.winkel(f.t), bald = f.winkel(f.t + 13);
+            const float l = laenge(d), a = arctan2(d.x, d.z), jetzt = f.winkel(f.t), bald = f.winkel(f.t + 13);
             if (l > f.r + .4f) continue;
             const float offen = std::remainder(a - jetzt, 6.2832f), streift = bald - jetzt;
             if (offen * streift > 0 && std::fabs(offen) < std::fabs(streift) + .45f / std::max(1.f, l)) return e = Eingabe{}, e.hoch = true, true;

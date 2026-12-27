@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "gleich.h"
 
 namespace sim {
 constexpr int MAX_SPIELER = 4, MAX_GEGNER = 64, MAX_GESCHOSSE = 96, MAX_ZONEN = 12, MAX_FALLEN = 12, MAX_WUERFE = 16,
@@ -4490,6 +4491,7 @@ private:
 // Von diesem Spieler, füllt aber keine Sterne: Spezialattacken, Fallen, Folgeschäden
 inline int still(int i) { return i < 0 ? -1 : -2 - i; }
 float punkt(V2 a, V2 b);
+uint32_t pruefsumme(const Welt& w, uint32_t h = 2166136261u);  // Orte, Leben und Zufall bis aufs letzte Bit: läuft es anderswo genauso?
 constexpr float DT = 1.f / TAKT;
 inline int wer(int von) { return von <= -2 ? -2 - von : von; }
 constexpr int RICHTUNGEN = 3;

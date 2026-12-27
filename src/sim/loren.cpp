@@ -123,7 +123,7 @@ bool Welt::lrHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
     if (s.fertig) return true;
     if (l.raus) {
         if (l.mit >= 0) p.pos = lrOrt({lrSpalte(l.mit) - 1.05f, s.lore[size_t(l.mit)].z}), p.y = s.lore[size_t(l.mit)].hoch + .35f;
-        else p.y = 1.4f + .15f * std::sin(float(s.uhr) * .08f);
+        else p.y = 1.4f + .15f * sinus(float(s.uhr) * .08f);
     } else {
         const int will = e.weg.z > .5f ? 1 : e.weg.z < -.5f ? -1 : 0;
         if (will && (will != l.zog || ++l.seit > 20)) {

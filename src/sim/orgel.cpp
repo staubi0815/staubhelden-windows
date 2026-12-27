@@ -35,7 +35,7 @@ V2 Welt::ogOrt(const OgNote& k, float& hoch) const {
     const auto& o = orgel;
     const float rest = std::max(0.f, (k.wann - o.t) / o.schlag), ganz = std::ceil(rest), teil = ganz - rest;
     const float f = std::clamp(teil * 1.5f, 0.f, 1.f), s = f * f * (3 - 2 * f), b = std::max(0.f, ganz - s);
-    hoch = rest > 0 ? std::sin(f * 3.1416f) : 0;
+    hoch = rest > 0 ? sinus(f * 3.1416f) : 0;
     const float quer = std::clamp(4 - rest, 0.f, 1.f);  // drei Schläge vorher ist er auf seiner Bahn
     const float bahn = k.von + (k.ton - k.von) * quer * quer * (3 - 2 * quer) + (k.breit ? .5f : 0.f);
     return {plan.kampf[size_t(std::max(0, kampf))].f.a.x + OG_GITTER + b * (OG_LAUF / o.kommt),

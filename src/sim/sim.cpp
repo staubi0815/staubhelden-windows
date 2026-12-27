@@ -1,5 +1,6 @@
 #include "sim.h"
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <utility>
 namespace sim {
@@ -9,7 +10,7 @@ V2 norm(V2 a) {
     return l > 1e-5f ? a * (1 / l) : V2{0, 1};
 }
 V2 drehe(V2 blick, V2 hin, float anteil, float hoechstens) {
-    const float w = std::atan2(blick.x * hin.z - blick.z * hin.x, blick.x * hin.x + blick.z * hin.z), a = std::clamp(w * anteil, -hoechstens, hoechstens), c = std::cos(a), s = std::sin(a);
+    const float w = arctan2(blick.x * hin.z - blick.z * hin.x, blick.x * hin.x + blick.z * hin.z), a = std::clamp(w * anteil, -hoechstens, hoechstens), c = kosinus(a), s = sinus(a);
     return norm({blick.x * c - blick.z * s, blick.x * s + blick.z * c});
 }
 float punkt(V2 a, V2 b) { return a.x * b.x + a.z * b.z; }
@@ -325,7 +326,7 @@ void Welt::gegner(int i) {
                         melde(EA::Zauber, g.pos);
                         if (gold) melde(EA::GoldKugel, g.pos);
                     } else {
-                        melde(EA::Schwung, g.pos, std::atan2(g.blick.x, g.blick.z));
+                        melde(EA::Schwung, g.pos, arctan2(g.blick.x, g.blick.z));
                         for (int k = 0; k < MAX_SPIELER; k++)
                             if (sp[k].aktiv) {
                                 V2 d = sp[k].pos - g.pos;
@@ -343,7 +344,7 @@ void Welt::gegner(int i) {
             case GZ::Laeuft: {
                 if (hofGast(i, weit)) break;
                 if (ziel < 0 && nebel) {  // niemand zu sehen: läuft suchend im Kreis
-                    g.blick = norm(g.blick + V2{g.blick.z, -g.blick.x} * (.05f * std::sin(g.t * .04f + i)));
+                    g.blick = norm(g.blick + V2{g.blick.z, -g.blick.x} * (.05f * sinus(g.t * .04f + i)));
                     g.pos = g.pos + g.blick * (lauftempo(g) * .4f * DT);
                 }
                 if (ziel < 0) break;
@@ -714,15 +715,15 @@ void Welt::ablauf() {
         V2 h = feldHalb();
         // am Tor nur welche, die zu den Helden laufen: Die Belohnung soll das Tor nicht kosten
         int g =
-            erzeuge(Art::Knochling, feldMitte() + (amTor() ? V2{h.x - 1, std::sin(w0) * h.z * .8f}
-                                                           : V2{std::cos(w0) * h.x * .9f, std::sin(w0) * h.z * .85f}));
+            erzeuge(Art::Knochling, feldMitte() + (amTor() ? V2{h.x - 1, sinus(w0) * h.z * .8f}
+                                                           : V2{kosinus(w0) * h.x * .9f, sinus(w0) * h.z * .85f}));
         nachschub--;
         if (g >= 0) ge[g].matt = true, da++;
     }
     if (!starke.empty() && takt % 80 == 0 && (!schuebe || schub < schuebe) && (boss.art == BA::Keiner || (boss.z != BZ::Auftritt && boss.z != BZ::Wandel && boss.z != BZ::Befreit)) && int(warteschlange.size()) <= 3 + 2 * spielerzahl()) {
         const float a = zufall.f(0, 6.283f);  // erst die Kleinen, dann stapft einer von den Starken herein
         const V2 h = feldHalb();
-        if (const int g = erzeuge(starke.back(), feldMitte() + V2{std::cos(a) * h.x * .9f, std::sin(a) * h.z * .85f}); g >= 0) {
+        if (const int g = erzeuge(starke.back(), feldMitte() + V2{kosinus(a) * h.x * .9f, sinus(a) * h.z * .85f}); g >= 0) {
             auto& q = ge[size_t(g)];
             const bool golem = riesig(q.art);  // die sind schon groß
             q.gross = true, q.mal *= golem ? 1.f : 1.5f, q.dick = golem ? 0 : .32f, q.leben = q.maxLeben = golem ? q.maxLeben : q.maxLeben * 5 / 2;
@@ -749,7 +750,7 @@ void Welt::ablauf() {
                 bool neu = !warteschlange.empty();
                 if (neu) a = warteschlange.back(), warteschlange.pop_back();
                 float w0 = zufall.f(0, 6.283f);
-                int g = erzeuge(a, plan.kampf[kampf].lager + V2{std::cos(w0), std::sin(w0)} * 2.4f);
+                int g = erzeuge(a, plan.kampf[kampf].lager + V2{kosinus(w0), sinus(w0)} * 2.4f);
                 if (g >= 0) ge[g].matt = !neu;
             }
             return;
@@ -769,11 +770,11 @@ void Welt::ablauf() {
             V2 h = feldHalb();
             const Ding* loch = dunkel() ? offenesLoch() : nullptr;
             if (amTor()) {  // sie kommen alle von rechts, das Tor steht links
-                erzeuge(a, feldMitte() + V2{h.x - 1, std::sin(w0) * h.z * .8f});
+                erzeuge(a, feldMitte() + V2{h.x - 1, sinus(w0) * h.z * .8f});
                 return;
             }
-            erzeuge(a, loch ? loch->loch + V2{std::cos(w0), std::sin(w0)} * .6f
-                            : feldMitte() + V2{std::cos(w0) * h.x * .85f, std::sin(w0) * h.z * .8f});
+            erzeuge(a, loch ? loch->loch + V2{kosinus(w0), sinus(w0)} * .6f
+                            : feldMitte() + V2{kosinus(w0) * h.x * .85f, sinus(w0) * h.z * .8f});
         }
         return;
     }
@@ -1060,6 +1061,18 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     ablauf();
     wertungTakt();
     if (imDorf()) dorfTakt();  // zuletzt, damit niemand in ein Hindernis gezogen wird
+}
+
+uint32_t pruefsumme(const Welt& w, uint32_t h) {
+    const auto dazu = [&](uint32_t n) { h = (h ^ n) * 16777619u, h ^= h >> 15; };
+    const auto zahl = [&](float f) { dazu(std::bit_cast<uint32_t>(f)); };
+    dazu(w.zufall.s), dazu(uint32_t(w.takt)), dazu(uint32_t(w.kampf + 1)), dazu(uint32_t(w.kampfZahl)), dazu(uint32_t(w.versuche)), dazu(uint32_t(w.spiel.t)), dazu(uint32_t(w.spiel.runde));
+    for (auto& p : w.sp)
+        if (p.aktiv) zahl(p.pos.x), zahl(p.pos.z), zahl(p.y), zahl(p.blick.x), zahl(p.blick.z), dazu(uint32_t(p.leben)), dazu(uint32_t(p.z)), dazu(uint32_t(p.energie)), dazu(uint32_t(p.punkte));
+    for (auto& g : w.ge)
+        if (g.lebt) zahl(g.pos.x), zahl(g.pos.z), dazu(uint32_t(g.leben)), dazu(uint32_t(g.art));
+    if (w.boss.art != BA::Keiner) dazu(uint32_t(w.boss.leben)), dazu(uint32_t(w.boss.t)), dazu(uint32_t(w.boss.angriff + 1));
+    return h;
 }
 
 }  // namespace sim

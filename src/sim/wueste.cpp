@@ -107,18 +107,18 @@ void Welt::sandComputer(int i, Eingabe& e) const {
 }
 // ---------- Rollskorpion ----------
 V2 dreht(V2 a, float w) {
-    const float c = std::cos(w), s = std::sin(w);
+    const float c = kosinus(w), s = sinus(w);
     return {a.x * c - a.z * s, a.x * s + a.z * c};
 }
 // Das Rad läuft auf einem Kreisbogen, der durch sein Ziel geht. Regel, Spur am Boden und Computerfreunde rechnen alle hiermit
 V2 radOrt(const Gegner& g, float s) {
     const V2 d = g.nach - g.von;
-    const float l = std::max(1.f, laenge(d)), r = l / (2 * std::sin(RAD_WINKEL)), seite = g.praller < 0 ? -1.f : 1.f;
+    const float l = std::max(1.f, laenge(d)), r = l / (2 * sinus(RAD_WINKEL)), seite = g.praller < 0 ? -1.f : 1.f;
     const V2 t = dreht(d * (1 / l), seite * RAD_WINKEL), n = dreht(t, -seite * 1.5707963f);
-    return g.von + n * (r - r * std::cos(s / r)) + t * (r * std::sin(s / r));
+    return g.von + n * (r - r * kosinus(s / r)) + t * (r * sinus(s / r));
 }
 float radLang(const Gegner& g) {
-    return std::max(1.f, laenge(g.nach - g.von)) * RAD_WINKEL / std::sin(RAD_WINKEL) * RAD_LANG;
+    return std::max(1.f, laenge(g.nach - g.von)) * RAD_WINKEL / sinus(RAD_WINKEL) * RAD_LANG;
 }
 void Welt::skorpion(int i, int ziel, float weit) {
     auto& g = ge[size_t(i)];
@@ -145,7 +145,7 @@ void Welt::skorpion(int i, int ziel, float weit) {
     }
     if (weit > 1.5f) {  // trippelt wie ein Krebs leicht schräg heran
         const V2 quer{d.z, -d.x};
-        g.pos = g.pos + norm(d + quer * (.45f * std::sin(float(g.t) * .05f + float(i)))) * (lauftempo(g) * DT);
+        g.pos = g.pos + norm(d + quer * (.45f * sinus(float(g.t) * .05f + float(i)))) * (lauftempo(g) * DT);
     }
 }
 void Welt::skorpionKippt(int i) {  // liegt auf dem Rücken und strampelt

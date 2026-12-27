@@ -202,7 +202,7 @@ bool Welt::abSpiel() {
                 continue;
             }
             m.o.x -= m.v;
-            if (m.art == AM::Kobold) m.o.z = std::clamp(m.o.z + std::cos(float(m.t) * .07f + m.saat) * .07f, -9.8f, 9.8f);
+            if (m.art == AM::Kobold) m.o.z = std::clamp(m.o.z + kosinus(float(m.t) * .07f + m.saat) * .07f, -9.8f, 9.8f);
             if (m.o.x < AB_MAUER + 1) m.o.x = AB_MAUER + 1, m.z = 3, m.t = 0;
         } else if (m.z == 3) {
             offen = true;
@@ -246,7 +246,7 @@ float Welt::abHilfe(int i, float dreh, bool voll) const {
     float best = HILFT[int(stufe)], w = dreh;
     auto pruefe = [&](V2 o, float v) {
         for (int k = 0; k < 2; k++) o.x -= v * laenge(o - von) / FLUG * (k ? 0.f : 1.f);
-        const float a = std::atan2(o.z - von.z, o.x - von.x);
+        const float a = arctan2(o.z - von.z, o.x - von.x);
         if (std::fabs(a - dreh) < best) best = std::fabs(a - dreh), w = a;
     };
     for (auto& m : schanze.mann)
@@ -275,7 +275,7 @@ void Welt::abHeld(int i, Eingabe& e) {
         dreh = std::clamp(dreh + quer.x * (.007f + .024f * tempo), -AB_DREH, AB_DREH);
     } else
         tempo = 0;
-    if (laenge(weg) <= .2f) p.blick = {std::cos(dreh), std::sin(dreh)};
+    if (laenge(weg) <= .2f) p.blick = {kosinus(dreh), sinus(dreh)};
     auto& laed = s.laed[size_t(i)];
     auto& will = s.will[size_t(i)];  // kurz getippt, während sie noch ruht: Der Schuss kommt gleich danach
     if (s.ruht[size_t(i)]) will = will || haelt;
@@ -288,7 +288,7 @@ void Welt::abHeld(int i, Eingabe& e) {
     AbBolzen b;
     b.voll = laed >= abSpann(), b.wer = i, b.pos = abPlatz(i) - abOrt({});
     const float a = abHilfe(i, dreh, b.voll);
-    b.d = {std::cos(a), std::sin(a)};
+    b.d = {kosinus(a), sinus(a)};
     b.pos = b.pos + b.d * 1.4f;
     s.bolzen.push_back(b);
     laed = 0, s.ruht[size_t(i)] = (b.voll ? 14 : stufe == Stufe::Leicht || p.computer ? 9 : 18) + (p.computer ? 26 : 0);  // Computerfreunde lassen den anderen etwas übrig
@@ -322,8 +322,8 @@ bool Welt::abComputer(int i, float koennen, Eingabe& e) const {
     if (!da && z) hin = z->o, v = z->z == 1 ? z->v : z->z == 4 ? -z->v * 1.15f : 0, da = true, voll = z->schild || z->o.x > 14;
     if (!da) return e.angriff = s.laed[size_t(i)] > 0, true;
     hin.x -= v * laenge(hin - ich) / FLUG;
-    const float zittert = (1 - koennen) * .2f * std::sin(float(takt) * .021f + float(i) * 2.1f);
-    const float soll = std::clamp(std::atan2(hin.z - ich.z, hin.x - ich.x) + zittert, -AB_DREH, AB_DREH), d = soll - s.dreh[size_t(i)];
+    const float zittert = (1 - koennen) * .2f * sinus(float(takt) * .021f + float(i) * 2.1f);
+    const float soll = std::clamp(arctan2(hin.z - ich.z, hin.x - ich.x) + zittert, -AB_DREH, AB_DREH), d = soll - s.dreh[size_t(i)];
     if (std::fabs(d) > .02f) e.weg = {std::clamp(d * 9, -1.f, 1.f), 0};
     if (std::fabs(e.weg.x) < .3f && std::fabs(d) > .02f) e.weg.x = d > 0 ? .3f : -.3f;
     const bool passt = std::fabs(d) < .04f + .03f * (1 - koennen), fertig = s.laed[size_t(i)] >= (voll ? abSpann() + int(14 * (1 - koennen)) : 5);

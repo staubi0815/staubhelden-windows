@@ -221,7 +221,7 @@ void Welt::bsStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)  // alle stehen auf dem Blatt
         if (auto& p = sp[size_t(i)]; p.aktiv) {
             const float a = float(n++) * 1.5708f;
-            if (laenge(p.pos - feldMitte()) > BS_R - 2) hopsen(i, feldMitte() + V2{std::sin(a), std::cos(a)} * 2.2f, 44);
+            if (laenge(p.pos - feldMitte()) > BS_R - 2) hopsen(i, feldMitte() + V2{sinus(a), kosinus(a)} * 2.2f, 44);
         }
     bsRunde();
 }
@@ -237,7 +237,7 @@ int Welt::bsNeu(int groesse) {  // hüpft aus dem Wasser aufs Blatt, möglichst 
     float gut = -1;
     for (int n = 0; n < 8; n++) {
         const float a = zufall.f(0, 6.283f);
-        const V2 q = feldMitte() + V2{std::sin(a), std::cos(a)} * (groesse == 3 ? 1.5f : BS_R - 2.2f);
+        const V2 q = feldMitte() + V2{sinus(a), kosinus(a)} * (groesse == 3 ? 1.5f : BS_R - 2.2f);
         float l = 9;
         for (auto& p : sp)
             if (da(p)) l = std::min(l, laenge(p.pos - q));
@@ -341,7 +341,7 @@ bool Welt::bsSpiel() {
         }
         nass[q] = 1, p.z = SZ::Frei, p.graebt = 0, p.schub = {}, p.schutz = std::max(p.schutz, 3), s.plumps += !s.fertig;
         const float a = float(i) * 1.57f;
-        sicher[q] = o + V2{std::sin(a), std::cos(a)} * 1.8f;
+        sicher[q] = o + V2{sinus(a), kosinus(a)} * 1.8f;
         melde(EA::TeichPlumps, p.pos, float(i));
     }
     if (s.fertig) return ++s.fertig < BS_FERTIG;  // erst hier: Auch nach dem Sieg geht niemand über das Wasser
@@ -421,8 +421,8 @@ bool Welt::bsComputer(int i, float koennen, Eingabe& e) const {
     };
     if (oma && (!g || (h >> 7) % 100 < 65)) {  // alle auf eine Seite: dorthin, wo der Mensch steht, sonst wohin es schon kippt
         V2 seite = laenge(s.kipp) > .22f ? norm(s.kipp) : laenge(oma->pos - o) > .7f ? norm(oma->pos - o) : V2{1, 0};
-        const float w8 = std::round(std::atan2(seite.x, seite.z) / .7854f) * .7854f;  // eine von acht Seiten, sonst laufen sie ihr im Kreis nach
-        seite = {std::sin(w8), std::cos(w8)};
+        const float w8 = std::round(arctan2(seite.x, seite.z) / .7854f) * .7854f;  // eine von acht Seiten, sonst laufen sie ihr im Kreis nach
+        seite = {sinus(w8), kosinus(w8)};
         for (int k = 0; k < MAX_SPIELER; k++)
             if (const auto& q = sp[size_t(k)]; k != i && da(q) && !q.computer && takt - q.regt < 8 * TAKT && laenge(q.pos - o) > 2.5f) seite = norm(q.pos - o);
         const V2 quer{seite.z, -seite.x};

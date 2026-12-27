@@ -435,11 +435,11 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
     if (neuN && p.anvisiert < 0)
         p.anvisiert = zielFuer(p.pos, p.blick, 14, -1.1f, false);
     else if (neuN) {  // reihum im Uhrzeigersinn
-        float w0 = std::atan2(ge[p.anvisiert].pos.x - p.pos.x, ge[p.anvisiert].pos.z - p.pos.z), best = 9;
+        float w0 = arctan2(ge[p.anvisiert].pos.x - p.pos.x, ge[p.anvisiert].pos.z - p.pos.z), best = 9;
         int b = p.anvisiert;
         for (int g = 0; g < MAX_GEGNER; g++)
             if (g != p.anvisiert && gut(g, 14)) {
-                float d = w0 - std::atan2(ge[g].pos.x - p.pos.x, ge[g].pos.z - p.pos.z);
+                float d = w0 - arctan2(ge[g].pos.x - p.pos.x, ge[g].pos.z - p.pos.z);
                 if (d <= 0) d += 6.2832f;
                 if (d < best) best = d, b = g;
             }
@@ -693,7 +693,7 @@ void Welt::wuerfeUndFallen() {
                 float a = k * 2.094f + f.nach.x;
                 for (auto& n : wu)
                     if (!n.lebt && &n != &f) {
-                        V2 z = f.nach + V2{std::sin(a), std::cos(a)} * 2.f;
+                        V2 z = f.nach + V2{sinus(a), kosinus(a)} * 2.f;
                         imFeld(z, .3f);
                         n = Wurf{true, false, true, f.nach, z, 0, 20, i};
                         break;
@@ -1196,7 +1196,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             else if (p.t == wirk && ritter) {
                 bool letzter = p.kombo == 3;
                 const float weit = a.reichweite * (1 + ksWert(i, KS::Weit));
-                melde(EA::Schwung, p.pos, std::atan2(p.blick.x, p.blick.z));
+                melde(EA::Schwung, p.pos, arctan2(p.blick.x, p.blick.z));
                 if (letzter || p.wahl == HAMMER) melde(EA::Wucht, p.pos + p.blick * 1.3f);
                 for (int g = 0; g < MAX_GEGNER; g++) {
                     V2 d = ge[g].pos - p.pos;

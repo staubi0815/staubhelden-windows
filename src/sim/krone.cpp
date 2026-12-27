@@ -93,8 +93,8 @@ void Welt::kroneJagd() {
     auto &x = ge[b.teil[0]], &y = ge[b.teil[1]];
     auto auseinander = [&] {
         const V2 m = (x.pos + y.pos) * .5f, d = norm(y.pos - x.pos);
-        const float a = std::atan2(d.x, d.z) + zufall.f(-.9f, .9f);
-        const V2 weg{std::sin(a) * 6, std::cos(a) * 6};
+        const float a = arctan2(d.x, d.z) + zufall.f(-.9f, .9f);
+        const V2 weg{sinus(a) * 6, kosinus(a) * 6};
         x.von = x.pos, y.von = y.pos, x.nach = m - weg, y.nach = m + weg;
         imFeld(x.nach, .5f + x.dick), imFeld(y.nach, .5f + y.dick);
         k.satz = -PRALLT;

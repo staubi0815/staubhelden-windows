@@ -168,7 +168,7 @@ void Welt::gmLauert() {  // liegt da, nur die Augen und der Kopf gehen mit
 void Welt::gmDreht(V2 zu, float wie) {
     auto& g = ge[size_t(boss.teil[0])];
     const V2 v = gmSchaut(gross.platz), d = norm(zu - g.pos);
-    const float a = std::clamp(std::atan2(v.x * d.z - v.z * d.x, punkt(v, d)), -SCHWENKT, SCHWENKT), c = std::cos(a), s = std::sin(a);
+    const float a = std::clamp(arctan2(v.x * d.z - v.z * d.x, punkt(v, d)), -SCHWENKT, SCHWENKT), c = kosinus(a), s = sinus(a);
     g.blick = norm(g.blick + (V2{v.x * c - v.z * s, v.x * s + v.z * c} - g.blick) * wie);
 }
 void Welt::gmTreffer(float& f) {  // Leder. Erst mit dem Balken im Maul kommt man an den Zahn
@@ -270,14 +270,17 @@ bool Welt::gmAngriff() {
             };
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (da(sp[size_t(i)])) wirf(sp[size_t(i)].pos, 0);
-            for (int k = 0; k < 2 + st + n / 2; k++) wirf(m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)}, int(zufall.n() % 14));
+            for (int k = 0; k < 2 + st + n / 2; k++) {
+                const V2 q = m + V2{zufall.f(-1, 1) * (h.x - 1), zufall.f(-1, 1) * (h.z - 1)};  // einzeln: Die Reihenfolge in einem Aufruf legt C++ nicht fest
+                wirf(q, int(zufall.n() % 14));
+            }
         }
         return false;
     }
     if (b.angriff == 4) {  // der Strahl schwenkt hin und wieder zurück
         const int lang = std::max(110, 180 - 22 * st), ab = std::max(b.ansage, 50), zurueck = ab + lang + 26;
         const V2 v = gmSchaut(z.platz);
-        const float a = std::atan2(v.x, v.z), weit = 1.3f;
+        const float a = arctan2(v.x, v.z), weit = 1.3f;
         if (b.t == 1) {
             z.maul = GM_GURGELT, z.schwenkt = zufall.n() % 2 ? 1.f : -1.f;
             if (auto* f = gefahr(GF::Zeiger, g.pos, {a - weit * z.schwenkt, a + weit * z.schwenkt}, 24, .5f, ab, lang, schaden, nr)) f->strahl = true, f->loch = -9;
@@ -288,7 +291,7 @@ bool Welt::gmAngriff() {
         if (b.t == ab || b.t == zurueck) melde(EA::GmSpritzt, gmMund(), b.t == ab ? 0.f : 1.f);
         const bool zwei = b.t >= ab + lang;
         const float u = std::clamp(zwei ? float(b.t - zurueck) / float(lang * 4 / 5) : float(b.t - ab) / float(lang), 0.f, 1.f), wo = a + (zwei ? 1 - 2 * u : 2 * u - 1) * weit * z.schwenkt;
-        gmDreht(g.pos + V2{std::sin(wo), std::cos(wo)}, .2f);
+        gmDreht(g.pos + V2{sinus(wo), kosinus(wo)}, .2f);
         if (b.t < zurueck + lang * 4 / 5 + 8) return false;
         z.maul = GM_ZU;
         return b.schritt = -1, true;
@@ -301,7 +304,7 @@ bool Welt::huepftWeg(int i, float k, Eingabe& e) const {  // Computerfreund: üb
         if (!f.lebt || (f.getroffen >> i & 1) || float(((f.nr * 2654435761u + uint32_t(i) * 40503u) >> 16) % 100) >= 25 + 70 * k) continue;
         const V2 d = p.pos - f.pos;
         if (f.form == GF::Zeiger && f.t > f.ansage - 6 && laenge(d) > 1.3f) {
-            const float dreh = (f.nach.z - f.nach.x) / float(f.dauer), hier = std::atan2(d.x, d.z);
+            const float dreh = (f.nach.z - f.nach.x) / float(f.dauer), hier = arctan2(d.x, d.z);
             float weg = std::remainder(hier - f.winkel(f.t), 6.2832f);
             if (dreh < 0) weg = -weg;
             const float bald = weg / std::fabs(dreh);

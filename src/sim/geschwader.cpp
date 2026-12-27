@@ -168,9 +168,9 @@ bool Welt::gwSpiel() {
         V2 o = f.platz;
         if (spiel.runde == 3 && f.art == 0) {
             const float a = f.platz.x + (f.platz.z > 5 ? .6f : f.platz.z > 3 ? -.7f : 1.f) * s.dreht;
-            o = {std::sin(a) * f.platz.z, std::cos(a) * f.platz.z * .8f};
+            o = {sinus(a) * f.platz.z, kosinus(a) * f.platz.z * .8f};
         }
-        f.o = s.mitte + o + V2{0, .12f * std::sin(float(s.t) * .09f + f.platz.x * 2)};
+        f.o = s.mitte + o + V2{0, .12f * sinus(float(s.t) * .09f + f.platz.x * 2)};
         l = std::min(l, f.o.x), r = std::max(r, f.o.x), tiefst = std::max(tiefst, f.o.z + (f.art ? .4f : 0.f));
     }
     s.dreht += .011f * (1 + .3f * float(st));
@@ -251,7 +251,7 @@ bool Welt::gwComputer(int i, float koennen, Eingabe& e) const {
         if (wert < best) best = wert, hin = x, da = true;
     }
     if (s.goldDa && std::fabs(s.gold - ich.x) < 6) hin = s.gold + s.goldAb * 4.2f * DT * (ich.z - GW_AB) / FLUG, da = true;
-    const float zittert = (1 - koennen) * 1.3f * std::sin(float(takt) * .027f + float(i) * 1.9f);
+    const float zittert = (1 - koennen) * 1.3f * sinus(float(takt) * .027f + float(i) * 1.9f);
     hin = std::clamp(hin + zittert, -GW_BREIT + .8f, GW_BREIT - .8f);
     const float d = hin - ich.x;
     e.angriff = da && std::fabs(d) < .8f;

@@ -153,9 +153,9 @@ bool Welt::dracheAngriff() {
         if (b.t == 1) {
             b.ansage = std::max(100, b.ansage * 3 / 2);
             const V2 d = b.ziel >= 0 ? norm(sp[size_t(b.ziel)].pos - g.pos) : vor;
-            const float w = std::clamp(std::atan2(punkt(d, quer), std::max(.1f, punkt(d, vor))), -.4f, .4f);
-            s.weht = vor * std::cos(w) + quer * std::sin(w), g.blick = s.weht;
-            gefahr(GF::Faecher, g.pos, s.weht, 34, std::cos(HALB[st]), b.ansage, 1, schaden, nr);
+            const float w = std::clamp(arctan2(punkt(d, quer), std::max(.1f, punkt(d, vor))), -.4f, .4f);
+            s.weht = vor * kosinus(w) + quer * sinus(w), g.blick = s.weht;
+            gefahr(GF::Faecher, g.pos, s.weht, 34, kosinus(HALB[st]), b.ansage, 1, schaden, nr);
         }
         g.blick = s.weht;
         for (int k = 0; k < 3; k++)
@@ -164,14 +164,14 @@ bool Welt::dracheAngriff() {
             melde(EA::DrHatschi, g.pos, 0, El::Kein, s.weht);
             for (int i = 0; i < MAX_SPIELER; i++) {
                 auto& p = sp[size_t(i)];
-                if (!p.aktiv || p.z == SZ::Blase || p.z == SZ::Schild || punkt(norm(p.pos - g.pos), s.weht) < std::cos(HALB[st]) || drSchutz(p.pos)) continue;
+                if (!p.aktiv || p.z == SZ::Blase || p.z == SZ::Schild || punkt(norm(p.pos - g.pos), s.weht) < kosinus(HALB[st]) || drSchutz(p.pos)) continue;
                 p.schub = p.schub + s.weht * 11.f;
             }
         }
         if (b.t == b.ansage + 2)
             for (int k = 0; k < 4; k++) {
                 auto& f = s.fels[size_t(k)];
-                if (f.z != 2 || punkt(norm(f.o - g.pos), s.weht) < std::cos(HALB[st] + .1f)) continue;
+                if (f.z != 2 || punkt(norm(f.o - g.pos), s.weht) < kosinus(HALB[st] + .1f)) continue;
                 f.t = 0;
                 if (--f.halt > 0) melde(EA::DrFelsKnackt, f.o, float(k));
                 else f.z = 0, melde(EA::DrFelsWeg, f.o, float(k));
@@ -279,7 +279,7 @@ bool Welt::dracheComputer(int i, float koennen, Eingabe& e) const {
     if (float(h % 100) > 40 + 58 * koennen || float(b.t) < (1 - koennen) * .5f * float(b.ansage)) return false;
     const V2 kopf = ge[size_t(b.teil[0])].pos;
     e = Eingabe{};
-    if (drSchutz(p.pos) || punkt(norm(p.pos - kopf), drache.weht) < std::cos(HALB[int(stufe)] + .08f)) return true;
+    if (drSchutz(p.pos) || punkt(norm(p.pos - kopf), drache.weht) < kosinus(HALB[int(stufe)] + .08f)) return true;
     float best = 1e9f;
     V2 wo;
     for (auto& f : drache.fels)

@@ -26,7 +26,7 @@ void Welt::armWerfen(int i, bool voll) {
             if (s.lebt && s.art == GA::Arm && s.besitzer == i && s.ttl == dauer) s.greift = voll && schelm;
     };
     if (voll && werfer) {  // beide Arme, leicht gespreizt
-        const float c = std::cos(.2f), q = std::sin(.2f);
+        const float c = kosinus(.2f), q = sinus(.2f);
         los({p.blick.x * c - p.blick.z * q, p.blick.x * q + p.blick.z * c}), los({p.blick.x * c + p.blick.z * q, -p.blick.x * q + p.blick.z * c});
     } else
         los(p.blick);

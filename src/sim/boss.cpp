@@ -26,7 +26,7 @@ bool Gefahr::drin(V2 p, float rand) const {
         }
         case GF::Zeiger: {
             float a = winkel(t);
-            V2 e{std::sin(a), std::cos(a)}, d = p - pos;
+            V2 e{sinus(a), kosinus(a)}, d = p - pos;
             float l = punkt(d, e);
             return l > 0 && l < r && std::fabs(d.x * e.z - d.z * e.x) < breit + rand &&
                    std::fabs(l - loch) > LOCH - rand;
@@ -41,7 +41,7 @@ float Gefahr::winkel(int wann) const {
 }
 bool Gefahr::trifft(V2 p) const {
     if (!lebt || !wirkt()) return false;
-    if (form == GF::Ring && luecke > 0 && punkt(norm(p - pos), nach) > std::cos(luecke)) return false;
+    if (form == GF::Ring && luecke > 0 && punkt(norm(p - pos), nach) > kosinus(luecke)) return false;
     if (form == GF::Ring) return drin(p) && std::fabs(laenge(p - pos) - ring()) < .55f;
     float laengs;
     if (form == GF::Bahn && dauer > 1)  // der Läufer ist gerade hier
@@ -712,7 +712,7 @@ bool Welt::schuettelbaum() {
                 float dreh = zufall.f(0, 6.28f);
                 for (int k = 0; k < (zugleich() > 1 ? 2 : 3); k++) {  // einer genau, die anderen daneben
                     V2 q = sp[z].pos;
-                    if (k) q = q + V2{std::sin(dreh + k * 2.6f), std::cos(dreh + k * 2.6f)} * 2.3f;
+                    if (k) q = q + V2{sinus(dreh + k * 2.6f), kosinus(dreh + k * 2.6f)} * 2.3f;
                     imFeld(q, .6f);
                     if (auto* f = gefahr(GF::Kreis, q, g.pos, 1.2f, 0, b.ansage + k * 12, 1, schaden, -1))
                         f->apfel = true, f->gold = k == 1 && n < (spielerzahl() > 2 ? 2 : 1) && baelle(BS::Gold) < 2;
@@ -886,7 +886,7 @@ bool Welt::schleimkoenig() {
             for (auto& o : ge) da += o.lebt && o.art == Art::Pustepilz;
             for (int k = da; k < wie[std::max(0, spielerzahl() - 1)]; k++) {
                 const float a = zufall.f(0, 6.283f);
-                if (int n = erzeuge(Art::Pustepilz, g.pos + V2{std::sin(a), std::cos(a)} * (g.dick + 3.2f)); n >= 0)
+                if (int n = erzeuge(Art::Pustepilz, g.pos + V2{sinus(a), kosinus(a)} * (g.dick + 3.2f)); n >= 0)
                     ge[n].matt = true;
             }
         }

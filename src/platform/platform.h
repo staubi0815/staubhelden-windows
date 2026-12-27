@@ -7,6 +7,7 @@ struct Knoepfe {
     sim::Eingabe spiel;
     bool da = false, start = false, minus = false, zusatz = false, ok = false, einzeln = false,
          links = false;  // einzeln: ein halber Controller quer, links: der linke, er hat Minus statt Plus
+    int geraet = 0;  // wie aufnahme::Geraet, nur für die Aufnahme
     bool schulterL = false, schulterR = false, zurueck = false;  // fürs Menü
 };
 void pfStart();

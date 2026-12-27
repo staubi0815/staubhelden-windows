@@ -37,7 +37,7 @@ void Welt::wlStarten() {
     auto& s = burg;
     for (size_t k = 0; k < s.kind.size(); k++) {
         const float w = float(k) * 6.283f / float(s.kind.size());
-        s.kind[k].heim = s.kind[k].o = WL_NEST + V2{std::sin(w) * 1.05f, std::cos(w) * .8f};
+        s.kind[k].heim = s.kind[k].o = WL_NEST + V2{sinus(w) * 1.05f, kosinus(w) * .8f};
     }
     spiel.runde = std::min(haltepunkt, WL_RUNDEN - 1) + 1;
     for (auto& q : s.wall) q.h = spiel.runde > 1 ? 1 : 0;
@@ -164,8 +164,9 @@ bool Welt::wlSpiel() {
             for (auto& c : s.kind)
                 if (c.z == 0) {
                     c.z = 1, c.t = 0;
-                    const float w = zufall.f(-.6f, .6f) + (zufall.n() % 2 ? 1.57f : -1.57f);
-                    c.v = V2{std::sin(w) * 9, .8f + 3 * zufall.f(-1, 1)};
+                    float w = zufall.f(-.6f, .6f);
+                    w += zufall.n() % 2 ? 1.57f : -1.57f;
+                    c.v = V2{sinus(w) * 9, .8f + 3 * zufall.f(-1, 1)};
                     melde(EA::WlSpuelt, m + c.o, float(k));
                     break;
                 }

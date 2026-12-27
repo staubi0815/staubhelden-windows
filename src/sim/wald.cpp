@@ -4,7 +4,7 @@
 #include <cmath>
 namespace sim {
 V2 glockeOrt(const Ding& d, int takt) {
-    float f = d.pendelt ? .5f - .5f * std::cos((takt + d.pos.x * 40) * 6.2832f / PENDEL) : 0;
+    float f = d.pendelt ? .5f - .5f * kosinus((takt + d.pos.x * 40) * 6.2832f / PENDEL) : 0;
     return d.pos + (d.loch - d.pos) * f;
 }
 void Welt::weck(int i) {
@@ -94,7 +94,7 @@ void Welt::waldTakt() {
                 float v = std::min(6.2f, 2.5f + (nah - halt) * 2);
                 d.pos = d.pos + norm(weg) * (v * DT), d.auf = 1;
             }
-            d.dreh = std::atan2(weg.x, weg.z) * 57.29578f;
+            d.dreh = arctan2(weg.x, weg.z) * 57.29578f;
             imFeld(d.pos, .45f);
         }
     }

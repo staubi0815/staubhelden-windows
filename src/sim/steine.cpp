@@ -78,7 +78,7 @@ void Welt::diaLegen(V2 o, Dia a, int n) {
             beute += DIA_WERT[size_t(a)], diaZahl[size_t(a)]++;
             continue;
         }
-        *frei = Diamant{true, a, o, o + V2{std::sin(winkel), std::cos(winkel)} * (.8f + .25f * float(int(a))), o, 0, -1, 0};
+        *frei = Diamant{true, a, o, o + V2{sinus(winkel), kosinus(winkel)} * (.8f + .25f * float(int(a))), o, 0, -1, 0};
         imFeld(frei->nach, .5f);
         melde(EA::DiaDa, o, float(int(a)), El::Kein, frei->nach);
     }

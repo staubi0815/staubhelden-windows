@@ -24,7 +24,7 @@ V2 Welt::taStrom() const {  // zieht erst in die eine, dann in die andere Richtu
 bool Welt::taOffen(const TaMuschel& m) const { return !m.leer && m.t >= ZU && m.t < ZU + AUF; }
 float Welt::taKlappe(const TaMuschel& m) const {  // so weit steht sie offen, vorher wackelt sie nur
     if (m.leer) return .12f;
-    if (m.t < ZU) return m.t > ZU - WACKELT ? .06f + .05f * std::sin(float(m.t) * .8f) : 0;
+    if (m.t < ZU) return m.t > ZU - WACKELT ? .06f + .05f * sinus(float(m.t) * .8f) : 0;
     return std::clamp(std::min(float(m.t - ZU) / 10, float(ZU + AUF - m.t) / 14), 0.f, 1.f);
 }
 bool Welt::taHilft(int i) const {  // schwimmt jemand mit freien Händen nebenher?
@@ -38,7 +38,7 @@ void Welt::taStarten() {
     spiel.runde = std::min(haltepunkt, TA_RUNDEN - 1) + 1;
     taRunde();
     for (int i = 0; i < MAX_SPIELER; i++)  // platsch! Alle sind unten, rund um den Korb
-        if (sp[i].aktiv) sp[i].pos = taOrt(V2{std::cos(i * 1.6f + .8f), std::sin(i * 1.6f + .8f)} * (KORB + 1.3f)), sp[i].y = sp[i].vy = 0, sp[i].schub = {};
+        if (sp[i].aktiv) sp[i].pos = taOrt(V2{kosinus(i * 1.6f + .8f), sinus(i * 1.6f + .8f)} * (KORB + 1.3f)), sp[i].y = sp[i].vy = 0, sp[i].schub = {};
 }
 void Welt::taRunde() {
     auto& s = tauchen;
@@ -90,7 +90,7 @@ void Welt::taHeld(int i, const Eingabe& e, bool neuA, bool neuStoss) {
     }
     if (s.schlapp[n]) {  // als Blase zum Korb
         s.schlapp[n]++;
-        const V2 hin = taOrt(V2{std::cos(i * 1.6f + .8f), std::sin(i * 1.6f + .8f)} * (KORB + .9f)) - p.pos;
+        const V2 hin = taOrt(V2{kosinus(i * 1.6f + .8f), sinus(i * 1.6f + .8f)} * (KORB + .9f)) - p.pos;
         v = v * .9f + norm(hin) * (laenge(hin) > .3f ? .26f : 0.f);
         p.pos = p.pos + v * DT, p.laeuft = false;
         imFeld(p.pos, .6f);
@@ -235,7 +235,7 @@ bool Welt::taSpiel() {
     for (auto& q : s.qualle) {
         if (!q.da) continue;
         const float a = float(s.t) * DT * (.42f + .08f * float(st)) + q.phase;
-        q.o = q.heim + V2{3.1f * std::sin(a), 2.6f * std::sin(2 * a)};
+        q.o = q.heim + V2{3.1f * sinus(a), 2.6f * sinus(2 * a)};
         for (int i = 0; i < MAX_SPIELER; i++) {
             const size_t n = size_t(i);
             if (!sp[i].aktiv || s.schlapp[n] || s.kitzel[n] > 0 || laenge(taOrt(q.o) - sp[i].pos) > 1.15f) continue;
@@ -351,6 +351,6 @@ bool Welt::taComputer(int i, float koennen, Eingabe& e) const {
         }
         hat[size_t(wer)] = true, weg[size_t(was)] = true;
     }
-    return lauf(V2{std::cos(i * 1.6f), std::sin(i * 1.6f)} * 3, .6f), true;
+    return lauf(V2{kosinus(i * 1.6f), sinus(i * 1.6f)} * 3, .6f), true;
 }
 }  // namespace sim

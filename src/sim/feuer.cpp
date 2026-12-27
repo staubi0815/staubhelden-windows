@@ -15,7 +15,7 @@ float diff(float a, float b) {  // kürzester Weg von b nach a
     float d = std::fmod(a - b, ZWEI_PI);
     return d > ZWEI_PI / 2 ? d - ZWEI_PI : d < -ZWEI_PI / 2 ? d + ZWEI_PI : d;
 }
-float winkelVon(V2 o) { return std::atan2(o.z, o.x); }
+float winkelVon(V2 o) { return arctan2(o.z, o.x); }
 }  // namespace
 bool Welt::lfLaeuft() const { return spiel.art == SA::Feuer && kampf >= 0 && !gewonnen; }
 V2 Welt::lfOrt(V2 o) const { return feldMitte() + o; }
@@ -45,7 +45,7 @@ void Welt::lfStarten() {
     feuer.winkel = -ZWEI_PI / 4;
     lfRunde();
     for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[i].aktiv) sp[i].pos = lfOrt(V2{std::cos(i * 1.6f + .8f), std::sin(i * 1.6f + .8f)} * (LF_KRANZ + 1.2f)), sp[i].y = sp[i].vy = 0, sp[i].schub = {};
+        if (sp[i].aktiv) sp[i].pos = lfOrt(V2{kosinus(i * 1.6f + .8f), sinus(i * 1.6f + .8f)} * (LF_KRANZ + 1.2f)), sp[i].y = sp[i].vy = 0, sp[i].schub = {};
 }
 void Welt::lfRunde() {
     auto& s = feuer;
@@ -108,7 +108,7 @@ bool Welt::lfSpiel() {
         for (auto& q : s.muschel)
             if (!q.da) {
                 const float a = zufall.f(0, ZWEI_PI);
-                q = LfMuschel{}, q.da = true, q.o = V2{std::cos(a), std::sin(a)} * (LF_TURM - .9f);
+                q = LfMuschel{}, q.da = true, q.o = V2{kosinus(a), sinus(a)} * (LF_TURM - .9f);
                 melde(EA::LfMuschelDa, lfOrt(q.o));
                 break;
             }
@@ -140,7 +140,7 @@ bool Welt::lfSpiel() {
                     a = zufall.f(0, ZWEI_PI);
                     if (std::none_of(s.schiff.begin(), s.schiff.end(), [&](auto& x) { return x.z == 1 && &x != &q && std::fabs(diff(winkelVon(x.o), a)) < .55f; })) break;
                 }
-                q.o = V2{std::cos(a) * LF_WEIT, std::sin(a) * LF_WEIT * .62f};  // das Bild ist breiter als hoch
+                q.o = V2{kosinus(a) * LF_WEIT, sinus(a) * LF_WEIT * .62f};  // das Bild ist breiter als hoch
                 melde(boot ? EA::LfBoot : EA::LfSchiff, lfOrt(q.o));
                 return;
             }

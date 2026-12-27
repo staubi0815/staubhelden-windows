@@ -130,11 +130,11 @@ void Welt::krabbe(int i, int ziel, float weit) {
     if (weit > 5) {  // von weitem kommt sie heran, aber immer seitwärts im Bogen
         const V2 d = norm((level && kampf < 0 ? wegZu(g.pos, dort) : dort) - g.pos), q{d.z, -d.x};
         g.blick = norm(g.blick + q * (.2f * (i % 2 ? 1.f : -1.f)));
-        g.pos = g.pos + norm(d + q * (.5f * std::sin(g.t * .035f + i))) * (lauftempo(g) * DT);
+        g.pos = g.pos + norm(d + q * (.5f * sinus(g.t * .035f + i))) * (lauftempo(g) * DT);
         return;
     }
-    const float seite = (g.t / 110 + i) % 2 ? 1.f : -1.f, w0 = std::atan2(g.pos.x - dort.x, g.pos.z - dort.z) + .5f * seite;
-    V2 q = dort + V2{std::sin(w0), std::cos(w0)} * 2.5f;
+    const float seite = (g.t / 110 + i) % 2 ? 1.f : -1.f, w0 = arctan2(g.pos.x - dort.x, g.pos.z - dort.z) + .5f * seite;
+    V2 q = dort + V2{sinus(w0), kosinus(w0)} * 2.5f;
     if (!begehbar(q, .5f)) q = dort;
     g.blick = norm(g.blick + norm(dort - g.pos) * .25f);
     g.pos = g.pos + norm(q - g.pos) * (lauftempo(g) * DT);

@@ -342,7 +342,7 @@ bool Welt::eiComputer(int i, float koennen, Eingabe& e) const {
     };
     if (const int k = eiTraegt(i); k >= 0) {
         const auto& q = s.e[size_t(k)];
-        if (!q.voll) return hin(EI_QUELLE + V2{2.05f * std::cos(.55f * float(i)), 2.05f * std::sin(.55f * float(i))}), true;
+        if (!q.voll) return hin(EI_QUELLE + V2{2.05f * kosinus(.55f * float(i)), 2.05f * sinus(.55f * float(i))}), true;
         const V2 ziel = s.blase.t > 0 && s.blase.o.x < s.vorn.x + 2 ? s.blase.o : s.vorn;
         const int g = graben(o.x, ziel.x);
         if (g >= 0) {  // davor stehen bleiben und werfen

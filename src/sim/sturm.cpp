@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[9] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R, 0, 0, 0}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[10] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R, 0, 0, 0, 0}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -300,7 +300,7 @@ void Welt::laeuferTakt() {
         if (!l.lebt) continue;
         l.t++;
         l.pos.x -= LAEUFER * (.75f + .25f * w.stufe[int(stufe)].tempo) * DT;
-        l.y = std::fabs(std::sin(float(l.t) * .11f)) * .35f;
+        l.y = std::fabs(sinus(float(l.t) * .11f)) * .35f;
         auto weg = [&](int wer) { l.lebt = false, melde(EA::LaeuferWeg, l.pos, float(wer)); };
         if (l.pos.x < hinten - 16 || !begehbar(l.pos, .1f)) {
             weg(-1);

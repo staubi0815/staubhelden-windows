@@ -39,11 +39,11 @@ void Welt::geschafft(int i, int held) {  // zerfällt zu Staub und zählt
 }
 // Dreht höchstens so weit, wie erlaubt ist
 static V2 drehe(V2 von, V2 nach, float hoechstens) {
-    float a = std::atan2(von.x, von.z), d = std::atan2(nach.x, nach.z) - a;
+    float a = arctan2(von.x, von.z), d = arctan2(nach.x, nach.z) - a;
     while (d > 3.14159f) d -= 6.28319f;
     while (d < -3.14159f) d += 6.28319f;
     a += std::clamp(d, -hoechstens, hoechstens);
-    return {std::sin(a), std::cos(a)};
+    return {sinus(a), kosinus(a)};
 }
 // Läuft einer aus der Bande gerade frei herum, entscheidet er hier, was er tut
 bool Welt::bandeLaeuft(int i, int ziel, float weit) {
@@ -92,7 +92,7 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
                 V2 fort = norm(g.pos - dort), best = fort;
                 float gut = -9;
                 for (int n = 0; n < 12; n++) {
-                    V2 r{std::sin(n * .5236f), std::cos(n * .5236f)};
+                    V2 r{sinus(n * .5236f), kosinus(n * .5236f)};
                     float platz = 0;
                     while (platz < 3 && begehbar(g.pos + r * (platz + .8f), .5f)) platz += .8f;
                     if (float wert = punkt(r, fort) * 1.2f + platz * .5f + punkt(r, g.blick) * .3f; wert > gut)
@@ -121,8 +121,8 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
         }
         case Art::Flatterling: {  // kreist um einen Helden und stürzt sich dann auf die Stelle, an der er gerade steht
             const float seite = i % 2 ? 1.f : -1.f;
-            float w0 = std::atan2(g.pos.x - dort.x, g.pos.z - dort.z) + .55f * seite;
-            V2 q = dort + V2{std::sin(w0), std::cos(w0)} * 3.5f;
+            float w0 = arctan2(g.pos.x - dort.x, g.pos.z - dort.z) + .55f * seite;
+            V2 q = dort + V2{sinus(w0), kosinus(w0)} * 3.5f;
             if (weit > 6 || !begehbar(q, .5f)) q = dort;
             V2 d = weit > 6 ? hin(q) : norm(q - g.pos);
             g.blick = norm(g.blick + norm(dort - g.pos) * .2f);
@@ -267,7 +267,7 @@ bool Welt::bandeSagtAn(int i) {
                 wen = k;
         for (int n = 0; n < g.stapel && wen >= 0; n++) {  // der erste zielt genau, die anderen daneben
             const float a = zufall.f(0, 6.283f), ab = n ? zufall.f(1.8f, 2.8f) : 0;
-            V2 hin = sp[wen].pos + V2{std::sin(a), std::cos(a)} * ab;
+            V2 hin = sp[wen].pos + V2{sinus(a), kosinus(a)} * ab;
             imFeld(hin, .5f);
             const int flug = std::max(34, ansagezeit(50)) + n * 9;
             if (auto* f = gefahr(GF::Kreis, hin, g.pos, .95f, 0, flug, 1, w.gegner[int(g.art)].schaden, -1))

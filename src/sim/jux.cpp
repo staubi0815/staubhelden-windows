@@ -34,7 +34,7 @@ void Welt::juStarten() {
         for (int k = 0, n = 7 + 3 * spielerzahl(); k < n; k++) {
             JuWicht q;
             const float a = float(k) * 2.4f;
-            q.o = m + V2{std::sin(a) * (5 + float(k % 3) * 3), std::cos(a) * (3 + float(k % 3) * 2)};
+            q.o = m + V2{sinus(a) * (5 + float(k % 3) * 3), kosinus(a) * (3 + float(k % 3) * 2)};
             q.nr = k, q.art = juArt(k);
             imFeld(q.o, 1), q.nach = q.o;
             jux.wicht.push_back(q);
@@ -110,7 +110,7 @@ bool Welt::juEnde() {  // erst freuen, dann regnet es Geschenke
         for (int k = 0; k < viele; k++)
             if (const int it = itemLos(wer[size_t(k) % wer.size()]); it >= 0) {
                 const float a = float(k) * 6.283f / float(viele);
-                lege(feldMitte() + V2{std::sin(a) * 3.6f, 1.2f + std::cos(a) * 2.4f}, false, Fund::Item, It(it));
+                lege(feldMitte() + V2{sinus(a) * 3.6f, 1.2f + kosinus(a) * 2.4f}, false, Fund::Item, It(it));
             }
         if (s.art == JU_HUEPFEN && plan.arena && !hart()) leben++, melde(EA::JuVersuch, feldMitte());
     }
@@ -129,19 +129,19 @@ void Welt::juMuster() {  // immer ein anderes Bild. Sie regnen nacheinander hera
         if (art == 0) {  // Ringe
             const int innen = n / 3;
             const float a = k < innen ? float(k) * 6.283f / float(innen) : float(k - innen) * 6.283f / float(n - innen), r = k < innen ? 2.7f : 5.6f;
-            q.o = V2{std::sin(a) * r * 1.35f, std::cos(a) * r};
+            q.o = V2{sinus(a) * r * 1.35f, kosinus(a) * r};
         } else if (art == 1) {  // Schnecke
             const float a = 2.2f + 11 * u;
-            q.o = V2{std::sin(a) * 1.5f, std::cos(a)} * (1.2f + 5.4f * u);
+            q.o = V2{sinus(a) * 1.5f, kosinus(a)} * (1.2f + 5.4f * u);
         } else if (art == 2) {  // Schlangenlinien
             const int reihe = k % 3;
-            q.o = {-11 + 22 * u, -4.6f + 4.6f * float(reihe) + 1.1f * std::sin(u * 12 + float(reihe))};
+            q.o = {-11 + 22 * u, -4.6f + 4.6f * float(reihe) + 1.1f * sinus(u * 12 + float(reihe))};
         } else if (art == 3) {  // Kegel
             int r = 0, i = k;
             while (i > r) i -= ++r;
             q.o = {-7.5f + 2.f * float(r), (float(i) - float(r) / 2) * 1.7f};
         } else  // Durcheinander
-            q.o = V2{std::sin(float(k) * 2.4f) * 1.55f, std::cos(float(k) * 2.4f)} * (1.3f + 1.05f * std::sqrt(float(k)) );
+            q.o = V2{sinus(float(k) * 2.4f) * 1.55f, kosinus(float(k) * 2.4f)} * (1.3f + 1.05f * std::sqrt(float(k)) );
         q.o = m + q.o;
         imFeld(q.o, 1.1f);
         q.h = 11 + .5f * float(k), q.nr = k;
@@ -326,8 +326,8 @@ void Welt::juTorten() {
         float tempo = 0;
         V2 r{};
         if (q.z == 1) {  // blind im Zickzack, wer angerempelt wird, setzt sich mit hin
-            const float a = std::atan2(q.blick.x, q.blick.z) + 1.5f * std::sin(float(q.t) * .16f + float(q.nr));
-            r = {std::sin(a), std::cos(a)}, tempo = 3.6f;
+            const float a = arctan2(q.blick.x, q.blick.z) + 1.5f * sinus(float(q.t) * .16f + float(q.nr));
+            r = {sinus(a), kosinus(a)}, tempo = 3.6f;
             for (auto& x : s.wicht)
                 if (&x != &q && x.z != 2 && laenge(x.o - q.o) < .85f) {
                     for (auto* y : {&q, &x}) y->z = 2, y->t = 0;
@@ -451,7 +451,7 @@ void Welt::juBallons() {
         }
         const float hin = q.t > 12 * TAKT || s.finale ? 14.f : q.soll;  // wen keiner will, der fliegt davon
         q.h += std::clamp(hin - q.h, -1.f, 1.f) * (s.finale ? 5.f : 1.7f) * DT;
-        q.o = q.o + V2{std::sin(float(q.t) * .02f + float(k)), std::cos(float(q.t) * .017f + float(k))} * (.5f * DT);
+        q.o = q.o + V2{sinus(float(q.t) * .02f + float(k)), kosinus(float(q.t) * .017f + float(k))} * (.5f * DT);
         if (q.h > 11) q.weg = true;
         for (int i = 0; i < MAX_SPIELER && !q.weg; i++)
             if (q.t > 20 && nah(i, q.o, q.h, s.tritt[size_t(i)] > 4 ? 1.75f : 1.05f, s.tritt[size_t(i)] > 4 ? 1.35f : 1.05f)) juPeng(k, i);

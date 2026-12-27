@@ -1,5 +1,6 @@
 // Ablauf: Menü -> Karte -> Spiel -> Karte. Dazu Messung (Konsole) und Bilder (PC).
 #include "platform/platform.h"
+#include "stand/aufnahme.h"
 #include "stand/stand.h"
 #include "ton/ereignis.h"
 #include "ton/ruettel.h"
@@ -2575,6 +2576,51 @@ static int filmBilder(std::string nr) {
     }
     return 0;
 }
+// Spielt eine Aufnahme nach und wertet sie aus, bei einem Ordner die Übersicht. WANN="600 1200" zeichnet dazu diese Takte, ALTER="Runa=6,Pimm=10" schreibt
+// das Alter dazu. Ohne Fenster kann das auch test_aufnahme
+static int abspielen(const std::string& datei) {
+    const char* alter = getenv("ALTER");
+    if (DirectoryExists(datei.c_str())) return fputs(aufnahme::uebersicht(datei, [](const std::string& nr) { return alleLevel.at(nr); }, alter ? alter : "").c_str(), stdout) < 0;
+    const std::string t = liesDatei(datei);
+    std::vector<int> wanns;
+    if (const char* zeiten = getenv("WANN")) {
+        std::stringstream ss(zeiten);
+        for (int v; ss >> v;) wanns.push_back(v);
+    }
+    Einstellung e;
+    for (int& q : viewArt) q = 1;
+    bool gebaut = false;
+    const auto r = aufnahme::spiele(t, werte, [](const std::string& nr) { return alleLevel.at(nr); }, [&](Welt& w, int takt) {
+        if (wanns.empty()) return;
+        if (!gebaut) plan = w.plan, viewBuehne(&plan), viewEreignisse(w), viewKamera(w, true), gebaut = true;
+        viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+        if (std::find(wanns.begin(), wanns.end(), takt) == wanns.end()) return;
+        const std::string name = TextFormat("abspiel-%05d", takt);
+        zweimal(name.c_str(), [&] { viewZeichne(w, e, true); });
+    }, true, alter ? alter : "");
+    fputs(r.bericht.c_str(), stdout);
+    return !r.lesbar || !r.gleich;
+}
+static int smileyBilder() {
+    waehle("4-1");
+    static Welt w;
+    w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 5);
+    for (int& q : viewArt) q = 1;
+    w.nurSpielen(2);
+    rechne(w, 200);
+    viewKamera(w, true);
+    SmileyBild b;
+    b.art = int(SA::Kugel), b.dabei = {true};
+    const auto zeige = [&](const char* n, float zeit) { zweimal(n, [&] { viewRuhig = true, viewZeichne(w, {}, true), viewRuhig = false, viewSmiley(b, zeit); }); };
+    b.uebrig = .9f, zeige("smiley-1-anfang", .8f);
+    b.wahl[0] = 0, b.fertig[0] = true, b.uebrig = .6f, zeige("smiley-1-fertig", 3.1f);
+    b.dabei = {true, true, true, true}, b.fertig = {}, b.uebrig = .95f, b.wahl = {1, 1, 1, 1}, zeige("smiley-4-anfang", .5f);
+    b.wahl = {0, 0, 2, 1}, b.fertig = {true, false, true, false}, b.uebrig = .5f, zeige("smiley-4-mitte", 4);
+    b.wahl = {0, 0, 0, -1}, b.fertig = {true, true, true, true}, zeige("smiley-4-fertig", 5);
+    for (int& q : viewArt) q = 2;
+    b.art = 0, b.dabei = {true, true, false, false}, b.wahl = {2, 1, 1, 1}, b.fertig = {}, zeige("smiley-2-quer", 2);
+    return 0;
+}
 // Die drei Wege der Arena: Karten, Zahlen und alles, was jede dritte Stufe sichtbar macht
 static int wegeBilder() {
     Einstellung e;
@@ -3096,11 +3142,14 @@ int main(int c, char** v) {
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
-    std::string willLevel, nurAblauf, willFilm;
+    std::string willLevel, nurAblauf, willFilm, willAbspiel;
+    bool willSmiley = false;
     for (int i = 1; i < c; i++) {
         willBilder |= !strcmp(v[i], "--bilder");
         if (!strcmp(v[i], "--film") && i + 1 < c) willFilm = v[i + 1];
         if (!strcmp(v[i], "--level")) willLevel = i + 1 < c ? v[i + 1] : "1-1";
+        if (!strcmp(v[i], "--abspiel") && i + 1 < c) willAbspiel = v[i + 1];
+        willSmiley |= !strcmp(v[i], "--smiley");
         willWesen |= !strcmp(v[i], "--wesen");
         willKarte |= !strcmp(v[i], "--karte");
         willSpiele |= !strcmp(v[i], "--spielbilder");
@@ -3175,6 +3224,8 @@ int main(int c, char** v) {
     if (willLauf) return kraftlaufBilder();
     if (willWolken) return wolkenBilder();
     if (!willFilm.empty()) return filmBilder(willFilm);
+    if (!willAbspiel.empty()) return abspielen(willAbspiel);
+    if (willSmiley) return smileyBilder();
     if (willWege) return wegeBilder();
     if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);
@@ -3329,6 +3380,13 @@ int main(int c, char** v) {
     double tafelAb = 0;
     double still[4] = {};  // so lange hat dieser Spieler im Level nichts gedrückt
     std::vector<int> erklaert;
+    aufnahme::Schreiber band;  // schreibt die Tasten mit, abschaltbar in den Optionen
+    const std::string rolle = std::string(PF_AUSGABE) + "aufnahmen/";
+    SmileyBild smiley;         // „Wie war das?“
+    bool smileyFrage = false;
+    std::array<bool, 4> smileyFrei{};  // hat A und B seit dem Spiel schon losgelassen
+    int smileyWar = -1, smileyPlatz = -1;
+    double smileyAb = -1, smileyFertig = 0;  // smileyAb: vor so langer Spielzeit war das Minispiel geschafft, danach: seit wann die Tafel da ist
     double neuX = -1;  // Zurücksetzen: so lange ist X schon gehalten, -1: nicht frisch gedrückt
     bool neuFrage = false;
     std::array<bool, 4> engelTaste{};
@@ -3415,6 +3473,7 @@ int main(int c, char** v) {
         a = roh;
         pfLies(k);
         if (!PF_KONSOLE) tastenSpur(k[0], ende);
+        for (int i = 0; i < 4; i++) aufnahme::glatt(k[i].spiel, a[i].spiel);  // was gespielt wird, steht genauso in der Aufnahme
         roh = k;
         for (int i = 0; i < 4; i++) {
             fort[i] = k[i].da ? 0 : fort[i] + dt;
@@ -3450,6 +3509,7 @@ int main(int c, char** v) {
         };
         auto start = [&] {  // Spiel aufbauen
             ernten();
+            band.ende(w.verloren ? aufnahme::E_VERLOREN : aufnahme::E_ABBRUCH, w);
             kleidMerken();
             // Ab Level 31 geht es nur zu zweit: Wer allein ist, bekommt einen Computerfreund, und davor geht der wieder heim
             freundHeim();
@@ -3463,45 +3523,42 @@ int main(int c, char** v) {
                         platz[i] = {true, true, true, held}, freunde[size_t(i)] = true;
                         break;
                     }
-            std::array<int, 4> h;
-            for (int i = 0; i < 4; i++) h[i] = platz[i].dabei ? platz[i].held : -1;
-            uint32_t saat = uint32_t(jetzt * 1000) | 1;
             if (mini >= 0) plan.laenger(minis[size_t(mini)].platz, int(stufe));  // schwerer heißt auch länger
             viewBuehne(&plan);
             const Stufe gilt = plan.wolke ? Stufe::Hardcore : stufe;  // die Wolken haben nur eine Stufe, ohne Schutzengel
-            w.starteLevel(werte, plan, gilt, h, saat);
+            aufnahme::Start s;  // alles, was außer den Tasten zählt, steht hier drin und nur hier: Sonst läuft eine Aufnahme anders ab
+            s.fassung = PF_FASSUNG, s.zeit = aufnahme::uhrzeit(), s.level = plan.nummer, s.stufe = int(gilt), s.saat = uint32_t(jetzt * 1000) | 1;
+            s.platz = mini >= 0 ? minis[size_t(mini)].platz : -1;
             if (arena) {
-                w.arenaAb(arenaPlatzVon(plan, arenaPlatz)), arenaVor = st.arena(int(stufe)), arenaLief = arenaPlatz * 10 + arenaLeben;
-                if (arenaPlatz) w.leben = arenaLeben;
+                s.arena = true, s.arenaPlatz = arenaPlatzVon(plan, arenaPlatz), arenaVor = st.arena(int(stufe)), arenaLief = arenaPlatz * 10 + arenaLeben;
+                if (arenaPlatz) s.arenaLeben = arenaLeben;
             }
+            s.lernt = mini < 0 && !arena ? st.gelernt() : 0;
+            s.taschen = mini < 0, s.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer), s.edel = st.torStand(0).offen && mini < 0;
             for (int i = 0; i < 4; i++) {
-                w.sp[i].computer = platz[i].computer;
                 if (!platz[i].dabei) continue;
-                w.sp[i].engel = platz[i].engel && gilt != Stufe::Hardcore && !plan.wolke;
-                w.sp[i].gold = st.goldTraegt(platz[i].held);
-                if (!platz[i].computer) st.platz[i].held = platz[i].held;
-                int g = st.waffe(i);  // aus der Rüstkammer
-                if (platz[i].computer) g = plan.nummer == "1-1" ? -1 : i % 3;
-                else w.sp[i].waffen = st.waffen(platz[i].held);
-                if (g >= 0) w.sp[i].gelernt = true, w.sp[i].wahl = g;
-                if (arena && arenaPlatz)  // beim Weiterspielen gilt, was dieser Held sich ausgesucht hat
-                    if (const auto weg = st.arenaPfad(int(stufe), platz[i].held); weg[0] + weg[1] + weg[2] == w.pfadWelle - w.zyklus) w.pfadSetzen(i, weg);
-            }
-            w.lerne(mini < 0 && !arena ? st.gelernt() : 0);  // auch die Computerfreunde
-            w.taschen = mini < 0, w.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer);
-            for (int i = 0; i < 4 && w.taschen; i++)
+                auto& m = s.wer[size_t(i)];
+                const bool computer = platz[i].computer;
+                m.held = platz[i].held, m.geraet = computer ? 0 : k[i].geraet, m.computer = computer, m.gold = st.goldTraegt(m.held);
+                m.engel = platz[i].engel && gilt != Stufe::Hardcore && !plan.wolke;
+                if (!computer) st.platz[i].held = platz[i].held;
+                m.waffe = computer ? (plan.nummer == "1-1" ? -1 : i % 3) : st.waffe(i);  // aus der Rüstkammer
+                if (!computer) m.waffen = st.waffen(m.held);
+                if (arena && arenaPlatz) m.pfad = st.arenaPfad(int(stufe), m.held);
                 if (arena)  // in der Arena zählt ein eigener Rucksack, der aus dem Abenteuer bleibt zu
-                    w.sp[i].tasche[0] = platz[i].dabei;
-                else if (platz[i].dabei && !platz[i].computer) {
+                    m.tasche[0] = 1;
+                else if (!computer && s.taschen) {
                     auto& t = st.platz[i];
                     if (!st.geschafft("1-1")) t.tasche[0] = std::max(t.tasche[0], 1);  // einer zum Kennenlernen, danach muss man ihn finden
-                    w.sp[i].tasche = t.tasche, w.sp[i].item = t.item;
-                    for (size_t n = 0; n < t.mit.size(); n++) w.sp[i].mit[n] = t.mit[n] < 0 ? -2 : t.mit[n];
+                    m.tasche = t.tasche, m.item = t.item;
+                    for (size_t n = 0; n < t.mit.size(); n++) m.mit[n] = t.mit[n] < 0 ? -2 : t.mit[n];
                 }
-            w.edel = st.torStand(0).offen && mini < 0, edelGut = geerntet = 0;
-            for (int i = 0; i < 4 && w.edel; i++)
-                if (platz[i].dabei) w.steineTragen(i, st.stufen(platz[i].held));  // auch die Computerfreunde
-            if (mini >= 0) w.nurSpielen(minis[size_t(mini)].platz, true);
+                if (s.edel) m.steine = st.stufen(m.held);  // auch die Computerfreunde
+            }
+            edelGut = geerntet = 0;
+            aufnahme::aufstellen(w, werte, plan, s);
+            smileyFrage = false, smileyAb = -1, smileyWar = w.kampf;
+            if (st.wunsch.aufnahme && !echt && !amZiel && !abPlatz) pfOrdner(rolle.substr(0, rolle.size() - 1)), band.beginne(rolle, s, w);
             if (amZiel && !arena && mini < 0)
                 for (int i = 0; i < 4; i++)
                     w.sp[i].pos = plan.ziel - V2{8.f - i, 0}, w.kampfZahl = int(plan.kampf.size());
@@ -4059,6 +4116,8 @@ int main(int c, char** v) {
                     u.tafeln = !u.tafeln;
                 else if (dazu && optZeile == O_ZAHLEN)
                     u.zahlen = std::clamp(u.zahlen + dazu, 0, 2);
+                else if (dazu && optZeile == O_AUFNAHME)
+                    u.aufnahme = !u.aufnahme;
                 else if (optZeile == O_ENGEL && stufe != Stufe::Hardcore && !(imSpiel && plan.wolke)) {
                     for (int i = 0; i < 4; i++)
                         if (neu(i, A) && bereit && mitspieler(i)) {
@@ -4102,7 +4161,7 @@ int main(int c, char** v) {
                 raus = bereit && einer(B);
             }
             OptBild o;
-            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln, o.zahlen = u.zahlen;
+            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln, o.zahlen = u.zahlen, o.aufnahme = u.aufnahme;
             o.imSpiel = imSpiel, o.hart = stufe == Stufe::Hardcore || (imSpiel && plan.wolke), o.platz = platz, o.konten = int(konten.size());
             for (int i = 0; i < 4; i++)
                 if (!platz[i].dabei && mitspieler(i)) o.platz[i] = {true, false, false, st.platz[i].held, st.platz[i].engel};
@@ -4278,7 +4337,7 @@ int main(int c, char** v) {
                 if (kammerSchritt()) {
                     tauscht = false;
                     for (int i = 0; i < 4; i++)
-                        if (platz[i].dabei && !platz[i].computer) w.tausche(i, kammer.p[size_t(i)].waffe);
+                        if (platz[i].dabei && !platz[i].computer) w.tausche(i, kammer.p[size_t(i)].waffe), band.tausche(i, kammer.p[size_t(i)].waffe);
                     gelernt(), sichern();
                 }
                 for (int i = 0; i < 4; i++) k[i] = a[i] = ruhe(k[i]);
@@ -4314,7 +4373,7 @@ int main(int c, char** v) {
             }
             // Wer den Controller weglegt, macht es den anderen nicht schwer: Der Computer spielt mit, bis er wieder
             // drückt
-            if (!pause && !hilfe && !frage && !tafel) {
+            if (!pause && !hilfe && !frage && !tafel && !smileyFrage) {
                 double wach = 1e9;
                 for (int i = 0; i < 4; i++) {
                     if (!platz[i].dabei || platz[i].computer) continue;
@@ -4353,12 +4412,44 @@ int main(int c, char** v) {
                 else
                     ernten(), gelernt(), sichern(), zurKarte();
             }
+            if (smileyAb > 1.2 && !smileyFrage && !pause && !hilfe && !frage && !tafel && w.kampf < 0) {
+                smileyFrage = true, smileyAb = jetzt, smileyFertig = 0, smileyFrei = {}, smiley = {};
+                smiley.art = int(plan.kampf[size_t(smileyPlatz)].spiel);
+                for (int i = 0; i < 4; i++) smiley.dabei[size_t(i)] = platz[i].dabei && !platz[i].computer && !w.sp[i].computer;
+                aufnahme::merkeGefragt(rolle, PF_FASSUNG, aufnahme::spielVon(plan, smileyPlatz));
+                ton::spiel(ton::K::Frage);
+            }
+            if (smileyFrage && !pause) {
+                bool alle = true;
+                for (int i = 0; i < 4; i++) {
+                    const size_t n = size_t(i);
+                    if (!smiley.dabei[n] || smiley.fertig[n]) continue;
+                    if (jetzt - smileyAb > .4 && !A(k[i]) && !B(k[i])) smileyFrei[n] = true;  // ein A aus dem Spiel zählt nicht
+                    const auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
+                    const auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
+                    const int neuW = std::clamp(smiley.wahl[n] + neu(i, re) - neu(i, li), 0, 2);
+                    if (neuW != smiley.wahl[n]) smiley.wahl[n] = neuW, smileyFrei[n] = true, ton::spiel(ton::K::Knopf, .6f);
+                    if (smileyFrei[n] && neu(i, A)) smiley.fertig[n] = true, ton::spiel(ton::K::Bereit, .7f);
+                    else if (smileyFrei[n] && neu(i, B)) smiley.fertig[n] = true, smiley.wahl[n] = -1, ton::spiel(ton::K::Knopf, .6f);
+                    alle &= smiley.fertig[n];
+                }
+                smileyFertig = alle ? smileyFertig + dt : 0;
+                smiley.uebrig = float(1 - (jetzt - smileyAb) / 8);
+                if (smileyFertig > .9 || smiley.uebrig <= 0) {
+                    std::array<int, 4> r{};
+                    for (size_t n = 0; n < 4; n++) r[n] = smiley.fertig[n] && smiley.wahl[n] >= 0 ? smiley.wahl[n] + 1 : 0;
+                    band.steht(aufnahme::S_LAEUFT, jetzt), band.smiley(smileyPlatz, r);
+                    smileyFrage = false, smileyAb = -1;
+                    for (int n = 0; n < 4; n++) w.sp[n].vorher = k[n].spiel;
+                }
+            }
+            band.steht(pause ? aufnahme::S_PAUSE : hilfe ? aufnahme::S_HILFE : frage ? aufnahme::S_FRAGE : tafel ? aufnahme::S_TAFEL : smileyFrage ? aufnahme::S_SMILEY : aufnahme::S_LAEUFT, jetzt);
             // Neue Aufgaben und Bosse gleich am Anfang erklären. In der Arena die Meister erst, wenn es einmal schiefging
             const int tafelNun = tafelNr(w);
             if (tafelPlatz != w.kampf || tafelPech != w.pech || tafelWar != tafelNun) tafelPlatz = w.kampf, tafelPech = w.pech, tafelWar = tafelNun, tafelTakt = 0;
             viewRat = st.wunsch.tafeln;
             const bool tritt = w.bossKampf() && w.boss.z == BZ::Auftritt;  // erst hereinkommen lassen
-            if (int n = st.wunsch.tafeln && !tritt ? tafelNun : 0; n && !tafel && !pause && !hilfe && !frage && tafelTakt == 45) {
+            if (int n = st.wunsch.tafeln && !tritt ? tafelNun : 0; n && !tafel && !pause && !hilfe && !frage && !smileyFrage && tafelTakt == 45) {
                 tafelTakt++;
                 if ((n < 80 ? !w.pech && !w.haltepunkt : n >= 120 || !arena || w.pech > 0) &&
                     std::find(erklaert.begin(), erklaert.end(), n) == erklaert.end())
@@ -4369,11 +4460,17 @@ int main(int c, char** v) {
             rest = std::min(rest + dt, .1);
             while (rest >= 1. / TAKT) {
                 rest -= 1. / TAKT;
-                if (pause || hilfe || frage || tafel) continue;
+                if (pause || hilfe || frage || tafel || smileyFrage) continue;
                 if (tafelTakt != 45) tafelTakt++;
+                if (smileyAb >= 0) smileyAb += 1. / TAKT;
                 std::array<Eingabe, 4> in;
-                for (int i = 0; i < 4; i++) in[i] = w.sp[i].computer ? computerspieler(w, i, .55f) : k[i].spiel;
+                for (int i = 0; i < 4; i++) in[i] = w.sp[i].computer ? computerspieler(w, i, aufnahme::FREUND_KANN) : k[i].spiel;
+                band.vor(w, in);
                 w.tick(in);
+                band.nach(w);
+                if (smileyWar >= 0 && w.kampf != smileyWar && band.laeuft() && !arena && smileyAb < 0)  // ein Minispiel oder ein Boss ist geschafft: einmal je Spielfassung fragen, wie es war
+                    if (const std::string n = aufnahme::spielVon(plan, smileyWar); (w.kampfZahl > smileyWar || w.gewonnen) && !n.empty() && !aufnahme::gefragt(rolle, PF_FASSUNG, n)) smileyPlatz = smileyWar, smileyAb = 0;
+                smileyWar = w.kampf;
                 if (w.taschen && !arena)  // was verbraucht oder gefunden ist, bleibt es auch nach einem Abbruch
                     for (int i = 0; i < 4; i++)
                         if (platz[i].dabei && !platz[i].computer) {
@@ -4458,7 +4555,7 @@ int main(int c, char** v) {
                 for (size_t i = 0; i < f.size(); i++)
                     if (f[i].offen && !vorher[i].offen) frisch = f[i].nummer + " " + f[i].name;
             }
-            siegZeit = w.gewonnen ? siegZeit + float(dt) : 0;
+            siegZeit = w.gewonnen ? siegZeit + (smileyFrage || (smileyAb >= 0 && smileyAb < 1.3) ? 0 : float(dt)) : 0;  // erst die Gesichter, dann weiter
             verlorenZeit = w.verloren ? verlorenZeit + (pause ? 0 : float(dt)) : 0;
             if (verlorenZeit > 3 && arena)  // alle Versuche verbraucht: So weit seid ihr gekommen
                 ernten(), sichern(), wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt, verlorenZeit = 0;
@@ -4475,14 +4572,15 @@ int main(int c, char** v) {
                 seiteAb = jetzt;
             } else if (!w.level && siegZeit > 1.5f && einer(A))  // nicht aus Versehen wegdrücken
                 zumMenue();
-            viewRuhig = pause || tafel || hilfe || frage;
+            viewRuhig = pause || tafel || hilfe || frage || smileyFrage;
             viewZeichne(w, e, true);
             viewRuhig = false;
             if (pause) {
                 if (tauscht) viewKammer(kammer, e, float(jetzt));
                 else viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt), tauschGeht());
             }
-            if (pause) frageAb = jetzt;
+            if (pause) frageAb = jetzt, smileyAb += smileyFrage ? dt : 0;
+            if (smileyFrage && !pause) viewSmiley(smiley, float(jetzt - smileyAb));
             if (frage && !pause) viewFrage(float(jetzt - frageAb));
             if (tafel && !pause) viewTafel(w, tafel, float(jetzt - tafelAb));
             if (hilfe) {
@@ -4520,6 +4618,8 @@ int main(int c, char** v) {
             viewText(TextFormat("Messung %d von %d: %s   %d FPS", mess + 1, int(std::size(MESS)), m.name, GetFPS()),
                      640, 60, 34, {255, 240, 170, 255}, 1);
         }
+        if (band.laeuft() && (echt || !st.wunsch.aufnahme || (wo != Bildschirm::Spiel && wo != Bildschirm::Vorher && (wo != Bildschirm::Optionen || optZurueck != Bildschirm::Spiel))))
+            band.ende(w.gewonnen ? aufnahme::E_GESCHAFFT : w.verloren ? aufnahme::E_VERLOREN : aufnahme::E_ABBRUCH, w);
         // Musik passend zum Bildschirm
         if (wo != tonWo || (seite != tonSeiteNr && (wo == Bildschirm::Vorher || wo == Bildschirm::Nachher))) {
             if (wo == Bildschirm::Vorher || wo == Bildschirm::Nachher) {
@@ -4616,7 +4716,7 @@ int main(int c, char** v) {
             viewTestZeichen();
         }
         {  // Vibration nur, wenn gerade gespielt wird (oder in den Optionen zur Probe)
-            const bool spielt = (wo == Bildschirm::Spiel && !pause && !hilfe && !frage && !tafel) || wo == Bildschirm::Dorf;
+            const bool spielt = (wo == Bildschirm::Spiel && !pause && !hilfe && !frage && !tafel && !smileyFrage) || wo == Bildschirm::Dorf;
             const bool probiert = wo == Bildschirm::Optionen && optZeile == O_RUETTEL;
             if (!spielt && !probiert) ruettel::still();
             if (probiert) ruettel::ruhe(float(dt));
@@ -4642,6 +4742,7 @@ int main(int c, char** v) {
         if (startBild == 240) remove(merker.c_str()), pfSpur("Start geschafft");
     }
     for (int i = 0; i < 4; i++) pfRuettel(i, 0, 0);
+    band.ende(aufnahme::E_ABBRUCH, w);
     if (w.edel) st.diamanten += w.diaKasse() - edelGut;  // mitten im Level beendet: Die Diamanten bleiben
     sichern();  // falls im Dorf über Home beendet wurde
     tonEnde();

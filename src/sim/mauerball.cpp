@@ -124,13 +124,13 @@ void Welt::mbKugelTakt(MbKugel& k) {
         if (l > (haut ? REICHT : NAH) || (k.v.z < 0 && l > NAH)) continue;
         if (k.v.z < 0 && !haut) continue;  // fliegt schon nach oben weg
         V2 r = haut ? norm(V2{p.blick.x * .85f, std::min(-.55f, p.blick.z)}) : norm(V2{std::clamp(d.x / NAH, -.8f, .8f), -1});
-        const float w = std::atan2(r.x, -r.z);
+        const float w = arctan2(r.x, -r.z);
         float best = HILFT[st] * (haut ? 1.f : .6f) * (mbSteine() < 6 ? 1.8f : 1.f), soll = w;
         for (auto& b : s.stein)
             if (b.leben > 0)
-                if (const float a = std::atan2(b.o.x - k.o.x, k.o.z - b.o.z); std::fabs(a - w) < best) best = std::fabs(a - w), soll = a;
+                if (const float a = arctan2(b.o.x - k.o.x, k.o.z - b.o.z); std::fabs(a - w) < best) best = std::fabs(a - w), soll = a;
         const float tempo = TEMPO[st] * (haut ? 1.25f : 1.f) * (1 - .06f * float(std::min(s.versuch, 4)));
-        k.v = V2{std::sin(soll), -std::cos(soll)} * tempo;
+        k.v = V2{sinus(soll), -kosinus(soll)} * tempo;
         k.frei = 14, k.wer = i, k.feuer = haut ? 1 : 0;
         s.kette = 0;
         melde(EA::MbSchlag, m + k.o, float(i), El::Kein, {haut ? 1.f : 0.f, 0});
@@ -220,7 +220,7 @@ bool Welt::mbComputer(int i, float koennen, Eingabe& e) const {
         if (naeher) continue;
         bald = t, meine = &k, hin.x = x;
     }
-    hin.x += (1 - koennen) * 2.2f * std::sin(float(takt) * .019f + float(i) * 2.3f);
+    hin.x += (1 - koennen) * 2.2f * sinus(float(takt) * .019f + float(i) * 2.3f);
     const V2 d = hin - ich;
     if (laenge(d) > (p.laeuft ? .15f : .6f)) e.weg = laenge(d) > 1 ? norm(d) : d;
     if (meine && laenge(meine->o - ich) < 2.6f) {

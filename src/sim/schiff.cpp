@@ -193,7 +193,7 @@ bool Welt::sfSpiel() {
             continue;
         }
         if (d.art == SF_FESTUNG) {  // pendelt vor der Kanone hin und her
-            const float mitte = SF_PLATZ[d.o.z > 0 ? 2 : 1].x, soll = s.fahrt + mitte + 6.2f * std::sin(float(d.t) * (.016f + .003f * float(st)));
+            const float mitte = SF_PLATZ[d.o.z > 0 ? 2 : 1].x, soll = s.fahrt + mitte + 6.2f * sinus(float(d.t) * (.016f + .003f * float(st)));
             d.o.x += std::clamp(soll - d.o.x, -.12f, .12f);
         }
         const V2 o = sfDort(d);

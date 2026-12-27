@@ -145,7 +145,7 @@ Eingabe dorfspieler(const Welt& w, int i) {
         return e;
     }
     float w0 = float(i) * 1.9f + .6f;  // jeder hat seinen eigenen Platz neben dem Menschen
-    V2 platz = mensch + V2{std::sin(w0), std::cos(w0)} * 2.6f;
+    V2 platz = mensch + V2{sinus(w0), kosinus(w0)} * 2.6f;
     if (laenge(platz - p.pos) > (p.laeuft ? .5f : 2.2f)) hin(platz, .4f);
     return e;
 }

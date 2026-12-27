@@ -11,7 +11,7 @@ constexpr float TEMPO[STUFEN] = {5.6f, 7, 8.3f, 9.4f}, LANG[TP_RUNDEN] = {135, 1
 constexpr float FAELLT = 10.5f, SCHWUNG = 5.4f, TEILT[4] = {1, .74f, .62f, .54f}, KIPPT = 1.05f, SCHWEBT = 4.6f;
 constexpr int FAEDEN[STUFEN] = {5, 4, 3, 3}, EIN = 40, PAUSE = 130, IMMUN = 80, WIEDER = 25, SAND = 60, GEIER[STUFEN] = {11 * TAKT, 8 * TAKT, 6 * TAKT, 5 * TAKT}, KLAUT = 100;
 float weich(float a, float b, float u) { return a + (b - a) * u * u * (3 - 2 * u); }
-float wolkeY(const TpDing& d, int uhr) { return d.y + 1.1f * std::sin(float(uhr) * .035f + d.x); }
+float wolkeY(const TpDing& d, int uhr) { return d.y + 1.1f * sinus(float(uhr) * .035f + d.x); }
 }  // namespace
 float tpWolke(const TpDing& d, int uhr) { return wolkeY(d, uhr); }
 bool Welt::tpLaeuft() const { return spiel.art == SA::Teppich && kampf >= 0 && !gewonnen; }
@@ -123,7 +123,7 @@ bool Welt::tpHeld(int i, bool neuA, bool neuB) {
     s.schlag[n] = takt;
     melde(EA::TpSchlag, p.pos, float(i));
     for (auto& g : s.geier)
-        if ((g.z == 1 || g.z == 2) && std::hypot(g.x - sitz, g.y - (p.y - s.y) - .8f) < 3.6f) {
+        if ((g.z == 1 || g.z == 2) && laengeXY(g.x - sitz, g.y - (p.y - s.y) - .8f) < 3.6f) {
             g.z = 3, g.t = 0, gutschrift(i, 4), teamPunkte++;
             return melde(EA::TpGeierWeg, feldMitte() + V2{TP_X + g.x, 0}, float(i), El::Kein, {0, s.y + g.y}), true;
         }
@@ -203,7 +203,7 @@ bool Welt::tpSpiel() {
                 const float q = dx - wo, y = s.y + wo * s.neig;
                 if (d.art == TP_WOLKE) {
                     const float dy = wolkeY(d, s.uhr) - (y + .5f);
-                    if (std::hypot(q, dy) > 1.55f) continue;
+                    if (laengeXY(q, dy) > 1.55f) continue;
                     tpRumst(wo, dy > 0 ? -2.5f : 6.f);
                 } else if (d.art == TP_NADEL) {
                     if (y - .15f > d.y || std::fabs(q) > .5f + .09f * (d.y - y)) continue;
@@ -230,11 +230,11 @@ bool Welt::tpSpiel() {
         if (!g.z) continue;
         g.t++;
         if (g.z == 1) {
-            const float dx = TP_HALB + .4f - g.x, dy = 1.7f - g.y, l = std::hypot(dx, dy);
+            const float dx = TP_HALB + .4f - g.x, dy = 1.7f - g.y, l = laengeXY(dx, dy);
             g.x += dx / std::max(.01f, l) * std::min(l, 8 * DT), g.y += dy / std::max(.01f, l) * std::min(l, 8 * DT);
             if (l < .3f) g.z = 2, g.t = 0;
         } else if (g.z == 2) {
-            g.x = TP_HALB + .4f, g.y = 1.7f + .15f * std::sin(float(g.t) * .2f);
+            g.x = TP_HALB + .4f, g.y = 1.7f + .15f * sinus(float(g.t) * .2f);
             if (g.t >= KLAUT) s.kristalle = std::max(0, s.kristalle - 3), g.z = 3, g.t = 0, melde(EA::TpKlaut, m + V2{TP_X + g.x, 0}, 3, El::Kein, {0, s.y + g.y});
         } else if (g.t > 60)
             g = {};

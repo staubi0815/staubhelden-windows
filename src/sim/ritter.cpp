@@ -54,7 +54,7 @@ void Welt::ritterTakt() {
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv && sp[i].z != SZ::Blase && (nah < 0 || laenge(sp[i].pos - r.kopf) < laenge(sp[nah].pos - r.kopf))) nah = i;
             const float dreh = zufall.f(0, 6.283f), weit = 3.6f + .9f * float(spielerzahl());
-            V2 will = V2{std::sin(dreh), std::cos(dreh)} * .8f;
+            V2 will = V2{sinus(dreh), kosinus(dreh)} * .8f;
             if (nah >= 0 && laenge(sp[nah].pos - r.kopf) < 4.5f) will = will + norm(r.kopf - sp[nah].pos) * 1.4f;
             if (laenge(r.kopf - g.pos) > weit) will = will + norm(g.pos - r.kopf) * 1.2f;
             r.von = r.kopf, r.nach = r.kopf + norm(will) * 1.9f, r.huepft = 0;
@@ -155,9 +155,9 @@ bool Welt::knochenritter() {
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv && sp[i].z != SZ::Blase && !versteckt(i) && (nah < 0 || laenge(sp[i].pos - g.pos) < laenge(sp[nah].pos - g.pos))) nah = i;
             const V2 d = anvisiert(nah) - g.pos;
-            const float ist = std::atan2(g.blick.x, g.blick.z), ab = std::remainder(std::atan2(d.x, d.z) - ist, 6.2832f);
+            const float ist = arctan2(g.blick.x, g.blick.z), ab = std::remainder(arctan2(d.x, d.z) - ist, 6.2832f);
             const float dreh = DREHT[st] * (g.frost > 0 ? .5f : 1.f), neu = ist + std::clamp(ab, -dreh, dreh);
-            g.blick = {std::sin(neu), std::cos(neu)};
+            g.blick = {sinus(neu), kosinus(neu)};
             if (laenge(d) > 1.6f + g.dick) g.pos = g.pos + g.blick * (.8f * DT);
             imFeld(g.pos, .5f + g.dick);
             r.steht = laenge(d) < 2.6f + g.dick && std::fabs(ab) < .6f ? r.steht + 1 : 0;
@@ -186,7 +186,7 @@ bool Welt::knochenritter() {
                 if (laenge(d) < .5f) d = {0, 1};
                 if (k && punkt(d, erst) > .8f) {  // nicht beide in dieselbe Richtung
                     const float s = zufall.n() % 2 ? .75f : -.75f;
-                    d = {erst.x * std::cos(s) - erst.z * std::sin(s), erst.x * std::sin(s) + erst.z * std::cos(s)};
+                    d = {erst.x * kosinus(s) - erst.z * sinus(s), erst.x * sinus(s) + erst.z * kosinus(s)};
                 }
                 V2 bis = rand(g.pos, d, .7f);
                 if (laenge(bis - g.pos) < 3.5f) d = norm(feldMitte() - g.pos), bis = rand(g.pos, d, .7f);

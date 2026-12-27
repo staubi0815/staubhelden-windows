@@ -19,6 +19,7 @@ void pfLies(std::array<Knoepfe, 4>& k) {
     for (int i = 0; i < 4; i++) {
         Knoepfe n;
         n.da = i == 0 || IsGamepadAvailable(i);
+        n.geraet = IsGamepadAvailable(i) ? 6 : 5;
         if (IsGamepadAvailable(i)) {
             n.spiel.weg = {GetGamepadAxisMovement(i, 0), GetGamepadAxisMovement(i, 1)};
             // Nach Beschriftung, nicht nach Ort: Unten sitzt je nach Hersteller A oder B, gemeldet wird immer der Buchstabe

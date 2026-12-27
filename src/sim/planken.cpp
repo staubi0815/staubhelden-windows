@@ -159,7 +159,7 @@ bool Welt::plSpiel() {
     for (size_t k = 0; k < s.p.size(); k++) {
         auto& q = s.p[k];
         const float w = TREIBT[st] * ruhig * (1 + .1f * float(std::min(q.runde, 3))), a = float(s.t) * DT * w + q.reihe * 1.9f + q.runde, r = q.reihe % 2 ? 1.f : -1.f;
-        q.o.z = q.mitte + r * AUS * std::sin(a), q.v = r * AUS * w * std::cos(a);
+        q.o.z = q.mitte + r * AUS * sinus(a), q.v = r * AUS * w * kosinus(a);
         q.kippt = q.kippt * .93f + (steht[k] ? .07f : 0);
         if (q.weg) {
             if ((q.last -= DT / 1.6f) <= 0) q.weg = false, q.last = 0, melde(EA::PlAuf, plOrt(q.o));

@@ -26,7 +26,7 @@ V2 Welt::skLochOrt(const SkDing& d) const {
     const float r = steinkugel.r;
     // Rollt sie zur Seite, wandern die Löcher ein wenig mit
     const float z = std::clamp(d.pos.z + SK_SEITE * (steinkugel.pos.z - feldMitte().z), -.95f * r, .95f * r);
-    return {std::sqrt(r * r - z * z) * std::sin(std::clamp(skDreht(d), -1.57f, 1.57f)), z};
+    return {std::sqrt(r * r - z * z) * sinus(std::clamp(skDreht(d), -1.57f, 1.57f)), z};
 }
 float Welt::skLoch(int i) const {
     float nah = -1;
@@ -35,7 +35,7 @@ float Welt::skLoch(int i) const {
     for (auto& d : s.dinge) {
         if (d.art != SkArt::Loch || d.weg) continue;
         const float z = skLochOrt(d).z, quer = std::sqrt(std::max(.1f, s.r * s.r - z * z));
-        const float t = (d.pos.x + s.r * std::asin(std::clamp(o.x / quer, -.95f, .95f)) - s.pos.x) / std::max(1.f, s.v.x);
+        const float t = (d.pos.x + s.r * arcsin(std::clamp(o.x / quer, -.95f, .95f)) - s.pos.x) / std::max(1.f, s.v.x);
         if (t > .05f && t < 2 && (nah < 0 || t < nah) && std::fabs(o.z - z - SK_SEITE * s.v.z * t) < SK_LOCH) nah = t;
     }
     return nah;
@@ -106,7 +106,7 @@ void Welt::skStarten() {
                 for (int k = 0; k < 3; k++) s.dinge.push_back({SkArt::Note, {x - 1.4f + k * 1.4f, m - seite * 1.7f}});
             } else
                 for (int k = 0; k < 4; k++)
-                    s.dinge.push_back({SkArt::Note, {x - 2 + k * 1.4f, m + seite * 2.6f * std::sin(k * .8f + .5f)}});
+                    s.dinge.push_back({SkArt::Note, {x - 2 + k * 1.4f, m + seite * 2.6f * sinus(k * .8f + .5f)}});
         }
     }
     for (int reihe = 0; reihe < 4; reihe++)  // am Ende stehen zehn Rüstungen wie Kegel
@@ -203,7 +203,7 @@ bool Welt::skSpiel() {
     }
     // Ihr Weg: mal nach links, mal nach rechts, nie ganz gleich lang. Dazu um jede Säule herum und über die Noten
     const float lauf = s.pos.x - ab;
-    float spur = m + WELLE[int(stufe)] * std::min(1.f, lauf / 12) * std::sin(lauf * .2f + 1.1f * std::sin(lauf * .083f + s.bogen) + s.bogen), weit = 99;
+    float spur = m + WELLE[int(stufe)] * std::min(1.f, lauf / 12) * sinus(lauf * .2f + 1.1f * sinus(lauf * .083f + s.bogen) + s.bogen), weit = 99;
     for (auto& d : s.dinge) {
         const float dx = d.pos.x - s.pos.x;
         if (d.weg || dx < -s.r) continue;
@@ -260,7 +260,7 @@ bool Welt::skSpiel() {
         const V2 ab_ = d.pos - s.pos;
         if (d.weg) continue;
         if (d.art == SkArt::Topfling && ab_.x < 13 && ab_.x > -1) {  // nichts wie weg! Weit kommt keiner
-            const V2 hin{1.7f, 1.1f * std::sin(d.t * .07f + d.pos.x * .3f) + (ab_.z > 0 ? .12f : -.12f)};
+            const V2 hin{1.7f, 1.1f * sinus(d.t * .07f + d.pos.x * .3f) + (ab_.z > 0 ? .12f : -.12f)};
             d.pos = d.pos + hin * DT, d.rennt = true;
             d.pos.z = std::clamp(d.pos.z, m - SK_BREIT / 2 + .7f, m + SK_BREIT / 2 - .7f);
         }
@@ -284,7 +284,7 @@ bool Welt::skSpiel() {
                     auto& r = s.reiter[size_t(i)];
                     if (!sp[i].aktiv || r.faellt || r.schutz > 0 || s.fertig) continue;
                     const V2 zu = r.o - loch;
-                    if (const float flach = std::max(.35f, std::cos(dreht)); laenge({zu.x / flach, zu.z}) > SK_LOCH - .12f) continue;
+                    if (const float flach = std::max(.35f, kosinus(dreht)); laenge({zu.x / flach, zu.z}) > SK_LOCH - .12f) continue;
                     if (r.hoch > HOCH[int(stufe)]) {
                         if (!(d.wer >> i & 1)) d.wer |= 1 << i, gutschrift(i, 2);
                         continue;

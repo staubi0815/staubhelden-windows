@@ -81,7 +81,8 @@ void Welt::fwSalve() {
     for (int q = 0; q < k; q++) {
         const bool dick = spiel.runde > 1 && s.kommt >= 3 && zufall.f(0, 1) < (spiel.runde == 2 ? .3f : .22f);
         s.kommt -= dick ? 3 : 1;
-        neu(dick, mitte + zufall.f(-4.5f, 4.5f), -12 - zufall.f(0, 2.6f), tempo * zufall.f(.88f, 1.1f));
+        const float x = zufall.f(-4.5f, 4.5f), y = zufall.f(0, 2.6f), v = zufall.f(.88f, 1.1f);
+        neu(dick, mitte + x, -12 - y, tempo * v);
         if (s.kommt <= 0) break;
     }
     melde(EA::FwNiest, lavaOrt({mitte, -11}));
@@ -258,7 +259,7 @@ bool Welt::fwComputer(int i, float koennen, Eingabe& e) const {
     }
     if (best < -1e8f) return true;
     const float a = float(h % 628) * .01f, daneben = (1 - koennen) * 3.2f;
-    wo = wo + V2{std::sin(a), std::cos(a)} * daneben;
+    wo = wo + V2{sinus(a), kosinus(a)} * daneben;
     const V2 d = wo - z;
     e.weg = laenge(d) > 1.6f ? norm(d) : d * .55f;
     if (s.topf >= fwTopfVoll() && s.funken.size() >= 4 && laenge(d) < 2) return e.spezial = !sp[n].vorher.spezial, true;

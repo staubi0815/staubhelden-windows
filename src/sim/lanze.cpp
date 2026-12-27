@@ -112,10 +112,10 @@ void Welt::lzHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
         melde(EA::LzSenkt, m + V2{s.x, r.z}, float(i), El::Kein, {s.z == 1 && bis < 110 && bis - LZ_IDEAL > lzFenster(false) ? 1.f : 0.f, 0});
     }
     if (r.stoss > LZ_SENKT && (!r.gab || (stufe == Stufe::Leicht && s.z == 1 && r.neben > lzFenster(false)))) r.stoss = -1, r.gab = 0;  // zu früh: Die Lanze geht wieder hoch
-    const float hinten = r.raus ? 3.2f * std::sin(3.14159f * float(r.raus) / LZ_PLUMPS) : r.wackelt ? 1.1f * float(r.wackelt) / 40 : 0;
+    const float hinten = r.raus ? 3.2f * sinus(3.14159f * float(r.raus) / LZ_PLUMPS) : r.wackelt ? 1.1f * float(r.wackelt) / 40 : 0;
     p.pos = m + V2{s.x + lzVersatz(i) - float(s.richtung) * hinten, r.z};
     p.blick = {float(s.richtung), 0};
-    if (const float a = 3.14159f * std::min(1.f, float(s.t) / LZ_WENDE); s.z == 3) p.blick = {float(s.richtung) * std::cos(a), std::sin(a)};  // wendet, zur Kamera hin
+    if (const float a = 3.14159f * std::min(1.f, float(s.t) / LZ_WENDE); s.z == 3) p.blick = {float(s.richtung) * kosinus(a), sinus(a)};  // wendet, zur Kamera hin
 }
 void Welt::lzTreffen() {  // Klonk! Jetzt wird zusammengezählt
     auto& s = lanze;
@@ -187,7 +187,7 @@ bool Welt::lzSpiel() {
         if (s.fertig) {  // Ehrenrunde zurück zur anderen Seite, mit lauter Ringen
             s.z = 4, s.t = 0, s.dinge.clear();
             const float mitte = (LZ_OBEN + LZ_UNTEN) / 2;
-            for (int k = 0; k < 24; k++) s.dinge.push_back({0, {float(s.richtung) * (-RAND + 8 + float(k) * 2.8f), mitte + 2.6f * std::sin(float(k) * .55f)}});
+            for (int k = 0; k < 24; k++) s.dinge.push_back({0, {float(s.richtung) * (-RAND + 8 + float(k) * 2.8f), mitte + 2.6f * sinus(float(k) * .55f)}});
             melde(EA::LzLos, m, 5);
             return true;
         }

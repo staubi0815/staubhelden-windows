@@ -19,7 +19,7 @@ V2 Welt::suRegal(int art) const {
     if (s.faehrt <= 0) return feldMitte() + b;
     const float u = 1 - float(s.faehrt) / ROLLT, w3 = u * u * (3 - 2 * u);
     const V2 d = b - a, quer = laenge(d) > .1f ? norm(V2{-d.z, d.x}) : V2{};  // zwei fahren aneinander vorbei
-    return feldMitte() + a + d * w3 + quer * (std::sin(u * 3.14159265f) * 1.1f);
+    return feldMitte() + a + d * w3 + quer * (sinus(u * 3.14159265f) * 1.1f);
 }
 int Welt::suFehlt(int art) const {
     int n = 0;
@@ -129,7 +129,7 @@ void Welt::suHinein(int art, int wer, V2 von) {
 void Welt::suSpuckt(int art) {  // im Bogen zurück auf den Boden, dorthin, wo Platz ist
     SuZutat q;
     const float a = zufall.f(.15f, .85f) * 3.14159265f;  // nach vorn, dort sieht man sie gut
-    q.art = art, q.z = 1, q.dauer = 40, q.nach = V2{std::cos(a) * 4.6f, std::sin(a) * 4.2f}, q.o = q.von;
+    q.art = art, q.z = 1, q.dauer = 40, q.nach = V2{kosinus(a) * 4.6f, sinus(a) * 4.2f}, q.o = q.von;
     suppe.zutat.push_back(q);
 }
 int Welt::suFreund(int i) const {
@@ -384,7 +384,7 @@ bool Welt::suComputer(int i, float koennen, Eingabe& e) const {
             return true;
         }
     if (s.alles || (s.kocht > .55f && naechster({}))) {
-        if (lauf(s.alles ? V2{std::cos(float(i) * 1.7f + .6f), std::sin(float(i) * 1.7f + .6f)} * (SU_KESSEL + .9f) : V2{}, s.alles ? .5f : SU_KESSEL + 1.2f)) e.weg = norm(V2{} - ich) * .2f, e.angriff = tippt;
+        if (lauf(s.alles ? V2{kosinus(float(i) * 1.7f + .6f), sinus(float(i) * 1.7f + .6f)} * (SU_KESSEL + .9f) : V2{}, s.alles ? .5f : SU_KESSEL + 1.2f)) e.weg = norm(V2{} - ich) * .2f, e.angriff = tippt;
         return true;
     }
     for (int k = 0; k < MAX_SPIELER; k++)  // beim Kürbis mit anfassen
@@ -417,7 +417,7 @@ bool Welt::suComputer(int i, float koennen, Eingabe& e) const {
         }
         vergeben[size_t(wer)] = true, will[size_t(art)]--;
     }
-    if (lauf(V2{std::cos(float(i) * 1.7f + .6f), std::sin(float(i) * 1.7f + .6f)} * 4, .6f)) e.weg = {};
+    if (lauf(V2{kosinus(float(i) * 1.7f + .6f), sinus(float(i) * 1.7f + .6f)} * 4, .6f)) e.weg = {};
     return true;
 }
 }  // namespace sim

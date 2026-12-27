@@ -12,7 +12,7 @@ bool Welt::huLaeuft() const { return spiel.art == SA::Huetchen && kampf >= 0; }
 V2 Welt::huPlatz(int platz) const {  // nebeneinander, in der dritten Runde im Bogen
     const int n = int(huetchen.k.size());
     const float x = (float(platz) - float(n - 1) / 2) * std::min(2.7f, 20.f / float(std::max(1, n)));
-    return feldMitte() + V2{x, HU_REIHE - (spiel.runde > 2 ? 1.6f * std::cos(x * .15f) - 1.2f : 0.f)};
+    return feldMitte() + V2{x, HU_REIHE - (spiel.runde > 2 ? 1.6f * kosinus(x * .15f) - 1.2f : 0.f)};
 }
 V2 Welt::huOrt(int k) const {  // mitten im Zug auf einem Bogen, der eine vorn, der andere hinten herum
     const auto& q = huetchen.k[size_t(k)];
@@ -20,7 +20,7 @@ V2 Welt::huOrt(int k) const {  // mitten im Zug auf einem Bogen, der eine vorn, 
     if (huetchen.phase != HU_MISCHT || q.von == q.platz) return b;
     const float u = std::clamp(float(huetchen.t) / float(huetchen.dauer), 0.f, 1.f), f = u * u * (3 - 2 * u);
     const V2 a = huPlatz(q.von);
-    return a + (b - a) * f + V2{0, q.bogen * std::sin(3.14159f * f)};
+    return a + (b - a) * f + V2{0, q.bogen * sinus(3.14159f * f)};
 }
 int Welt::huWach() const {  // wer sich lange nicht rührt, hält die anderen nicht auf
     int n = 0;

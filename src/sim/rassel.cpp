@@ -146,7 +146,7 @@ bool Welt::rkHeld(int i, const Eingabe& e, bool neuY) {  // Y halten: an der Ras
     p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1;
     V2 ab = p.pos - r.ort;
     ab = laenge(ab) > .1f ? norm(ab) : V2{0, 1};
-    p.pos = p.pos + (r.ort + ab * .85f - p.pos) * .2f + V2{ab.z, -ab.x} * (std::sin(float(takt) * .45f) * .035f);  // wackelt mit
+    p.pos = p.pos + (r.ort + ab * .85f - p.pos) * .2f + V2{ab.z, -ab.x} * (sinus(float(takt) * .45f) * .035f);  // wackelt mit
     p.blick = ab * -1.f, p.stemmt = 2;
     return true;
 }
@@ -222,7 +222,7 @@ void Welt::rkKinder() {
         const V2 vor = k.pos + k.v * DT, m = feldMitte(), h = feldHalb() - V2{.6f, .6f};
         if (std::fabs(vor.x - m.x) > h.x) k.v.x = std::copysign(k.v.x, m.x - vor.x), melde(EA::RkPrallt, k.pos, 1);
         if (std::fabs(vor.z - m.z) > h.z) k.v.z = std::copysign(k.v.z, m.z - vor.z), melde(EA::RkPrallt, k.pos, 1);
-        k.pos = k.pos + k.v * DT, k.y = std::fabs(std::sin(float(k.t) * .13f)) * .3f;
+        k.pos = k.pos + k.v * DT, k.y = std::fabs(sinus(float(k.t) * .13f)) * .3f;
         if (k.t > KIND_LANG || boss.z == BZ::Befreit || boss.z == BZ::Wandel) {
             k.z = RK_HEIM, k.t = 0;
             continue;
@@ -352,7 +352,7 @@ bool Welt::rkAngriff() {
         for (int k = 0; k < zahl; k++)
             if (auto& q = r.kind[size_t(k)]; b.t == b.ansage / 2 + 7 * k && q.z == RK_HUCKE) {
                 const float a = 6.283f * float(k) / float(zahl) + zufall.f(-.3f, .3f);
-                q.v = V2{std::sin(a), std::cos(a)} * (3.9f + .5f * float(st));
+                q.v = V2{sinus(a), kosinus(a)} * (3.9f + .5f * float(st));
                 q.pos = g.pos, q.nach = g.pos + norm(q.v) * (g.dick + 2.2f), imFeld(q.nach, .7f), q.z = RK_HUEPFT, q.t = 0;
                 melde(EA::RkKind, g.pos, float(k), El::Kein, q.nach);
             }

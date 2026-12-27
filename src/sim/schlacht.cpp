@@ -141,9 +141,9 @@ bool Welt::schlachtHeld(int i, Eingabe& e, bool neuA) {
     }
     if (l.ladung[i] > 5) {
         if (laenge(e.weg) > .2f) {
-            const float soll = std::atan2(e.weg.x, e.weg.z), ist = std::atan2(p.blick.x, p.blick.z), d = std::remainder(soll - ist, 6.2832f);
+            const float soll = arctan2(e.weg.x, e.weg.z), ist = arctan2(p.blick.x, p.blick.z), d = std::remainder(soll - ist, 6.2832f);
             const float neu = ist + std::clamp(d * .14f, -.07f, .07f);
-            p.blick = {std::sin(neu), std::cos(neu)};
+            p.blick = {sinus(neu), kosinus(neu)};
         }
         e.weg = {}, e.renn = false;
     }
@@ -301,7 +301,7 @@ void Welt::schlachtScheiben() {
         c.offen = c.dreht <= 0 && !bewacht && t % T < offen;
         if (c.dreht > 0) c.dreht--;
         if (l.nr == 1) {  // die beiden am zweiten Tor fahren hin und her
-            const float w = .5f - .5f * std::cos(spiel.t * (.012f + .003f * st) + s * 1.3f);
+            const float w = .5f - .5f * kosinus(spiel.t * (.012f + .003f * st) + s * 1.3f);
             c.pos.z = l.mitte + (s ? 1.f : -1.f) * (3.4f + 3.4f * w);
         }
         if (c.an > 0 && --c.an == 0) melde(EA::SbPaff, c.pos, 4);

@@ -5677,6 +5677,7 @@ void viewErgebnis(const Welt& w, const Einstellung& e, float zeit, int gespeiche
 #include "erfolge.h"
 #include "arenawahl.h"
 #include "optionen.h"
+#include "smiley.h"
 #include "testen.h"
 #include "titel.h"
 // ---------- Levelkarte ----------

@@ -68,7 +68,10 @@ void Welt::fuStrecke() {  // alle drei Strecken auf einmal, damit man sie schon 
         };
         for (const char* c = plan3(r); *c; c++) {
             const float frei = *c == 'B' ? 7.2f : 4.5f;
-            if (maus < 3 && c != plan3(r) + 1) maus++, lege(FU_MAUS, {x + 1.6f + zufall.f(-.3f, .3f), (zufall.n() % 2 ? 1.f : -1.f) * zufall.f(3, 5.6f)});
+            if (maus < 3 && c != plan3(r) + 1) {
+                const float dx = zufall.f(-.3f, .3f), seite = zufall.n() % 2 ? 1.f : -1.f, z = zufall.f(3, 5.6f);
+                maus++, lege(FU_MAUS, {x + 1.6f + dx, seite * z});
+            }
             x += frei;
             if (*c == 'G') {
                 for (int k = 0; k < 4; k++) lege(FU_GEROELL, {x + .75f + (k % 2 ? .12f : -.12f), (float(k) - 1.5f) * FU_BROCKEN});

@@ -13,7 +13,7 @@ constexpr int RING_ALLE[STUFEN] = {190, 160, 140, 122};
 }  // namespace
 V2 Welt::stkStein(int k) const {
     const float a = (float(k) + .5f) * 1.04720f;
-    return feldMitte() + V2{std::sin(a) * 10.f, std::cos(a) * 7.f + .4f};
+    return feldMitte() + V2{sinus(a) * 10.f, kosinus(a) * 7.f + .4f};
 }
 int Welt::stkKlingen() const {
     int n = 0;
@@ -91,8 +91,8 @@ bool Welt::koenigAngriff() {
                     if (const V2 d = g.pos - p.pos; laenge(d) > 1.4f) p.pos = p.pos + norm(d) * (ZIEHT[st] * s.sog * DT);
         if (t >= 0 && t < STK_SOG - 50 && t % je == 0) {
             const int wer = bossZiel();
-            const float a = wer >= 0 && t / je % 2 == 0 ? std::atan2(sp[size_t(wer)].pos.x - g.pos.x, sp[size_t(wer)].pos.z - g.pos.z) : zufall.f(0, 6.283f);
-            const V2 e{std::sin(a), std::cos(a)}, ab = rand(g.pos, e, .4f);
+            const float a = wer >= 0 && t / je % 2 == 0 ? arctan2(sp[size_t(wer)].pos.x - g.pos.x, sp[size_t(wer)].pos.z - g.pos.z) : zufall.f(0, 6.283f);
+            const V2 e{sinus(a), kosinus(a)}, ab = rand(g.pos, e, .4f);
             if (laenge(ab - g.pos) > 4) gefahr(GF::Bahn, ab, g.pos + e * 1.2f, 1, .8f, std::max(30, klein * 2 / 3), int(laenge(ab - g.pos) * 4.6f), schaden, nr);
         }
         if (b.t == bis) melde(EA::StkHustet, g.pos);
@@ -360,8 +360,9 @@ void Welt::stkSturmTakt() {
     if (++s.ring < RING_ALLE[st] - 7 * klingen) return;
     s.ring = 0;
     const float tempo = 3.7f + .55f * float(st) + .22f * float(klingen);
-    s.richtung += zufall.f(1.1f, 2.6f) * (zufall.n() % 2 ? 1.f : -1.f);
-    if (auto* f = gefahr(GF::Ring, feldMitte(), {std::sin(s.richtung), std::cos(s.richtung)}, 17, 1.2f, 40, int(17 / tempo * TAKT), bossWerte().schaden, -1)) f->luecke = LUECKE[st];
+    const float dreht = zufall.f(1.1f, 2.6f);
+    s.richtung += zufall.n() % 2 ? dreht : -dreht;
+    if (auto* f = gefahr(GF::Ring, feldMitte(), {sinus(s.richtung), kosinus(s.richtung)}, 17, 1.2f, 40, int(17 / tempo * TAKT), bossWerte().schaden, -1)) f->luecke = LUECKE[st];
     melde(EA::StkRing, feldMitte(), s.richtung);
 }
 bool Welt::koenigComputer(int i, float koennen, Eingabe& e) const {

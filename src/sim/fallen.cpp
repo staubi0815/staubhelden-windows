@@ -26,7 +26,7 @@ bool Welt::imPiekser(const Ding& d, V2 p, float rand) const {
 }
 V2 Welt::steinWeg(const Ding& d) const {
     const float w = d.dreh * 3.14159265f / 180;
-    return {std::sin(w), std::cos(w)};
+    return {sinus(w), kosinus(w)};
 }
 bool Welt::steinRollt(const Ding& d, V2& wo) const {
     float w = 0;

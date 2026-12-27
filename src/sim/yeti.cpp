@@ -162,7 +162,7 @@ bool Welt::brummelyeti() {
                 const float dreh = zufall.f(0, 6.28f);
                 for (int k = 0; k < (spielerzahl() > 2 ? 2 : 3); k++) {
                     V2 q = sp[i].pos;
-                    if (k) q = q + V2{std::sin(dreh + k * 2.4f), std::cos(dreh + k * 2.4f)} * 2.5f;
+                    if (k) q = q + V2{sinus(dreh + k * 2.4f), kosinus(dreh + k * 2.4f)} * 2.5f;
                     imFeld(q, .6f);
                     if (auto* f = gefahr(GF::Kreis, q, q, 1.15f, 0, je + k * 6, 1, schaden, -1)) f->zapfen = true;
                 }
@@ -210,7 +210,8 @@ bool Welt::brummelyeti() {
         // Von der letzten freien Bahn aus ist die nächste immer zu erreichen
         const int alt = y.sicher < 0 ? std::clamp(int((anvisiert(b.ziel).x - m.x + h.x) / breit), 0, bahnen - 1)
                                      : y.sicher;
-        int neu = alt + (zufall.n() % 2 ? 1 : -1) * (1 + int(zufall.n() % 2));
+        const int her = zufall.n() % 2 ? 1 : -1;
+        int neu = alt + her * (1 + int(zufall.n() % 2));
         if (neu < 0 || neu >= bahnen) neu = alt - (neu - alt);
         y.sicher = std::clamp(neu, 0, bahnen - 1);
         uint32_t offen = 1u << y.sicher;

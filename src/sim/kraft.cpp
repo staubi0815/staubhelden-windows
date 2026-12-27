@@ -278,7 +278,7 @@ bool Welt::paradeAblauf() {
             for (auto& g : ge)
                 if (g.lebt && g.art == Art::Berg && k-- == 0) {
                     float a = zufall.f(0, 6.283f);
-                    wo = g.pos + V2{std::sin(a), std::cos(a)} * 2.f;
+                    wo = g.pos + V2{sinus(a), kosinus(a)} * 2.f;
                 }
         }
         if (int g = erzeuge(Art(wahl), wo); g >= 0) ge[g].matt = true;

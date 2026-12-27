@@ -231,7 +231,7 @@ bool Welt::ruedigerAngriff() {
             const int wer = n ? bossZiel() : b.ziel;
             const V2 o = wer >= 0 ? sp[size_t(wer)].pos : feldMitte();
             const float a = zufall.f(0, 6.283f);
-            V2 s = o + V2{std::sin(a), std::cos(a)} * 3.4f;
+            V2 s = o + V2{sinus(a), kosinus(a)} * 3.4f;
             imFeld(s, .8f);
             if (laenge(s - o) < 1.5f) s = o + norm(feldMitte() - o + V2{.1f, 0}) * 3.2f;
             r.schwanz = s, r.schwanzZu = norm(o - s), r.schwanzLang = klein;

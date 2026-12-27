@@ -13,20 +13,20 @@ void viewOptionen(const OptBild& o, float zeit) {
     arenaHimmel(zeit);
     viewText("Optionen", 640, 8, 62, {255, 238, 170, 255}, 1);
     static const char* WAS[OPTIONEN] = {"Musik", "Geräusche", "Bildwackeln", "Vibration", "Zeichen über den Helden",
-                                        "Erklärungen", "Schadenszahlen", "Schutzengel", "Spielstand", "Spiel zurücksetzen"};
+                                        "Erklärungen", "Schadenszahlen", "Aufnahme", "Schutzengel", "Spielstand", "Spiel zurücksetzen"};
     const int n = o.imSpiel ? OPTIONEN - 2 : OPTIONEN;
     const Color ruhig{200, 192, 220, 255};
     for (int i = 0; i < n; i++) {
         const bool hier = i == o.zeile;
-        const float y = 82 + i * 47.f, m = y + 4;
-        DrawRectangleRounded({130, y, 1020, 43}, .4f, 8, hier ? Color{92, 70, 150, 240} : Color{40, 30, 62, 190});
+        const float y = 80 + i * 43.6f, m = y + 2;
+        DrawRectangleRounded({130, y, 1020, 40}, .4f, 8, hier ? Color{92, 70, 150, 240} : Color{40, 30, 62, 190});
         viewText(WAS[i], 160, m, 32, hier ? WHITE : ruhig);
         const Color f = hier ? WHITE : ruhig;
         auto wert = [&](const char* t) { viewText(hier ? TextFormat("<  %s  >", t) : t, 890, m, 31, f, 1); };
         if (i < 2) {  // zehn Kästchen, jedes ein Schritt
             const int v = i ? o.klang : o.musik;
             for (int k = 0; k < 10; k++)
-                DrawRectangleRounded({700 + k * 34.f, y + 30 - k * 1.8f, 26, 7 + k * 1.8f}, .4f, 4,
+                DrawRectangleRounded({700 + k * 34.f, y + 28 - k * 1.8f, 26, 7 + k * 1.8f}, .4f, 4,
                                      k < v ? Color{255, 214, 90, 255} : Color{92, 76, 122, 255});
             viewText(v ? TextFormat("%d", v) : "aus", 1086, m, 31, f, 1);
         } else if (i == O_WACKELN)
@@ -39,12 +39,14 @@ void viewOptionen(const OptBild& o, float zeit) {
             wert(o.tafeln ? "an" : "aus");
         else if (i == O_ZAHLEN)
             wert(o.zahlen == 2 ? "immer" : o.zahlen ? "in den Wellen" : "nie");
+        else if (i == O_AUFNAHME)
+            wert(o.aufnahme ? "an" : "aus");
         else if (i == O_ENGEL) {
             for (int s = 0; s < 4; s++) {
                 const auto& p = o.platz[size_t(s)];
                 const float x = 716 + s * 116.f;
                 const bool da = p.dabei && !p.computer, an = da && p.engel && !o.hart;
-                spielerForm(s, x, y + 22, da ? 17.f : 11.f);
+                spielerForm(s, x, y + 20, da ? 17.f : 11.f);
                 if (da) viewText(an ? "an" : "aus", x + 24, m + 2, 27, an ? Color{160, 255, 160, 255} : ruhig);
             }
         } else if (i == O_STAND)
@@ -70,6 +72,10 @@ void viewOptionen(const OptBild& o, float zeit) {
         case O_ZAHLEN:
             a = "Über den Gegnern steht, wie viel ein Treffer ausmacht. Gelb: aufgeladen oder Spezial.";
             b = "Normal nur bei den Gegnerwellen. Dort werdet ihr mit jeder Welle stärker.";
+            break;
+        case O_AUFNAHME:
+            a = "Merkt sich eure Tastendrücke, bleibt auf diesem Gerät.";
+            b = "So lässt sich nachsehen, wo ihr hängen bleibt. Nach neuen Spielen fragen drei Gesichter, wie es war.";
             break;
         case O_ENGEL:
             a = "Mit Schutzengel tun Treffer nur halb so weh, und deine Blase platzt nach 5 Sekunden von selbst.";

@@ -110,7 +110,7 @@ void Welt::wuSchwarm() {
         if (q.ruhe > 0) q.ruhe--;
         if (q.wer < 0) {  // schwirrt herum und weicht aus, vor allem, wenn jemand rennt
             frei++;
-            V2 r = V2{std::sin(q.ph + takt * .021f), std::cos(q.ph * 1.7f + takt * .017f)} * .9f;
+            V2 r = V2{sinus(q.ph + takt * .021f), kosinus(q.ph * 1.7f + takt * .017f)} * .9f;
             for (auto& p : sp) {
                 if (!p.aktiv || p.z == SZ::Blase) continue;
                 const V2 d = q.pos - p.pos;

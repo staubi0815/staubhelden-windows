@@ -78,7 +78,7 @@ bool Welt::anklopfer() {
             }
             const float dreh = b.schritt == 0 ? .75f : -.75f;  // die zwei Hälften überlappen vorn
             const V2 v = b.von;
-            const V2 hin{v.x * std::cos(dreh) + v.z * std::sin(dreh), v.z * std::cos(dreh) - v.x * std::sin(dreh)};
+            const V2 hin{v.x * kosinus(dreh) + v.z * sinus(dreh), v.z * kosinus(dreh) - v.x * sinus(dreh)};
             if (b.schritt < 2)
                 gefahr(GF::Faecher, g.pos, hin, r, .36f, je, 1, schaden, nr), g.blick = hin;
             else
@@ -179,7 +179,7 @@ void Welt::wurzel(int i) {
             return;
         }
         float a = f.winkel(f.t), wo = f.loch > 6 ? f.loch - 2.6f : f.loch + 2.6f;
-        g.pos = f.pos + V2{std::sin(a), std::cos(a)} * wo;
+        g.pos = f.pos + V2{sinus(a), kosinus(a)} * wo;
         g.z = f.t > 20 ? GZ::Pause : GZ::Entsteht;
         return;
     }

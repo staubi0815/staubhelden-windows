@@ -43,7 +43,7 @@ void Welt::dritterSchlag(int i) {
     auto& p = sp[size_t(i)];
     if (++p.schlagNr % 3 || !kann(i, Kann::Dritter)) return;
     const auto& h = w.held[int(p.held)];
-    const auto dreh = [&](float a) { return V2{p.blick.x * std::cos(a) - p.blick.z * std::sin(a), p.blick.x * std::sin(a) + p.blick.z * std::cos(a)}; };
+    const auto dreh = [&](float a) { return V2{p.blick.x * kosinus(a) - p.blick.z * sinus(a), p.blick.x * sinus(a) + p.blick.z * kosinus(a)}; };
     melde(EA::Pfad, p.pos, float(i), elementVon(p), {float(Kann::Dritter), 2.7f});
     switch (p.held) {
         case Held::Ritter:  // eine Welle aus dem Schwert, durch alle hindurch

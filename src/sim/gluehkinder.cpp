@@ -138,7 +138,7 @@ bool Welt::gkHeld(int i, const Eingabe& e, bool neu) {
     if (s.richtung[n]) p.blick = norm({float(s.richtung[n]), .25f});
     else if (s.steht[n] > 20 || s.t < 2) p.blick = {0, 1};  // erst wer wirklich stehen bleibt, schaut nach vorn
     if (neu && !s.platt[n] && !s.hopp[n] && wellenPause <= 0) s.hopp[n] = HOPP, melde(EA::BuHopp, p.pos, float(i));
-    if (s.hopp[n]) s.hopp[n]--, p.y = .45f * std::sin(3.1416f * float(s.hopp[n]) / HOPP);
+    if (s.hopp[n]) s.hopp[n]--, p.y = .45f * sinus(3.1416f * float(s.hopp[n]) / HOPP);
     return true;
 }
 bool Welt::gkComputer(int i, float koennen, Eingabe& e) const {

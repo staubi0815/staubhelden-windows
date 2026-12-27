@@ -122,10 +122,10 @@ bool Welt::keSpiel() {
         if (s.pause) continue;
         if (r == 2) {
             const float a = SCHIEBT[st] * float(s.t) / 60 * .8f + float(q.reihe) * 1.7f;
-            q.pos.z = q.heim.z + 1.9f * std::sin(a) * (q.reihe % 2 ? -1.f : 1.f);
+            q.pos.z = q.heim.z + 1.9f * sinus(a) * (q.reihe % 2 ? -1.f : 1.f);
         } else if (r == 3 && !q.wackelt && s.t > 80) {
             q.pos.x -= KOMMT[st] * (q.dick ? .7f : 1.f) * DT;
-            q.pos.z = q.heim.z + .5f * std::sin(float(q.t) * .03f);
+            q.pos.z = q.heim.z + .5f * sinus(float(q.t) * .03f);
             if (q.pos.x > o.x + KE_LINIE + .9f) continue;
             int wen = -1;
             float nah = 1e9f;
@@ -196,7 +196,7 @@ bool Welt::keComputer(int i, float koennen, Eingabe& e) const {
     const auto* q = ziel >= 0 ? &s.m[size_t(ziel)] : nullptr;
     const float weit = q ? q->pos.x - p.pos.x : 10, flug = weit / (9.5f + 6 * koennen) * 60 + 12 + 38 * koennen;
     float z = q ? q->pos.z : mein;
-    if (q && spiel.runde == 2) z += (q->heim.z + 1.9f * std::sin(SCHIEBT[int(stufe)] * (float(s.t) + flug) / 60 * .8f + float(q->reihe) * 1.7f) * (q->reihe % 2 ? -1.f : 1.f) - q->pos.z) * koennen;
+    if (q && spiel.runde == 2) z += (q->heim.z + 1.9f * sinus(SCHIEBT[int(stufe)] * (float(s.t) + flug) / 60 * .8f + float(q->reihe) * 1.7f) * (q->reihe % 2 ? -1.f : 1.f) - q->pos.z) * koennen;
     const uint32_t h = (uint32_t(s.wurf * 31 + i * 977 + spiel.runde * 71) * 2654435761u) >> 16;
     z += (float(h % 200) / 100 - 1) * (1.3f - koennen) * 1.1f;  // zielt mal besser, mal schlechter
     z = std::clamp(z, o.z - KE_QUER / 2 + .7f, o.z + KE_QUER / 2 - .7f);

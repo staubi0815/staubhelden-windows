@@ -5,9 +5,9 @@
 #include "sim.h"
 namespace sim {
 static V2 wendet(V2 von, V2 nach, float hoechstens) {
-    float a = std::atan2(von.x, von.z), d = std::remainder(std::atan2(nach.x, nach.z) - a, 6.28319f);
+    float a = arctan2(von.x, von.z), d = std::remainder(arctan2(nach.x, nach.z) - a, 6.28319f);
     a += std::clamp(d, -hoechstens, hoechstens);
-    return {std::sin(a), std::cos(a)};
+    return {sinus(a), kosinus(a)};
 }
 // Die Zündschnur brennt: Er rennt in Schlangenlinien auf einen Helden zu. Ein Treffer schießt ihn davon wie einen Pustepilz
 void Welt::lunte(int i, int ziel, float weit) {
@@ -21,7 +21,7 @@ void Welt::lunte(int i, int ziel, float weit) {
         return;
     }
     const V2 quer{d.z, -d.x};
-    const V2 r = norm(d + quer * (.5f * std::sin(g.t * .08f + float(i))));
+    const V2 r = norm(d + quer * (.5f * sinus(g.t * .08f + float(i))));
     g.blick = norm(g.blick + r * .2f);
     g.pos = g.pos + r * (lauftempo(g) * DT);
 }
@@ -92,7 +92,7 @@ void Welt::golem1(int i, int ziel, float weit) {
         return;
     }
     if (g.t % 34 == 0) melde(EA::GolemTritt, g.pos);
-    if (weit > 1.6f) g.pos = g.pos + g.blick * (lauftempo(g) * (.35f + 1.3f * std::fabs(std::sin(g.t * .0924f))) * DT);
+    if (weit > 1.6f) g.pos = g.pos + g.blick * (lauftempo(g) * (.35f + 1.3f * std::fabs(sinus(g.t * .0924f))) * DT);
 }
 // Während der Ansage. Wahr: erledigt
 bool Welt::wildeSagtAn(int i) {

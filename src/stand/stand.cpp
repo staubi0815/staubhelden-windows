@@ -209,7 +209,7 @@ std::string alsText(const Stand& s) {
     j["best"] = s.best;
     j["steine"] = {{"tor", s.tor}, {"diamanten", s.diamanten}, {"stufe", s.steine}, {"traegt", s.traegt}, {"gesehen", s.ladenGesehen}};
     const auto& u = s.wunsch;
-    j["wunsch"] = {{"musik", u.musik}, {"klang", u.klang}, {"wackeln", u.wackeln}, {"ruettel", u.ruettel}, {"zeichen", u.zeichen}, {"tafeln", u.tafeln}, {"zahlen", u.zahlen}};
+    j["wunsch"] = {{"musik", u.musik}, {"klang", u.klang}, {"wackeln", u.wackeln}, {"ruettel", u.ruettel}, {"zeichen", u.zeichen}, {"tafeln", u.tafeln}, {"zahlen", u.zahlen}, {"aufnahme", u.aufnahme}};
     std::string t = j.dump(1) + "\n";
     return KOPF + summe(t) + "\n" + t;
 }
@@ -245,7 +245,7 @@ std::optional<Stand> ausText(const std::string& t) {
             auto& u = s.wunsch;
             u.musik = std::clamp(o->value("musik", 10), 0, 10), u.klang = std::clamp(o->value("klang", 10), 0, 10);
             u.wackeln = std::clamp(o->value("wackeln", 2), 0, 2), u.ruettel = std::clamp(o->value("ruettel", 2), 0, 2);
-            u.zeichen = o->value("zeichen", false), u.tafeln = o->value("tafeln", true), u.zahlen = std::clamp(o->value("zahlen", 1), 0, 2);
+            u.zeichen = o->value("zeichen", false), u.tafeln = o->value("tafeln", true), u.zahlen = std::clamp(o->value("zahlen", 1), 0, 2), u.aufnahme = o->value("aufnahme", true);
         }
         if (auto o = j.find("steine"); o != j.end()) {  // seit 0.51
             const auto t = o->value("tor", std::vector<bool>{});

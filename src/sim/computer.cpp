@@ -34,7 +34,7 @@ static bool ausweichen(const Welt& w, int i, float k, Eingabe& e) {
     for (float r = .8f; r < 8; r += .8f)
         for (int a = 0; a < 16; a++) {
             float x = a * .3927f + i;
-            V2 q = p.pos + V2{std::sin(x), std::cos(x)} * r;
+            V2 q = p.pos + V2{sinus(x), kosinus(x)} * r;
             if (!w.begehbar(q, .5f) || gefaehrlich(q, .5f)) continue;
             e = Eingabe{};
             e.weg = norm(q - p.pos);
@@ -50,7 +50,7 @@ static bool zumLoch(const Welt& w, int i, float k, Eingabe& e) {
         if (!f.lebt || f.form != GF::Zeiger || f.loch <= 0 || f.t < f.ansage * .3f) continue;
         if (float(((f.nr * 2654435761u + i * 40503u) >> 16) % 100) >= 45 + 55 * k) continue;
         V2 d = p.pos - f.pos;
-        float l = laenge(d), a = std::atan2(d.x, d.z), jetzt = f.winkel(f.t);
+        float l = laenge(d), a = arctan2(d.x, d.z), jetzt = f.winkel(f.t);
         const int vor = int(70 + 60 * k);
         float lo = jetzt, hi = jetzt;
         for (int t = 0; t <= vor; t += 10) lo = std::min(lo, f.winkel(f.t + t)), hi = std::max(hi, f.winkel(f.t + t));
@@ -242,7 +242,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
     V2 zu = norm(hin - q.pos), dort = q.pos - zu * r;
     float gut = -9;
     for (int n = 0; n < 16; n++) {  // ist hinter der Kugel kein Platz, dann von der nächstbesten Seite
-        const V2 s{std::sin(n * .3927f), std::cos(n * .3927f)}, o = q.pos - s * r;
+        const V2 s{sinus(n * .3927f), kosinus(n * .3927f)}, o = q.pos - s * r;
         bool frei = w.begehbar(o, .5f);
         for (auto& f : w.dinge)
             frei &= (f.art != DA::Brunnen && f.art != DA::Bande) || laenge(f.pos - o) > DING_R + .8f;
@@ -804,7 +804,7 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
                 const V2 hin = norm(e.weg);
                 auto platz = [&](float q) {
                     for (int a = 0; a < 24; a++) {
-                        const V2 r{cosf(a * .2618f), sinf(a * .2618f)};
+                        const V2 r{kosinus(a * .2618f), sinus(a * .2618f)};
                         if (punkt(r, quer) * q > .05f && punkt(r, hin) < .5f && !w.begehbar(d.pos + r * (DING_R + .65f), .6f)) return false;
                     }
                     return true;

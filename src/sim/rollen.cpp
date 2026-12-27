@@ -372,7 +372,7 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
         float best = -1e9f;
         const float ende = rollMauer(k.nr) - 1 - k.r, start = rollMauer(k.nr) - RO_RUNDE + 2;
         for (int a = 0; a < 16; a++) {
-            const V2 r{std::sin(a * .3927f), std::cos(a * .3927f)};
+            const V2 r{sinus(a * .3927f), kosinus(a * .3927f)};
             float wert = r.x * 1.2f + punkt(r, k.v) * .9f;
             for (float l = k.r; l < k.r + 6; l += 1)
                 for (float q = -.6f; q <= .6f; q += .6f) {
@@ -392,7 +392,7 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
     int nr = 0;
     for (int n = 0; n < i; n++) nr += sp[n].aktiv;
     const float fach = (nr - (spielerzahl() - 1) * .5f) * std::min(.55f, .8f / k.r);  // nebeneinander
-    const V2 quer{D.z, -D.x}, platz = k.pos - (D * std::cos(fach) + quer * std::sin(fach)) * (k.r + KONTAKT + .05f);
+    const V2 quer{D.z, -D.x}, platz = k.pos - (D * kosinus(fach) + quer * sinus(fach)) * (k.r + KONTAKT + .05f);
     const V2 d = k.pos - p.pos;
     const float l = laenge(d);
     e = Eingabe{};

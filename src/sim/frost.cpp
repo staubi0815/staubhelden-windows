@@ -11,7 +11,7 @@ constexpr float TEMPO[STUFEN] = {2, 2.8f, 3.5f, 4.3f}, PUST_WEIT = 3.8f, GEIST_R
 constexpr int SOLL[STUFEN][FR_RUNDEN] = {{45, 50, 50}, {55, 60, 60}, {60, 65, 65}, {70, 75, 75}}, GEISTER[STUFEN][FR_RUNDEN] = {{1, 1, 2}, {1, 2, 3}, {1, 2, 3}, {2, 3, 4}};
 constexpr uint16_t KALT = KR_FEST - 1;  // abgekühlt, im Gegensatz zum Rand
 constexpr int FANG = 84;                // in so vielen Zellen (21 m²) ist ein Geist gefangen
-V2 richtung(float w) { return {std::cos(w), std::sin(w)}; }
+V2 richtung(float w) { return {kosinus(w), sinus(w)}; }
 }  // namespace
 bool Welt::frLaeuft() const { return spiel.art == SA::Frost && kampf >= 0 && !gewonnen; }
 int Welt::frWarm(int i) const { return std::clamp(100 - 100 * frost.warm[size_t(i)] / std::max(1, WARM[int(stufe)]), 0, 100); }
@@ -154,8 +154,8 @@ void Welt::frGeister() {
         const float l = std::max(.01f, laenge(g.v));
         V2 r = g.v * (1 / l);
         if (!g.z) {
-            const float w = .028f * std::sin(float(s.uhr) * .021f + g.o.z);
-            r = {r.x * std::cos(w) - r.z * std::sin(w), r.x * std::sin(w) + r.z * std::cos(w)};
+            const float w = .028f * sinus(float(s.uhr) * .021f + g.o.z);
+            r = {r.x * kosinus(w) - r.z * sinus(w), r.x * sinus(w) + r.z * kosinus(w)};
             if (st > 1 && s.uhr % 8 == 0) {  // auf Schwer zieht es sie zu offenen Spuren
                 float nah = 7;
                 V2 hin{};
@@ -299,7 +299,7 @@ void Welt::frPlan(int i) {
         const V2 a = s.kr.ort(k);
         for (V2 d : {V2{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             if (!s.kr.fest(a - d * .5f) || laenge(a - o) > 12) continue;
-            const float t = zufall.f(1.8f, 5.5f), q = zufall.f(2.5f, 7.5f) * (zufall.n() % 2 ? 1.f : -1.f);
+            const float t = zufall.f(1.8f, 5.5f), weg = zufall.f(2.5f, 7.5f), q = zufall.n() % 2 ? weg : -weg;
             const V2 b = a + d * t, c = b + V2{d.z, d.x} * q;
             if (s.kr.fest(b) || s.kr.zelle(c) < 0) continue;
             V2 e = c;
