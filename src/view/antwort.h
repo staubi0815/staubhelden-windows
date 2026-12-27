@@ -71,11 +71,17 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::Abprall:
             if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
             break;
-        case EA::SchildKling: hart(int(e.wert), "Schild! Kurz warten!"); break;
+        case EA::SchildKling: if (!w.zielFest()) hart(int(e.wert), "Schild! Kurz warten!"); break;
         case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
-        case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;
-        case EA::Knoten: alle("Er hängt fest: draufhauen!"); break;
+        case EA::PanzerAb: {
+            const auto& z = ZIELWORTE[size_t(std::clamp(int(e.nach.x) / 10, 0, ZIELARTEN - 1))];
+            const int n = int(e.nach.x) % 10, soll = int(e.nach.z);
+            const auto t = std::string(z.ja) + (n < soll ? TextFormat(" Noch %d", soll - n) : "");
+            z.taste == 'A' && antwortMensch(w, wer) ? ja('A', t) : alle(t);
+            break;
+        }
+        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : ZIELWORTE[size_t(std::clamp(int(e.nach.x), 0, ZIELARTEN - 1))].nein); break;
         case EA::SeilZug: ja('Y', "Das Tor geht auf!"); break;
         case EA::InsHeu: alle("Er steckt im Heu!"); break;
         case EA::Los: {

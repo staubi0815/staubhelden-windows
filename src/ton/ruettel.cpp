@@ -529,6 +529,13 @@ void takt(const Welt& w) {
                 if (e.wert >= 0) rings(e.pos, 2.6f, .16f, .3f, 4);
                 break;
             case EA::BossWandel: alle(.4f, .3f, 34); break;
+            case EA::PanzerAb: alle(.4f, .25f, 14); break;
+            case EA::PanzerKling: nur(e.wert, .05f, .35f, 4); break;
+            case EA::ZielNein: nur(e.wert, .1f, .3f, 6); break;
+            case EA::BossKo: alle(.7f, .4f, 34); break;
+            case EA::BossRappelt: alle(.3f, .12f, 26); break;
+            case EA::AstHieb: rings(e.pos, 3, .25f, .2f, 5); break;
+            case EA::AstAb: rings(e.pos, 12, .5f, .3f, 14); break;
             case EA::BossFrei: alle(.5f, .4f, 50); break;
             case EA::Erdbeben: alle(.5f, .1f, 26); break;
             case EA::YetiLawine: alle(.42f, .1f, 45); break;

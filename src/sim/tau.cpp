@@ -149,10 +149,11 @@ void Welt::tauSpiel() {
     }
     melde(sieg ? EA::TauGewonnen : EA::TauVerloren, riese);
     if (sieg) {  // er plumpst um: lange Zeit zum Draufhauen
-        bossZustand(BZ::Wanken, w.br.wanken * 3 / 2);
-        boss.lohn = true;
-    } else
+        bossKo();
+    } else {  // das Seil ist weg: Die Aufgabe kommt noch einmal, aber ohne Tauziehen
+        boss.panzer.fertig = 0, boss.panzer.seit = boss.panzer.ohne = 0, boss.zahl = 0;
         bossZustand(BZ::Laeuft, 50);
+    }
 }
 bool Welt::tauComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];

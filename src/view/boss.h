@@ -40,6 +40,7 @@ static void bossTaktBild(const Welt& w) {
     // Das Gesicht bleibt der Kamera zugewandt, sonst sieht man nicht, was er vorhat
     float will = std::clamp(atan2f(r.x, r.z), -1.f, 1.f);
     if (r.z < -.6f) will *= .5f;
+    if (zielSchaut > 0) will = std::clamp(atan2f(zielSchautHin.x - w.ge[b.teil[0]].pos.x, std::max(.5f, zielSchautHin.z - w.ge[b.teil[0]].pos.z)), -1.f, 1.f);
     bDreh += std::clamp(will - bDreh, -.09f, .09f);
     if (b.z == BZ::Laeuft) bSchritt += .16f;
     bool kreisel = b.art == BA::Schuettelbaum && b.z == BZ::Angriff && b.angriff == 2;
@@ -52,16 +53,20 @@ static void bossTaktBild(const Welt& w) {
     bLeiste += (float(b.leben) / b.maxLeben - bLeiste) * .03f;
 }
 struct Haltung {  // wie der Schüttelbaum gerade dasteht
-    float dreh = 0, y = 0, kipp = 0, roll = 0, hoch = 1, krone = 1, schritt = 0;
+    float dreh = 0, y = 0, kipp = 0, roll = 0, hoch = 1, krone = 1, schritt = 0, liegt = 0;  // liegt: 1 heißt flach auf dem Rücken
     Color ton = WHITE;
     float ts = 0;
 };
-static void schuettelbaumBild(V2 p, int kr, const Haltung& h) {
-    const float S = 1.3f;
+static void schuettelbaumBild(V2 p, int kr, Haltung h) {
+    const float S = 1.3f, LIEGT = -1.32f;
+    if (h.liegt > .01f) {
+        h.kipp += LIEGT * h.liegt, h.y += .62f * h.liegt, h.dreh *= 1 - h.liegt;
+        p = p + V2{0, 1.5f * h.liegt};  // er bleibt mitten in seinem Kreis liegen
+    }
     V2 vor{sinf(h.dreh), cosf(h.dreh)}, quer{vor.z, -vor.x};
     for (int s : {-1, 1}) {  // die Füße heben sich abwechselnd
         float hub = std::max(0.f, sinf(h.schritt + (s > 0 ? PI : 0))) * .28f;
-        stelle(T_SB_FUSS, p + quer * (s * .42f * S) + vor * (.1f + hub * .5f), h.y + hub, h.dreh + s * .3f, S, 0, h.ton,
+        stelle(T_SB_FUSS, p + quer * (s * .42f * S) + vor * (.1f + hub * (.5f - .5f * h.liegt) + .15f * h.liegt), h.y + hub, h.dreh + s * .3f, S, LIEGT * h.liegt, h.ton,
                h.ts);
     }
     auto& st = stelle(T_SB_STAMM, p, h.y + .12f, h.dreh, S, h.kipp, h.ton, h.ts);
@@ -76,7 +81,9 @@ static void schuettelbaumLage(const Welt& w) {
     auto& g = w.ge[b.teil[0]];
     Haltung h;
     float t = b.t, T = w.takt;
-    int kr = b.phase ? T_SB_KAHL : T_SB_KRONE;
+    const int ab = b.phase ? 0 : w.zielFertig();  // mit jedem Goldapfel wird die Krone lichter
+    int kr = b.phase || ab >= 3 ? T_SB_KAHL : T_SB_KRONE;
+    h.krone = 1 - .11f * float(ab);
     h.dreh = bDreh + bKreisel;
     h.kipp = bNeigung;
     h.hoch = 1 + .02f * sinf(T * .07f);
@@ -105,12 +112,13 @@ static void schuettelbaumLage(const Welt& w) {
             h.krone = 1 + .45f * expf(-nach * .18f), h.hoch = 1 - .32f * expf(-nach * .2f);
     } else if (b.z == BZ::Angriff)
         h.schritt = t * .9f, h.roll = t > b.ansage ? .1f * sinf(t * .4f) : 0;
-    else if (b.z == BZ::Wanken) {  // sitzt und schwankt
-        float rein = std::min(1.f, t / 14), raus = std::min(1.f, (b.dauer - t) / 20);
-        h.y = -.34f * std::min(rein, raus), h.hoch = 1 - .12f * std::min(rein, raus);
-        h.roll = sinf(t * .09f) * .16f, h.kipp = cosf(t * .09f) * .1f;
-        kr = T_SB_KAHL;
-        if (!b.phase) kr = T_SB_KRONE;
+    else if (b.z == BZ::Wanken || b.z == BZ::Rappelt) {  // K.O.: liegt auf dem Rücken, die Füße zappeln. Danach strampelt er sich hoch
+        const float f = b.z == BZ::Wanken ? std::min(1.f, t / 16) : 1 - std::clamp((t - 14) / 16, 0.f, 1.f), nach = std::max(0.f, t - 16);
+        h.liegt = f * f, kr = T_SB_KAHL, h.krone = 1;
+        h.roll = b.z == BZ::Wanken ? .05f * sinf(T * .07f) : .12f * sinf(t * .9f) * f;
+        h.schritt = T * (b.z == BZ::Wanken ? .12f : .5f);
+        if (b.z == BZ::Wanken) h.y = .5f * expf(-nach * .12f) * fabsf(sinf(nach * .22f)) * (t > 16);
+        if (b.z == BZ::Rappelt && t > 22) h.hoch = 1 - .3f * expf(-(t - 22) * .14f) * cosf((t - 22) * .4f);
     } else if (b.z == BZ::Wandel) {  // schüttelt sich, dann fällt alles auf einmal ab
         if (t < 80) {
             kr = T_SB_KRONE;
@@ -136,6 +144,11 @@ static void schuettelbaumLage(const Welt& w) {
         h.ton = {255, 90, 70, 255}, h.ts = .3f;
     else if (b.z != BZ::Befreit && g.frost > 0)
         h.ton = {130, 200, 255, 255}, h.ts = .3f;
+    else if (w.panzerDa() || b.z == BZ::Wanken) {
+        const SigTon s = w.panzerDa() ? sigPanzerTon(zielPrallt) : sigOffenTon(T);
+        h.ton = s.c, h.ts = s.s;
+    }
+    if (w.panzerDa()) h.roll += .09f * zielPrallt * sinf(zielPrallt * 18) + .06f * sinf(float(zielSchaut) * .9f) * (zielSchaut > 16);  // ätsch, tut nicht weh. Und: oh!
     schuettelbaumBild(bossOrt(w), kr, h);
 }
 // Steht ein Held hinter dem Boss, wird der ein wenig durchscheinend, bleibt aber immer gut zu sehen. Den Helden zeigt sein farbiger Umriss (umrisse)
@@ -209,6 +222,7 @@ static void baumBild(const Welt& w, const Ding& d) {
         auto& l = stelle(T_APFELBAUM, d.pos, 0, dr, 1, 0, WHITE, t < 14 ? .8f * (1 - t / 14) : 0);
         l.form[0] = l.form[2] = 1 + .28f * f * cosf(t * .3f), l.form[1] = 1 - .2f * f * cosf(t * .3f);
         l.form[3] = .02f * sinf(w.takt * .03f + d.pos.x);
+        if (const SigTon s = zielTon(w, d.pos); s.s > 0) sigAn(l, s), l.kipp += .07f * sigWackel(float(w.takt));
         return;
     }
     const int takte[STUFEN] = {260, 200, 160, 130};
@@ -218,6 +232,7 @@ static void baumBild(const Welt& w, const Ding& d) {
     auto& l =
         stelle(T_APFELBAUM_STAUB, d.pos, 0, dr, 1, -.1f * hol + .22f * wurf, WHITE, blitz > 0 ? .55f * blitz / 10 : 0);
     l.form[1] = 1 - .08f * hol + .02f * sinf(w.takt * .05f + d.pos.x);
+    if (const SigTon s = zielTon(w, d.pos); s.s > 0) sigAn(l, s), l.kipp += .07f * sigWackel(float(w.takt));
     l.form[3] =
         .03f * sinf(w.takt * .04f + d.pos.x) + .1f * sinf(blitz * 1.3f) * (blitz > 0) + hol * .05f * sinf(w.takt * .9f);
 }
@@ -377,10 +392,12 @@ static void bossLeiste(const Welt& w) {
     balken(bLeiste, {255, 240, 214, 255});
     balken(v, w.bossSchild() ? Color{246, 190, 62, 255} : b.phase ? Color{255, 120, 60, 255} : Color{228, 74, 92, 255});  // Gold: gerade prallt alles ab
     DrawRectangleRounded({X + 10, Y + 4, std::max(0.f, B * v - 20), 5}, 1, 6, {255, 255, 255, 70});
-    if (b.art == BA::Einsiedler) {  // zieht zweimal um
-        for (int k = b.phase + 1; k < 3; k++) DrawRectangleRounded({X + B * float(3 - k) / 3 - 3, Y - 5, 6, H + 10}, 1, 4, {40, 30, 62, 255});
+    if (b.art == BA::Einsiedler || w.hatZiel()) {  // je Runde eine Kerbe
+        const int n = w.bossRunden();
+        for (int k = b.phase + 1; k < n; k++) DrawRectangleRounded({X + B * float(n - k) / float(n) - 3, Y - 5, 6, H + 10}, 1, 4, {40, 30, 62, 255});
     } else if (!b.phase)
         DrawRectangleRounded({X + B / 2 - 3, Y - 5, 6, H + 10}, 1, 4, {40, 30, 62, 255});
+    if (w.zielFest()) return zielZeile(w);
     // Darunter füllt sich die Schwindelleiste. Voll: er sitzt da und kann nichts tun
     bool sitzt = b.z == BZ::Wanken;
     float s = sitzt ? 1 - float(b.t) / std::max(1, b.dauer) : std::min(1.f, b.art == BA::Kanonengolems && w.golem.turm ? w.golem.wackel : b.art == BA::Knarz && !w.knarz.innen ? kzMuede(w) : b.wanken);
@@ -406,14 +423,14 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         const char *da, *wie, *halb, *halb2, *frei;
     };
     static const Texte T[BOSSE] = {
-        {"Der Schüttelbaum!", "Klopft ihm den Staub aus der Krone", "Alle Äpfel weg!", "Jetzt dreht er richtig auf",
+        {"Der Schüttelbaum!", "Schlagt ihm die Goldäpfel zurück", "Alle Äpfel weg!", "Jetzt dreht er richtig auf",
          "Er blüht wieder!"},
         {"Der Schleimkönig!", "Achtet auf seinen Schatten", "Plopp! Zwei Könige!",
          "Nur der mit der Krone greift richtig an", "Er ist wieder fröhlich!"},
         {"Der große Anklopfer!", "Er rennt aufs Tor. Haut drauf, dann kippt er um", "Jetzt holt er einen Baumstamm!",
          "Er rennt zweimal hintereinander", "Endlich ist der Eimer ab!"},
-        {"Der alte Baumriese!", "Liegt sein Arm am Boden, schlagt zu", "Der Wald dreht sich!",
-         "Lauft durch die goldene Lücke", "Er ist aufgewacht!"},
+        {"Der alte Baumriese!", "Steckt sein Ast fest, haut ihn ab", "Jetzt kommen die Wurzeln!",
+         "Lockt sie zusammen", "Er ist aufgewacht!"},
         {"Der Wichtelturm!", "Rollt ihm die Schneekugel unter die Füße", "Jetzt sind es zwei Türme!",
          "Lockt ihre Polonaise gegen die Eisfelsen", "Endlich Feierabend!"},
         {"Der Brummelyeti!", "Rollt er, lockt ihn in ein Feuer", "Er pustet die Feuer aus!",
@@ -475,7 +492,8 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Stern, e.pos, 2.4f, 5, .5f, 34, WHITE, .07f, .05f);
             break;
         case EA::BossWandel:
-            gross(t.halb, t.halb2, 150);
+            if (w.boss.art == BA::Baumriese && w.boss.phase > 1) gross("Seine Äste sind wieder da!", "", 150);
+            else gross(t.halb, t.halb2, 150);
             wackel = std::max(wackel, .5f);
             break;
         case EA::BossFrei:
@@ -521,7 +539,7 @@ static void bossEffekte(const Welt& w) {  // was von Takt zu Takt fliegt
     V2 p = bossOrt(w);
     const Color LAUB{150, 176, 110, 255}, LILA{206, 176, 246, 255};
     if (b.z == BZ::Wanken && b.t == 1) {
-        if (!viewRat) worte.push_back({"Jetzt!", p, 0, {255, 232, 120, 255}});
+        if (!viewRat && !w.zielFest()) worte.push_back({"Jetzt!", p, 0, {255, 232, 120, 255}});
         ringsum(FA::Stern, p, 3.6f, 10, .6f, 40, WHITE, .1f, .06f);
     }
     if (b.art == BA::Schleimkoenig) {
