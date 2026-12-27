@@ -207,7 +207,7 @@ bool Welt::zpComputer(int i, float k, Eingabe& e) const {
         if (l < nah) nah = l, b = q;
     }
     if (b < 0) return lauf(feldMitte() + V2{-1, (float(i) - 1.5f) * 1.5f}, .6f), true;
-    if (lauf(zpZahn(b) + V2{spielerzahl() > 2 ? (float(i) - 1.5f) * .5f : 0.f, b < 5 ? 1.1f : -1.1f}, .6f)) e.hilf = wach || s.putzt[size_t(i)] >= 0;
+    if (lauf(zpZahn(b) + V2{spielerzahl() > 2 ? (float(i) - 1.5f) * .5f : 0.f, b < 5 ? 1.1f : -1.1f}, laenge(zpZahn(b) - p.pos) < ZP_GREIFT - .05f ? .6f : .1f)) e.hilf = wach || s.putzt[size_t(i)] >= 0;
     return true;
 }
 }  // namespace sim

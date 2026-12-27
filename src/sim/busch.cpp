@@ -70,9 +70,9 @@ void Welt::buschHeld(int i, const Eingabe& e, bool neuA) {
         return;
     }
     p.laeuft = schleicht(b);
-    if (spiel.t == 0 && laenge(s - p.pos) > .3f) {  // schnell drunter
+    if (spiel.t == 0 && laenge(s - p.pos) > .3f) {  // schnell drunter. Wer weit weg steht, läuft schneller, damit er zum Start da ist
         p.blick = norm(s - p.pos), p.laeuft = true;
-        p.pos = p.pos + p.blick * std::min(laenge(s - p.pos), .11f);
+        p.pos = p.pos + p.blick * std::min(laenge(s - p.pos), std::max(.11f, laenge(s - p.pos) / float(std::max(6, wellenPause - 4))));
         return;
     }
     p.pos = s;
