@@ -46,7 +46,7 @@ static Welt imKampf(const LevelPlan& p, int nr, std::array<int, 4> h) {
     return x;
 }
 static void wehrlos(Welt& x) {  // Gegner stören nicht
-    x.warteschlange.clear();
+    x.keinerKommt();
     for (auto& g : x.ge)
         if (g.lebt) g.lebt = false;
 }

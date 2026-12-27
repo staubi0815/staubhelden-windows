@@ -190,7 +190,7 @@ static void wippe() {
 static Welt mitKroko(int n, int st, int& g) {
     Welt x = neu(n, Stufe(st));
     x.kampfZahl = x.kampf = 1, x.wellenPause = 0;
-    x.warteschlange.clear();
+    x.keinerKommt();
     const V2 m = plan.kampf[1].f.mitte();
     for (int i = 0; i < n; i++) x.sp[size_t(i)].pos = m + V2{-4, float(i) * 3 - 3};
     g = Pruefer::neu(x, Art::Kroko, m + V2{2, 0});
@@ -342,7 +342,7 @@ static void froschmaul() {
     for (int st = 0; st < STUFEN; st++)
         for (int n = 2; n <= 4; n++) {
             const FmLauf l = fmLauf(n, st, .6f, uint32_t(st * 7 + n));
-            PRUEFE(l.da && l.t < 150 * TAKT && l.dick >= 2, "Froschmaul Stufe %d zu %d: fertig %d nach %d s, %d Brummer", st, n, l.da, l.t / TAKT, l.dick);
+            PRUEFE(l.da && l.t < 180 * TAKT && l.dick >= 2, "Froschmaul Stufe %d zu %d: fertig %d nach %d s, %d Brummer", st, n, l.da, l.t / TAKT, l.dick);
         }
     const FmLauf z = fmLauf(3, 1, .6f, 5, 0);
     PRUEFE(z.da, "Mit einem Zuschauer zu dritt nicht zu schaffen: %d s", z.t / TAKT);

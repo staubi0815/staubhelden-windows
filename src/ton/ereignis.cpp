@@ -2696,7 +2696,13 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 }
                 s(K::Rolle, .7f, 1.5f), s(K::Pluff, .4f, 1.6f); break;
             case EA::BossPuste: s(K::Puuuh, .8f, z); break;
-            case EA::Nachschub: ton::spiel(K::Welle, .8f, 0, 1.15f); break;
+            case EA::SchubWarnt:
+                if (e.nach.z) break;
+                e.wert > 0 ? ton::spiel(K::Welle, .8f, 0, .85f) : s(K::Rums, .35f, .7f * z);
+                break;
+            case EA::Countdown: ton::spiel(e.wert ? K::Bereit : K::Welle, .9f, 0, e.wert ? 1 : 1.2f); break;
+            case EA::SperreZu: s(K::Rums, .8f, .8f * z), s(K::Staub, .5f, z); break;
+            case EA::SperreAuf: s(K::Rums, .5f, 1.2f * z), s(K::PlatzFrei, .8f); break;
             case EA::Starker:
                 s(K::Rums, .9f, .6f * z), ton::spiel(K::Welle, .7f, 0, .7f);
                 break;

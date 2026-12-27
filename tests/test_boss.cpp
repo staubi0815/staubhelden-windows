@@ -275,7 +275,7 @@ int main(int c, char** v) {
     puts("Äpfel treffen Helden und Knochlinge, ein erhobener Schild hält sie ab");
     {
         auto x = platz(apfel, 0, {0, 2, -1, -1}, Stufe::Mittel);
-        x.warteschlange.clear();
+        x.keinerKommt();
         x.wellenPause = 1 << 30;
         int g = x.erzeuge(Art::Knochling, {41, 1});
         x.ge[g].z = GZ::Betaeubt, x.ge[g].dauer = 1 << 30;
@@ -303,7 +303,7 @@ int main(int c, char** v) {
     puts("Schleime springen auf den Platz, an dem man stand. Ein Treffer davor hält sie auf");
     {
         auto x = platz(plan("1-5"), 0, {0, -1, -1, -1}, Stufe::Mittel);
-        x.warteschlange.clear(), x.wellenPause = 1 << 30;
+        x.keinerKommt(), x.wellenPause = 1 << 30;
         x.sp[0].computer = false, x.sp[0].pos = {43, 1};
         int g = x.erzeuge(Art::Schleim, {45.6f, 1}), voll = x.sp[0].leben, flaechen = 0;
         for (int i = 0; i < 90 && !flaechen; i++) {
@@ -345,7 +345,7 @@ int main(int c, char** v) {
             if (d.art == DA::Haufen) d.fertig = true;
         for (int i = 0; i < 1500 && x.kampf < 0; i++) x.sp[0].pos = x.karren.pos + V2{-1.5f, 1.2f}, x.tick({});
         PRUEFE(x.kampf == 0 && laenge(x.karren.pos - p.kampf[0].f.mitte()) < 1.2f);
-        x.warteschlange.clear(), x.wellenPause = 0;
+        x.keinerKommt(), x.wellenPause = 0;
         int g = x.erzeuge(Art::Schleim, x.karren.pos + V2{5, 3});
         x.sp[0].pos = x.karren.pos + V2{-9, 0};
         bool weg1 = false, heim = false, weg2 = false;

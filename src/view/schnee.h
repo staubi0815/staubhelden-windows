@@ -41,14 +41,14 @@ static void robbeBild(const Welt& w, int i, float da, Toenung ton) {
     } else if (g.z == GZ::Betaeubt) {  // liegt auf dem Rücken und zappelt
         l.form[3] = g.dauer > 100 ? 2.7f + .2f * sinf(T * .3f) : .2f * sinf(T * .2f);
         if (g.dauer > 100) l.ort[1] = .85f;
-    } else if (g.z == GZ::Laeuft)
+    } else if (rennt(g))
         l.form[3] = .13f * sinf(T * .22f + i), l.ort[1] = .09f * fabsf(sinf(T * .22f + i)), l.kipp = -.06f;
 }
 static void wichtBild(const Welt& w, int i, float da, Toenung ton) {
     auto& g = w.ge[i];
     const float T = w.takt, dreh = atan2f(g.blick.x, g.blick.z),
                 an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / g.dauer) : 0,
-                lauf = g.z == GZ::Laeuft && g.eis <= 0 ? 1.f : 0.f;
+                lauf = rennt(g) && g.eis <= 0 ? 1.f : 0.f;
     const bool wirr = g.z == GZ::Betaeubt;
     float x = 0;
     for (int n = 0; n < std::max(1, g.stapel); n++) {
@@ -69,7 +69,7 @@ static void wichtBild(const Welt& w, int i, float da, Toenung ton) {
 }
 static void schneeGegner(const Welt& w, int i) {
     auto& g = w.ge[i];
-    const float da = g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1;
+    const float da = entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1;
     if (g.art == Art::Robbe)
         robbeBild(w, i, da, toenung(g));
     else

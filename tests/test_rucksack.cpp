@@ -135,8 +135,9 @@ int main() {
         const int leben = x.sp[0].leben;
         for (int t = 0; t < 596; t++) x.tick(nix);
         PRUEFE(x.sp[0].leben == leben && x.sp[0].trank > 0, "getroffen: %d", x.sp[0].leben);
-        for (int t = 0; t < 600; t++) x.tick(nix);
-        PRUEFE(x.sp[0].leben < leben, "schützt ewig");
+        bool weh = false;  // danach beginnt vielleicht schon alles neu
+        for (int t = 0; t < 600; t++) x.tick(nix), weh |= x.sp[0].leben < leben;
+        PRUEFE(weh, "schützt ewig");
     }
     puts("Wählen: links und rechts überspringen Leeres, Stick kurz benutzt, lang wählt, hoch und runter wechselt die Waffe");
     {

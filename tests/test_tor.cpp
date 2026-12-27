@@ -36,7 +36,7 @@ static Welt imKampf(const LevelPlan& p, int nr, std::array<int, 4> h, Stufe s = 
     return x;
 }
 static void leer(Welt& x) {
-    x.warteschlange.clear();
+    x.keinerKommt();
     for (auto& g : x.ge)
         if (int(g.art) < ARTEN) g.lebt = false;
 }

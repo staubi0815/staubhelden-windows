@@ -26,9 +26,9 @@ static Lage& weich(int was, V2 p, float y, float dreh, float s, float hoch, floa
 static void schleimZiel(const Gegner& g, float& hoch, float& y) {
     hoch = 1, y = 0;
     if (g.eis > 0) return;
-    if (g.z == GZ::Entsteht)
+    if (entsteht(g))
         hoch = std::min(1.f, .25f + g.t / 50.f);
-    else if (g.z == GZ::Laeuft) {
+    else if (rennt(g)) {
         int c = g.t % HUEPFER;
         float f = float(c - HUEPFER / 3) / (HUEPFER - HUEPFER / 3);
         if (f <= 0)
@@ -62,7 +62,7 @@ static void schleimBild(const Welt& w, int i) {
                : g.frost > 0 ? .35f
                              : 0,
           dreh = atan2f(g.blick.x, g.blick.z), s = 1.12f * (1 + .1f * sinf(g.blitz * .39f) * (g.blitz > 0));
-    if (g.z == GZ::Entsteht) s *= std::min(1.f, .3f + g.t / 45.f);  // wächst aus einer Pfütze
+    if (entsteht(g)) s *= std::min(1.f, .3f + g.t / 45.f);  // wächst aus einer Pfütze
     weich(T_SCHLEIM, g.pos, f.y, dreh, s, f.hoch, g.z == GZ::Betaeubt ? .12f * sinf(g.t * .2f) : 0, ton, ts);
     if (g.dieb == 2)  // der Kuchen auf dem Kopf wird immer kleiner
         stelle(T_KUCHEN, g.pos, f.y + .7f * s * f.hoch, w.takt * .03f, .35f + .75f * std::min(1.f, g.frist / 600.f),

@@ -246,10 +246,14 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
+        Schub a, b;
         for (int k = 0; k < ARTEN; k++) {
             const int m = wellen()[size_t(welle)][size_t(k)];
-            warteschlange.insert(warteschlange.end(), size_t(m ? std::max(1, int(std::lround(m * w.mehrAnzahl[size_t(n)] * .7f))) : 0), Art(k));
+            a.wer.insert(a.wer.end(), size_t(m ? std::max(1, int(std::lround(float(m) * w.mehrAnzahl[size_t(n)] * .7f))) : 0), Art(k));
         }
+        schuebe.assign(1, a), schub = schubUhr = schubLeer = schubWarnt = 0;
+        schuebe[0].seite = seiteWaehlen(-1);
+        if (!zweiter) b.wer = schar(welle, .8f), b.nach = 40 * TAKT, b.seite = seiteWaehlen(schuebe[0].seite), schuebe.push_back(b);
     }
     if (istMeister(a)) meisterStarten();
     melde(EA::BossDa, ge[boss.teil[0]].pos, float(int(a)));
@@ -332,7 +336,7 @@ void Welt::bossTreffer(int schaden) {
             if (g.art != Art::Teil) melde(EA::Staub, g.pos, 1);
             g.lebt = false;
         }
-    warteschlange.clear(), starke.clear();
+    warteschlange.clear(), starke.clear(), schuebe.clear(), schub = 0;
     melde(EA::BossFrei, boss.von, float(int(boss.art)));
     bossZustand(BZ::Befreit);
     itemFuerAlle();

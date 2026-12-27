@@ -3,9 +3,9 @@ static void wildeTier(const Welt& w, int i) {
     const auto& g = w.ge[i];
     const float dreh = atan2f(g.blick.x, g.blick.z), T = float(w.takt);
     const auto ton = toenung(g);
-    const bool laeuft = g.z == GZ::Laeuft && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
+    const bool laeuft = rennt(g) && g.eis <= 0, wirr = g.z == GZ::Betaeubt;
     const float an = g.z == GZ::Ansage ? std::min(1.f, float(g.t) / float(g.dauer)) : 0, hops = hopsHoch(g);
-    const float da = (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
+    const float da = (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
     const V2 vor = g.blick, quer{vor.z, -vor.x};
     if (g.art == Art::Lunte) {
         const float t = schritt[4 + i] * 1.1f + i, S = 1.12f * da;
@@ -82,7 +82,7 @@ static void wildeBoden(const Welt& w) {
             const float puls = .5f + .5f * sinf(w.takt * .14f);
             kreis(g.pos, .05f, (1.5f + .12f * puls) * g.mal, {150, 240, 130, 220}, .12f, .16f);
         }
-        if (g.art == Art::Lunte && g.z == GZ::Laeuft && w.takt % 3 == 0)
+        if (g.art == Art::Lunte && rennt(g) && w.takt % 3 == 0)
             plus(FA::Funke, g.pos + g.blick * .1f + V2{.3f, 0}, 3.05f, .34f, 12, w.takt % 2 ? Color{255, 220, 120, 255} : Color{255, 140, 70, 255}, {zf() * .04f - .02f, .03f, 0});
     }
 }

@@ -15,9 +15,9 @@ static void grosseTier(const Welt& w, int i) {
     const float T = float(w.takt), hops = hopsHoch(g);
     float dreh = atan2f(g.blick.x, g.blick.z);
     auto ton = toenung(g);
-    const bool laeuft = g.z == GZ::Laeuft && g.eis <= 0, wirr = g.z == GZ::Betaeubt, sagtAn = g.z == GZ::Ansage;
+    const bool laeuft = rennt(g) && g.eis <= 0, wirr = g.z == GZ::Betaeubt, sagtAn = g.z == GZ::Ansage;
     const float an = sagtAn ? std::min(1.f, float(g.t) / float(g.dauer)) : 0;
-    const float S = (g.art == Art::Troll ? 1.12f : g.art == Art::Magus ? 1.12f : g.art == Art::Schuetz ? 1.12f : 1.08f) * (g.z == GZ::Entsteht ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
+    const float S = (g.art == Art::Troll ? 1.12f : g.art == Art::Magus ? 1.12f : g.art == Art::Schuetz ? 1.12f : 1.08f) * (entsteht(g) ? std::min(1.f, .25f + g.t / 45.f) : 1) * (g.blitz > 0 ? 1 + .1f * sinf(g.blitz * .39f) : 1);
     const V2 vor{sinf(dreh), cosf(dreh)};
     const float t = schritt[4 + i] * 1.2f + i;
     if (g.art == Art::Troll) {
@@ -137,7 +137,7 @@ static void grosseZeichen(const Welt& w) {
         const char* t = nullptr;
         if (nascht(g) && trollTipp < 6) t = "Er nascht! Stört ihn!";
         if (trollOffen(g) && g.zahl == 0 && g.z == GZ::Pause && g.dauer > 60 && trollTipp < 4) t = "Die Keule steckt fest!";
-        if (g.art == Art::Kessel && g.z == GZ::Laeuft && kesselTipp < 3) t = "Kessel umhauen!";
+        if (g.art == Art::Kessel && rennt(g) && kesselTipp < 3) t = "Kessel umhauen!";
         if (!t) continue;
         const Vector2 m = bildOrt({g.pos.x, grossKopf(g) + (g.gross ? 1.5f : .8f), g.pos.z}, kam);
         viewText(t, m.x, std::max(56.f, m.y - 14), 28, {255, 236, 150, 255}, 1);

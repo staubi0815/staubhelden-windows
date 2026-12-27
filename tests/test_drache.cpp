@@ -53,11 +53,11 @@ static void boss() {
                 }
                 PRUEFE(gold, "Seite %d: kein Felsen schützt", seite);
                 if (!schutz) o = x.feldMitte() + x.drVor() * 7.f + x.drQuer() * 3.2f;
-                if (!schutz && x.drSchutz(o)) o = o + x.drQuer() * 2.6f;
+                for (int k = 1; k < 12 && !schutz && x.drSchutz(o); k++) o = x.feldMitte() + x.drVor() * 7.f + x.drQuer() * (3.2f + (k % 2 ? .7f : -.7f) * float(k));
                 for (int t = 0; t < 400 && x.boss.z == BZ::Angriff; t++) {
                     if (x.boss.t < x.boss.ansage + 1) x.sp[0].pos = o;
                     x.sp[0].schutz = 0;
-                    x.tick(NIX), weh += war(x, EA::Schmerz), ha += war(x, EA::DrHa);
+                    x.tick(NIX), weh += x.sp[0].schutz > 50, ha += war(x, EA::DrHa);  // auf Mittel tut nicht jeder Treffer weh
                 }
                 PRUEFE(schutz ? !weh : weh == 1, "Seite %d Schutz %d: %d Treffer", seite, schutz, weh);
                 PRUEFE(ha >= 2 && x.boss.z == BZ::Luecke && x.drache.liegt, "Ha %d, liegt %d", ha, x.drache.liegt);

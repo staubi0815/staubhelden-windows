@@ -588,6 +588,17 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         const int will = weh && p.herzVorrat > 1 ? HERZ : !da[DONNER] || w.spielerzahl() < 2 ? DONNER : !da[KRAFT] ? KRAFT : p.wahl == HERZ ? DONNER : p.wahl;
         if (p.wahl != will && w.takt % 12 < 3) e.kreuz = 2;
     }
+    // Neben einem Menschen (Arena): in seiner Nähe bleiben, aber auf andere losgehen als er und die anderen Freunde
+    const int chef = w.begleitet(i);
+    int seiner = -1;
+    if (chef >= 0) {
+        const auto& c = w.sp[size_t(chef)];
+        float nah = 4.5f;
+        for (int g = 0; g < MAX_GEGNER; g++)
+            if (const auto& q = w.ge[size_t(g)]; q.lebt && !steht(q.art) && !dahin(q))
+                if (const float d = abstand(q, c.pos) - punkt(norm(q.pos - c.pos), c.blick); d < nah) nah = d, seiner = g;
+        if (c.anvisiert >= 0) seiner = c.anvisiert;
+    }
     // Ziel: das nächste, wer besser spielt, nimmt vorbereitete Gegner zuerst
     int z = -1;
     float best = 1e9f, weit = 0;
@@ -609,6 +620,11 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         if (q.art == Art::Schuetz || q.art == Art::Schatz) s -= 2.f * k;
         if (q.art == Art::Trommelmaus) s += q.bange ? 3.f : -4.f * k;
         if (hatDeckel(q.art) && !ungedeckt(q) && punkt(norm(p.pos - q.pos), q.blick) > .2f) s += 2.5f * k;
+        if (chef >= 0) {
+            s += .5f * std::max(0.f, laenge(q.pos - w.sp[size_t(chef)].pos) - 5) + (g == seiner ? 5.f : 0) + (q.gross || riesig(q.art) ? 3.f : 0);
+            for (int k = 0; k < MAX_SPIELER; k++)
+                if (k != i && w.sp[size_t(k)].aktiv && w.sp[size_t(k)].computer && abstand(q, w.sp[size_t(k)].pos) < d - .5f) s += 1.5f;
+        }
         if (s < best) best = s, z = g, weit = d;
     }
     bool gefahr = false;

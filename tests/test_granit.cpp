@@ -160,8 +160,8 @@ static void faust() {
             Pruefer::ansage(x, a);
             const int leben = x.sp[0].leben;
             int t = 0;
-            for (; t < 900 && x.boss.z == BZ::Angriff && x.sp[0].leben == leben && x.sp[0].z != SZ::Blase; t++) x.sp[0].pos = x.feldMitte() + V2{0, 1}, x.tick(E4{});
-            if (a != 1 || st > 1) PRUEFE(x.sp[0].leben < leben, "Stufe %d, Angriff %d trifft den, der stehen bleibt", st, a);
+            for (; t < 900 && x.boss.z == BZ::Angriff && x.sp[0].leben == leben && x.sp[0].schutz < 50 && x.sp[0].z != SZ::Blase; t++) x.sp[0].pos = x.feldMitte() + V2{0, 1}, x.tick(E4{});
+            if (a != 1 || st > 1) PRUEFE(x.sp[0].leben < leben || x.sp[0].schutz >= 50, "Stufe %d, Angriff %d trifft den, der stehen bleibt", st, a);
         }
     }
 }

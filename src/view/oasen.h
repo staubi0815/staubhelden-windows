@@ -63,7 +63,7 @@ static void loeweTier(const Welt& w, int i) {
     const float dreh = atan2f(g.blick.x, g.blick.z), T = w.takt + i * 7, da = 1.12f * (g.blitz > 0 ? 1 + .13f * sinf(g.blitz * .39f) : 1), unten = -.4f;
     const auto ton = toenung(g);
     const float u = std::min(1.f, float(g.t) / 34);
-    if (g.z == GZ::Entsteht) return trichter(g.pos, std::min(1.f, g.t / 40.f), T * .1f), loeweLage(g.pos, unten - 1.1f * (1 - std::min(1.f, g.t / 45.f)), dreh, da, 0, .2f, ton);
+    if (entsteht(g)) return trichter(g.pos, std::min(1.f, g.t / 40.f), T * .1f), loeweLage(g.pos, unten - 1.1f * (1 - std::min(1.f, g.t / 45.f)), dreh, da, 0, .2f, ton);
     if (g.zahl == 4) return loeweLage(g.pos, 1.02f * da, dreh, da, PI, .35f + .25f * sinf(T * .35f), ton, .14f * sinf(T * .3f), 1 + .05f * sinf(T * .6f));
     if (g.zahl == 5) return trichter(g.pos, u, T * .16f), loeweLage(g.pos, -1.5f * u * u, dreh + u * 5, da, 0, .2f, ton);
     if (g.zahl == 0) return trichter(g.pos, u, T * .16f), loeweLage(g.pos, unten - 1.1f * (1 - u), dreh, da, 0, .2f + .3f * u, ton);

@@ -33,8 +33,8 @@ static void koboldBild(const Welt& w, int i) {
                : g.frost > 0 ? .35f
                              : 0,
           s = 1 + .14f * sinf(g.blitz * .39f) * (g.blitz > 0);
-    auto& l = koboldLage(T_KOBOLD, g.pos, dreh, t, g.z == GZ::Laeuft && g.eis <= 0, s, ton, ts);
-    if (g.z == GZ::Entsteht) {  // springt aus dem Moos
+    auto& l = koboldLage(T_KOBOLD, g.pos, dreh, t, rennt(g) && g.eis <= 0, s, ton, ts);
+    if (entsteht(g)) {  // springt aus dem Moos
         float f = std::min(1.f, g.t / 40.f);
         l.ort[1] += 5.f * f * (1 - f), l.skal *= .3f + .7f * f;
     } else if (g.z == GZ::Ansage) {  // holt mit dem ganzen Körper aus

@@ -48,12 +48,12 @@ static void hlMaus(V2 p, float y, float dreh, float gr, float fl, bool weg, Toen
 }
 static void hlSchwarm(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
-    const float T = w.takt + i * 17, neu = g.z == GZ::Entsteht ? std::min(1.f, float(g.t) / 40) : 1;
+    const float T = w.takt + i * 17, neu = entsteht(g) ? std::min(1.f, float(g.t) / 40) : 1;
     const Toenung t = toenung(g);
     const bool liegt = g.starr > 0;
     static std::array<float, MAX_GEGNER> tief{};
     float& d = tief[size_t(i)];
-    if (g.z == GZ::Entsteht) d = 0;
+    if (entsteht(g)) d = 0;
     d = std::clamp(d + (liegt ? .11f : -.05f), 0.f, 1.f);
     const float zittert = liegt && g.starr < 50 ? .06f * sinf(T * .9f) : 0, fall = d * d;
     const int n = std::clamp(int(ceilf(9.f * float(g.leben) / float(std::max(1, g.maxLeben)))), 2, 9);  // je Treffer werden es weniger
@@ -166,7 +166,7 @@ static void hlZeichen(const Welt& w) {
         }
         bool klebt = false, fliegt = false;
         for (auto& g : w.ge) {
-            if (!g.lebt || g.art != Art::Schwarm || g.starr > 0 || g.z == GZ::Entsteht) continue;
+            if (!g.lebt || g.art != Art::Schwarm || g.starr > 0 || entsteht(g)) continue;
             fliegt = true, klebt |= g.zahl == 1 && g.jagt == i;
         }
         int k = -1;

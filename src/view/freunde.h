@@ -344,7 +344,7 @@ static void fdZeichen(const Welt& w, bool frei) {
         if (frei) {
             int hell = 0;
             for (bool b : s.licht) hell += b;
-            viewText(TextFormat("Welle %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
+            viewText(TextFormat("Runde %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
             viewText(TextFormat("Häuser %d von %d", hell, FW_HAEUSER), 150, 48, 24, hell < 3 ? Color{255, 150, 120, 255} : WHITE, 1);
             kuStand(float(s.topf) / float(w.fwTopfVoll()), voll && int(w.takt / 10) % 2 ? WHITE : GOLDGELB, 150, 82, 200);
             if (voll) viewText("X: Goldregen!", 150, 102, 24, GOLDGELB, 1);
@@ -496,7 +496,7 @@ static bool fdEreignis(const Welt& w, const Ereignis& e) {
             melden("Noch einmal! Jetzt sind es weniger Funken", GOLDGELB, 110);
             return true;
         case EA::FwRunde:
-            melden(e.wert < 2.5f ? "Jetzt kommen dicke Brocken!" : "Die letzte Welle!", LAVA, 110);
+            melden(e.wert < 2.5f ? "Jetzt kommen dicke Brocken!" : "Die letzte Runde!", LAVA, 110);
             return true;
         case EA::FwFreund:
             melden(TextFormat("%s kommt!", std::array{"Der Schleimkönig", "Der Brummelyeti", "Der Knochenritter"}[size_t(std::min(i, 2))]), GOLDGELB, 120), ringsum(FA::Stern, o, 1.2f, 10, .45f, 40, GOLDGELB, .09f, .08f);

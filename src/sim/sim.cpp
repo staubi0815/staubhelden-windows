@@ -50,38 +50,13 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
     welleStarten(0);
 }
 
-void Welt::warteschlangeFuellen(float mal) {
-    float f = w.mehrAnzahl[size_t(mitspieler() - 1)] * w.stufe[int(stufe)].anzahl * arenaAnzahl() * mal;
-    if (regel() == Rg::Riesen) f = std::sqrt(f);  // wenige, dafür groß
-    if (hart() && amTor()) f *= .7f;  // Tor und Helden zugleich schützen ist schon schwer genug
-    const auto& wl = wellen();
-    for (int a = 0; a < ARTEN; a++) {
-        int m = wl[size_t(welle)][a] ? std::max(1, int(std::lround(wl[size_t(welle)][a] * f))) : 0;
-        if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
-        if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
-        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel || Art(a) == Art::Spinne) m = std::min(m, 4);
-        if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
-        if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
-        warteschlange.insert(warteschlange.end(), m, Art(a));
-    }
-}
-void Welt::nachschubStarten() {
-    schub--;
-    warteschlangeFuellen(.8f);
-    for (size_t i = warteschlange.size(); i > 1; i--) std::swap(warteschlange[i - 1], warteschlange[zufall.n() % i]);
-    for (auto& p : sp)
-        if (p.aktiv && p.z != SZ::Blase) p.leben = std::min(p.maxLeben, p.leben + (stufe == Stufe::Leicht ? 1 : 2));
-    melde(EA::Nachschub, feldMitte(), float(schuebe - schub), El::Kein, {float(schuebe), 0});
-}
 void Welt::welleStarten(int n) {
     welle = n;
     for (auto& p : sp) p.goldWeg = false;
     if (arenaDa()) torHeil();
-    warteschlange.clear();
-    wellenPause = plan.arena && n ? 180 : 120;
-    warteschlangeFuellen(1);
-    // Arena: Sind die meisten geschafft, kommt gleich die nächste Schar dazu. Mit einem Boss nur einmal
-    schub = schuebe = !arenaDa() || plan.kampf[size_t(kampf)].spiel != SA::Keins ? 0 : bossHier() != BA::Keiner ? 1 : arenaWelle() < 3 ? 2 : 3;
+    warteschlange.clear(), schuebe.clear(), schub = 0, bossWartet = false;
+    lueckenSuchen();
+    wellenPause = arenaDa() && plan.kampf[size_t(kampf)].spiel == SA::Keins ? COUNTDOWN : n ? 60 : 120;
     bool wind = false;  // zu jeder Welle pustet der Staubwind die Laternen aus
     for (auto& d : dinge)
         if (d.art == DA::Laterne && kampf >= 0 && d.platz == kampf)
@@ -104,17 +79,23 @@ void Welt::welleStarten(int n) {
                 const bool einer = Art(a) == Art::Magus || Art(a) == Art::Hexe || Art(a) == Art::Schatz;  // zwei davon wären unübersichtlich
                 starke.insert(starke.end(), einer ? 1 : size_t(std::max(1, int(std::lround(float(m) * (.7f + .2f * float(mitspieler())) + .2f * float(zyklus))))), Art(a));
             }
-    if (bossHier() != BA::Keiner) return bossStarten(bossHier());
+    if (bossHier() != BA::Keiner) {
+        if (!arenaDa()) return bossStarten(bossHier());
+        bossWartet = true;
+        return melde(EA::Welle, {}, float(n + 1));
+    }
     if (kampf >= 0 && plan.kampf[kampf].spiel != SA::Keins)
         spielStarten(plan.kampf[kampf].spiel);
     else if (kampf >= 0 && plan.kampf[kampf].parade == n)
         paradeStarten();
     else if (kampf >= 0 && plan.kampf[kampf].kraft != Kr::Keine && plan.kampf[kampf].kraftWelle == n)
         kugelLegen(plan.kampf[kampf].kraft, plan.kampf[kampf].kraftOrt, false);
-    for (size_t i = warteschlange.size(); i > 1; i--) std::swap(warteschlange[i - 1], warteschlange[zufall.n() % i]);
-    if (kampf >= 0 && plan.kampf[kampf].neu >= 0)  // wer neu ist, kommt zuerst, solange sein Name noch dasteht
-        std::stable_partition(warteschlange.begin(), warteschlange.end(),
-                              [&](Art a) { return int(a) != plan.kampf[kampf].neu; });
+    if (parade.z == PZ::Aus && spiel.art == SA::Keins && wellen().size()) {
+        if (dunkel() || fahnenZahl()) {  // aus den Löchern oder aus dem Lager, einer nach dem anderen
+            warteschlange = schar(n, 1);
+            if (plan.kampf[size_t(kampf)].neu >= 0) std::stable_partition(warteschlange.begin(), warteschlange.end(), [&](Art a) { return int(a) != plan.kampf[size_t(kampf)].neu; });
+        } else schuebePlanen();
+    }
     melde(EA::Welle, {}, float(n + 1));
 }
 
@@ -140,6 +121,7 @@ int Welt::erzeuge(Art a, V2 pos, bool einzeln) {
                                                                arenaStark(.6f) * pfadGegner() *
                                                                (rg == Rg::Riesen ? 2.6f : rg == Rg::Winzig ? .3f : 1.f) *
                                                                w.mehrLeben[size_t(mitspieler() - 1)] *
+                                                               (1 - .1f * float(begleiter())) *  // Freunde hauen sanfter zu, siehe schadeGegner
                                                                (amTor() ? std::max(.6f, 1 - .15f * pech) : 1.f))));
             melde(EA::Entsteht, g.pos);
             if (a == Art::Murmel) g.stapel = 3;
@@ -185,6 +167,7 @@ void Welt::gegner(int i) {
     if (!g.lebt) return;
     if (g.art == Art::Ball) return ballTakt(i);
     if (g.art == Art::Wagen) return wagenTakt(i);
+    if (laeuftEin(i)) return;
     if (steht(g.art)) {
         if (g.blitz > 0) g.blitz--;
         return;
@@ -615,6 +598,20 @@ void Welt::geschosseUndZonen() {
 
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
 // Es wird nur leichter, wenn jemand mitspielt. Liegen alle Steuerungen auf dem Sofa, bleibt es, wie es ist
+int Welt::begleiter() const {
+    int n = 0, mensch = 0;
+    for (int i = 0; i < MAX_SPIELER; i++) n += sp[size_t(i)].aktiv && sp[size_t(i)].computer, mensch += sp[size_t(i)].aktiv && !sp[size_t(i)].computer && spieltMit(i);
+    return arenaDa() && mensch ? n : 0;
+}
+int Welt::begleitet(int i) const {
+    if (i < 0 || !arenaDa() || !sp[size_t(i)].computer) return -1;
+    int bei = -1;
+    for (int k = 0; k < MAX_SPIELER; k++) {
+        const auto& p = sp[size_t(k)];
+        if (p.aktiv && !p.computer && p.z != SZ::Blase && spieltMit(k) && (bei < 0 || laenge(p.pos - sp[size_t(i)].pos) < laenge(sp[size_t(bei)].pos - sp[size_t(i)].pos))) bei = k;
+    }
+    return bei;
+}
 bool Welt::mitgemacht() const {
     bool mensch = false;
     for (auto& p : sp) {
@@ -705,31 +702,20 @@ void Welt::ablauf() {
         (boss.art == BA::Keiner || boss.z != BZ::Befreit))
         aufstieg();
     if (wellenPause > 0) {
+        if (countdown() && wellenPause % TAKT == 0) melde(EA::Countdown, feldMitte(), float(wellenPause / TAKT));
+        const bool los = countdown() && wellenPause == 1;
         wellenPause--;
+        if (los) melde(EA::Countdown, feldMitte());
+        if (!wellenPause && std::exchange(bossWartet, false)) bossStarten(bossHier());
         return;
     }
     spielTakte++;
     if (paradeAblauf() || spielAblauf()) return;
     if (nachschub > 0 && takt % 13 == 0 && da < 10 + 3 * spielerzahl()) {  // Futter für die Superkraft
-        float w0 = zufall.f(0, 6.283f);
-        V2 h = feldHalb();
-        // am Tor nur welche, die zu den Helden laufen: Die Belohnung soll das Tor nicht kosten
-        int g =
-            erzeuge(Art::Knochling, feldMitte() + (amTor() ? V2{h.x - 1, sinus(w0) * h.z * .8f}
-                                                           : V2{kosinus(w0) * h.x * .9f, sinus(w0) * h.z * .85f}));
+        // am Tor kommen auch sie von rechts und laufen zu den Helden: Die Belohnung soll das Tor nicht kosten
+        const int seite = amTor() ? 0 : int(zufall.n() % 3), g = laeuftHerein(Art::Knochling, seite, feldMitte() + V2{zufall.f(-.7f, .7f) * feldHalb().x, zufall.f(-.7f, .7f) * feldHalb().z});
         nachschub--;
         if (g >= 0) ge[g].matt = true, da++;
-    }
-    if (!starke.empty() && takt % 80 == 0 && (!schuebe || schub < schuebe) && (boss.art == BA::Keiner || (boss.z != BZ::Auftritt && boss.z != BZ::Wandel && boss.z != BZ::Befreit)) && int(warteschlange.size()) <= 3 + 2 * spielerzahl()) {
-        const float a = zufall.f(0, 6.283f);  // erst die Kleinen, dann stapft einer von den Starken herein
-        const V2 h = feldHalb();
-        if (const int g = erzeuge(starke.back(), feldMitte() + V2{kosinus(a) * h.x * .9f, sinus(a) * h.z * .85f}); g >= 0) {
-            auto& q = ge[size_t(g)];
-            const bool golem = riesig(q.art);  // die sind schon groß
-            q.gross = true, q.mal *= golem ? 1.f : 1.5f, q.dick = golem ? 0 : .32f, q.leben = q.maxLeben = golem ? q.maxLeben : q.maxLeben * 5 / 2;
-            melde(EA::Starker, q.pos, float(int(q.art)));
-            starke.pop_back(), da++;
-        }
     }
     if (boss.art != BA::Keiner) {
         if (boss.z != BZ::Befreit || boss.t < (arenaDa() && arenaDa()->danach != BA::Keiner && !zweiter ? 150 : 210)) return;  // erst noch freuen
@@ -761,31 +747,22 @@ void Welt::ablauf() {
             if (g.lebt && !steht(g.art) && g.z != GZ::Schlaeft) melde(EA::Staub, g.pos, 1), g.lebt = false;
         da = 0;
     }
-    if (!warteschlange.empty()) {
-        if (da < (dunkel() ? 5 + 4 * spielerzahl() : 14 + 2 * spielerzahl()) &&
-            takt % (dunkel() ? 14 : 24) == 0) {  // aus den Löchern geht es schnell
-            float w0 = zufall.f(0, 6.283f);
-            Art a = warteschlange.back();
-            warteschlange.pop_back();
-            V2 h = feldHalb();
-            const Ding* loch = dunkel() ? offenesLoch() : nullptr;
-            if (amTor()) {  // sie kommen alle von rechts, das Tor steht links
-                erzeuge(a, feldMitte() + V2{h.x - 1, sinus(w0) * h.z * .8f});
-                return;
+    if (dunkel()) {
+        const V2 loch = offenesLoch()->loch;
+        if (!warteschlange.empty()) {  // aus den Löchern geht es schnell
+            if (da < 5 + 4 * spielerzahl() && takt % 14 == 0) {
+                const float w0 = zufall.f(0, 6.283f);
+                const Art a = warteschlange.back();
+                warteschlange.pop_back();
+                erzeuge(a, loch + V2{kosinus(w0), sinus(w0)} * .6f);
             }
-            erzeuge(a, loch ? loch->loch + V2{kosinus(w0), sinus(w0)} * .6f
-                            : feldMitte() + V2{kosinus(w0) * h.x * .85f, sinus(w0) * h.z * .8f});
-        }
-        return;
-    }
-    if (dunkel()) {  // solange ein Loch offen ist, kommen einzelne Nachzügler
-        if (da < 1 + spielerzahl() && takt % 200 == 0)
-            if (int g = erzeuge(Art::Knochling, offenesLoch()->loch); g >= 0) ge[g].matt = true;
+        } else if (da < 1 + spielerzahl() && takt % 200 == 0)  // solange ein Loch offen ist, kommen einzelne Nachzügler
+            if (int g = erzeuge(Art::Knochling, loch); g >= 0) ge[g].matt = true;
         return;
     }
     trugTakt();
-    if (schub > 0 && da <= 1 + spielerzahl()) return nachschubStarten();
-    if (da == 0 && starke.empty()) {
+    if (kommtNoch()) return schubTakt();
+    if (da == 0) {
         trugAlle();
         bool mehr = welle + 1 < int(wellen().size());
         const bool weiter = nurPlatz < 0 && (mehr || (level && kampf + 1 < int(plan.kampf.size())));
@@ -1059,6 +1036,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
         if (sp[i].aktiv && sp[i].energie / 50 > geladen[i]) melde(EA::Bereit, sp[i].pos, float(i));
     if (arenaDa()) arenaTakt();
     ablauf();
+    sperrTakt();
     wertungTakt();
     if (imDorf()) dorfTakt();  // zuletzt, damit niemand in ein Hindernis gezogen wird
 }

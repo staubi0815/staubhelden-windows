@@ -737,7 +737,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();
     ball = {};
     ball.pos = p.ball;
-    warteschlange.clear();
+    warteschlange.clear(), schuebe.clear();
     ereignisse.clear();
     wellenPause = 0;
     for (int i = 0; i < MAX_SPIELER; i++) sp[i].pos = plan.start + V2{-3.f + i * 2.f, 0}, sp[i].blick = {0, 1}, sp[i].regt = takt, sp[i].sinkt = sp[i].sinkTief = sp[i].sandRuhe = 0;
@@ -1164,7 +1164,7 @@ void Welt::unterwegs() {
             fahnen = {}, fahnenZeit = 0;
             torHeil();
             welleStarten(0);
-            wellenPause = 80;
+            if (!countdown()) wellenPause = 80;
             return;
         }
     } else {  // Ziel: erst wenn alle da sind. Wer noch eine Truhe öffnet, hat kurz Zeit dafür.

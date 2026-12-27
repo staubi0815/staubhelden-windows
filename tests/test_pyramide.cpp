@@ -46,7 +46,7 @@ static Welt neu(int wo, int n, Stufe st, uint32_t saat = 5, bool freunde = false
 }
 static void leer(Welt& x) {
     for (auto& g : x.ge) g.lebt = false;
-    x.warteschlange.clear();
+    x.keinerKommt();
 }
 static int mumieIn(Welt& x, V2 o) {
     leer(x);
@@ -134,7 +134,7 @@ static void freunde(int runden) {  // schaffen Computerfreunde drei Mumien, und 
                 for (; t < 90 * TAKT && !alle; t++) {
                     E4 e;
                     for (int i = 0; i < n; i++) e[size_t(i)] = computerspieler(x, i, .6f);
-                    x.warteschlange.clear();
+                    x.keinerKommt();
                     x.tick(e);
                     dreht += war(x, EA::MumieDreht);
                     alle = std::none_of(x.ge.begin(), x.ge.end(), [](auto& g) { return g.lebt && g.art == Art::Mumie; });

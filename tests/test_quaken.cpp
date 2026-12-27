@@ -65,7 +65,7 @@ static Welt kampf(int n, Stufe st, uint32_t saat, size_t platz) {
     const V2 m = plan.kampf[platz].f.mitte();
     stelle(x, m);
     x.kampfZahl = x.kampf = int(platz), x.wellenPause = 0;
-    x.warteschlange.clear();
+    x.keinerKommt();
     return x;
 }
 
@@ -174,7 +174,7 @@ static void kroeten() {
     auto aufbau = [&](int n) {
         Welt x = kampf(n, Stufe::Mittel, 3, 1);
         for (auto& g : x.ge) g.lebt = false;
-        x.warteschlange.clear();
+        x.keinerKommt();
         return x;
     };
     const V2 m = plan.kampf[1].f.mitte();

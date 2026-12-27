@@ -97,12 +97,12 @@ static void froschBild(const Welt& w, int i) {
         y = 1.9f * 4 * f * (1 - f), hoch = 1.12f;
     } else if (ansagt)  // duckt sich und bläst die Backen auf
         hoch = .74f + .05f * sinf(T * .8f), dick = 1.12f;
-    else if (g.z == GZ::Laeuft) {
+    else if (rennt(g)) {
         const float f = float(g.t % HUEPFER) / HUEPFER;
         y = f > .33f ? .75f * sinf((f - .33f) / .67f * PI) : 0, hoch = f > .33f ? 1.05f : .9f;
     } else if (g.z == GZ::Pause)
         hoch = 1 + .06f * sinf(T * .3f);
-    if (g.z == GZ::Entsteht) y = -.6f + .6f * std::min(1.f, g.t / 40.f);
+    if (entsteht(g)) y = -.6f + .6f * std::min(1.f, g.t / 40.f);
     const bool heiss = ansagt && g.dauer - g.t < 26;
     auto& l = stelle(fliegt || y > .3f ? T_FROSCH_SPRUNG : T_FROSCH, g.pos, y, atan2f(g.blick.x, g.blick.z), 1.18f,
                      fliegt                ? -.18f

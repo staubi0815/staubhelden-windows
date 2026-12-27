@@ -64,7 +64,7 @@ static Welt kampf(int n, Stufe st, uint32_t saat, size_t platz) {
     Welt x = neu(n, st, saat);
     stelle(x, plan.kampf[platz].f.mitte());
     x.kampfZahl = x.kampf = int(platz), x.wellenPause = 0;
-    x.warteschlange.clear();
+    x.keinerKommt();
     return x;
 }
 static void bruecken() {

@@ -1,0 +1,20 @@
+test_ansturm
+test_sim
+test_gleich
+test_arena 1
+test_haus
+test_boss 1
+test_schlacht 2
+test_tor
+test_koenig 1
+test_wege
+test_spiele
+test_tamo
+test_klapper
+zufall 12 1-1
+zufall 12 2-5
+zufall 12 4-1
+zufall 12 8-2
+zufall 12 5-3
+zufall 6 W-1
+zufall 6 A

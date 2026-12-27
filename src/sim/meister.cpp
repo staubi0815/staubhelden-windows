@@ -78,14 +78,7 @@ void Welt::portalTakt() {
 void Welt::arenaTakt() {
     if (wellenPause > 0 || gewonnen || verloren) return;
     auto& b = boss;
-    if (b.art != BA::Keiner && !warteschlange.empty() && b.z != BZ::Auftritt && b.z != BZ::Wandel && b.z != BZ::Befreit && takt % 50 == 0 &&
-        gegnerzahl() < 3 + 2 * spielerzahl()) {
-        const float a = zufall.f(0, 6.283f);
-        const V2 h = feldHalb();
-        erzeuge(warteschlange.back(), feldMitte() + V2{kosinus(a) * h.x * .9f, sinus(a) * h.z * .85f});
-        warteschlange.pop_back();
-    }
-    if (b.art != BA::Keiner && schub > 0 && warteschlange.empty() && b.z == BZ::Laeuft && takt % 60 == 0 && gegnerzahl() <= 2) nachschubStarten();
+    if (b.art != BA::Keiner && kommtNoch()) schubTakt();  // sein Gefolge
     if (regel() == Rg::Sterne && takt % (hart() ? 24 : stufe == Stufe::Leicht ? 60 : 38) == 0) {
         // Sternschnuppen treffen alle, auch die Bande. Ab und zu bleibt etwas liegen
         const V2 m = feldMitte(), h = feldHalb();

@@ -100,7 +100,7 @@ static void kroeteLage(V2 p, float y, float dreh, float gr, int auge, float back
 static bool qkTierBild(const Welt& w, int i) {
     const auto& g = w.ge[size_t(i)];
     if (g.art != Art::Kroete) return false;
-    const float T = w.takt + i * 17, da = g.z == GZ::Entsteht ? std::min(1.f, .2f + g.t / 40.f) : 1;
+    const float T = w.takt + i * 17, da = entsteht(g) ? std::min(1.f, .2f + g.t / 40.f) : 1;
     const float gr = .98f * da * (g.blitz > 0 ? 1 + .12f * sinf(g.blitz * .39f) : 1), dreh = atan2f(g.blick.x, g.blick.z);
     const bool oma = g.stapel == 3, sumo = w.bsLaeuft();
     const Toenung t = toenung(g);
@@ -139,12 +139,12 @@ static bool qkTierBild(const Welt& w, int i) {
         maul = 1, form[2] = 1.05f;
         if (g.t < 20) qkZunge(mund, .42f * gr, spitze, .55f, g.t < 4 ? .4f + .15f * float(g.t) : 1 - float(g.t - 4) / 16);
         else maul = g.t < 30 ? 1.f : 0;
-    } else if (g.z == GZ::Laeuft && !oma) {
+    } else if (rennt(g) && !oma) {
         const float u = float((w.takt + i * 17) % 46) / 46, h = u < .5f ? sinf(PI * u * 2) : 0;
         y += .34f * h, form[1] = 1 + .12f * h - .06f * (u > .5f && u < .66f), form[2] = 1 + .1f * h;
     } else
         form[1] = 1 + .025f * sinf(T * .1f), backe = .12f + .1f * sinf(T * .1f);
-    if (g.z == GZ::Entsteht) y -= .5f * (1 - da);
+    if (entsteht(g)) y -= .5f * (1 - da);
     kroeteLage(g.pos, y, dreh, gr, auge, backe, maul, t, form, kipp, oma);
     return true;
 }

@@ -23,7 +23,7 @@ static std::string lies(const std::string& n) {
 static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}, Stufe st = Stufe::Mittel) {
     Welt x;
     x.starte(w, st, h, 7);
-    x.warteschlange.clear();
+    x.keinerKommt();
     x.wellenPause = 1 << 28;
     for (auto& p : x.sp) p.leben = p.maxLeben = 200;
     return x;
@@ -171,7 +171,7 @@ int main() {
         for (auto& p : x.sp) p.gelernt = p.aktiv;  // sonst bekommt jeder nur still seine Waffe
         for (int t = 0; t < 40 && !x.wahlZeit && x.sp[0].kraftlauf; t++) {
             for (auto& g : x.ge) g.lebt = false;
-            x.warteschlange.clear(), x.tick({});
+            x.keinerKommt(), x.tick({});
         }
         PRUEFE(x.wahlZeit > 0);
         PRUEFE(!x.sp[0].kraftlauf && !x.sp[0].graebt);
