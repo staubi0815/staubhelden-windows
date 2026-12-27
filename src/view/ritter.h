@@ -4,6 +4,7 @@ struct RiHaltung {
     float bild = 0, blend = .2f;
     bool schleife = true, kopf = true, schwert = true, schild = true;
     float kopfDreh = 0, kopfKipp = 0;
+    float liegt = 0;  // 1: flach auf dem Rücken
 };
 struct RiTeil {
     Vector3 o{};
@@ -29,6 +30,16 @@ static RiBild riPose(Bild& b, V2 o, float y, V2 blick, float gr, const RiHaltung
     if (!figR.vao) figR = ladeFigur("knochenritter");
     auto& f = figR;
     pose(f, b, f.finde(h.anim), h.bild, h.schleife, h.blend);
+    if (h.liegt > 0) {  // die ganze Figur kippt nach hinten um
+        const float s = -sinf(1.5f * h.liegt), c = cosf(1.5f * h.liegt);
+        for (int k = 0; k < f.knochen; k++)
+            for (int n = 0; n < 4; n++) {
+                float &u = b.jetzt[size_t(k * 12 + 4 + n)], &v = b.jetzt[size_t(k * 12 + 8 + n)];
+                const float yy = u, zz = v;
+                u = c * yy - s * zz, v = s * yy + c * zz;
+            }
+        y += .3f * h.liegt;
+    }
     ein(f, b, o, y, blick, gr, ton, ts, 1);
     RiBild r;
     r.da = true, r.h = h, r.gr = gr, r.ton = ton, r.ts = ts;
@@ -76,7 +87,8 @@ static void ritterFigur(const Welt& w) {
     const int klein = std::max(w.ansagezeit(w.w.br.klein), 26);
     float will = atan2f(g.blick.x, g.blick.z), y = 0, folgt = .3f;
     RiHaltung h;
-    h.bild = T * .4f, h.kopf = !r.ab;
+    h.bild = T * .4f, h.kopf = !r.ab, h.schild = !r.nackt;
+    const bool fest = w.zielArt() == ZM::Voll;
     switch (b.z) {
         case BZ::Auftritt:
             will = 0, h.anim = t < 60 ? "Idle" : "Taunt", h.bild = t < 60 ? t * .4f : (t - 60) * .5f;
@@ -91,7 +103,22 @@ static void ritterFigur(const Welt& w) {
         case BZ::Laeuft:
             h.anim = "Walking_A", h.bild = riSchritt;
             break;
+        case BZ::Rappelt:  // kommt wackelnd wieder hoch
+            will = 0, h.liegt = 1 - std::min(1.f, t / 40), h.kopfKipp = .2f * sinf(T * .5f), y = t > 40 ? .1f * fabsf(sinf(T * .5f)) : 0;
+            break;
+        case BZ::Luecke:
+            if (r.schreck > 0)  // oh oh, was kommt da von oben?
+                h.anim = r.schreck > 60 ? "Idle" : "Hit_A", h.bild = r.schreck > 60 ? T * .8f : 5 + 3 * sinf(T * .6f), h.schleife = r.schreck > 60, h.kopfKipp = r.schreck > 60 ? -.6f : .25f * sinf(T * .7f), will = 0;
+            else if (r.sitzt > 0)
+                h.anim = "Sit_Floor_Idle", h.bild = t * .5f, h.blend = .2f;
+            else if (fest && b.angriff == 0)  // sein Schwert steckt fest
+                h.anim = "2H_Melee_Attack_Chop", h.bild = 23 + 1.2f * sinf(t * .5f), h.schleife = false;
+            break;
         case BZ::Wanken:
+            if (fest) {  // K.O.: Er liegt auf dem Rücken und zappelt
+                will = 0, h.liegt = std::min(1.f, t / 10), h.kopfKipp = .15f * sinf(t * .13f), h.bild = t * .9f, h.schwert = false;
+                break;
+            }
             if (b.lohn || b.angriff != 0)
                 h.anim = "Sit_Floor_Idle", h.bild = t * .5f, h.blend = .14f, will = std::clamp(will, -1.f, 1.f), h.kopfKipp = .12f * sinf(t * .13f);
             else  // zieht am Schwert, es steckt fest
@@ -127,6 +154,12 @@ static void ritterFigur(const Welt& w) {
                 if (t > wirft + 14) h.anim = "Idle_Combat", h.bild = T * .4f, h.schleife = true;
                 h.schwert = !q.fliegt(b.t) && (q.da || t > 2), h.schild = !q2.fliegt(b.t);
                 if (q2.fliegt(b.t)) will = atan2f(q2.aus.x - q2.ab.x, q2.aus.z - q2.ab.z);
+            } else if (b.angriff == 4) {  // schreitet unter den Leuchter und gibt an
+                if (t <= float(r.geht)) h.anim = "Walking_A", h.bild = T * 1.1f;
+                else {
+                    const float rest = float(r.steht) - t;
+                    will = 0, h.anim = rest > 16 ? "Taunt" : "2H_Melee_Attack_Chop", h.bild = rest > 16 ? (t - float(r.geht)) * .5f : 8 + (16 - rest), h.schleife = rest > 16, h.kopfKipp = rest > 16 ? -.25f : 0;
+                }
             } else {
                 const float f = std::min(1.f, t / an);
                 h.anim = "2H_Melee_Attack_Spinning", h.bild = 4, h.schleife = false, folgt = 1;
@@ -167,7 +200,8 @@ static void ritterBild(const Welt& w) {
             if (p.aktiv && laenge(p.pos - r.kopf) < nah) nah = laenge(p.pos - r.kopf), dreh = atan2f(p.pos.x - r.kopf.x, p.pos.z - r.kopf.z);
         dreh = std::clamp(dreh, -1.1f, 1.1f);
         if (rollt) dreh = T * .5f;
-        auto& l = stelle(T_RI_KOPF, r.kopf, .1f + (rollt ? 0 : .16f) + r.hoch + (ruft ? .1f * fabsf(sinf(T * .22f)) : 0), dreh, RI_GROSS, rollt ? .3f * sinf(T * .4f) : -.42f + (ruft ? .14f * sinf(T * .3f) : 0), WHITE, r.ruhe > 18 ? .5f : 0);
+        auto& l = stelle(T_RI_KOPF, r.kopf, .1f + (rollt ? 0 : .16f) + r.hoch + (ruft ? .1f * fabsf(sinf(T * .22f)) : 0), dreh, RI_GROSS, rollt ? .3f * sinf(T * .4f) : -.42f + (ruft ? .14f * sinf(T * .3f) : 0), WHITE, r.ruhe > (w.zielFest() ? 142 : 18) ? .5f : 0);
+        if (const SigTon s = zielTon(w, r.kopf); s.s > 0) sigAn(l, s), l.form[3] += .16f * sigWackel(T);
         if (r.huepft >= 0) l.form[1] = 1 + .12f * sinf(float(r.huepft) * .28f);
     }
     if (b.z == BZ::Angriff && b.angriff == 2)
@@ -181,7 +215,7 @@ static void ritterBoden(const Welt& w) {
     const auto& g = w.ge[b.teil[0]];
     const float puls = .5f + .5f * sinf(w.takt * .2f);
     if (r.ab) kreis(r.kopf, .05f, .8f, {40, 30, 62, 120}, .5f, .5f);
-    if (r.ab && b.z == BZ::Angriff && b.angriff == 3) kreis(r.kopf, .06f, 1.15f + .2f * puls, GOLDGELB, .16f, .16f);
+    if (r.ab && !w.hatZiel() && b.z == BZ::Angriff && b.angriff == 3) kreis(r.kopf, .06f, 1.15f + .2f * puls, GOLDGELB, .16f, .16f);
     if (r.wache) {  // hinten ist er offen: goldener Bogen hinter ihm
         const float a0 = atan2f(-g.blick.x, -g.blick.z), innen = .7f + g.dick, aus = 2.1f + g.dick;
         auto e = [&](float a) { return V2{sinf(a), cosf(a)}; };
@@ -210,7 +244,7 @@ static void ritterZeichen(const Welt& w) {
     if (!riDa(w) || w.wahlZeit) return;
     const auto& b = w.boss;
     const auto& r = w.ritter;
-    if (b.z == BZ::Angriff && b.angriff == 3 && r.ab && riTipp < 4) hinPfeil(r.kopf, 2.6f, GOLDGELB, float(w.takt));
+    if (b.z == BZ::Angriff && b.angriff == 3 && r.ab && riTipp < 4 && !w.hatZiel()) hinPfeil(r.kopf, 2.6f, GOLDGELB, float(w.takt));
     if (r.wache && riTipp < 4) hinPfeil(w.ge[b.teil[0]].pos - w.ge[b.teil[0]].blick * 1.9f, 1.5f, GOLDGELB, float(w.takt));
 }
 static bool ritterEreignis(const Welt& w, const Ereignis& e) {
@@ -257,7 +291,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
         case EA::RiStolpert:
             riTipp++, wackel = std::max(wackel, .8f);
             ringsum(FA::Staub, o, .3f, 14, 1.2f, 34, {236, 224, 206, 255}, .12f, .03f);
-            if (!viewRat) melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
+            if (!viewRat && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
             break;
         case EA::RiRuft: {
             static const char* const T[4] = {"Links! Nein, das andere Links!", "Da drüben! Lauf, Körper, lauf!", "Hinter dir! Äh, vor dir!", "Ich seh alles! Du nichts!"};
@@ -265,7 +299,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::RiWirbelt:
-            if (riTipp < 2 && !viewRat) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
+            if (riTipp < 2 && !viewRat && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
             break;
         default:
             return false;

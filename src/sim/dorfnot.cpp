@@ -90,7 +90,7 @@ bool Welt::dnSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (const auto& p = sp[size_t(i)]; da(p) && !hopser.fliegt[size_t(i)]) zug = zug + V2{(p.pos.x - o.x) / DN_RX, (p.pos.z - o.z) / DN_RZ} * (takt - p.regt < 8 * TAKT ? 1.f : .15f);
     s.neigt = lehnt;
-    s.gegen += s.z == DN_KIPPT && -punkt(zug, s.dort) > GEGEN[st] * munter;
+    s.gegen += s.z == DN_KIPPT && nbMunter() && -punkt(zug, s.dort) > GEGEN[st] * munter;
     V2 soll = lehnt + zug * (GEWICHT / munter);
     if (laenge(soll) > 1.2f) soll = norm(soll) * 1.2f;
     s.kipp = s.kipp + (soll - s.kipp) * .05f;

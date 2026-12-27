@@ -85,7 +85,7 @@ static bool schaffbar(const Welt& x, float* wo) {
         std::vector<V2> fels;
         for (auto& h : x.fahrt.strecke)
             if (h.art == FD::Fels && std::fabs(h.pos.x - X) < 5) fels.push_back(h.pos);
-        for (auto& h : x.fahrt.strecke) luft |= h.art == FD::Stamm && std::fabs(h.pos.x - X) < v * .3f;
+        for (auto& h : x.fahrt.strecke) luft |= h.art == FD::Stamm && std::fabs(h.pos.x - X) < v * float(x.fahrtHops()) / 120;
         neu.assign(da.size(), 0);
         for (int c = 0; c < int(da.size()); c++)
             if (da[c])
@@ -192,31 +192,28 @@ int main() {
         printf("  allein %.2f m, zu viert %.2f m\n", weg[0], weg[1]);
         PRUEFE(weg[0] > 2.4f && std::fabs(weg[0] - weg[1]) < .1f);
     }
-    puts("Hüpfen: Wer drückt, sobald der Ring da ist oder bis zu einer halben Sekunde später, kommt immer hinüber");
+    puts("Hüpfen: sofort beim Drücken. Wer drückt, sobald der Ring da ist oder etwas später, kommt immer hinüber");
     for (int st = 0; st < STUFEN; st++) {
-        const int bis[STUFEN] = {36, 30, 20, 10};
+        const int bis[STUFEN] = {26, 18, 14, 14};
         for (int warte = 0; warte <= bis[st]; warte += 2) {
             auto x = nurStaemme(1 + warte % 4, Stufe(st), 5 + warte);
-            int da = 0, rums = 0, sprung = 0;
+            int da = 0, rums = 0, sprung = 0, spaet = 0;
             for (int t = 0; t < 60 * 90 && x.kampf == nr && !x.fahrt.aus; t++) {
                 da = x.fahrtStamm() && x.fahrt.hops < 0 ? da + 1 : 0;
                 E4 e{};
                 e[0].angriff = da == warte + 1;
                 x.tick(e);
-                rums += gab(x, EA::KarrenRumst), sprung += gab(x, EA::KarrenHuepft);
+                rums += gab(x, EA::KarrenRumst), sprung += gab(x, EA::KarrenHuepft), spaet += e[0].angriff && !gab(x, EA::KarrenHuepft);
             }
-            PRUEFE(rums == 0 && sprung >= 3);
+            if (rums || spaet) printf("  Stufe %d, %d Takte nach dem Ring: %d Rumse, %d-mal nicht sofort\n", st, warte, rums, spaet);
+            PRUEFE(rums == 0 && sprung >= 3 && spaet == 0);
         }
-        auto x = nurStaemme(1, Stufe(st), 9);  // wild drücken
-        int rums = 0, staemme = int(x.fahrt.strecke.size());
-        for (int t = 0; t < 60 * 90 && x.kampf == nr && !x.fahrt.aus; t++) {
-            E4 e{};
-            e[0].angriff = t % 12 < 6;
-            x.tick(e);
-            rums += gab(x, EA::KarrenRumst);
-        }
-        printf("  Stufe %d, wild gedrückt: %d Rumse bei %d Stämmen\n", st, rums, staemme);
-        if (st < 2) PRUEFE(rums == 0);
+        auto x = nurStaemme(1, Stufe(st), 9);
+        while (x.fahrt.tempo < 4) x.tick({});
+        x.fahrt.strecke.clear(), x.fahrt.strecke.push_back({FD::Stamm, x.karren.pos + V2{x.fahrt.tempo * 1.1f, 0}});
+        E4 e{};  // viel zu früh: Er springt trotzdem gleich, nicht erst kurz vor dem Stamm
+        e[0].hoch = true, x.tick(e);
+        PRUEFE(gab(x, EA::KarrenHuepft) && x.fahrt.hops >= 0);
     }
     puts("Jede Strecke ist ohne Rums zu schaffen, vor der Rampe liegt nichts");
     for (int st = 0; st < STUFEN; st++) {

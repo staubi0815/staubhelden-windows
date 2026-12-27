@@ -92,6 +92,7 @@ bool Welt::gkSpiel() {
         s.freut[size_t(wer)] = 16, gutschrift(wer, 1);
         if (q.dick && zwei >= 0) s.freut[size_t(zwei)] = 16, gutschrift(zwei, 1);
         melde(EA::GkHops, o, float(wer), El::Kein, {q.y, float(k)});
+        if (q.hops >= HOPSER && !nbMunter()) q.hops = HOPSER - 1;  // hilft gar keiner mit, hüpft es weiter, bis wieder jemand da ist
         if (q.hops >= HOPSER) gkWirft(q, GK_BETT, true);
         else gkWirft(q, q.hops == 1 ? zufall.f(-2.2f, 1.6f) : zufall.f(3.6f, 7.2f), false);
     }

@@ -286,6 +286,9 @@ static void psKamera(const Welt& w, V2& ziel, float& weit) {
     if (const int k = psDecke(w); k >= 0 && w.kampf < 0 && !w.zwei[size_t(k)].offen && fabsf(ziel.x - w.plan.zwei[size_t(k)].griff[0].x - 7) < 9) weit = std::max(weit, 29.f), ziel.x += 1.6f, ziel.z -= 1.4f;
 }
 static void psZeichen(const Welt& w) {
+    static bool gelernt[4] = {};  // Stachelringe: Die Taste steht nur beim ersten da, sie selbst sind rot
+    if (w.takt < 5)
+        for (bool& g : gelernt) g = false;
     if (!psDa(w) || w.wahlZeit || w.gewonnen) return;
     const float T = w.takt;
     if (psInnen(w)) {
@@ -339,8 +342,10 @@ static void psZeichen(const Welt& w) {
             continue;
         }
         for (auto& f : w.gf)
-            if (f.lebt && f.stachel && laenge(f.pos - p.pos) < 5.4f && p.y < .3f) {
+            if (f.lebt && f.stachel && laenge(f.pos - p.pos) < 5.4f) {
                 const bool los = f.wirkt();
+                gelernt[i] |= los && p.y > .3f;
+                if (gelernt[i] || p.y > .3f) continue;
                 if (los && f.ring() > laenge(f.pos - p.pos) + .3f) continue;
                 tastenRing(o, los ? 1.f : 0.f, viewArt[i] == 2, los ? "springen!" : "Gleich springen!", w.takt, false, 2);
                 break;

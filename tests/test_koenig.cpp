@@ -36,7 +36,7 @@ static Welt platz(std::array<int, 4> h, Stufe st, uint32_t saat, bool freunde) {
 static Gegner& koerper(Welt& x) { return x.ge[size_t(x.boss.teil[0])]; }
 static void riese(Welt& x) {  // bis in die zweite Phase
     x.bossTest();
-    for (int t = 0; t < 200; t++) {
+    for (int t = 0; t < 260; t++) {
         for (auto& p : x.sp) p.schutz = 9;
         x.tick(NIX);
     }
@@ -86,32 +86,50 @@ static void angriffe() {
             PRUEFE(drin ? !weh : weh > 0, "im Licht %d: %d Treffer", drin, weh);
         }
     }
-    {  // die liegende Hand ist weich, die Brust hart
-        float weg[2]{};
-        for (int hand = 0; hand < 2; hand++) {
-            Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3, false);
-            riese(x), x.bossTest(3);
-            for (int t = 0; t < 1800 && x.boss.z == BZ::Angriff; t++) x.sp[0].schutz = 9, x.tick(NIX);
-            const int vor = x.boss.leben;
-            for (int t = 0; t < 40; t++) {
-                E4 e{};
-                x.boss.z = BZ::Luecke, x.boss.t = 0;
-                const V2 o = hand && x.boss.teil[1] >= 0 ? x.ge[size_t(x.boss.teil[1])].pos : koerper(x).pos;
-                x.sp[0].pos = o + V2{0, hand ? 1.7f : 2.9f}, x.sp[0].blick = {0, -1}, x.sp[0].schutz = 9;
-                e[0].angriff = t % 10 < 4, e[0].ziel = {0, -1};
-                x.tick(e);
-            }
-            weg[hand] = float(vor - x.boss.leben);
+}
+// Erst die Aufgabe: Kristalle zerschlagen, als Riese den Klangstein in der Faust wecken
+static void aufgaben() {
+    {
+        Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3, false);
+        const int voll = x.boss.leben;
+        int klirr = 0;
+        for (int k = 0; k < 3; k++) PRUEFE(x.koenig.kristall[size_t(k)] >= 0 && x.begehbar(x.ge[size_t(x.koenig.kristall[size_t(k)])].pos, .8f), "Kristall %d fehlt", k);
+        for (int t = 0; t < 30 * TAKT && x.boss.z != BZ::Wanken; t++) {
+            V2 o;
+            E4 e{};
+            if (!x.zielpunkt(0, o)) break;
+            x.sp[0].pos = o + V2{0, 1.3f}, x.sp[0].schutz = 9;
+            e[0].angriff = t % 10 < 4, e[0].ziel = {0, -1};
+            x.tick(e), klirr += war(x, EA::StkSplittert);
+            if (klirr < 3) PRUEFE(x.boss.leben == voll, "Schaden trotz Panzer");
         }
-        PRUEFE(weg[0] > 0 && weg[1] > weg[0] * 1.8f, "Brust %.0f, Hand %.0f", double(weg[0]), double(weg[1]));
+        PRUEFE(klirr == 3 && x.boss.z == BZ::Wanken, "Kristalle: %d, Zustand %d", klirr, int(x.boss.z));
+    }
+    for (int wie = 0; wie < 3; wie++) {  // 0 Y halten, 1 nichts tun, 2 nur draufhauen
+        Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3, false);
+        riese(x);
+        const int voll = x.boss.leben;
+        int faust = 0, kling = 0, steckt = 0, war4 = 0;
+        for (int t = 0; t < 40 * TAKT && x.boss.z != BZ::Wanken; t++) {
+            E4 e{};
+            x.sp[0].schutz = 9, x.sp[0].leben = 9;
+            if (x.koenig.hand.z == 4) {
+                x.sp[0].pos = x.koenig.hand.o + V2{0, 1.9f}, x.sp[0].blick = {0, -1};
+                e[0].sprung = wie == 0, e[0].angriff = wie == 2 && t % 10 < 4;
+            } else x.sp[0].pos = x.feldMitte() + V2{(t / 200 % 2 ? 6.f : -6.f), 6};
+            x.tick(e), faust += war(x, EA::StkFaust), kling += war(x, EA::PanzerKling);
+            steckt += x.koenig.hand.z == 4 && war4 != 4, war4 = x.koenig.hand.z;
+        }
+        PRUEFE(wie ? !faust && x.boss.leben == voll && steckt > 2 : faust == 2 && x.boss.z == BZ::Wanken && x.boss.teil[3] >= 0, "Faust, Weg %d: %d-mal geweckt, steckte %d-mal", wie, faust, steckt);
+        PRUEFE(wie != 2 || kling > 5, "kein Kling an der Faust");
     }
 }
 static void finale() {
     Welt x = platz({0, 1, -1, -1}, Stufe::Mittel, 3, false);
     PRUEFE(x.stkFarbe() < .2f, "am Anfang schon bunt");
     x.bossTest();
-    PRUEFE(x.boss.z == BZ::Wandel && x.haltepunkt == 1, "keine zweite Phase");
-    for (int t = 0; t < 220; t++) x.sp[0].schutz = x.sp[1].schutz = 9, x.tick(NIX);
+    PRUEFE(x.boss.z == BZ::Rappelt && x.haltepunkt == 1, "keine zweite Phase");
+    for (int t = 0; t < 260; t++) x.sp[0].schutz = x.sp[1].schutz = 9, x.tick(NIX);
     PRUEFE(x.koenig.riesig, "nicht gewachsen");
     x.sp[1].z = SZ::Blase;
     x.bossTest();
@@ -208,7 +226,7 @@ int main(int c, char** v) {
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-6-5.json"), "6-5");
     PRUEFE(plan.kampf[KOENIG].boss == BA::Staubkoenig && plan.kampf[SAAL].zwillinge && plan.grau && plan.burg, "Leveldatei");
-    angriffe(), finale(), reste();
+    angriffe(), aufgaben(), finale(), reste();
     puts("Staubkönig: gewonnen, Sekunden gesamt (Riese ab, Sturm ab), Neuversuche");
     for (float k : {.7f, .25f})
         for (int st = 0; st < STUFEN; st++)

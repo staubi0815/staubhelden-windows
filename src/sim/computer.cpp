@@ -37,7 +37,7 @@ static bool ausweichen(const Welt& w, int i, float k, Eingabe& e) {
             V2 q = p.pos + V2{sinus(x), kosinus(x)} * r;
             if (!w.begehbar(q, .5f) || gefaehrlich(q, .5f)) continue;
             e = Eingabe{};
-            e.weg = norm(q - p.pos);
+            e.weg = norm(q - p.pos), e.eilig = true;
             e.sprung = r > 2.4f && k > .4f && w.takt % 40 < 4;
             return true;
         }
@@ -57,7 +57,7 @@ static bool zumLoch(const Welt& w, int i, float k, Eingabe& e) {
         float rand = 1.f / std::max(2.f, l);
         if (a < lo - rand || a > hi + rand) continue;
         e = Eingabe{};
-        if (std::fabs(l - f.loch) > .5f) e.weg = norm(d) * (l < f.loch ? 1.f : -1.f);
+        if (std::fabs(l - f.loch) > .5f) e.weg = norm(d) * (l < f.loch ? 1.f : -1.f), e.eilig = true;
         if (std::fabs(a - jetzt) * l < 3 && std::fabs(l - f.loch) > LOCH && k > .5f) e.sprung = w.takt % 20 < 4;
         return true;
     }
@@ -78,7 +78,7 @@ static bool katapultspiel(const Welt& w, int i, float k, Eingabe& e) {
     auto alle = [](int) { return true; };
     auto ohneStein = [&](int s) { return !w.sp[s].stein; };
     for (auto& d : w.dinge)  // das Seil am Tor
-        if (d.art == DA::Seil && w.seilFrei(d) && !naeher(d.pos, alle) && w.boss.zahl * 37 % 100 < 30 + 60 * k) {
+        if (d.art == DA::Seil && !d.nr && w.seilFrei(d) && !(w.zielFest() && w.zielLaesst(i)) && !naeher(d.pos, alle) && w.boss.zahl * 37 % 100 < 30 + 60 * k) {
             if (w.dingBei(i) >= 0 && w.dinge[w.dingBei(i)].art == DA::Seil)
                 e.sprung = p.oeffnet >= 0 || w.takt % 2;
             else
@@ -216,7 +216,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         V2 ziel = w.feldMitte();
         if (q.sorte == BS::Gold) {
             if (!w.bossKampf() || w.boss.luft || w.boss.z == BZ::Wandel || w.boss.z == BZ::Zieht ||
-                w.boss.z == BZ::Auftritt)
+                w.boss.z == BZ::Auftritt || (w.zielFest() && (w.aufgabe() != ZS::Apfel || w.zielLaesst(i))))
                 continue;
             ziel = w.ge[w.boss.vorn()].pos;
         } else {
@@ -236,7 +236,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         if (best < 1e8f && best > 4) e.weg = norm(hin - p.pos) * .8f;
         return true;
     }
-    if (best > 9 && w.spiel.art == SA::Keins) return false;
+    if (best > 9 && w.spiel.art == SA::Keins && !w.zielFest()) return false;
     const auto& q = w.ge[z];
     const float r = BALL_R[int(q.sorte)] + 1.f;
     V2 zu = norm(hin - q.pos), dort = q.pos - zu * r;
@@ -508,7 +508,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))
         return e;
     if (w.yetiComputer(i, k, e) || w.ritterComputer(i, k, e) || w.golemComputer(i, k, e) || w.einsiedlerComputer(i, k, e) || w.ruedigerComputer(i, k, e) || w.rkComputer(i, k, e) || w.kzComputer(i, k, e) || w.gmComputer(i, k, e) || w.grComputer(i, k, e) || w.btComputer(i, k, e)) return e;
-    if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e)) return e;
+    if (w.tauComputer(i, k, e) || w.kroneComputer(i, k, e) || w.zielComputer(i, k, e)) return e;
     if (katapultspiel(w, i, k, e)) return e;
     if (ballspiel(w, i, k, e)) return e;
     if (p.oeffnet >= 0) {  // angefangene Laterne zu Ende bringen
@@ -608,7 +608,12 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             q.flach || q.gekickt || dahin(q))
             continue;
         if (w.level && w.kampf < 0 && !w.gerade(p.pos, q.pos)) continue;  // steht hinter der Hecke
+        const bool panzer = w.panzerDa(), dran = panzer && w.zielTeil(g);
+        if (panzer && ((q.art == Art::Teil && !dran) || (q.art == Art::Wurzel && w.aufgabe() == ZS::Wurzel))) continue;  // da prallt alles ab
+        if (dran && w.boss.panzer.ast[size_t(g == w.boss.teil[2])] * 2 <= w.astHerzen() && w.zielLaesst(i)) continue;   // den Rest darf ein Mensch
+        if (dran && w.stkRest(g) && w.zielLaesst(i)) continue;
         float d = abstand(q, p.pos), s = d + (q.art == Art::Baum ? 5 : 0);
+        if (dran || (w.hatZiel() && w.boss.z == BZ::Wanken && q.art == Art::Teil)) s -= 7;  // jetzt alle drauf
         if (k > .4f &&
             ((ritter && (q.eis > 0 || q.brand > 0)) || (p.held == Held::Schuetze && (q.eis > 0 || q.netz > 0))))
             s -= 2.f * k;
@@ -663,7 +668,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             e.abwehr = w.takt % 2;
         else {
             V2 d = norm(p.pos - von);
-            e.weg = norm(V2{d.x - d.z * .7f, d.z + d.x * .7f} + norm(mitte - p.pos) * .5f);
+            e.weg = norm(V2{d.x - d.z * .7f, d.z + d.x * .7f} + norm(mitte - p.pos) * .5f), e.eilig = true;
             e.sprung = w.takt % 2;
         }
         return e;
@@ -678,8 +683,10 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         e.weg = norm(d);
     else if (!ritter && !tamo && weit < (klapper ? 2.f : 3.2f))
         e.weg = norm(norm(p.pos - w.ge[z].pos) + norm(mitte - p.pos) * .8f);
-    else
+    else if (ritter || tamo || weit > (klapper ? 3.f : 4.4f) || p.laeuft)
         e.weg = norm(d) * .25f;
+    else  // im richtigen Abstand stehen bleiben und hinschauen
+        e.ziel = norm(d);
     const auto& q = w.ge[z];
     if (kippLiegt(q) && q.t < q.dauer - 20 && weit < 3.4f && zf < .25f + k) {  // hinauf auf den Rücken
         const float l = laenge(d);
@@ -730,8 +737,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     }
     if (!ritter && !tamo && zf < k) e.ziel = norm(d);  // rückwärts gehen und weiter schießen
     if (p.z == SZ::Wurf) {                             // Landepunkt passt, also loslassen
-        e.weg = {};
-        e.abwehr = p.t < 6;
+        w.ringComputer(i, k, w.ge[z].pos, e);
         return e;
     }
     // Aufladen: gute Spieler halten A, wenn mehrere da sind. Wer lädt, hält durch, bis der Schlag voll ist.

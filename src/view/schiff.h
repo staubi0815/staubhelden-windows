@@ -305,11 +305,18 @@ static void golemBild(const Welt& w) {
         }
         if (s.springt[n]) h.hoch = s.hoch[n] > .05f ? 1.1f : 1 - .22f * std::min(1.f, t / 24) + .02f * sinf(T * .9f);
         if (s.liegt[n] && !s.turm) {  // umgefallen, das Rohr zeigt in den Himmel
-            const float f = std::min(1.f, std::min(float(s.liegt[n]) / 12, 1.f));
-            h.kipp = -1.35f * f, h.y = .75f * f, h.roll = .08f * sinf(T * .09f + float(k)), h.ton = GOLDGELB, h.ts = .1f;
-        } else if (b.z == BZ::Wanken)
-            h.roll = .14f * sinf(T * .1f + float(k) * 2), h.zu = w.takt / 20 % 2;
-        if (s.turm) {
+            const float f = b.z == BZ::Rappelt ? 1 - std::min(1.f, t / 30) : std::min(1.f, float(w.takt - s.raus[n]) / 20);
+            h.kipp = -1.35f * f, h.y += .75f * f, h.roll = .08f * sinf(T * .09f + float(k)) + (b.z == BZ::Rappelt ? .1f * sinf(T * .8f) : 0), h.zu = w.takt / 20 % 2 && b.z != BZ::Rappelt;
+            h.ton = b.z == BZ::Wanken ? sigOffenTon(T).c : WHITE, h.ts = b.z == BZ::Wanken ? sigOffenTon(T).s : .1f;
+        } else if (w.panzerDa() && s.laedt[n] == 0) {
+            const SigTon q = sigPanzerTon(zielPrallt);
+            h.ton = q.c, h.ts = q.s, h.roll += .07f * zielPrallt * sinf(zielPrallt * 18);
+        }
+        if (s.liegt[n] && s.turm) {  // purzelt gerade unten heraus
+            const float f = std::min(1.f, float(w.takt - s.raus[n]) / 20);
+            h.kipp = -1.35f * f, h.y += .75f * f, h.ts = .1f, h.ton = WHITE, h.zu = w.takt / 20 % 2;
+        }
+        if (s.turm && !s.liegt[n]) {
             const float neigt = (.02f + .13f * s.wackel) * sinf(T * (.06f + .1f * s.wackel));
             o.x -= neigt * s.hoch[n], h.roll = neigt;
         }
@@ -342,20 +349,21 @@ static void goKugeln(const Welt& w) {
             auto& l = stelle(T_KB_BOMBE, q.o, .3f * fabsf(sinf(float(q.t) * .22f)), atan2f(r.x, r.z), 1.05f);
             l.form[1] = 1 + .1f * sinf(float(q.t) * .44f);
         } else if (q.z == 2) {
-            const bool eilig = rest < 50;
-            const float p = eilig ? .5f + .5f * sinf(T * .7f) : .5f + .5f * sinf(T * .18f);
-            auto& l = stelle(T_KB_BOMBE, q.o, .02f, .2f * sinf(T * .05f), 1.08f + (eilig ? .12f * p : .03f * p), 0, eilig ? Color{255, 80, 60, 255} : GOLDGELB, eilig ? .5f * p : .1f + .08f * p);
-            l.form[3] = .05f * sinf(T * .3f);
+            const bool eilig = rest <= float(GO_EILIG);
+            auto& l = stelle(T_KB_BOMBE, q.o, .02f, .2f * sinf(T * .05f), 1.25f * (eilig ? sigKnalltGross(rest) : 1 + .06f * sigAtem(T)));
+            sigAn(l, eilig ? sigKnalltTon(rest) : sigNutzenTon(T));
+            l.form[3] = eilig ? 0 : .16f * sigWackel(T);
         } else
             stelle(T_KB_BOMBE, q.o, .5f + .3f * sinf(std::min(1.f, float(q.t) / 24) * PI), T * .5f, 1.05f, 0, GOLDGELB, .35f);
     }
 }
 static void golemBoden(const Welt& w) {
     if (!goDa(w)) return;
-    const float puls = .5f + .5f * sinf(w.takt * .18f);
     for (auto& q : w.golem.kugel)
-        if (q.z == 2) kreis(q.o, .06f, .85f + .12f * puls, GOLDGELB, .12f, .14f);
-        else if (q.z) kreis(q.o, .05f, .5f, {40, 30, 62, 120}, .5f, .5f);
+        if (q.z == 1 || q.z == 3) kreis(q.o, .05f, .5f, {40, 30, 62, 120}, .5f, .5f);
+    if (w.boss.z == BZ::Wanken)  // alle drei liegen, auf jeden darf man hauen
+        for (int k = 0; k < 3; k++)
+            if (w.boss.teil[size_t(k)] != w.boss.vorn()) sigOffenBoden(goOrt[k], 1.65f, float(w.takt));
     for (int k = 0; k < 3; k++)
         if (w.golem.hoch[size_t(k)] > .3f && !w.golem.turm) kreis(goOrt[k], .05f, .9f, {40, 30, 62, 130}, .5f, .5f);
 }
@@ -369,7 +377,7 @@ static void golemTaktBild(const Welt& w) {
         goGang[k] = b.z != BZ::Befreit && lief > .006f && s.hoch[size_t(k)] < .05f && !s.turm ? goGang[k] + .22f : 0;
         const float will = atan2f(g.blick.x, g.blick.z);
         goDreh[k] += remainderf(will - goDreh[k], 2 * PI) * (s.turm == 2 ? 1 : .16f);
-        if (s.liegt[size_t(k)] > 12 && w.takt % 16 == k * 5) plus(FA::Stern, g.pos + V2{zf() * 1.4f - .7f, zf() - .5f}, 1.9f, .36f, 30, WHITE, {0, .02f, 0});
+        if (s.liegt[size_t(k)] && b.z != BZ::Rappelt && w.takt % 16 == k * 5) plus(FA::Stern, g.pos + V2{zf() * 1.4f - .7f, zf() - .5f}, 1.9f, .36f, 30, WHITE, {0, .02f, 0});
         if (b.z == BZ::Auftritt && b.t == k * 18 + 26) wackel = std::max(wackel, .4f), ringsum(FA::Staub, g.pos, .2f, 12, .9f, 30, SANDSTAUB, .09f, .03f);
         if (b.z == BZ::Befreit && b.t > 30 && b.t < 900 && (b.t + k * 24) % 72 == 0) {  // Feuerwerk statt Staub
             const Color F[3] = {{255, 130, 120, 255}, {130, 196, 255, 255}, {255, 220, 110, 255}};
@@ -385,16 +393,15 @@ static void golemTaktBild(const Welt& w) {
     }
 }
 static void golemZeichen(const Welt& w) {
-    if (!goDa(w) || w.wahlZeit || goTipp > 6) return;
+    if (!goDa(w) || w.wahlZeit || goTipp > 2) return;
     for (auto& q : w.golem.kugel) {
         if (q.z != 2) continue;
-        bool nah = false;
+        bool nah = false;  // nur bei den ersten Kugeln: die Taste, wenn einer davorsteht
         for (int i = 0; i < 4; i++)
             if (const auto& p = w.sp[size_t(i)]; p.aktiv && !p.computer && viewArt[i] && p.z != SZ::Blase && laenge(p.pos - q.o) < 2.6f && !nah) {
                 const Vector2 v = bildOrt({q.o.x, 2, q.o.z}, kam);
                 nah = true, tastenRing({v.x, std::clamp(v.y - 26, 190.f, 600.f)}, 0, viewArt[i] == 2, "zurück!", int(w.takt), false, 1);
             }
-        if (!nah) hinPfeil(q.o, 1.9f, GOLDGELB, float(w.takt));
     }
 }
 static bool golemEreignis(const Welt& w, const Ereignis& e) {
@@ -416,9 +423,8 @@ static bool golemEreignis(const Welt& w, const Ereignis& e) {
         case EA::GoTrifft: wackel = std::max(wackel, .4f), ringsum(FA::Stern, o, 1.6f, 12, .5f, 36, GOLDGELB, .1f, .09f), ringsum(FA::Staub, o, 1, 14, .9f, 34, MOTTENLILA, .09f, .05f); return true;
         case EA::GoFaellt: sagtEinmal("Plumps!", o, WHITE), ringsum(FA::Staub, o, .2f, 10, .8f, 28, SANDSTAUB, .08f, .03f); return true;
         case EA::GoAuf: plus(FA::Ring, o, .3f, 1.3f, 16, {236, 224, 206, 255}); return true;
-        case EA::GoKling: ringsum(FA::Funke, o, 1, 6, .28f, 16, {255, 236, 190, 255}, .1f, .05f), sagtEinmal(goTipp < 3 ? "Von der Seite!" : "Kling!", o, {214, 224, 244, 255}); return true;
         case EA::GoRumst: wackel = std::max(wackel, .4f), plus(FA::Ring, o, .1f, 2.2f, 18, {255, 240, 210, 255}), ringsum(FA::Staub, o, .2f, 12, .9f, 28, SANDSTAUB, .1f, .03f); return true;
-        case EA::GoTurm: if (!viewRat) melden(w.spielerzahl() > 1 ? "Der Turm! Schlagt zu, bis er wackelt. Springt über die Ringe" : "Der Turm! Schlag zu, bis er wackelt. Spring über die Ringe", GOLDGELB, 150); return true;
+        case EA::GoTurm: sagtEinmal("Alle Mann aufeinander!", o, GOLDGELB); return true;
         case EA::GoRing: wackel = std::max(wackel, .3f), ringsum(FA::Staub, o, .3f, 14, .8f, 26, WHITE, .11f, .02f); return true;
         case EA::GoKippt: wackel = std::max(wackel, .8f), ringsum(FA::Staub, o, .4f, 22, 1.2f, 40, SANDSTAUB, .13f, .05f), ringsum(FA::Stern, o, 2.6f, 14, .55f, 46, GOLDGELB, .11f, .1f), sagtEinmal("Umgepurzelt!", o, GOLDGELB); return true;
         case EA::GoWuetend: wackel = std::max(wackel, .4f); return true;

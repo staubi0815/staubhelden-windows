@@ -119,7 +119,7 @@ static void schlachtBild(const Welt& w) {
         oberVorher = l.ober;
     }
     for (int i = 0; i < 4; i++)
-        if (w.sp[i].aktiv && schneeHeld(w, i)) schneemannBild(w, i);
+        if (w.sp[i].aktiv && schneeHeld(w, i) && !(viewOhne >> i & 1)) schneemannBild(w, i);
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.z == SZ::Blase || l.mann[i] > 0) continue;

@@ -92,13 +92,16 @@ void Welt::sgAblegen(int i, bool wirft) {
     melde(EA::SgWirft, p.pos, float(i), El::Kein, {float(q.art), 0});
 }
 // Wahr: Y oder A hat hier schon gewirkt
-bool Welt::sgHeld(int i, bool neuA, bool neuY) {
+bool Welt::sgHeld(int i, bool neuA, bool neuY, bool winkt) {
     auto& s = strandgut;
     auto& p = sp[i];
     const size_t n = size_t(i);
     s.seit[n]++;
     if (s.traegt[n] < 0) {
         const int b = sgBei(i);
+        if (b < 0 && winkt && p.z == SZ::Frei && !s.fertig && !s.pause && wellenPause <= 0 && blaseBei(i) < 0 && dingBei(i) < 0 &&
+            std::none_of(s.st.begin(), s.st.end(), [&](auto& q) { return q.z == 2 && laenge(sgOrt(q.o) - p.pos) < NAH + 1; }))
+            melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NICHTS), 0});  // knapp davor gilt der Druck gleich noch
         if (b < 0 || !(neuY || p.hebT > 0) || p.z != SZ::Frei || blaseBei(i) >= 0 || s.seit[n] < 6) return false;
         auto& q = s.st[size_t(b)];
         for (auto& k : s.krabbe)

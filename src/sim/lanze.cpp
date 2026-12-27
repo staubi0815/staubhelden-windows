@@ -95,15 +95,9 @@ void Welt::lzHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
     if (r.raus > 0) r.raus--;
     if (r.stoss >= 0 && ++r.stoss > LZ_SENKT + 14 && s.z != 1) r.stoss = -1;
     if (r.hops >= 0 && ++r.hops > LZ_HOPS) r.hops = -1, melde(EA::LzLandet, m + V2{s.x, r.z}, float(i), El::Kein, {std::exchange(r.drueber, false) ? 1.f : 0.f, 0});
-    if (neuB) r.merkt = r.hops < 0 ? 48 : 16;  // etwas zu früh gedrückt zählt auch: Das Pony duckt sich schon
+    if (neuB) r.merkt = 18;  // springt sofort. Kurz vor dem Landen ist schon der nächste Sprung gemeint
     if (r.merkt > 0) r.merkt--;
-    if (los && r.merkt && r.hops < 0 && !r.wackelt && !r.raus) {
-        float nah = 1e9f;
-        for (auto& d : s.dinge)
-            if (const float dx = (d.pos.x - s.x) * float(s.richtung); d.art == 1 && !d.weg && dx > .3f && std::fabs(d.pos.z - r.z) < LZ_HUERDE + .4f) nah = std::min(nah, dx);
-        const float je = std::max(5.f, s.tempo);
-        if (nah > je * .8f || nah < je * .48f) r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
-    }
+    if (los && r.merkt && r.hops < 0 && !r.wackelt && !r.raus) r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
     // A senkt die Lanze. Kurz vor dem Ritter zählt es, und zwar nur einmal. Auf Leicht darf man danach noch einmal
     if (neuA && los && r.stoss < 0 && !r.raus) {
         const int bis = lzBis();

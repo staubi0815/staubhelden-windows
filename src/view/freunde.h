@@ -534,6 +534,9 @@ static bool fdEreignis(const Welt& w, const Ereignis& e) {
         case EA::ZgAuf:
             sagtEinmal("Hui!", o, WHITE);
             return true;
+        case EA::ZgDruckt:  // gemerkt! Im Takt leuchtet es golden
+            ringsum(FA::Funke, o, .9f, e.nach.x > .5f ? 7 : 4, .28f, 16, e.nach.x > .5f ? GOLDGELB : WHITE, .08f, .03f);
+            return true;
         case EA::ZgHuepft:
             zgHuepfte[i] += e.nach.x > .5f;
             ringsum(FA::Funke, o, 1.8f, e.nach.x > 1.5f ? 10 : 5, .35f, 22, e.nach.x > 1.5f ? GOLDGELB : WHITE, .09f, .04f);

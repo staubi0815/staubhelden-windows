@@ -199,30 +199,66 @@ int main() {
         }
         PRUEFE(purzelt && x.ge[i].stapel == 2);
     }
-    puts("Einmal hüpfen, sobald die Taste erscheint. Rumser an Stämmen je Fahrt nach so vielen Takten Zögern:");
-    for (int st = 0; st < 4; st++) {
-        printf("  %d |", st);
-        for (int warte : {0, 6, 12, 18, 24, 99}) {
-            int rums = 0;
-            for (uint32_t s = 1; s <= 10; s++) {
-                Welt x = hang({int(s) % 4, -1, -1, -1}, Stufe(st), s);
-                int seit = -1;
-                for (int t = 0; t < 60 * 60 && x.kampf == nr && !x.verloren; t++) {
-                    const bool da = x.schlStamm(0) > 0 && x.spiel.t > 0;
-                    seit = da ? seit + 1 : -1;
-                    E4 e{};
-                    e[0].angriff = seit == warte;
-                    x.tick(e);
-                    for (auto& q : x.ereignisse)
-                        if (q.art == EA::SchlRumst)
-                            for (auto& d : x.schlitten.strecke)
-                                rums += d.art == SD::Stamm && std::fabs(d.pos.x - q.pos.x) < .01f;
-                }
+    puts("Springen wie zu Fuß: sofort, kurz, lang, doppelt, und in der Luft lenkt man");
+    {
+        const auto leer = [&](int st) {
+            Welt x = hang({0, -1, -1, -1}, Stufe(st), 3);
+            for (int t = 0; t < 400 && x.schlitten.tempo < 7; t++) x.tick({});
+            x.schlitten.strecke.clear(), x.schlitten.tore.clear();
+            return x;
+        };
+        const auto huepfe = [&](int haelt, int nochmal, float lenk) {  // wie hoch, wie lange, wie weit zur Seite
+            Welt x = leer(1);
+            const float z = x.schlitten.r[0].pos.z;
+            std::array<float, 4> aus{};
+            for (int t = 0; t < 90; t++) {
+                E4 e{};
+                e[0].hoch = t < haelt || (nochmal && t >= nochmal && t < nochmal + 12), e[0].weg = {0, lenk};
+                x.schlitten.abstand = 12, x.tick(e);
+                if (t == 1) aus[3] = x.sp[0].y;
+                aus[0] = std::max(aus[0], x.sp[0].y), aus[1] += x.sp[0].y > 0;
+                if (x.sp[0].y > 0) aus[2] = std::fabs(x.schlitten.r[0].pos.z - z);
             }
-            printf(" %2d: %.1f |", warte, rums / 10.f);
-            if (st < 2 && warte < 13) PRUEFE(rums <= 1);  // einer wackelt manchmal noch vom Rempler davor
-        }
-        puts("");
+            return aus;
+        };
+        const auto kurz = huepfe(2, 0, 0), lang = huepfe(20, 0, 0), zwei = huepfe(14, 20, 0), quer = huepfe(20, 0, 1);
+        printf("  kurz %.2f m, lang %.2f m, doppelt %.2f m, in der Luft %.2f m zur Seite\n", kurz[0], lang[0], zwei[0], quer[2]);
+        PRUEFE(kurz[3] > .1f && lang[3] > .1f);  // sofort
+        PRUEFE(lang[0] > 1.1f && kurz[0] < lang[0] - .3f && zwei[0] > lang[0] + .5f && zwei[1] > lang[1] + 12);
+        PRUEFE(quer[2] > 1);
+        for (int st = 0; st < 4; st++)  // auch wenn gleich ein Stamm kommt, springt er sofort, nicht erst später
+            for (float vorher : {.15f, .3f, .45f, .55f}) {
+                Welt x = leer(st);
+                auto& s = x.schlitten;
+                for (auto& r : s.r) r.wackelt = r.schutz = 0;
+                s.strecke.push_back({SD::Stamm, {s.r[0].pos.x + s.tempo * vorher, x.feldMitte().z}});
+                int rums = 0;
+                bool sofort = false;
+                for (int t = 0; t < 70; t++) {
+                    E4 e{};
+                    e[0].hoch = t < 20;
+                    s.abstand = 12, x.tick(e), rums += gab(x, EA::SchlRumst);
+                    if (t == 1) sofort = x.sp[0].y > .1f;
+                }
+                if (!sofort || (rums && vorher < .5f)) printf("  Stufe %d, %.2f s vorher: sofort %d, Rums %d\n", st, vorher, sofort, rums);
+                PRUEFE(sofort && (!rums || vorher > .5f));
+            }
+        int heil[2]{};  // mit dem zweiten Sprung geht es sogar über einen Felsen, mit einem nie
+        for (int doppelt = 0; doppelt < 2; doppelt++)
+            for (int vor = 15; vor <= 45; vor += 3) {
+                Welt x = leer(1);
+                auto& s = x.schlitten;
+                s.strecke.push_back({SD::Fels, {s.r[0].pos.x + s.tempo * float(vor) / 60, s.r[0].pos.z}});
+                int rums = 0;
+                for (int t = 0; t < 90; t++) {
+                    E4 e{};
+                    e[0].hoch = t < 14 || (doppelt && t > 15 && t < 30);
+                    s.abstand = 12, x.tick(e), rums += gab(x, EA::SchlRumst);
+                }
+                heil[doppelt] += !rums;
+            }
+        printf("  über den Felsen: einfach %d, doppelt %d von 11 Zeitpunkten\n", heil[0], heil[1]);
+        PRUEFE(!heil[0] && heil[1] >= 2);
     }
     puts("Wer gar nichts tut, kommt nicht heil unten an, auch auf Leicht nicht");
     for (int st = 0; st < 2; st++)

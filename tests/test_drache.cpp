@@ -60,29 +60,50 @@ static void boss() {
                     x.tick(NIX), weh += x.sp[0].schutz > 50, ha += war(x, EA::DrHa);  // auf Mittel tut nicht jeder Treffer weh
                 }
                 PRUEFE(schutz ? !weh : weh == 1, "Seite %d Schutz %d: %d Treffer", seite, schutz, weh);
-                PRUEFE(ha >= 2 && x.boss.z == BZ::Luecke && x.drache.liegt, "Ha %d, liegt %d", ha, x.drache.liegt);
+                PRUEFE(ha >= 2 && x.boss.z == BZ::Luecke, "Ha %d", ha);
             }
     }
-    {  // oben hart, am Boden weich
-        float weh[2]{};
-        for (int liegt = 0; liegt < 2; liegt++) {
-            Welt x = platz(DRACHE, {0, -1, -1, -1}, Stufe::Mittel, 3, false);
-            const int vor = x.boss.leben;
-            int kling = 0;
-            for (int t = 0; t < 40; t++) {
+    // Fässer: 0 Knallfass an die Nase am Boden, 1 Funkenfass am Boden, 2 Funkenfass in der Luft, 3 Knallfass in der Luft, 4 zu lange gehalten, 5 daneben geworfen
+    for (int fall = 0; fall < 6; fall++)
+        for (int held = 0; held < HELDEN; held++) {
+            const bool funke = fall == 1 || fall == 2, oben = fall == 2 || fall == 3;
+            Welt x = platz(DRACHE, {held, -1, -1, -1}, Stufe::Mittel, 3, false);
+            x.boss.phase = x.haltepunkt = funke ? 1 : 0, x.zielNeu();
+            x.boss.z = BZ::Luecke, x.boss.t = 0, x.boss.dauer = 1 << 20;
+            int hat = -1;
+            for (int t = 0; t < 900 && hat < 0; t++) {  // hinlaufen und mit Y aufheben
                 E4 e{};
-                x.boss.z = BZ::Luecke, x.boss.t = 0, x.drache.liegt = liegt ? 5 : 0;
-                x.sp[0].pos = kopf(x).pos + V2{0, 2.4f}, x.sp[0].blick = {0, -1};
-                e[0].angriff = t % 10 < 4, e[0].ziel = {0, -1};
-                x.tick(e), kling += war(x, EA::DrKling);
+                x.boss.t = 0;
+                for (auto& f : x.faesser)
+                    if (f.z == FZ_LIEGT) x.sp[0].pos = x.dinge[size_t(f.ding)].pos + V2{0, .9f}, x.sp[0].blick = {0, -1}, e[0].sprung = e[0].hilf = t % 10 < 5;
+                x.sp[0].leben = x.sp[0].maxLeben, x.sp[0].schutz = 9;
+                x.tick(e), hat = x.sp[0].last;
             }
-            weh[liegt] = float(vor - x.boss.leben);
-            PRUEFE(liegt ? !kling : kling > 0, "liegt %d: klingt %d-mal", liegt, kling);
+            PRUEFE(hat >= 0 && x.fassDing(hat), "Fall %d Held %d: kein Fass in der Hand", fall, held);
+            const int leben = x.sp[0].leben;
+            int trifft = 0, nein = 0, knall = 0, schmerz = 0, ab = 0;
+            x.sp[0].schutz = 0;
+            if (oben) x.boss.zahl = 0, x.bossTest(5);
+            for (int t = 0; t < 700; t++) {
+                E4 e{};
+                if (!oben) x.boss.t = 0;
+                for (auto& g : x.ge) g.lebt = g.lebt && g.art == Art::Teil;
+                const V2 ort = fall == 5 ? x.drNase() + V2{0, 7.f} : x.drNase() + V2{0, 2.9f};
+                if (fall != 4) x.sp[0].pos = ort, x.sp[0].blick = {0, fall == 5 ? 1.f : -1.f}, x.sp[0].schutz = 9;
+                else x.sp[0].pos = x.feldMitte() + V2{5, 6};
+                if (fall != 4 && t > 20 && (!oben || x.drFliegt())) e[0].angriff = t % 12 < 4;
+                x.tick(e);
+                trifft += war(x, EA::FassTrifft), nein += war(x, EA::ZielNein), knall += war(x, EA::FassKnall), schmerz += war(x, EA::Schmerz), ab += war(x, EA::PanzerAb);
+                if (knall) break;
+            }
+            for (int t = 0; t < 3; t++) x.tick(NIX), trifft += war(x, EA::FassTrifft), ab += war(x, EA::PanzerAb);
+            const bool gut = fall == 0 || fall == 2;
+            PRUEFE(knall == 1 && trifft == gut && ab == gut && nein == (fall == 1 || fall == 3), "Fall %d Held %d: Knall %d, trifft %d, Stück %d, nein %d", fall, held, knall, trifft, ab, nein);
+            PRUEFE(fall == 4 ? schmerz == 1 && x.sp[0].last < 0 : x.sp[0].leben == leben, "Fall %d Held %d: Schmerz %d", fall, held, schmerz);
+            if (gut) PRUEFE(x.boss.z == BZ::Luecke && !x.boss.luft && x.zielFertig() == 1, "Fall %d: Zustand %d", fall, int(x.boss.z));
         }
-        PRUEFE(weh[1] > weh[0] * 2 && weh[0] > 0, "oben %.0f, unten %.0f", weh[0], weh[1]);
-    }
     for (int seite = 0; seite < 3; seite++)
-        for (int a = 0; a < 5; a++) {  // jeder Angriff endet, trifft wen, und der Kopf bleibt auf dem Platz
+        for (int a = 0; a < 6; a++) {  // jeder Angriff endet, trifft wen, und der Kopf bleibt auf dem Platz
             Welt x = platz(DRACHE, {0, -1, -1, -1}, Stufe::Mittel, uint32_t(7 + seite), false);
             x.drache.seite = seite;
             for (int t = 0; t < 60; t++) x.boss.z = BZ::Luecke, x.boss.t = 0, x.tick(NIX);
@@ -91,7 +112,7 @@ static void boss() {
             V2 steh = x.feldMitte() + x.drVor() * (a == 2 ? 3.f : 5.5f) + x.drQuer() * (a == 0 ? 3.4f : a == 3 ? 0.f : .5f);
             if (a == 0 && x.drSchutz(steh)) steh = steh + x.drQuer() * -6.f;
             x.sp[0].pos = steh;
-            x.bossTest(a);
+            x.bossTest(a), x.boss.zahl = 1;
             for (; t < 1200 && x.boss.z == BZ::Angriff; t++) {
                 x.sp[0].pos = steh, x.sp[0].leben = 6, x.sp[0].schutz = 0;
                 x.tick(NIX), weh += war(x, EA::Schmerz);
@@ -102,12 +123,14 @@ static void boss() {
             if (a == 3) PRUEFE(x.drache.seite != seite && !x.boss.luft && kopf(x).z != GZ::Entsteht, "nicht gelandet");
             if (!seite) printf("  Angriff %d: %d Takte, %d Treffer beim Stehenbleiben\n", a, t, weh);
         }
-    {  // Hälfte, Taschentuch, frei
+    {  // drei Runden, Taschentuch, frei
         Welt x = platz(DRACHE, {0, 1, -1, -1}, Stufe::Mittel, 3, false);
         x.bossTest();
-        PRUEFE(x.boss.z == BZ::Wandel && x.haltepunkt == 1, "keine zweite Hälfte");
-        for (int t = 0; t < 220; t++) x.sp[0].schutz = x.sp[1].schutz = 9, x.tick(NIX);
-        x.bossTest();
+        for (int r = 1; r < 3; r++) {
+            PRUEFE(x.boss.z == BZ::Rappelt && x.haltepunkt == r, "keine Runde %d", r + 1);
+            for (int t = 0; t < 280; t++) x.sp[0].schutz = x.sp[1].schutz = 9, x.tick(NIX);
+            x.bossTest();
+        }
         PRUEFE(x.boss.z == BZ::Zieht && x.boss.leben == 1, "kein Taschentuch: Zustand %d", int(x.boss.z));
         for (int t = 0; t < 300; t++) x.tick(NIX);
         PRUEFE(x.boss.z == BZ::Zieht && x.drache.zieht == 0, "zieht von allein");
@@ -240,7 +263,7 @@ int main(int c, char** v) {
         for (float k : {.3f, .6f, .95f})
             for (int n : {1, 2, 4}) {
                 int gut = 0, takte = 0, neu = 0, schmerz = 0, wankt = 0;
-                std::array<int, 5> kam{};
+                std::array<int, 6> kam{};
                 for (int q = 0; q < viel * 2; q++) {
                     Welt x = platz(DRACHE, {q % 5, n > 1 ? (q + 1) % 5 : -1, n > 2 ? (q + 2) % 5 : -1, n > 3 ? (q + 3) % 5 : -1}, Stufe(st), uint32_t(q * 13 + 5), true);
                     for (int t = 0; t < 60 * 60 * 7 && !x.verloren; t++) {
@@ -261,7 +284,7 @@ int main(int c, char** v) {
                 }
                 if (st < 3 && k > .5f && (st < 2 || n > 1 || k > .9f)) PRUEFE(gut == viel * 2, "nur %d von %d geschafft", gut, viel * 2);
                 const double j = .5 / viel;
-                printf("  Stufe %d Können %.2f %d Helden: %d von %d, %3.0f s, neu %.1f, gewankt %.1f, Treffer %.1f, Angriffe %d %d %d %d %d\n", st, double(k), n, gut, viel * 2, takte * j / 60, neu * j, wankt * j, schmerz * j, kam[0], kam[1], kam[2], kam[3], kam[4]);
+                printf("  Stufe %d Können %.2f %d Helden: %d von %d, %3.0f s, neu %.1f, gewankt %.1f, Treffer %.1f, Angriffe %d %d %d %d %d %d\n", st, double(k), n, gut, viel * 2, takte * j / 60, neu * j, wankt * j, schmerz * j, kam[0], kam[1], kam[2], kam[3], kam[4], kam[5]);
             }
     printf("Drache: %d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;

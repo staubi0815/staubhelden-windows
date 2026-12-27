@@ -189,14 +189,12 @@ static int hiebe(Welt& x, int k, float seite, int takte) {
     return vorher - x.boss.leben;
 }
 static void golems(int viel) {
-    {  // drei Körper, vorn dick, hinten weich
-        Welt a = platz({0, -1, -1, -1}, Stufe::Mittel, 3), b = a;
-        a.boss.wankRuhe = b.boss.wankRuhe = 100000;
+    {  // drei Körper, und an allen prallt alles ab
+        Welt a = platz({0, -1, -1, -1}, Stufe::Mittel, 3);
         for (int k = 0; k < 3; k++) PRUEFE(a.boss.teil[size_t(k)] >= 0 && go(a, k).lebt, "Golem %d fehlt", k);
-        const int vorn = hiebe(a, 0, 1, 40), hinten = hiebe(b, 0, -1, 40);
-        PRUEFE(vorn > 0 && hinten * 10 >= vorn * 17, "vorn %d, hinten %d", vorn, hinten);
+        for (int k = 0; k < 3; k++) PRUEFE(hiebe(a, k, 1, 40) == 0 && hiebe(a, k, -1, 40) == 0, "Golem %d nimmt am Panzer Schaden", k);
     }
-    for (int held : {0, 1, 2, 3}) {  // Jeder Held kann eine liegende Kugel zurückschicken. Der Golem fällt um, das kostet ihn Leben
+    for (int held : {0, 1, 2, 3}) {  // Jeder Held kann eine liegende Kugel zurückschicken. Der Golem fällt um und bleibt liegen: ein Stück ist ab
         Welt x = platz({held, -1, -1, -1}, Stufe::Mittel, 3);
         x.golemPruef({0, 2.6f});
         const int leben = x.boss.leben;
@@ -210,14 +208,14 @@ static void golems(int viel) {
             if (x.sp[0].z == SZ::Frei) x.sp[0].blick = {0, -1};
             x.tick(e), zurueck += war(x, EA::GoZurueck), faellt += war(x, EA::GoFaellt);
         }
-        PRUEFE(zurueck == 1 && faellt == 1 && x.boss.leben < leben, "Held %d: zurück %d, fällt %d", held, zurueck, faellt);
+        PRUEFE(zurueck == 1 && faellt == 1 && x.boss.leben == leben && x.zielFertig() == 1, "Held %d: zurück %d, fällt %d", held, zurueck, faellt);
     }
     {  // Bleibt sie liegen, knallt sie: Wer daneben steht, verliert ein Herz, wer weg ist, nicht
         for (float weit : {.9f, 3.f}) {
             Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3);
             x.golemPruef({0, 4});
             int schmerz = 0, knall = 0;
-            for (int t = 0; t < 300 && !knall; t++) {
+            for (int t = 0; t < 420 && !knall; t++) {
                 x.sp[0].pos = x.golem.kugel[0].o + V2{weit, 0}, x.sp[0].leben = 6;
                 x.boss.z = BZ::Luecke, x.boss.t = 0, x.boss.dauer = 99;
                 x.tick(NIX), knall += war(x, EA::GoKnall), schmerz += war(x, EA::Schmerz);
@@ -225,21 +223,39 @@ static void golems(int viel) {
             PRUEFE(knall == 1 && schmerz == (weit < 1), "%.1f m: Knall %d, Schmerz %d", weit, knall, schmerz);
         }
     }
-    {  // Der Turm: steht, kommt von selbst herunter oder kippt durch Schläge
-        for (bool schlag : {false, true}) {
-            Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3);
-            x.boss.leben = x.boss.maxLeben;
-            x.bossTest(2);
-            int steht = 0, kippt = 0, ringe = 0;
-            for (int t = 0; t < 900 && x.boss.z == BZ::Angriff; t++) {
-                x.sp[0].leben = 6, x.sp[0].schutz = 9;
-                E4 e{};
-                x.sp[0].pos = go(x, 0).pos + V2{0, schlag ? 1.7f : 7.f}, x.sp[0].blick = {0, -1};
-                if (schlag) e[0].angriff = t % 10 < 4, e[0].ziel = {0, -1};
-                x.tick(e), steht += x.golem.turm == 2, kippt += war(x, EA::GoKippt), ringe += war(x, EA::GoRing);
-            }
-            PRUEFE(steht > 60 && kippt == schlag && (schlag ? x.boss.lohn && x.boss.z == BZ::Wanken : ringe == 3), "Schlag %d: steht %d, kippt %d, Ringe %d", schlag, steht, kippt, ringe);
+    for (int held = 0; held < HELDEN; held++) {  // Der Turm: Schläge prallen ab, jede Kugel haut unten einen heraus, der dritte bringt das K.O.
+        Welt x = platz({held, -1, -1, -1}, Stufe::Mittel, 3);
+        x.boss.phase = x.haltepunkt = 1, x.zielNeu();
+        x.bossTest(2);
+        int raus = 0, ringe = 0;
+        float hoch = 0;
+        for (int t = 0; t < 1500 && x.boss.z == BZ::Angriff; t++) {
+            auto& p = x.sp[0];
+            p.leben = 6, p.schutz = 9;
+            const GoKugel* da = nullptr;
+            for (auto& q : x.golem.kugel)
+                if (q.z == 2) da = &q;
+            const V2 zu = norm(x.golem.fuss - (da ? da->o : p.pos));
+            p.pos = da ? da->o - zu * 1.3f : x.feldMitte() + V2{0, 7};
+            if (p.z == SZ::Frei) p.blick = zu;
+            E4 e{};
+            e[0].angriff = da && t % 24 < 4, e[0].ziel = zu;
+            x.tick(e), raus += war(x, EA::GoFaellt), ringe += war(x, EA::GoRing), hoch = std::max(hoch, *std::max_element(x.golem.hoch.begin(), x.golem.hoch.end()));
+            if (x.boss.z == BZ::Angriff) PRUEFE(x.zielFertig() == raus, "Stücke %d, raus %d", x.zielFertig(), raus);
         }
+        PRUEFE(raus == 3 && ringe >= 3 && hoch > 3 && x.boss.z == BZ::Wanken && x.golem.liegt[0] && x.golem.liegt[1] && x.golem.liegt[2], "Held %d: raus %d, Ringe %d, hoch %.1f", held, raus, ringe, hoch);
+        for (int t = 0; t < 60; t++) x.sp[0].schutz = 9, x.tick(NIX);
+        for (int k = 0; k < 3; k++)
+            for (int l = 0; l < k; l++) PRUEFE(laenge(go(x, k).pos - go(x, l).pos) > 1.5f, "liegen übereinander");
+        for (int k = 0; k < 3; k++) PRUEFE(hiebe(x, k, 1, 20) > 0 || x.boss.z != BZ::Wanken, "Golem %d ist im K.O. nicht zu treffen", k);
+    }
+    {  // Ohne Kugeln steigt er von selbst wieder herunter
+        Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 3);
+        x.boss.phase = x.haltepunkt = 1, x.zielNeu();
+        x.bossTest(2);
+        int ringe = 0;
+        for (int t = 0; t < 1200 && x.boss.z == BZ::Angriff; t++) x.golem.kugel = {}, x.sp[0].schutz = 9, x.sp[0].leben = 6, x.tick(NIX), ringe += war(x, EA::GoRing);
+        PRUEFE(ringe == 4 && x.boss.z != BZ::Angriff && !x.golem.turm, "Ringe %d", ringe);
     }
     {  // Über den Ring kann man springen
         for (bool hopp : {false, true}) {
