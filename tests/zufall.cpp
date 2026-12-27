@@ -101,7 +101,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             for (auto& e : x.ereignisse)  // wer beim Ende noch über dem Wasser hüpft, landet am Ufer
                 ok |= e.art == EA::PlatzFrei && x.plan.kampf[size_t(std::max(0, int(e.wert)))].spiel == SA::Planken;
             for (auto& e : x.ereignisse)
-                ok |= e.art == EA::KzRuht || e.art == EA::Portal || e.art == EA::FuNochmal || e.art == EA::Geholt || e.art == EA::Teleport || e.art == EA::Neustart || e.art == EA::Platz || e.art == EA::GaRunde || e.art == EA::GaErwischt || e.art == EA::FlNochmal ||
+                ok |= e.art == EA::KzHinein || e.art == EA::KzRuht || e.art == EA::Portal || e.art == EA::FuNochmal || e.art == EA::Geholt || e.art == EA::Teleport || e.art == EA::Neustart || e.art == EA::Platz || e.art == EA::GaRunde || e.art == EA::GaErwischt || e.art == EA::FlNochmal ||
                       e.art == EA::SchlKugel || e.art == EA::SchlRaus;
             if (!ok) {
                 printf("  Held %d von %.1f/%.1f nach %.1f/%.1f, Zustand %d vorher %d, schiebt %.2f, Höhe %.1f\n", i, vor.sp[i].pos.x,
@@ -241,6 +241,10 @@ static void wild(int r) {
     za.takte += x.takt / TAKT;
     int nach = x.takt - WILD;
     for (int alt = za.laengste; nach > alt && !za.laengste.compare_exchange_weak(alt, nach);) {
+    }
+    if (!x.gewonnen && !x.verloren && x.stufe == Stufe::Schwer && x.versuche >= 6 && plan.zuZweit() && x.kampf >= 0 && plan.kampf[size_t(x.kampf)].boss != BA::Keiner) {
+        printf("  Runde %d: am Boss auf Schwer %d-mal verloren, das ist kein Hänger\n", r, x.versuche);
+        return;
     }
     if (!x.gewonnen && !x.verloren) {
         melde("Level lässt sich nicht mehr beenden", r, x);

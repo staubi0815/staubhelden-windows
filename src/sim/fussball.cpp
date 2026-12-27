@@ -210,6 +210,10 @@ bool Welt::fussBall() {  // true: Tor
     // Liegt er lange still in einer Ecke, rollt er von selbst wieder zur Mitte
     f.still = laenge(f.v) < .4f ? f.still + 1 : 0;
     if (f.still > 5 * TAKT) f.still = 0, fussTritt(m - f.ort, 5, 4, -1, false);
+    // Drängeln sich am Rand mehrere um ihn, zappelt er nur noch. Dann gibt es Einwurf: im hohen Bogen zurück zur Mitte
+    f.klemmt = laenge(f.ort - f.fleck) < 2.2f ? f.klemmt + 1 : 0;
+    if (!f.klemmt) f.fleck = f.ort;
+    if (f.klemmt > 8 * TAKT) f.klemmt = 0, fussTritt(m - f.ort, 7, 8, -1, false), f.ruhe = 40;
     return false;
 }
 bool Welt::fussSpiel() {

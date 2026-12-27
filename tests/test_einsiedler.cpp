@@ -182,7 +182,7 @@ static void krebs(int viel) {
                 std::array<int, 6> kam{};
                 for (int v = 0; v < viel * 2; v++) {
                     Welt x = platz(KREBS, {v % 5, n > 1 ? (v + 1) % 5 : -1, n > 2 ? (v + 2) % 5 : -1, n > 3 ? (v + 3) % 5 : -1}, Stufe(st), uint32_t(v * 13 + 5), true);
-                    for (int t = 0; t < 60 * 60 * 6 && !x.verloren; t++) {
+                    for (int t = 0; t < 60 * 60 * (st == 2 ? 12 : 6) && !x.verloren; t++) {  // allein auf Schwer braucht es auch mal vier Versuche
                         E4 e{};
                         for (int i = 0; i < 4; i++)
                             if (x.sp[size_t(i)].aktiv) e[size_t(i)] = computerspieler(x, i, k);

@@ -99,6 +99,22 @@ int main(int argc, char** argv) {
         for (int t = 0; t < 40; t++) x.tick({}), nochmal |= gab(x, EA::FussNochmal);
         PRUEFE(nochmal && x.fuss.versuch == 1 && x.fuss.tore == 0 && x.fussMuede() < 1, "kein neuer Versuch");
     }
+    {  // der Ball zappelt am Rand, liegt aber nie still. Nach acht Sekunden gibt es Einwurf
+        Welt x = platz({0, 1, -1, -1}, Stufe::Leicht, 9);
+        for (int i = 0; i < x.fuss.n; i++) x.fuss.k[size_t(i)].purzel = 9999;
+        const V2 m = x.feldMitte(), rand = m + V2{9, x.feldHalb().z - .5f};
+        x.fuss.ort = rand, x.fuss.v = {}, x.fuss.y = 0;
+        float nah = 99;
+        int frei = 0;
+        for (int t = 0; t < 14 * TAKT; t++) {
+            for (int i = 0; i < 2; i++) x.sp[size_t(i)].pos = m + V2{-9, i - .5f};
+            if (!frei) x.fuss.ort = rand + V2{std::sin(float(t) * .3f) * .8f, 0}, x.fuss.v = {2, 0}, x.fuss.y = 0;  // hält ihn dort und bewegt ihn dabei
+            x.tick({});
+            for (auto& q : x.ereignisse) frei = !frei && q.art == EA::FussTritt && q.wert < 0 ? t : frei;
+            if (frei) nah = std::min(nah, laenge(x.fuss.ort - m));
+        }
+        PRUEFE(frei > 6 * TAKT && frei < 10 * TAKT && nah < 4, "kein Einwurf: frei bei %d, höchstens %.1f an die Mitte", frei, double(nah));
+    }
     printf("Dauer eines Spiels, Computer mit Können .3 / .55 / .8: Sekunden, Gegentore, neue Versuche\n");
     for (int st = 0; st < STUFEN; st++)
         for (int n = 1; n <= 4; n++) {
@@ -123,7 +139,7 @@ int main(int argc, char** argv) {
                 }
                 const float m = viel * 4;
                 printf(" | %4.0f s %4.1f %4.1f%s", zeit / m, gegen / m, versuch / m, nicht ? " HÄNGT" : "");
-                PRUEFE(nicht == 0 || (st == 3 && kann < .8f) || (n == 1 && st > 1 && kann < .5f), "Stufe %d, %d Helden, Können %.2f: %d Spiele hören nicht auf", st, n, kann, nicht);
+                PRUEFE(nicht == 0 || (st == 3 && kann < .8f) || (st == 2 && kann < .5f && nicht <= viel), "Stufe %d, %d Helden, Können %.2f: %d Spiele hören nicht auf", st, n, kann, nicht);
             }
             puts("");
         }

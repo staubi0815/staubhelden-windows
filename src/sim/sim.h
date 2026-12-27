@@ -483,6 +483,8 @@ struct Fussball {
     float y = 0, vy = 0;
     int wer = -1, ruhe = 0, feuer = 0, still = 0;  // wer: Held, ab 10 ein Knochling. ruhe: gerade erst getreten
     int pause = 0, jubel = 0, tore = 0, gegen = 0, fertig = 0, versuch = 0, letzter = -1;  // jubel unter 0: sie
+    V2 fleck;        // hier war der Ball zuletzt, bevor er weiterkam
+    int klemmt = 0;  // so lange kommt er schon nicht mehr davon weg
 };
 // Glühwürmchen fangen
 constexpr int WU_MAX = 40, WU_FALTER = 6, WU_SCHWEIF = 6;
