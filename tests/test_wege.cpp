@@ -189,7 +189,7 @@ int main() {
     }
     {  // Goldherz gibt es in jeder Welle neu, auch nach einem neuen Versuch. In den Spaß-Leveln ruhen die Wege
         Welt x = leer({0, -1, -1, -1});
-        x.pfadSetzen(0, {9, 0, 0}), x.sp[0].goldWeg = true, x.wellenPause = 0;
+        x.pfadSetzen(0, {9, 0, 0}), x.sp[0].goldWeg = true, x.wellenPause = 0, x.schub = 0;
         int sperre = 0;
         lauf(x, 200, [&](int t, E4& e) { e[0].ok = t % 2, sperre += x.wahlZeit > 0; });
         PRUEFE(x.welle == 1 && !x.sp[0].goldWeg && x.kann(0, Kann::Glut) && x.sp[0].pfad[0] == 10);

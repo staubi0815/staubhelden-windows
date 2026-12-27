@@ -66,7 +66,7 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
     c = x;
     for (int q = 0; q < 4; q++) {
         c.sp[q].computer = true;
-        if (q >= faulAb && q < faulBis && q != i) c.sp[q].pos = x.sp[i].pos;
+        if (q >= faulAb && q < faulBis && q != i && x.sp[q].z != SZ::Blase) c.sp[q].pos = x.sp[i].pos;  // zu wem in der Blase muss er wirklich hin
     }
     if (plan.moor && plan.uferBei(x.sp[i].pos) < 0)  // auf den Seerosen stünden sie sonst alle mit auf seinem Blatt, und es wäre voll
         for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
