@@ -235,7 +235,6 @@ static void wsTakt(const Welt& w) {
     tpWeite = fmodf(tpWeite + d, 40 * PI), tpMeter += d;
     const V2 m = w.feldMitte() + V2{TP_X, 0};
     if (w.takt % 5 == 0) plus(FA::Funke, m + V2{-TP_HALB - .3f, (zf() - .5f) * 1.4f}, s.y - TP_HALB * s.neig, .3f, 34, zf() < .5f ? GOLDGELB : SKLILA, {-.1f, (zf() - .5f) * .03f, 0});  // Zauberstaub von der Franse
-    if (w.spiel.eile > .2f && w.takt % 2 == 0) plus(FA::Funke, m + V2{22, 2 - 4 * zf()}, .5f + zf() * 9, .34f, 30, {255, 255, 255, 200}, {-1.f - .5f * w.spiel.eile, 0, 0});  // Fahrtwind
     if (w.takt % 7 == 0) plus(FA::Staub, m + V2{20 * zf() - 4, 3 - 6 * zf()}, .2f + zf() * 7, .22f, 40, mitA(SANDHELL, .6f), {-.16f, 0, 0}, zf() * 360);
     if (s.y < TP_UNTEN + 1.6f && w.takt % 2 == 0) plus(FA::Staub, m + V2{(zf() - .5f) * 4, (zf() - .5f)}, .2f, .5f, 30, WSSAND, {-.09f, .03f, 0}, zf() * 360);
 }
@@ -243,7 +242,7 @@ static void wsKamera(const Welt& w, V2& ziel, float& weit, float& steil, float& 
     oaKamera(w, ziel, weit, steil);
     if (w.plan.pyramide) pyKamera(w, ziel, weit, steil);
     const bool fliegt = tpFliegt(w);
-    if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16 + 1.4f * w.spiel.eile, steil = -3.2f, hoch = 5.1f + .7f * std::max(0.f, w.teppich.y - 5.2f);  // hoch oben steigt sie mit, sonst sitzen alle hinter der Anzeige
+    if (fliegt) ziel = w.feldMitte() + V2{TP_X + 7.9f, 0}, weit = 16, steil = -3.2f, hoch = 5.1f + .7f * std::max(0.f, w.teppich.y - 5.2f);  // hoch oben steigt sie mit, sonst sitzen alle hinter der Anzeige
     if (fliegt != tpWar) tpWar = fliegt, tuWisch = w.spiel.art == SA::Teppich || fliegt ? 1.f : tuWisch, kMitte = ziel, kWeit = weit, kSteil = steil, kHoch = hoch;  // hinter der Blende umsetzen
 }
 static void wsZeichen(const Welt& w) {
@@ -254,9 +253,9 @@ static void wsZeichen(const Welt& w) {
     viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
     viewText(TextFormat("Kristalle %d", s.kristalle), 150, 48, 24, WHITE, 1);
     kuStand(std::clamp(s.fahrt / std::max(1.f, s.bis), 0.f, 1.f), GOLDGELB, 150, 82, 200);
-    viewText("Fäden", 1036, 18, 24, WHITE, 1);
+    viewText("Fäden", 1032, 18, 24, WHITE, 1);
     for (int k = 0; k < s.voll; k++) {  // je Leben ein bunter Faden
-        const float x = 1064 - float(s.voll - 1 - k) * 22, z = sinf(float(w.takt) * .1f + k) * 2;
+        const float x = 1032 + (float(k) - float(s.voll - 1) / 2) * 26, z = sinf(float(w.takt) * .1f + k) * 2;
         const Color c = k < s.faden ? k % 2 ? GOLDGELB : Color{240, 92, 104, 255} : Color{70, 60, 90, 200};
         DrawRectangleRounded({x - 8, 48, 16, 40}, .6f, 4, {40, 30, 62, 200});
         DrawLineEx({x, 52}, {x + z, 68}, 7, c), DrawLineEx({x + z, 67}, {x - z, 84}, 7, c);
@@ -361,8 +360,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             melden(TextFormat("%s hängt an der Franse!", HN[int(w.sp[size_t(i)].held)]), SPF[i], 80);
             return true;
         case EA::TpStreift:
-            for (int k = 0; k < 8 + 8 * (e.wert > .5f); k++) plus(FA::Staub, o + V2{(zf() - .5f) * 4, (zf() - .5f)}, .2f, .7f, 34, WSSAND, {-.05f, .05f + .05f * zf(), 0}, zf() * 360);
-            wackel = std::max(wackel, e.wert > .5f ? .25f : .08f);
+            for (int k = 0; k < 8; k++) plus(FA::Staub, o + V2{(zf() - .5f) * 4, (zf() - .5f)}, .2f, .7f, 34, WSSAND, {-.05f, .05f + .05f * zf(), 0}, zf() * 360);
             return true;
         case EA::TpGeier:
             melden("Ein Geier! Er will Kristalle", GOLDGELB, 80);
@@ -377,7 +375,7 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Zweite Strecke: durch das Felsentor!" : "Letzte Strecke: Vorsicht, Gewitterwolken!", GOLDGELB, 110);
             return true;
         case EA::TpNochmal:
-            melden(e.nach.x > .5f ? "Nicht einschlafen! B hält den Teppich oben" : e.wert < 2.5f ? "Zerfranst! Noch einmal, mit mehr Fäden" : "Zerfranst! Gleich noch einmal", {255, 170, 150, 255}, 120);
+            melden(e.wert < 2.5f ? "Zerfranst! Noch einmal, mit mehr Fäden" : "Zerfranst! Gleich noch einmal", {255, 170, 150, 255}, 120);
             return true;
         case EA::TpSprung:
         case EA::TpFertig:

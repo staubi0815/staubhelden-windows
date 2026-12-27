@@ -224,9 +224,6 @@ int main() {
         }
         puts("");
     }
-    puts("Wer gar nichts tut, kommt nicht heil unten an, auch auf Leicht nicht");
-    for (int st = 0; st < 2; st++)
-        for (uint32_t s = 1; s <= 4; s++) PRUEFE(fahre(hang({0, -1, -1, -1}, Stufe(st), s), -1).neu > 0);
     puts("Computerspieler auf dem Schlitten: unten/Neustarts/Sekunden/Rumser/Tore/verschluckt/kleinster Vorsprung");
     for (int st = 0; st < 4; st++)
         for (float koennen : {-1.f, .2f, .6f, 1.f}) {

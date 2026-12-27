@@ -117,7 +117,7 @@ static bool wertEreignis(const Welt& w, const Ereignis& e) {
         case EA::WertLos: {
             const auto& r = w.wertung.regel;
             const std::string zeit = uhrzeit(r.dauer[size_t(w.stufe)] * TAKT);
-            melden(r.art == WA::Zeit ? "Schnell und ohne Fehler!" : r.art == WA::Strecke ? "Sammelt Kristalle! Fehler kosten welche" : w.wertung.art == SA::Fussball ? (zeit + " Minuten: Schießt viele Tore!").c_str() : (zeit + " Minuten: Sammelt, so viel ihr könnt!").c_str(), GOLDGELB, 110);
+            melden(r.art == WA::Zeit ? "Schnell und ohne Fehler!" : r.art == WA::Strecke ? "Sammelt Kristalle! Fehler kosten welche" : w.wertung.art == SA::Fussball ? (zeit + " Minuten: Schießt viele Tore!").c_str() : (zeit + " Minuten: Sammelt, so viel ihr könnt!").c_str(), GOLDGELB, 200);
             return true;
         }
         case EA::WertKnapp:

@@ -331,33 +331,26 @@ static void gmZeichen(const Welt& w) {
         viewText(tuba ? "Die Tuba" : TextFormat("Blank: %d von %d", ZP_ZAEHNE - staubig, ZP_ZAEHNE), 150, 48, 24, WHITE, 1);
         kuStand(tuba ? s.zug : float(ZP_ZAEHNE - staubig) / float(ZP_ZAEHNE), tuba ? GOLDGELB : GMWASSER, 150, 82, 200);
         const float x = w.zpWelle();
-        std::vector<Vector2> belegt;  // stehen zwei nebeneinander, rückt der zweite Hinweis nach oben
         for (int i = 0; i < MAX_SPIELER; i++) {
             const auto& p = w.sp[size_t(i)];
             if (!p.aktiv || p.computer || !viewArt[i] || p.z != SZ::Frei) continue;
-            const Vector2 m = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
-            Vector2 o{std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 190.f, 560.f)};
+            const Vector2 m = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam), o{std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 190.f, 560.f)};
             const bool quer = viewArt[i] == 2;
-            for (auto& b : belegt)
-                if (std::fabs(b.x - o.x) < 210 && std::fabs(b.y - o.y) < 64) o.y = b.y - 64 < 130 ? b.y + 74 : b.y - 64;
             if (s.welle && x < 1e8f && p.pos.x < x && p.pos.x > x - 6) {
-                tastenRing(o, 0, quer, "über die Welle!", w.takt, false, 2), belegt.push_back(o);
+                tastenRing(o, 0, quer, "über die Welle!", w.takt, false, 2);
                 continue;
             }
             if (tuba) {
                 if (s.welle || laenge(p.pos - w.zpTuba()) > ZP_ZIEHT) continue;
-                if (!s.offen && !s.zieht[size_t(i)]) continue;  // „warten" steht schon oben
-                belegt.push_back(o);
-                if (w.zpGleichZu() && s.zieht[size_t(i)]) viewText("Gleich loslassen …", o.x, o.y, 30, GOLDGELB, 1);
-                else if (s.offen) tastenRing(o, s.zug, quer, "zieht!", w.takt, false, 0);
-                else viewText("Loslassen!", o.x, o.y, 34, {255, 120, 104, 255}, 1);
+                if (s.offen) tastenRing(o, s.zug, quer, "zieht!", w.takt, false, 0);
+                else viewText(s.zieht[size_t(i)] ? "Loslassen!" : "Warten …", o.x, o.y, 30, s.zieht[size_t(i)] ? Color{255, 120, 104, 255} : WHITE, 1);
                 continue;
             }
             int k = -1;
             float nah = ZP_GREIFT;
             for (int q = 0; q < ZP_ZAEHNE; q++)
                 if (const float l = laenge(p.pos - w.zpZahn(q)); s.schmutz[size_t(q)] > 0 && l < nah) nah = l, k = q;
-            if (k >= 0) belegt.push_back(o), tastenRing(o, s.putzt[size_t(i)] >= 0 ? 1 - s.schmutz[size_t(k)] : 0, quer, s.putzt[size_t(i)] >= 0 ? "schrubb, schrubb!" : "putzen: halten!", w.takt, false, 0);
+            if (k >= 0) tastenRing(o, s.putzt[size_t(i)] >= 0 ? 1 - s.schmutz[size_t(k)] : 0, quer, s.putzt[size_t(i)] >= 0 ? "schrubb, schrubb!" : "putzen: halten!", w.takt, false, 0);
         }
     }
     if (gmBlende > .01f) DrawRectangle(0, 0, 1280, 720, {40, 14, 34, (unsigned char)(255 * std::min(1.f, gmBlende))});
@@ -370,7 +363,6 @@ static bool zpZeile(const Welt& w) {
              : w.wellenPause > 0              ? "Zähneputzen"
              : s.welle && w.zpWelle() > 1e8f  ? "Er spült gleich! Eine Welle kommt!"
              : s.welle                        ? "Springt mit B über die Welle!"
-             : w.zpGleichZu()                 ? "Gleich macht er zu …"
              : w.zpTubaRunde()                ? (s.offen ? (viele ? "Aaaaaa! Zieht alle mit Y!" : "Aaaaaa! Zieh mit Y!") : "Mmmh! Maul zu: loslassen und warten!")
              : w.spiel.runde == 1             ? (viele ? "Putzt jeden Zahn blank!" : "Putz jeden Zahn blank!")
                                               : "Zuckerschleime! Haut sie weg, sonst kleben sie die Zähne zu!",

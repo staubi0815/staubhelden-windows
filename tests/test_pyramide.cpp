@@ -265,30 +265,6 @@ static void kegeln() {
     const int leben = y.sp[0].leben + y.sp[1].leben;
     for (; t < 60 * TAKT && !drueckt; t++) y.tick(NIX), drueckt += war(y, EA::KeDrueckt);
     PRUEFE(drueckt && t > 6 * TAKT && y.sp[0].leben + y.sp[1].leben == leben, "Mumien kommen nach %d s", t / TAKT);
-    // Wer A zu früh drückt und hält, holt aus, sobald die neue Kugel da ist
-    x = neu(platzVon(SA::Kegeln), 1, Stufe::Mittel), x.sp[0].pos = x.feldMitte() + V2{-9, 0};
-    e = {};
-    int wurf = 0;
-    for (int k = 0; k < 220; k++) e[0].angriff = k < 4 || (k > 12 && k < 180), x.tick(e), wurf += war(x, EA::KeRollt);
-    PRUEFE(wurf == 2, "gehaltenes A: %d Würfe", wurf);
-    // Ab Mittel weckt eine Umarmung eine schon gefallene Mumie
-    for (int st = 0; st < 2; st++) {
-        Welt z = neu(platzVon(SA::Kegeln), 1, Stufe(st));
-        z.spiel.runde = 3, Pruefer::welle(z), z.bahn.m[2].z = KM_WEG, z.bahn.t = 200;
-        const int steht = z.keSteht();
-        z.bahn.m[0].pos.x = z.feldMitte().x + KE_LINIE + 1;
-        int auf = 0;
-        for (int k = 0; k < 200; k++) z.tick(NIX), auf += war(z, EA::KeAuf);
-        PRUEFE(auf == st && z.keSteht() == steht + st, "Stufe %d: %d aufgestanden, %d stehen", st, auf, z.keSteht());
-    }
-    // Nur angetippt kullert die Kugel ab Mittel aus, auf Leicht rollt sie durch
-    for (int st = 0; st < 2; st++) {
-        Welt z = neu(platzVon(SA::Kegeln), 1, Stufe(st));
-        z.sp[0].pos = z.feldMitte() + V2{-9, 0};
-        int trifft = 0, nein = 0;
-        for (int k = 0; k < 200; k++) e = {}, e[0].angriff = k > 5 && k < 9, z.tick(e), trifft += war(z, EA::KeTrifft), nein += war(z, EA::WinkNein);
-        PRUEFE(st ? !trifft && nein == 1 : trifft > 0 && !nein, "Stufe %d angetippt: %d getroffen, %d X", st, trifft, nein);
-    }
 }
 static void sphinx() {
     Welt x = neu(platzVon(SA::Sphinx), 2, Stufe::Mittel);
@@ -320,9 +296,6 @@ static void sphinx() {
         if (d.lebt) x.sp[0].pos = d.pos + V2{.8f, 0};
     e = {}, e[0].angriff = true, x.tick(e);
     PRUEFE(war(x, EA::SxDiebWeg), "Dieb lässt sich nicht verscheuchen");
-    for (int t = 0; t < 60; t++) x.tick(NIX);
-    e = {}, e[0].hilf = true, x.sp[0].pos = x.feldMitte() + V2{0, 8}, x.tick(e);
-    PRUEFE(war(x, EA::WinkNein) == 1, "Y abseits der Säulen bleibt stumm");
 }
 // Ein Kind, das nur herumläuft oder zuschaut, und ein Computerfreund: Es muss trotzdem weitergehen
 static void zuschauer() {

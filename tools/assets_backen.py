@@ -1878,21 +1878,10 @@ def burg():
     stern = [ei((math.cos(a) * r, math.sin(a) * r, s * .985), (g, g, .03), GO, 8) for s in (-1, 1) for a, r, g in [(0, 0, .13)] + [(k * math.pi / 4, .26, .06) for k in range(8)]]
     niete = [kugel((math.cos(a) * .985 * c, math.sin(a) * .985 * c, y), .04, GO, 1, 6) for k in range(10) for a in (k * math.pi / 5,) for y in (-.45, 0, .45) for c in (math.sqrt(1 - y * y),)]
     bau('sk_kugel', [(P, N, C)] + stern + niete)
-    # Loch in der Kugel, Radius 1, gewölbt wie sie: heller Bruchrand, innen immer dunkler
-    z = np.random.default_rng(8); n = 18; zack = [z.uniform(.94, 1.08) for _ in range(n)]
-    def ring(r1, h1, r2, h2, farbe, zackig):  # von innen nach außen, Höhe h über der Wölbung
-        P, N, C = [], [], []
-        def pt(r, h, k): w = 2 * math.pi * k / n; q = r * (zack[k % n] if zackig else 1); return np.array([math.cos(w) * q, h - .08 * q * q, math.sin(w) * q])
-        for k in range(n):
-            e = [pt(r1, h1, k), pt(r1, h1, k + 1), pt(r2, h2, k + 1), pt(r2, h2, k)]
-            for f in ((0, 1, 2), (0, 2, 3)):
-                q = [e[i] for i in f]; m = np.cross(q[1] - q[0], q[2] - q[0]); l = np.linalg.norm(m)
-                if l < 1e-6: continue
-                m = m / l * (1 if m[1] >= 0 else -1)
-                if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), m) < 0: q = [q[0], q[2], q[1]]
-                P += q; N += [m] * 3; C += [tuple(farbe) + (255,)] * 3
-        return P, N, C
-    bau('sk_loch', [ring(0, .07, .5, .07, (24, 16, 40), 0), ring(.5, .07, .74, .08, (42, 30, 66), 0), ring(.74, .08, .92, .1, (74, 56, 108), 1), ring(.92, .16, 1.06, .16, (250, 240, 224), 1), ring(1.06, .16, 1.2, 0, (150, 144, 174), 1)])
+    # Balken quer durch die Halle, zwei Meter lang entlang z, rot und weiß. Pfosten einen Meter hoch
+    RO, CR = (232, 92, 84), (250, 240, 224)
+    bau('sk_balken', [ast((0, 0, -1 + k * .5), (0, 0, -.5 + k * .5), .3, .3, (RO, CR)[k % 2], 10) for k in range(4)])
+    bau('sk_pfosten', [kasten((0, .5, 0), (.32, .5, .32), H1), kasten((0, .94, 0), (.42, .05, .42), GO), kasten((0, .04, 0), (.5, .05, .5), S3)])
     # Säule, einen Radius breit und einen Meter hoch: wird auf die Höhe der Kugel gestreckt
     L = [scheibe(0, .07, 1.25, 1.2, S3, S2, 14), scheibe(.93, .07, 1.2, 1.28, S3, S2, 14)]
     L += [scheibe(.07 + k * .1433, .1433, .98 + .03 * (k % 2), .98 + .03 * (k % 2), (S2, S1)[k % 2], S1, 14) for k in range(6)] + [scheibe(.45, .045, 1.07, 1.07, GO, GO, 14)]

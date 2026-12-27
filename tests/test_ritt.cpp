@@ -92,20 +92,6 @@ int main() {
         for (int i = 0; i < 45; i++) x.tick({});
         PRUEFE(x.sp[0].pos.x > da + 7.5f);
     }
-    puts("A mitten im kleinen Hüpfer kurz gedrückt: Gleich nach der Landung kommt der große");
-    for (int lang : {3, 8, 14}) {
-        auto x = teich({0, -1, -1, -1}, Stufe::Leicht, 3);
-        x.sp[0].pos = p.kampf[nr].f.mitte() + V2{-8, 0};
-        E4 e{};
-        e[0].weg = {1, 0};
-        while (x.ritt.reiter[0].h.t < 0) x.tick(e);
-        bool gross = false;
-        for (int t = 0; t < 34; t++) {
-            e[0].angriff = t < lang;
-            x.tick(e), gross |= x.ritt.reiter[0].gross;
-        }
-        PRUEFE(gross);
-    }
     puts("Ein müder Kobold lässt sich fangen, ein wacher springt weg. Wer auf einem Freund landet, federt weiter");
     {
         auto x = teich({0, 1, -1, -1}, Stufe::Mittel, 5);

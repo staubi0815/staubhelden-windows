@@ -6,7 +6,7 @@
 namespace sim {
 namespace {
 constexpr float LAEUFT = 6.6f, FANG[STUFEN] = {1.5f, 1.3f, 1.15f, 1.0f}, FENSTER_X = -10.9f, FENSTER_Y = 8.6f, DICK_NAH = 1.7f;
-constexpr int VIELE[STUFEN] = {5, 7, 9, 12}, ZUGLEICH[STUFEN] = {1, 2, 2, 3}, ABSTAND[STUFEN] = {135, 100, 84, 66}, MOOS = 46, PLATT = 70, HOPSER = 3, UMSONST = 4, HOPP = 22;
+constexpr int VIELE[STUFEN] = {5, 7, 9, 12}, ZUGLEICH[STUFEN] = {1, 2, 2, 3}, ABSTAND[STUFEN] = {135, 100, 84, 66}, MOOS = 46, PLATT = 70, HOPSER = 3, UMSONST = 4;
 constexpr float ZEIT[STUFEN] = {1.12f, 1.f, .94f, .88f};
 }  // namespace
 bool Welt::gkLaeuft() const { return spiel.art == SA::Gluehkinder && kampf >= 0 && !gewonnen; }
@@ -123,7 +123,7 @@ bool Welt::gkSpiel() {
     gkRunde();
     return true;
 }
-bool Welt::gkHeld(int i, const Eingabe& e, bool neu) {
+bool Welt::gkHeld(int i, const Eingabe& e) {
     auto& p = sp[size_t(i)];
     auto& s = stube;
     const size_t n = size_t(i);
@@ -134,11 +134,8 @@ bool Welt::gkHeld(int i, const Eingabe& e, bool neu) {
         s.richtung[n] = e.weg.x > 0 ? 1 : -1, p.laeuft = true;
     }
     p.pos = feldMitte() + V2{s.x[n], 0};
-    s.steht[n] = s.richtung[n] ? 0 : s.steht[n] + 1;
-    if (s.richtung[n]) p.blick = norm({float(s.richtung[n]), .25f});
-    else if (s.steht[n] > 20 || s.t < 2) p.blick = {0, 1};  // erst wer wirklich stehen bleibt, schaut nach vorn
-    if (neu && !s.platt[n] && !s.hopp[n] && wellenPause <= 0) s.hopp[n] = HOPP, melde(EA::BuHopp, p.pos, float(i));
-    if (s.hopp[n]) s.hopp[n]--, p.y = .45f * std::sin(3.1416f * float(s.hopp[n]) / HOPP);
+    p.blick = s.richtung[n] ? V2{float(s.richtung[n]), .25f} : V2{0, 1};
+    p.blick = norm(p.blick);
     return true;
 }
 bool Welt::gkComputer(int i, float koennen, Eingabe& e) const {

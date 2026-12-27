@@ -60,13 +60,13 @@ void Welt::krSchlag(int i) {
         if (const float d = laenge(sp[i].pos - krOrt(n)); d < nah) nah = d, k = n;
     if (k < 0) return;
     sp[i].blick = norm(krOrt(k) - sp[i].pos);
-    if (q.z != KL::Spielt || q.ruht[size_t(k)] > 0) return melde(EA::KrKlonk, krOrt(k), float(k), El::Kein, {float(i), q.z == KL::Zeigt || q.z == KL::Falsch ? 1.f : 0.f});  // 1: noch zuschauen
+    if (q.z != KL::Spielt || q.ruht[size_t(k)] > 0) return melde(EA::KrKlonk, krOrt(k), float(k));
     const int soll = q.folge[size_t(q.schritt)];
     q.ruht[size_t(k)] = RUHT, q.wer = i;
     if (!(soll >> k & 1)) {
         if (q.eben[size_t(k)] > 0) return melde(EA::KrKlonk, krOrt(k), float(k));  // doppelt gedrückt oder zwei Freunde kurz nacheinander: kein Fehler
         q.z = KL::Falsch, q.t = 0, q.fehler++, q.patzer++;
-        melde(EA::KrFalsch, krOrt(k), float(k), El::Kein, {float(i), 0});
+        melde(EA::KrFalsch, krOrt(k), float(k));
         return;
     }
     q.leuchtet[size_t(k)] = 26, q.eben[size_t(k)] = EBEN, q.t = 0;
@@ -105,7 +105,7 @@ bool Welt::krSpiel() {
             return true;
         }
         case KL::Spielt:
-            if (q.hat && q.t > ZUGLEICH + 60 * std::clamp(q.spaet - 1, 0, 5)) q.hat = 0, q.t = 0, q.spaet++, melde(EA::KrKlonk, feldMitte(), 0, El::Kein, {-1, 2});  // der zweite kam zu spät, noch einmal beide
+            if (q.hat && q.t > ZUGLEICH + 60 * std::clamp(q.spaet - 1, 0, 5)) q.hat = 0, q.t = 0, q.spaet++, melde(EA::KrKlonk, feldMitte(), 0);  // der zweite kam zu spät, noch einmal beide
             if (krZeit() && q.t > krZeit()) {  // zu lange überlegt: Er spielt es noch einmal vor, das zählt nicht als Fehler
                 krZeigen(30);
                 melde(EA::KrNochmal, feldMitte());

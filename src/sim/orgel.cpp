@@ -144,8 +144,8 @@ bool Welt::ogSpiel() {
     auto& o = orgel;
     auto& s = spiel;
     for (int& k : o.klingt) k = std::max(0, k - 1);
-    for (int i = 0; i < MAX_SPIELER; i++) {  // wer steht worauf und seit wann. Ein Hopser auf der Taste zählt mit
-        const int k = sp[i].aktiv && sp[i].y < 2 ? ogAuf(sp[i].pos) : -1;
+    for (int i = 0; i < MAX_SPIELER; i++) {  // wer steht worauf und seit wann
+        const int k = sp[i].aktiv && sp[i].y < .12f ? ogAuf(sp[i].pos) : -1;
         auto &a = o.auf[size_t(i)], &seit = o.seit[size_t(i)];
         seit = k == a ? seit + 1 : 0;
         if (k >= 0 && k != a) melde(EA::OgTritt, sp[i].pos, float(k));
@@ -220,15 +220,7 @@ bool Welt::ogSpiel() {
         }
     }
     if (offen || o.t < o.note.back().wann + 50) return true;
-    const float quote = o.soll ? float(o.getroffen) / o.soll : 1.f;
-    // Auf Leicht geht das letzte Blatt nie verloren. Dafür kommt der Teil noch einmal, wenn kaum ein Ton saß. Spielt niemand, kommt er auf jeder Stufe noch einmal
-    const bool nochmal = !gelenkt() || (stufe == Stufe::Leicht && quote < .34f && o.wieder < 2);
-    melde(EA::OgTeil, feldMitte(), float(s.runde), El::Kein, {quote, nochmal ? 1.f : 0.f});
-    if (nochmal) {
-        o.wieder++, o.lob = false, o.pause = RUHE, o.blatt = o.voll;
-        return true;
-    }
-    o.wieder = 0;
+    melde(EA::OgTeil, feldMitte(), float(s.runde), El::Kein, {o.soll ? float(o.getroffen) / o.soll : 1.f, 0});
     if (letzteRunde(3)) {
         o.finale = 1, o.kette = 0;
         o.reihen.fill(spielerzahl() > 2 ? 3 : spielerzahl() > 1 ? 2 : 1), o.neu.fill(60);

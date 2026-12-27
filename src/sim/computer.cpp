@@ -181,7 +181,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         e.ziel = norm(d);
         // je besser, desto öfter trifft er den Augenblick
         const bool klappt = float(((uint32_t(q.zahl) * 2654435761u + i * 40503u) >> 16) % 100) < 45 + 55 * k;
-        if (laenge(d) < (nahkampf ? 2.1f : 4.5f) && q.t > 14 && klappt && (w.stufe == Stufe::Leicht || q.dauer - q.t <= w.apfelHaengt() + 8)) e.angriff = w.takt % 6 < 3;
+        if (laenge(d) < (nahkampf ? 2.1f : 4.5f) && q.t > 14 && klappt) e.angriff = w.takt % 6 < 3;
         return true;
     }
     if (w.spiel.art == SA::Tennis) {  // verteilt auf die nächsten Würfe warten
@@ -196,23 +196,12 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         if (g.lebt && !steht(g.art) && g.z != GZ::Entsteht && !g.flach && !g.gekickt && w.spiel.art != SA::Keins &&
             abstand(g, p.pos) < 4)
             return false;
-    // liegende Kugel. Wer schon zu ihr unterwegs ist, behält sie. Stehen zwei dicht an ihr, nimmt sie immer derselbe
-    auto weg = [&](int s, V2 o) {
-        const auto& q = w.sp[size_t(s)];
-        const V2 d = o - q.pos;
-        const float l = laenge(d), v = laenge(q.gleit);
-        return l < 3.2f ? 2.4f : l - (v > .5f ? .8f * std::max(0.f, punkt(q.gleit, d) / (v * l)) : 0.f);
-    };
-    auto vergeben = [&](V2 o) {
-        for (int s = 0; s < MAX_SPIELER; s++)
-            if (s != i && w.sp[size_t(s)].aktiv && w.sp[size_t(s)].z != SZ::Blase && weg(s, o) + (s < i ? 0.f : .01f) < weg(i, o)) return true;
-        return false;
-    };
+    // liegende Kugel
     float best = 1e9f;
     V2 hin;
     for (int g = 0; g < MAX_GEGNER; g++) {
         auto& q = w.ge[g];
-        if (!q.lebt || q.art != Art::Ball || q.z == GZ::Ansage || laenge(q.schub) > 2.5f || vergeben(q.pos)) continue;
+        if (!q.lebt || q.art != Art::Ball || q.z == GZ::Ansage || laenge(q.schub) > 2.5f || naeher(q.pos)) continue;
         V2 ziel = w.feldMitte();
         if (q.sorte == BS::Gold) {
             if (!w.bossKampf() || w.boss.luft || w.boss.z == BZ::Wandel || w.boss.z == BZ::Zieht ||
@@ -225,7 +214,7 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
                 if (d.art == DA::Brunnen && w.begehbar(d.pos) && laenge(d.pos - q.pos) < nah)
                     nah = laenge(d.pos - q.pos), ziel = d.pos;
         }
-        const float s = weg(i, q.pos) - (q.sorte == BS::Gold ? 3 : 0);
+        const float s = laenge(q.pos - p.pos) - (q.sorte == BS::Gold ? 3 : 0);
         if (s < best) best = s, z = g, hin = ziel;
     }
     if (z < 0) {
@@ -258,20 +247,18 @@ static bool ballspiel(const Welt& w, int i, float k, Eingabe& e) {
         return true;
     }
     if (laenge(d) > .4f && !(laenge(b) < r + .6f && punkt(norm(b), zu) > .93f)) {
-        // nicht durch die Kugel hindurch, sondern in weichem Bogen um sie herum, notfalls auch einmal andersherum
-        const float l = std::max(.01f, laenge(b));
-        const V2 quer{b.z / l, -b.x / l}, ab = norm(d);
-        const bool anders = w.takt / 150 % 3 == 2 && laenge(d) > .9f;
-        const float bogen = std::clamp((r + 1.2f - l) / .5f, 0.f, 1.f) * std::clamp((.93f - punkt(b, zu) / l) / .3f, 0.f, 1.f) * (anders ? 1.f : std::clamp((punkt(b, ab) / l - .1f) / .4f, 0.f, 1.f));
-        float seite = punkt(quer, ab);
-        if (std::fabs(seite) < .35f) seite = punkt(quer, p.blick);  // einmal entschieden, dabei bleiben
-        const V2 herum = quer * ((anders ? i % 2 == 0 : seite >= 0) ? 1.f : -1.f) - b * (l < r ? .35f / l : 0.f);
-        e.weg = norm(ab * (1 - bogen) + herum * bogen);
+        e.weg = norm(d);
+        // nicht durch die Kugel hindurch, sondern um sie herum, notfalls auch einmal andersherum
+        if (laenge(b) < r + .7f && punkt(norm(b), e.weg) > .3f) {
+            const V2 quer{b.z, -b.x};
+            e.weg = norm(norm(quer) * ((punkt(quer, d) >= 0) != (w.takt / 150 % 3 == 2) ? 1.f : -1.f) -
+                         norm(b) * (laenge(b) < r ? .35f : 0.f));
+        }
         return true;
     }
     e.ziel = zu;
     e.weg = zu * .2f;
-    e.angriff = w.takt % 10 < 4 && float((uint32_t(w.takt / 24) * 7919u + i * 104729u) % 100) < 12 + 60 * k;
+    e.angriff = w.takt % 10 < 4 && float((uint32_t(w.takt / 24) * 7919u + i * 104729u) % 100) < 35 + 65 * k;
     return true;
 }
 // Unterwegs im Level: beim Menschen bleiben und helfen. Sind nur Computer dabei, gehen sie den Weg selbst.

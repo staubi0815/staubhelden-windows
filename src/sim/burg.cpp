@@ -75,9 +75,6 @@ bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
                 melde(EA::WlNimmt, p.pos, float(i));
                 break;
             }
-    if (neuA && s.eimer[n] && !s.ruht[n] && wlWallBei(p.pos) < 0)
-        for (auto& q : s.kind)
-            if (q.z == 1 && laenge(p.pos - feldMitte() - q.o) < 1.6f) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_ERSTLEEREN), 0}), true;
     if (!neuA || s.ruht[n]) return true;
     if (s.kindVon(i) >= 0) return true;  // beide Hände voll
     if (const int k = wlSandBei(p.pos); k >= 0 && !s.eimer[n]) {
@@ -88,7 +85,7 @@ bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
         return true;
     }
     const int k = wlWallBei(p.pos);
-    if (k < 0) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(s.eimer[n] ? WK_WALL : WK_SAND), 0}), true;
+    if (k < 0) return true;
     auto& q = s.wall[size_t(k)];
     p.blick = {0, -1}, s.ruht[n] = 8;
     if (s.eimer[n]) {
@@ -98,7 +95,7 @@ bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
         melde(EA::WlBaut, wlOrt(k), float(i), El::Kein, {float(q.h), float(k)});
         return true;
     }
-    if (!q.h || q.fest) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(q.fest ? WK_FEST : WK_SAND), 0}), true;
+    if (!q.h || q.fest) return true;
     melde(EA::WlKlopft, wlOrt(k), float(i), El::Kein, {float(++q.klopft), float(k)});
     if (q.klopft >= KLOPFEN) q.klopft = 0, q.fest = 1, gutschrift(i, 1), melde(EA::WlFest, wlOrt(k), float(i));
     return true;
@@ -176,9 +173,9 @@ bool Welt::wlSpiel() {
     if (s.flut < WL_DA + 70) return true;
     for (auto& q : s.wall) q.fest = 0;
     const int fort = int(std::count_if(s.kind.begin(), s.kind.end(), [](auto& q) { return q.z != 0; }));
-    if (fort >= WL_FORT || keinerDa()) {  // zu viele fort: alle krabbeln heim, dieselbe Flut noch einmal
+    if (fort >= WL_FORT) {  // zu viele fort: alle krabbeln heim, dieselbe Flut noch einmal
         for (auto& q : s.kind) q.z = 0, q.wer = -1, q.o = q.heim, q.t = 0;
-        s.versuch += mitgemacht(), s.flut = 0, s.pause = PAUSE;
+        s.versuch++, s.flut = 0, s.pause = PAUSE;
         melde(EA::WlNochmal, m, float(s.versuch));
         return true;
     }

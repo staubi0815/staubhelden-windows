@@ -115,15 +115,7 @@ void Welt::glockenSchlag(int i) {
         if (auf == k.ton && k.wer >= 0 && !k.z && std::abs(l.t - k.wann) <= l.fenster &&
             (!wen || std::abs(l.t - k.wann) < std::abs(l.t - wen->wann)))
             wen = &k;
-    if (!wen) {  // sagen, woran es lag: 1 zu früh, 2 zu spät, 0 die falsche Platte, -1 gar keine
-        int woran = auf < 0 ? -1 : 0;
-        for (auto& k : l.note)
-            if (auf == k.ton && k.wer >= 0) {
-                if (!k.z && k.wann > l.t && k.wann - l.t <= l.vor) woran = 1;
-                if (k.z == 3 && l.t - k.wann < l.fenster + 25 && !woran) woran = 2;
-            }
-        return melde(EA::GsKlonk, p.pos, float(auf), El::Kein, {float(i), float(woran)});
-    }
+    if (!wen) return melde(EA::GsKlonk, p.pos, float(auf));
     glockenTon(*wen, i, std::abs(l.t - wen->wann) <= (hart() ? 4 : 7));
 }
 void Welt::glockenTon(Klangnote& k, int wer, bool genau) {
@@ -166,7 +158,7 @@ bool Welt::glockenSpiel() {
     if (l.t < l.lang * l.schlag + l.fenster + 20) return true;
     const float gut = l.soll ? float(l.getroffen) / l.soll : 1;
     if (gut < glockenQuote()) {
-        l.versuch += mitgemacht(), l.pause = RUHE;
+        l.versuch++, l.pause = RUHE;
         melde(EA::GsNochmal, feldMitte(), gut);
         return true;
     }

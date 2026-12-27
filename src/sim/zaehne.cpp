@@ -7,7 +7,7 @@
 namespace sim {
 namespace {
 constexpr int PUTZT[STUFEN] = {95, 120, 140, 155}, WELLE_AB = 70, WELLE_LANG[STUFEN] = {150, 128, 110, 96}, ZIEHT[STUFEN] = {330, 420, 500, 580};
-constexpr int OFFEN[STUFEN] = {220, 180, 150, 125}, ZU[STUFEN] = {85, 95, 105, 110}, GNADE[STUFEN] = {45, 34, 26, 20}, ZP_FERTIG = 230;
+constexpr int OFFEN[STUFEN] = {220, 180, 150, 125}, ZU[STUFEN] = {85, 95, 105, 110}, GNADE = 15, ZP_FERTIG = 230;
 constexpr float ZP_MEHR[STUFEN] = {.8f, 1, 1.3f, 1.6f};
 bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -21,7 +21,6 @@ float Welt::zpWelle() const {  // hier läuft das Wasser gerade, sonst weit weg
     return feldMitte().x + feldHalb().x + 1 - (2 * feldHalb().x + 2) * float(s.welle - WELLE_AB) / float(WELLE_LANG[int(stufe)]);
 }
 int Welt::zpStaubig() const { return int(std::count_if(zaehne.schmutz.begin(), zaehne.schmutz.end(), [](float f) { return f > 0; })); }
-bool Welt::zpGleichZu() const { return zpTubaRunde() && zaehne.offen && zaehne.lang - zaehne.takt < 45; }
 bool Welt::zpTubaRunde() const { return zpLaeuft() && spiel.runde > 2; }
 void Welt::zpStarten() {
     const int fort = zaehne.gesehen;
@@ -55,7 +54,7 @@ bool Welt::zpHeld(int i, const Eingabe& e) {  // Y halten: schrubben oder ziehen
     if (zpTubaRunde()) {
         if (laenge(p.pos - zpTuba()) > ZP_ZIEHT || s.welle) return false;
         s.zieht[size_t(i)] = true;
-        zu = zpTuba() + V2{-1.5f - .35f * float(i % 2), (float(i) - 1.5f) * 1.25f};
+        zu = zpTuba() + V2{-1.5f - .35f * float(i % 2), (float(i) - 1.5f) * .95f};
     } else {
         int b = -1;
         float nah = ZP_GREIFT;
@@ -129,7 +128,7 @@ bool Welt::zpSpiel() {
                 teamPunkte += 2 * anteil(Art::Knochling);
                 return melde(EA::ZpPlopp, zpTuba()), true;
             }
-        } else if (zieht && s.takt >= GNADE[st] && (s.takt - GNADE[st]) % 20 == 0) {  // „Mmmh!" Er kneift zu
+        } else if (zieht && s.takt > GNADE && s.takt % 20 == 0) {  // „Mmmh!" Er kneift zu
             for (int i = 0; i < MAX_SPIELER; i++) {
                 if (!s.zieht[size_t(i)]) continue;
                 V2 hin = zpTuba() + V2{-6, (float(i) - 1.5f) * 1.6f};
@@ -184,7 +183,7 @@ bool Welt::zpComputer(int i, float k, Eingabe& e) const {
     };
     if (zpTubaRunde()) {
         const int spaet = int((1 - k) * 30);
-        if (!lauf(zpTuba() + V2{-1.5f - .35f * float(i % 2), (float(i) - 1.5f) * 1.25f}, .5f)) return true;
+        if (!lauf(zpTuba() + V2{-1.6f, (float(i) - 1.5f) * .9f}, .5f)) return true;
         e.hilf = s.offen ? s.takt > 8 + spaet / 2 : s.takt < int(h % 40) * spaet / 30;  // wer langsam schaut, zieht einen Moment zu lang
         return true;
     }

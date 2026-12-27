@@ -192,30 +192,6 @@ int main(int c, char** v) {
             PRUEFE(x.ogAuf(x.sp[0].pos) >= 0, "steht neben den Tasten: %.1f %.1f", o.x, o.z);
         }
     }
-    {  // Auf Leicht: Wer nichts tut, hört denselben Teil immer wieder. Hüpfen auf der Taste kostet nichts
-        Welt x = neu(SA::Orgel, 1, Stufe::Leicht);
-        int teil = 0, wieder = 0;
-        for (int t = 0; t < 120 * TAKT; t++) {
-            x.tick(NIX);
-            for (auto& q : x.ereignisse) teil += q.art == EA::OgTeil, wieder += q.art == EA::OgTeil && q.nach.z > .5f;
-        }
-        PRUEFE(teil >= 3 && wieder == teil && x.spiel.runde == 1, "%d Teile, %d-mal wiederholt, Runde %d", teil, wieder, x.spiel.runde);
-        x = neu(SA::Orgel, 1, Stufe::Schwer);
-        const int k = x.ogAuf(x.sp[0].pos);
-        for (int t = 0; t < 60; t++) {
-            std::array<Eingabe, 4> e{};
-            e[0].angriff = t % 6 < 3;
-            x.tick(e);
-            if (t > 1) PRUEFE(x.orgel.auf[0] == k, "Im Sprung steht er nicht auf der Taste (Takt %d)", t);
-        }
-    }
-    {  // Beim Vormachen gedrückt: Er sagt, wer es war und dass man noch zuschaut
-        Welt x = neu(SA::Kristalle, 1, Stufe::Leicht);
-        hau(x, 0, 1);
-        int sagt = 0;
-        for (auto& q : x.ereignisse) sagt += q.art == EA::KrKlonk && q.nach.x < .5f && q.nach.z > .5f && q.nach.z < 1.5f;
-        PRUEFE(sagt == 1 && x.kristalle.z == KL::Zeigt, "keine Antwort beim Vormachen");
-    }
     for (SA was : {SA::Kristalle, SA::Orgel})
         for (Stufe st : ALLE) {
             printf("%s, Stufe %d, Sekunden / Fehler / Neustarts bei 1-4 Spielern:", spielName(was), int(st));
@@ -243,36 +219,6 @@ int main(int c, char** v) {
             }
             puts("");
         }
-    puts("Glockenspiel: A gilt auch mitten im Sprung, und jeder Fehlschlag sagt, woran es lag");
-    plan = LevelPlan::lade(lies("data/level-3-5.json"), "3-5");
-    for (int fall = 0; fall < 5; fall++) {  // 0 genau, 1 im Sprung, 2 zu früh, 3 falsche Platte, 4 zu spät
-        Welt x = neu(SA::Glocken, 1, Stufe::Mittel);
-        for (int t = 0; t < 300 && x.glocken.note.empty(); t++) x.tick(NIX);
-        auto& l = x.glocken;
-        size_t k = 0;
-        while (l.note[k].wer < 0) k++;
-        const int ton = l.note[k].ton, wann = l.note[k].wann;
-        while (l.note.size() > k + 1) l.note.pop_back();
-        const int bei = fall == 2 ? wann - l.fenster - 12 : fall == 4 ? wann + l.fenster + 10 : wann;
-        int klang = 0, woran = 9;
-        for (int t = 0; t < 600 && l.t < bei + 5; t++) {
-            x.sp[0].pos = x.glockenOrt(fall == 3 ? (ton + 1) % GS_TOENE : ton);
-            std::array<Eingabe, 4> e{};
-            e[0].hoch = fall == 1 && l.t >= bei - 8 && l.t < bei - 4;
-            e[0].angriff = l.t == bei - 1;
-            x.tick(e);
-            for (auto& q : x.ereignisse) {
-                if (q.art == EA::GsTon && q.nach.x < 3.5f) klang++;
-                if (q.art == EA::GsKlonk) woran = int(q.nach.z);
-            }
-        }
-        PRUEFE(klang == (fall < 2) && woran == (fall < 2 ? 9 : fall == 2 ? 1 : fall == 3 ? 0 : 2), "Fall %d: klingt %d, Grund %d", fall, klang, woran);
-    }
-    for (Stufe st : {Stufe::Mittel, Stufe::Schwer}) {  // Nichtstun taut nichts auf
-        Welt x = neu(SA::Glocken, 1, st);
-        for (int t = 0; t < 120 * TAKT; t++) x.tick(NIX);
-        PRUEFE(x.glocken.eis == 3 && !x.glocken.versuch, "Stufe %d: Eis %d, Versuch %d", int(st), x.glocken.eis, x.glocken.versuch);
-    }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;
 }

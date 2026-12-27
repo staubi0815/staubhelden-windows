@@ -124,14 +124,11 @@ bool Welt::schlachtHeld(int i, Eingabe& e, bool neuA) {
     }
     if (l.schicht[i] && ++l.schmilzt[i] > 420) l.schicht[i]--, l.schmilzt[i] = 0;
     if (l.ruhe[i] > 0) l.ruhe[i]--;
-    if (p.z != SZ::Frei || l.fertig) return l.ladung[i] = l.will[i] = 0, false;
-    if (neuA && l.ruhe[i] > 6) l.will[i] = 1;  // schnell getippt: Der nächste Ball fliegt, sobald er kann
+    if (p.z != SZ::Frei || l.fertig) return l.ladung[i] = 0, false;
     // A halten zielt: Er bleibt stehen und dreht sich langsam mit dem Stick. Loslassen wirft, lange gehalten eine große Kugel
     if (e.angriff && (l.ladung[i] || l.ruhe[i] <= 0 || (neuA && l.ruhe[i] <= 6))) {
-        l.will[i] = 0;
         if (++l.ladung[i] == SB_GROSS) melde(EA::SbVoll, p.pos, float(i));
     } else {
-        if (l.will[i] && l.ruhe[i] <= 0) l.will[i] = 0, l.ladung[i] = 1;
         if (l.ladung[i]) {
             const bool gross = l.ladung[i] >= SB_GROSS;
             schlachtWurf(i, gross);
@@ -453,7 +450,7 @@ bool Welt::schlachtSpiel() {
     l.alle = alle ? l.alle + 1 : 0;
     if (l.alle == 45) {
         melde(EA::SbAlle, feldMitte());
-        const int puffer[STUFEN] = {99, 1, 0, 0};
+        const int puffer[STUFEN] = {99, 2, 1, 0};
         if (++l.patzer > puffer[int(stufe)] + (hart() ? 0 : pech + (spielerzahl() < 2 ? int(stufe) : 0)))
             return l.alle = 0, neuerVersuch(), true;
         if (spielerzahl() > 1)

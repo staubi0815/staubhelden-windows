@@ -95,14 +95,13 @@ void Welt::ballTakt(int i) {
         }
         return false;
     };
-    const float spaet = stufe == Stufe::Leicht ? 75.f : 150.f;  // ab Mittel hilft es später und schwächer
-    if (g.sorte == BS::Schleim && spiel.dauer > spaet * TAKT && !hart() && laenge(g.schub) > 1) {
+    if (g.sorte == BS::Schleim && spiel.dauer > 75 * TAKT && !hart() && laenge(g.schub) > 1) {
         float nah = 1e9f;  // wer schon lange spielt, dem biegen die Kugeln zum nächsten Brunnen ab
         V2 hin;
         for (auto& d : dinge)
             if (d.art == DA::Brunnen && begehbar(d.pos) && laenge(d.pos - g.pos) < nah)
                 nah = laenge(d.pos - g.pos), hin = norm(d.pos - g.pos);
-        const float v = laenge(g.schub), zug = std::min(stufe == Stufe::Leicht ? .2f : .05f, (spiel.dauer / 60.f - spaet) * .003f);
+        const float v = laenge(g.schub), zug = std::min(.2f, (spiel.dauer / 60.f - 75) * .003f);
         if (nah < 1e8f) g.schub = norm(norm(g.schub) + hin * zug) * v;
     }
     if (g.z == GZ::Ansage) {  // ein Schleim, den lange keiner angestupst hat, hüpft selbst los
@@ -325,7 +324,6 @@ void Welt::eilen() {
         if (!gibt || !p.aktiv || p.computer) continue;
         const bool ja = p.vorher.renn || p.vorher.sprung;
         if (ja && !(s.eilt >> i & 1)) melde(EA::Eile, p.pos, float(i));
-        else if (ja && s.dauer % 40 == i * 10 && (s.art == SA::Loren || s.art == SA::Teppich)) melde(EA::Eile, p.pos, float(i), El::Kein, {1, 0});  // der Wind pfeift weiter
         s.eilt = uint8_t(ja ? s.eilt | 1 << i : s.eilt & ~(1 << i));
         da++, drueckt += ja;
     }
@@ -483,13 +481,6 @@ void Welt::apfelWurf(int i) {
     const bool riesig = g.sorte == BS::Riesig;
     g.von = g.pos = d.pos + V2{0, .6f};
     g.nach = sp[spiel.wen].pos + V2{zufall.f(-.5f, .5f), zufall.f(-.4f, .4f)};
-    if (stufe != Stufe::Leicht && !riesig && spiel.wurf % 2) {  // jeder zweite landet daneben: hinlaufen
-        const V2 m = feldMitte();
-        float seite = g.nach.x < m.x ? 1.f : -1.f;
-        for (int k = 0; k < MAX_SPIELER; k++)  // nicht dem Freund vor die Füße
-            if (k != spiel.wen && sp[k].aktiv && laenge(sp[k].pos - g.nach - V2{seite * 2.6f, 0}) < 2) seite = -seite;
-        g.nach.x += seite * zufall.f(2.2f, 2.8f);
-    }
     imFeld(g.nach, .8f);
     g.blick = norm(g.nach - g.von);
     g.z = GZ::Ansage, g.t = 0, g.haltVon = -1, g.zahl = ++spiel.wurf;
@@ -506,7 +497,7 @@ void Welt::apfelTakt(int i) {
     const V2 d = g.nach - g.von;
     const float weit = laenge(d);
     if (g.z == GZ::Ansage) {  // kurz vor dem Ziel hängt er einen Augenblick in der Luft
-        const int H = apfelHaengt(), vor = g.dauer - H;
+        const int haengt[STUFEN] = {40, 26, 18, 12}, H = haengt[int(stufe)], vor = g.dauer - H;
         const float bis = std::max(0.f, weit - 1.7f);
         g.pos =
             g.von + norm(d) * (g.t < vor ? bis * g.t / vor : bis + (weit - bis) * std::min(1.f, float(g.t - vor) / H));
@@ -538,31 +529,9 @@ void Welt::apfelTakt(int i) {
     }
     haltepunkt = ++spiel.runde, spiel.t = 0, spiel.schlaege = 0;
 }
-// Ab Mittel zählt der Augenblick: Knapp zu früh gedrückt schlägt er von selbst zur rechten Zeit, viel zu früh verzieht er den
-// Schlag und muss sich erst wieder sammeln. Wer nur hämmert, sammelt sich nie
-constexpr int APFEL_VOR = 8, APFEL_MERKT = 18, VERZOGEN = 44;
-void Welt::tennisHeld(int i, Eingabe& e, bool& neuA, bool& losA) {
-    auto& ruhe = spiel.verzogen[size_t(i)];
-    const uint8_t bit = uint8_t(1 << i);
-    if (ruhe > 0) ruhe--;
-    int rest = 9999;
-    for (auto& g : ge)
-        if (g.lebt && g.art == Art::Ball && g.z == GZ::Ansage && laenge(g.nach - sp[size_t(i)].pos) < 2.6f) rest = std::min(rest, g.dauer - g.t);
-    if (stufe == Stufe::Leicht || rest == 9999 || sp[size_t(i)].z == SZ::Blase) return void(spiel.gemerkt &= uint8_t(~bit));
-    const int jetzt = apfelHaengt() + APFEL_VOR;
-    if (neuA && (ruhe > 0 || rest > jetzt + APFEL_MERKT)) {
-        neuA = ruhe <= 0;  // der erste Schlag geht sichtbar ins Leere
-        ruhe = VERZOGEN;
-        melde(EA::WinkNein, sp[size_t(i)].pos, float(i), El::Kein, {float(WK_FRUEH), 0});
-    } else if (neuA && rest > jetzt)
-        spiel.gemerkt |= bit, neuA = false;
-    if ((spiel.gemerkt & bit) && rest <= jetzt) spiel.gemerkt &= uint8_t(~bit), neuA = true;
-    if (ruhe > 0 || (spiel.gemerkt & bit)) losA = e.angriff = false;
-}
 void Welt::apfelZurueck(int i, int held) {
     auto& g = ge[i];
     if (g.z != GZ::Ansage || g.t < 10) return;
-    if (stufe != Stufe::Leicht && g.dauer - g.t > apfelHaengt() + APFEL_VOR) return;  // noch zu hoch
     for (auto& f : gf)
         if (f.von == i) f.lebt = false;
     g.von = g.pos, g.nach = dinge[g.quelle].pos + V2{0, .4f};

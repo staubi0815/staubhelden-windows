@@ -13,11 +13,10 @@ bool Welt::fwLaeuft() const { return spiel.art == SA::Feuerwerk && kampf >= 0; }
 float fwPlatz(int k) { return 2.4f + 3.9f * float(k); }  // neun Plätze unten: Haus, Golem, Haus, Haus, Golem …
 float fwHaus(int k) { return fwPlatz(k / 2 * 3 + (k % 2 ? 2 : 0)); }
 float fwGolem(int k) { return fwPlatz(k * 3 + 1); }
-int Welt::fwGolemVon(int i) const {  // jeder an dem in seiner Farbe, der vierte teilt sich die Mitte. Wer allein ist, steht in der Mitte
-    if (spielerzahl() == 1) return 1;
+int Welt::fwGolemVon(int i) const {  // der erste in der Mitte, dann links und rechts, der vierte teilt sich die Mitte
     int nr = 0;
     for (int k = 0; k < i; k++) nr += sp[size_t(k)].aktiv;
-    return std::array{0, 1, 2, 1}[size_t(nr)];
+    return std::array{1, 0, 2, 1}[size_t(nr)];
 }
 V2 Welt::fwPosten(int i) const {
     int gleich = 0, meiner = 0;
@@ -111,14 +110,8 @@ void Welt::fwHeld(int i, const Eingabe& e, bool neuA, bool neuX) {
         s.raketen.push_back({von, z, 0, fwDauer(von, z) + 14, i, true});
         return void(melde(EA::FwGoldLos, lavaOrt(von), float(i)));
     }
-    if (neuX) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_TOPF), 0});
-    if (!neuA && !(s.vor[n] && s.vorrat[n] >= 1)) return;
-    if (s.vorrat[n] < 1) {
-        if (s.vorrat[n] > .6f) s.vor[n] = 1;  // knapp zu früh: Er schießt, sobald sie geladen ist
-        else melde(EA::FwLeer, p.pos, float(i));
-        return;
-    }
-    s.vor[n] = 0;
+    if (!neuA) return;
+    if (s.vorrat[n] < 1) return void(melde(EA::FwLeer, p.pos, float(i)));
     s.vorrat[n] -= 1;
     s.raketen.push_back({von, z, 0, fwDauer(von, z), i, false});
     s.schoss[size_t(fwGolemVon(i))] = s.lang;
@@ -144,7 +137,7 @@ bool Welt::fwSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++) s.vorrat[size_t(i)] = std::min(float(FW_VORRAT), s.vorrat[size_t(i)] + 1.f / float(LADEN[st]));
     if (s.dunkel) {  // alle Lichter aus: noch einmal von vorn, mit weniger Funken
         if (++s.dunkel < DUNKEL) return true;
-        s.versuch += mitgemacht(), s.licht.fill(true);
+        s.versuch++, s.licht.fill(true);
         fwWelle();
         melde(EA::FwNochmal, lavaOrt({FW_LANG / 2, 0}), float(spiel.runde));
         return true;

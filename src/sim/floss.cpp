@@ -8,13 +8,12 @@ namespace sim {
 namespace {
 constexpr float TEMPO[3] = {3.3f, 3.9f, 4.5f}, SCHNELL[STUFEN] = {.85f, 1.f, 1.16f, 1.3f}, LENKT = 3.6f, FREI = FL_QUER / 2 - .4f;
 constexpr float ABSTAND[STUFEN] = {10.5f, 8.6f, 7.4f, 6.4f};       // Meter zwischen zwei Aufgaben
-constexpr int PUFFER[STUFEN] = {3, 2, 1, 1}, RUMST = 60, SINKT = 110, WELLE = 150, FERTIG = 120;
-constexpr float KRABBE_WIEGT = .55f, SIEHT = 25;  // so weit vor dem Floß, noch außerhalb des Bildes, sucht sich ein Fels seinen Platz
+constexpr int PUFFER[STUFEN] = {99, 5, 3, 2}, RUMST = 60, SINKT = 110, WELLE = 150, FERTIG = 120;
+constexpr float KRABBE_WIEGT = .55f;
 }  // namespace
 bool Welt::flLaeuft() const { return spiel.art == SA::Floss && kampf >= 0 && !gewonnen; }
 V2 Welt::flOrt(V2 o) const { return V2{plan.kampf[size_t(kampf)].f.a.x, feldMitte().z} + o; }
 float Welt::flTempo() const { return TEMPO[std::clamp(spiel.runde, 1, 3) - 1] * SCHNELL[int(stufe)]; }
-int Welt::flNoch() const { return std::max(0, PUFFER[int(stufe)] + std::max(0, floss.versuch - 1) + 1 - floss.stoesse); }
 void Welt::flStrecke() {
     auto& s = floss;
     s.dinge.clear();
@@ -23,7 +22,7 @@ void Welt::flStrecke() {
     const int ende = teile() - 1;
     for (int r = haltepunkt; r <= ende; r++) {
         const float ab = FL_AB + r * FL_RUNDE, bis = ab + FL_RUNDE - (r == ende ? 14 : 6), je = ABSTAND[st] * (1 + .12f * float(std::min(s.versuch, 4))) * (helfer ? 1.15f : 1.f);
-        int nr = 0, felsen = 0;
+        int nr = 0;
         for (float x = ab + 11; x < bis; x += je * zufall.f(.9f, 1.15f), nr++) {
             auto lege = [&](int art, float dx, float z) {
                 FlDing d;
@@ -33,13 +32,10 @@ void Welt::flStrecke() {
             const int was = nr == 0 ? 0 : int(zufall.n() % (r == 0 ? 3u : 4u));
             const float z = seite * zufall.f(1.6f, 4.2f);
             seite = -seite;
-            const size_t vor = s.dinge.size();
             if (was == 0 || was == 2) {  // ein Fels, auf der anderen Seite geht es zu den Glocken
                 lege(0, 0, z);
                 if (r && st >= 1) lege(0, .8f, z + (z > 0 ? 2.6f : -2.6f));
                 for (int k = 0; k < 3; k++) lege(1, -1.2f + k * 1.2f, z > 0 ? z - 5.4f : z + 5.4f);
-                felsen++;  // jeder zweite liegt genau im Weg: Wer nicht lenkt, rumst. Macht niemand mit, tun es alle
-                for (size_t k = vor; k < s.dinge.size(); k++) s.dinge[k].sucht = int(vor) + 1, s.dinge[k].faul = felsen % 2 == 0, s.dinge[k].rel = std::fabs(s.dinge[k].o.z - z) * (s.dinge[k].art ? -1.f : 1.f);
             } else if (was == 1)  // nur Glocken, im Bogen
                 for (int k = 0; k < 4; k++) lege(1, k * 1.5f - 2, z * (1 - k * .35f));
             else {  // Strudel mit einer Glocke am Rand
@@ -87,12 +83,12 @@ void Welt::flRand(V2& p, float r) const {
 void Welt::flRumst(FlDing& d) {
     auto& s = floss;
     d.weg = true, d.t = 0;
-    s.rumst = RUMST, s.stoesse += !gelenkt() ? 4 : 1;  // lenkt niemand, hält es nichts aus
+    s.rumst = RUMST, s.stoesse++;
     s.tempo *= .3f, s.quer = (s.o.z > d.o.z ? 1.f : -1.f) * 3.2f;
     for (int i = 0; i < MAX_SPIELER; i++)  // alle rutschen quer übers Deck
         if (sp[i].aktiv && sp[i].y < .3f) sp[i].schub = {5.5f, zufall.f(-3, 3)}, sp[i].rennt = false;
     melde(EA::FlRumst, flOrt(d.o), float(s.stoesse));
-    if (!flNoch()) {
+    if (s.stoesse > PUFFER[int(stufe)] + s.versuch) {
         s.sinkt = 1;
         melde(EA::FlSinkt, flOrt(s.o));
     }
@@ -147,7 +143,7 @@ bool Welt::flSpiel() {
     s.rumst = std::max(0, s.rumst - 1);
     if (s.sinkt) {  // zu viele Rumser: Der Abschnitt beginnt noch einmal, mit mehr Platz
         if (++s.sinkt > SINKT) {
-            const int v = s.versuch + mitgemacht();
+            const int v = s.versuch + 1;
             flStarten(), floss.versuch = v, flStrecke();
             melde(EA::FlNochmal, flOrt(floss.o), float(v));
         }
@@ -163,10 +159,9 @@ bool Welt::flSpiel() {
         }
     } else {
         float g = 0;
-        int n = 0, wach = 0;  // wer gar nicht mitspielt, wiegt nichts, solange ein anderer lenkt
-        for (int i = 0; i < MAX_SPIELER; i++) wach += spieltMit(i);
+        int n = 0;
         for (int i = 0; i < MAX_SPIELER; i++)
-            if (wach ? spieltMit(i) : sp[i].aktiv) g += std::clamp((sp[i].pos.z - flOrt(s.o).z) / 1.5f, -1.f, 1.f), n++;
+            if (sp[i].aktiv) g += std::clamp((sp[i].pos.z - flOrt(s.o).z) / 1.5f, -1.f, 1.f), n++;
         g /= std::max(1, n);
         for (auto& k : s.krabbe)
             if (k.z == 2) g += (k.o.z > 0 ? 1.f : -1.f) * KRABBE_WIEGT;
@@ -180,12 +175,6 @@ bool Welt::flSpiel() {
         s.tempo += (flTempo() * bremst - s.tempo) * .03f;
         s.o = s.o + V2{s.tempo, s.quer} * DT;
         if (std::fabs(s.o.z) > FREI - 1.4f) s.o.z = std::clamp(s.o.z, -FREI + 1.4f, FREI - 1.4f), s.quer *= .5f;
-        for (size_t k = 0; k < s.dinge.size(); k++)
-            if (const int gruppe = s.dinge[k].sucht; gruppe && s.dinge[k].o.x < s.o.x + SIEHT) {
-                const float z = s.o.z + zufall.f(-.9f, .9f), seite = z > 0 ? 1.f : -1.f;  // zur Mitte hin ist Platz und dort hängen die Glocken
-                for (auto& d : s.dinge)
-                    if (d.sucht == gruppe && (d.sucht = 0, !d.faul || !gelenkt())) d.o.z = std::clamp(z + seite * d.rel, -FREI, FREI);
-            }
         for (auto& d : s.dinge) {
             if (d.weg) {
                 d.t++;
@@ -250,8 +239,8 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
     }
     int mensch = 0;
     float seite = 0;
-    for (int k = 0; k < MAX_SPIELER; k++)
-        if (auto& q = sp[k]; !q.computer && spieltMit(k)) mensch++, seite += std::clamp((q.pos.z - m.z) / 1.5f, -1.f, 1.f);
+    for (auto& q : sp)
+        if (q.aktiv && !q.computer) mensch++, seite += std::clamp((q.pos.z - m.z) / 1.5f, -1.f, 1.f);
     // Jede Spur in Gedanken abfahren: Wo rumst es, wo klingelt es?
     const float sek = 1.8f + 2.2f * koennen;
     std::vector<const FlDing*> nah2;

@@ -83,14 +83,9 @@ static bool krEreignis(const Welt& w, const Ereignis& e) {
         case EA::KrTon:
             plus(FA::Ring, o, .1f, 3.f, 26, c);
             ringsum(FA::Funke, o, 1.8f, e.nach.x > .5f ? 12 : 6, .45f, 30, c, .06f, .06f);
-            if (e.nach.x > .5f && e.nach.x < 1.5f) {
-                const int still = viewAntwort;
-                tasteJa(w, w.kristalle.wer, 'A', ""), viewAntwort = still;  // der Ton des Kristalls ist hier das Bling
-            }
             break;
         case EA::KrFalsch:
-            if (antwortMensch(w, int(e.nach.x))) tasteNein(w, int(e.nach.x), 'A', "Ein anderer!");
-            else sagtEinmal("Oh, ein anderer!", o, {206, 190, 255, 255});
+            sagtEinmal("Oh, ein anderer!", o, {206, 190, 255, 255});
             ringsum(FA::Staub, o, 1.5f, 9, .8f, 30, {170, 140, 210, 255}, .05f, .03f);
             wackel = std::max(wackel, .25f);
             break;
@@ -100,10 +95,6 @@ static bool krEreignis(const Welt& w, const Ereignis& e) {
                 if (w.sp[i].aktiv) ringsum(FA::Funke, w.sp[i].pos, 1.8f, 8, .4f, 28, GOLDGELB, .05f, .06f);
             break;
         case EA::KrKlonk:
-            if (e.nach.z > 1.5f) sagtEinmal("Beide zugleich!", o, WHITE);
-            else if (e.nach.z > .5f) tasteNein(w, int(e.nach.x), 'A', "Erst zuschauen!");
-            else ringsum(FA::Staub, o, 1.2f, 4, .5f, 18, WHITE, .04f, .02f);
-            break;
         case EA::KrDran:
         case EA::KrNochmal:
             break;
@@ -267,8 +258,7 @@ static void ogZeile(const Welt& w) {
     viewText(s.fertig              ? "Bravo! Der Hofmusiker ist frei!"
              : w.wellenPause > 0   ? "Die Riesenorgel"
              : s.finale            ? w.spielerzahl() > 1 ? "Lauft über alle Tasten!" : "Lauf über alle Tasten!"
-             : s.pause && s.lob    ? "Bravo! Und gleich weiter!"
-             : s.pause && s.wieder ? w.spielerzahl() > 1 ? "Noch einmal! Lauft auf die Tasten, die aufleuchten" : "Noch einmal! Lauf auf die Taste, die aufleuchtet"
+             : s.pause && s.lob ? "Bravo! Und gleich weiter!"
              : dick                ? "Ein Dicker! Zwei Tasten zugleich!"
              : w.spielerzahl() > 1 ? "Teilt euch auf! Pustet sie mit der richtigen Taste weg"
                                    : "Steh auf der Taste, wenn einer am Gitter ankommt",
@@ -314,7 +304,6 @@ static bool ogEreignis(const Welt& w, const Ereignis& e) {
             sagtEinmal("He! Mein Blatt!", o, {255, 170, 150, 255});
             break;
         case EA::OgTeil:
-            if (e.nach.z > .5f) break;
             for (int i = 0; i < 4; i++)
                 if (w.sp[i].aktiv) ringsum(FA::Stern, w.sp[i].pos, 1.8f, 8, .4f, 30, GOLDGELB, .06f, .07f);
             break;

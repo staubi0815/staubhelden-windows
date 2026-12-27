@@ -301,7 +301,7 @@ bool Welt::lichtSpiel() {
         }
     }
     // Wie es ihm geht
-    const float brennt[STUFEN] = {.008f, .024f, .034f, .038f}, weht[STUFEN] = {.2f, .34f, .46f, .62f};
+    const float brennt[STUFEN] = {.008f, .016f, .024f, .032f}, weht[STUFEN] = {.2f, .34f, .46f, .62f};
     l.schutz = lichtSchutz();
     float um = -brennt[st] * (l.z == LZ::Boden ? 4 : 1);
     if (l.wz == WZ::Weht &&

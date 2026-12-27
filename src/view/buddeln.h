@@ -107,7 +107,7 @@ static void buZeichen(const Welt& w) {
         const int x = int(floorf(b.x)), y = int(floorf(b.y + .02f));
         if (w.buFeld(x, y) != BU_PLATTE || b.vy < 0) continue;
         const Vector2 q = bildOrt({p.pos.x, p.y + 2.1f, p.pos.z}, kam);
-        if (reicht && !b.stampft) tastenRing({std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 34, 190.f, 600.f)}, 0, viewArt[i] == 2, w.spielerzahl() > 1 ? "zusammen stampfen!" : "stampfen!", w.takt, false, 1);
+        if (reicht) tastenRing({std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 34, 190.f, 600.f)}, 0, viewArt[i] == 2, w.spielerzahl() > 1 ? "zusammen stampfen!" : "stampfen!", w.takt, false, 1);
     }
 }
 static bool buZeile(const Welt& w) {

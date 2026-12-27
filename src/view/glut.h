@@ -296,7 +296,6 @@ static void glTakt(const Welt& w) {
         if (l.hoch < .05f && lrFlug(w, i) <= 0 && (w.takt + i * 3) % 6 == 0) plus(FA::Funke, o + V2{-.5f, zf() < .5f ? -.55f : .55f}, .1f, .26f, 14, LAVAHELL, {-.08f, .04f, 0});
         if (l.stoesse > 1 && (w.takt + i) % 6 == 0) plus(FA::Staub, o + V2{-.4f, 0}, .9f, .45f, 34, mitA({120, 104, 120, 255}, .7f), {-.05f, .05f, 0}, zf() * 360);
     }
-    if (w.spiel.eile > .2f && w.takt % 2 == 0) plus(FA::Funke, m + V2{24, zf() * 18 - 9}, .4f + 3 * zf(), .5f, 34, {255, 250, 235, 190}, {-1.1f - .5f * w.spiel.eile, 0, 0});  // Fahrtwind
     if (w.takt % 4 == 0) plus(FA::Funke, m + V2{zf() * 44 - 22, zf() * 26 - 13}, -LR_TIEF + .2f, .3f, 60, LAVAHELL, {-.06f, .05f + .03f * zf(), 0});
 }
 static void glKamera(const Welt& w, V2& ziel, float& weit) {
@@ -306,7 +305,7 @@ static void glKamera(const Welt& w, V2& ziel, float& weit) {
             if (p.aktiv) l = std::min(l, p.pos.x), r = std::max(r, p.pos.x);
         ziel = {(l + r) * .5f + (w.flucht.fertig ? 1.f : 3.4f), w.feldMitte().z + .2f}, weit = 35 + std::max(0.f, r - l - 9) * .75f;
     }
-    if (lrFaehrt(w)) ziel = w.feldMitte() + V2{1.5f, .2f}, weit = 40 + 3 * w.spiel.eile;
+    if (lrFaehrt(w)) ziel = w.feldMitte() + V2{1.5f, .2f}, weit = 40;
     lvKamera(w, ziel, weit), fdKamera(w, ziel, weit), drKamera(w, ziel, weit), stkKamera(w, ziel, weit);
 }
 static void glZeichen(const Welt& w) {
@@ -495,7 +494,7 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             plus(FA::Ring, o + V2{1.6f, 0}, 1.f, .9f, 10, WHITE);
             return true;
         case EA::LrBricht:
-            glBrocken(o, .6f, 6, int(e.nach.x) == LR_BALKEN ? T_LATTE : T_GL_BROCKEN, int(e.nach.x) == LR_BALKEN ? .9f : .4f), ringsum(FA::Staub, o, .7f, 9, .8f, 24, ASCHE, .08f, .05f), wackel = std::max(wackel, .12f);
+            glBrocken(o, .6f, 6, T_GL_BROCKEN, .4f), ringsum(FA::Staub, o, .7f, 9, .8f, 24, ASCHE, .08f, .05f), wackel = std::max(wackel, .12f);
             return true;
         case EA::LrStein:
             ringsum(FA::Stern, o, 1.f + hoch, 4, .32f, 22, STEINBLAU, .06f, .07f);
@@ -503,7 +502,7 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LrRumst:
             wackel = std::max(wackel, .35f), ringsum(FA::Stern, o, 1.2f, 6, .4f, 26, WHITE, .07f, .06f), ringsum(FA::Funke, o, .3f, 10, .4f, 22, LAVA, .09f, .08f);
-            if (int(e.nach.z) != LR_LUECKE) glBrocken(o + V2{.8f, 0}, .7f, 8, int(e.nach.z) == LR_BALKEN ? T_LATTE : T_GL_BROCKEN, int(e.nach.z) == LR_BALKEN ? .9f : .45f);
+            sagtEinmal("Rums!", o, {255, 170, 150, 255});
             return true;
         case EA::LrZerfaellt:
             glBrocken(o, .5f, 10, T_LATTE, 1.1f), wackel = std::max(wackel, .4f);
@@ -522,13 +521,13 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             plus(FA::Funke, o, 1.9f, 2.f, 10, WHITE), ringsum(FA::Staub, o, 1.9f, 8, .6f, 24, {206, 170, 226, 255}, .07f, .03f);
             return true;
         case EA::LrSchleife:
-            tuWisch = 1, melden(e.wert > .5f ? TextFormat("Das Tor ist zu! Noch %d Edelsteine", int(e.wert)) : "Fährt noch jemand mit? Wechselt mal das Gleis!", STEINBLAU, 130);
+            tuWisch = 1, melden(TextFormat("Das Tor ist zu! Noch %d Edelsteine", int(e.wert)), STEINBLAU, 130);
             return true;
         case EA::LrRunde:
             if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Weiter! Jetzt kommen Fledermäuse" : "Letzte Strecke!", GOLDGELB, 100);
             return true;
         case EA::LrNochmal:
-            tuWisch = 1, melden(e.nach.x > 0 ? "Zu wenig Steine für das Tor. Noch einmal!" : "Keine Lore ist mehr ganz. Noch einmal!", LAVA, 110);
+            tuWisch = 1, melden("Keine Lore ist mehr ganz. Noch einmal!", LAVA, 110);
             return true;
         case EA::LrSprung:
         case EA::LrFertig:

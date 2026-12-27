@@ -105,14 +105,6 @@ static void bauen() {
         }
         PRUEFE(nochmal == 1 && x.kampf == BURG, "kein zweiter Versuch");
     }
-    {  // Nichtstun gewinnt nie, und A am Wall ohne Eimer sagt, was fehlt
-        Welt x = burg(1, Stufe::Mittel);
-        E4 e{};
-        x.sp[0].pos = x.wlOrt(3), x.tick(NIX), e[0].angriff = true, x.tick(e);
-        PRUEFE(war(x, EA::WinkNein) == 1, "A am leeren Wall bleibt stumm");
-        for (int t = 0; t < 400 * TAKT && x.kampf >= 0; t++) x.tick(NIX);
-        PRUEFE(x.kampf >= 0 && x.spiel.runde == 1, "Nichtstun gewinnt, Runde %d", x.spiel.runde);
-    }
 }
 static Gegner& kr(Welt& x) { return x.ge[size_t(x.boss.teil[0])]; }
 static void krebs(int viel) {

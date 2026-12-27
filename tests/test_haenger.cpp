@@ -197,7 +197,7 @@ int main(int c, char** v) {
                     for (int r = 0; r < runden; r++) {
                         Welt x;
                         stelle(x, k, Stufe::Mittel, n, 7 * r + 1);
-                        for (int i = 0; i < n; i++) x.sp[i].computer = !faul && r % 2;  // auch lauter Menschen. Mit Untätigen ist der Muntere ein Mensch: Spielt keiner mit, wird es mit Absicht nie leichter
+                        for (int i = 0; i < n; i++) x.sp[i].computer = i >= faul && r % 2;  // auch lauter Menschen
                         int seit = 0;
                         while (x.kampfZahl <= k && !x.gewonnen && x.takt < 60 * 900) {  // einer spielt, drei schauen zu: das dauert
                             if (getenv("SPUR") && x.takt % 1500 == 0) {

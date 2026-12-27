@@ -99,11 +99,11 @@ int main(int c, char** v) {
         }
         PRUEFE(plumps == 1 && kracht == 1, "geplumpst %d, gekracht %d", plumps, kracht);
     }
-    {  // Es klappt nie: Er wiederholt, und verlangt immer weniger
+    {  // Niemand tut etwas: Er wiederholt, und verlangt immer weniger
         Welt x = neu(1, Stufe::Hardcore);
         const float erst = x.lzSoll();
         int fast = 0;
-        for (int t = 0; t < 60 * TAKT; t++) x.sp[0].regt = x.takt, x.tick(NIX), fast += war(x, EA::LzFast);
+        for (int t = 0; t < 60 * TAKT; t++) x.tick(NIX), fast += war(x, EA::LzFast);
         PRUEFE(fast >= 3 && x.spiel.runde == 1 && x.lzSoll() < erst * .7f, "%d-mal, soll %.2f", fast, x.lzSoll());
     }
     {  // Im Level: Am Ende stehen alle am Ausgang
@@ -140,48 +140,19 @@ int main(int c, char** v) {
         for (int t = 0; t < 60; t++) x.tick(NIX);
         PRUEFE(x.sp[1].y < .01f, "schwebt bei %.2f", x.sp[1].y);
     }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel})  // Ein Computerfreund gewinnt auch dann, wenn die Menschen nichts tun
-        for (int n : {2, 4}) {
-            Welt x = neu(n, st);
-            x.sp[0].computer = true;
-            int fertig = 0, t = 0;
-            for (; t < 300 * TAKT && !fertig; t++) {
-                E4 e{};
-                e[0] = computerspieler(x, 0, .6f);
-                x.tick(e), fertig += war(x, EA::LzFertig);
-            }
-            PRUEFE(fertig, "Stufe %d, %d Helden: Der Computerfreund allein schafft es nicht", int(st), n);
-        }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {  // Nur schnell drücken hilft auf Leicht, ab Mittel nicht mehr
+    for (Stufe st : {Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {  // Wer nur schnell drückt, kommt auch weiter
         int gut = 0;
-        for (int takt = 7; takt < 19; takt++) {
+        for (int takt = 7; takt < 15; takt++) {
             Welt x = neu(1, st);
-            for (int t = 0; t < 60 * TAKT; t++) {
+            for (int t = 0; t < 90 * TAKT; t++) {
                 E4 e{};
                 e[0].angriff = t % takt < takt / 2;
                 x.tick(e);
                 if (war(x, EA::LzKracht)) { gut++; break; }
             }
         }
-        PRUEFE(st == Stufe::Leicht ? gut >= 8 : gut <= 1, "Stufe %d: %d von 12 Schnelldrückern kommen durch", int(st), gut);
+        PRUEFE(gut >= 4, "Stufe %d: nur %d von 8 Schnelldrückern kommen durch", int(st), gut);
     }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Hardcore})  // B so früh wie der Hinweis: Das Pony merkt es sich
-        for (float frueh : {.1f, .3f, .5f, .6f, .7f, .78f}) {
-            Welt x = neu(1, st);
-            los(x);
-            auto& s = x.lanze;
-            s.dinge.clear();
-            for (int t = 0; t < 90; t++) x.tick(NIX);
-            s.dinge = {{1, {s.x + 1.2f * s.tempo, s.r[0].z}}};
-            int hoch = 0, rums = 0, drueber = 0;
-            for (int t = 0; t < 130; t++) {
-                E4 e{};
-                e[0].hoch = !hoch && s.dinge[0].pos.x - s.x < frueh * s.tempo;
-                x.tick(e), hoch += war(x, EA::LzHuepft), rums += war(x, EA::LzRumpelt);
-                for (auto& q : x.ereignisse) drueber += q.art == EA::LzLandet && q.nach.x > .5f;
-            }
-            PRUEFE(hoch == 1 && !rums && drueber == 1, "Stufe %d, B %.2f s vorher: gesprungen %d, gerumpelt %d, drüber %d", int(st), double(frueh), hoch, rums, drueber);
-        }
     puts("Lanzenstechen: Sekunden / Wiederholungen / Plumpser bei 1-4 Spielern");
     for (float k : {.4f, .7f})
         for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {

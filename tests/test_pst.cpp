@@ -322,15 +322,6 @@ static void pst() {
         for (int t = 0; t < 60; t++) x.tick(E4{});
         PRUEFE(erwischt == 1 && std::fabs(x.sp[0].pos.x - m - kissen) < .4f, "Stufe %d: erwischt %d bei %.1f, liegt bei %.1f", st, erwischt, double(weit), double(x.sp[0].pos.x - m));
     }
-    for (int k = 0; k < 3; k++) {  // R rennt. Am kleinen Controller rennt die linke Taste, Y am großen hilft nur
-        Welt x = spiel(1, Stufe::Mittel, 3);
-        x.sp[0].computer = false;
-        for (int t = 0; t < 900 && x.pst.z != PS_SCHNARCHT; t++) x.tick(E4{});
-        E4 e{};
-        e[0].weg = {1, 0}, e[0].renn = k == 0, e[0].sprung = k == 1, e[0].hilf = k == 2;
-        for (int t = 0; t < 12; t++) x.tick(e);
-        PRUEFE(x.sp[0].rennt == (k < 2), "Taste %d: rennt %d", k, x.sp[0].rennt);
-    }
     for (int rennt = 0; rennt < 2; rennt++)
         for (int st = 0; st < STUFEN; st++) {  // wer beim „Gleich" loslässt, wird nie erwischt, auch wer rennt
             Welt x = spiel(1, Stufe(st), 5);

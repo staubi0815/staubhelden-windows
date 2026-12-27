@@ -127,7 +127,7 @@ bool Welt::sfHeld(int i, Eingabe& e, bool neuA) {
         melde(EA::SfDicht, o, float(i), El::Kein, {float(s.leck.size()), 0});
         return true;
     }
-    if (platz != 1 && platz != 2) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(platz == 0 ? WK_LENKEN : s.traegt[n] ? WK_KUGEL : WK_PLATZ), 0}), true;
+    if (platz != 1 && platz != 2) return true;
     const size_t k = size_t(platz - 1);
     p.blick = {0, k ? 1.f : -1.f};
     if (s.kuehlt[k]) return true;
@@ -157,7 +157,7 @@ bool Welt::sfSpiel() {
         return true;
     }
     if (s.voll > 0) {  // alle Mann pumpen, dann noch einmal
-        if (++s.voll > 130) s.versuch += mitgemacht(), sfStrecke(), melde(EA::SfNochmal, m, float(s.versuch));
+        if (++s.voll > 130) s.versuch++, sfStrecke(), melde(EA::SfNochmal, m, float(s.versuch));
         return true;
     }
     s.uhr++;
@@ -319,8 +319,6 @@ bool Welt::sfComputer(int i, float koennen, Eingabe& e) const {
         e.weg = norm(d) * (wach ? 1.f : .5f);
         if (const V2 a = SF_MAST - ich, quer{-e.weg.z, e.weg.x}; punkt(a, e.weg) > 0 && laenge(a) < 1.9f && std::fabs(punkt(a, norm(quer))) < 1) e.weg = norm(norm(d) + norm(quer) * (punkt(a, quer) > 0 ? -1.2f : 1.2f));
         if (laenge(ich - SF_PLATZ[0]) < 1.4f && std::fabs(e.weg.z) > std::fabs(e.weg.x)) e.weg = {1, 0};  // erst weg vom Steuerrad
-        for (auto& q : s.schuss)  // am Rand des Kreises warten, bis es eingeschlagen hat
-            if (const V2 d = ich - q.ziel; laenge(d) < 2.2f && float(q.t) > float(q.dauer) * (.75f - .5f * koennen) && punkt(e.weg, d) < 0) e.weg = {};
         return false;
     };
     for (auto& q : s.schuss)  // aus dem Kreis
@@ -336,8 +334,7 @@ bool Welt::sfComputer(int i, float koennen, Eingabe& e) const {
     std::vector<Dienst> dienst;
     for (size_t k = 0; k < s.leck.size(); k++) dienst.push_back({0, int(k), s.leck[k].o});
     const float kurs = sfKurs();
-    const bool lenkt = std::any_of(s.lenkt.begin(), s.lenkt.end(), [](int k) { return k != 0; });  // wer gerade lenkt, lenkt genau zu Ende
-    if (std::fabs(kurs - s.z) > (lenkt ? .12f : .35f)) dienst.insert(dienst.begin() + (s.leck.empty() || s.wasser < .5f ? 0 : 1), {1, 0, SF_PLATZ[0]});
+    if (std::fabs(kurs - s.z) > .35f) dienst.insert(dienst.begin() + (s.leck.empty() || s.wasser < .5f ? 0 : 1), {1, 0, SF_PLATZ[0]});
     std::array<bool, 2> braucht{};
     for (auto& d : s.dinge)
         if (!d.weg && (d.art == SF_TURM || d.art == SF_FESTUNG) && std::fabs(d.o.x - s.fahrt) < 14) braucht[d.o.z > 0 ? 1 : 0] = true;
@@ -351,8 +348,7 @@ bool Welt::sfComputer(int i, float koennen, Eingabe& e) const {
         float nah = 1e9f;
         for (int k = 0; k < MAX_SPIELER; k++) {
             if (!sp[k].aktiv || sp[k].z == SZ::Blase || hat[size_t(k)] >= 0) continue;
-            const V2 r = sfOrt(dienst[q].o) - sp[k].pos;  // wer schon dorthin läuft, behält den Dienst
-            const float d = laenge(r) - (laenge(r) > .1f ? 2.5f * punkt(sp[k].blick, norm(r)) : 2.5f) - (dienst[q].art == 3 && s.traegt[size_t(k)] ? 9 : 0);
+            const float d = laenge(sp[k].pos - sfOrt(dienst[q].o)) - (dienst[q].art == 3 && s.traegt[size_t(k)] ? 9 : 0);
             if (d < nah) nah = d, wer = k;
         }
         if (wer >= 0) hat[size_t(wer)] = int(q);

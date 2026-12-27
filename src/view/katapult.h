@@ -197,7 +197,7 @@ static void katapultZeichen(const Welt& w) {
     for (auto& g : w.ge) feind |= g.lebt && g.z != GZ::Entsteht && (!steht(g.art) || g.art == Art::Wagen || g.art == Art::Teil);
     auto oben = [&](V2 p, float hoch, float hebt) {
         const Vector2 m = bildOrt({p.x, hoch, p.z}, kam);
-        return Vector2{std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - hebt, w.spiel.runde ? 175.f : 130.f, 560.f)};
+        return Vector2{std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - hebt, 130.f, 560.f)};
     };
     for (size_t k = 0; k < w.dinge.size(); k++) {
         auto& d = w.dinge[k];
@@ -248,7 +248,7 @@ static void katapultZeichen(const Welt& w) {
     }
 }
 static void katapultZeile(const Welt& w) {
-    if (w.spiel.runde && !w.gewonnen && w.spielerzahl() < 3) {  // drei Schritte, der nächste leuchtet. Zu dritt macht jeder einen anderen
+    if (w.spiel.runde && !w.gewonnen) {  // drei Schritte, der nächste leuchtet
         bool traegt = false, geladen = false;
         for (auto& p : w.sp) traegt |= p.aktiv && p.stein;
         for (auto& d : w.dinge) geladen |= d.art == DA::Katapult && d.nr && w.katapultHier(d);

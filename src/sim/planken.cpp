@@ -10,7 +10,7 @@ namespace {
 constexpr int REIHEN[3] = {5, 5, 5}, FERTIG = 170, WARNT = 70, FLIEGT = 40;
 constexpr float HALBX[3] = {1.2f, 1.1f, 1.05f}, HALBZ[3] = {1.8f, 1.45f, 1.2f}, AUS = 2.4f, ABSTAND = 5.2f, RAND = .24f;
 constexpr float TREIBT[STUFEN] = {.45f, .75f, 1.1f, 1.45f}, SINKT[STUFEN] = {6.5f, 4.4f, 3.3f, 2.5f};
-constexpr int GNADE[STUFEN] = {2, 8, 14, 99}, FISCH[STUFEN] = {480, 340, 240, 170}, ZEIT[STUFEN] = {0, 0, 50, 32};
+constexpr int GNADE[STUFEN] = {2, 4, 6, 9}, FISCH[STUFEN] = {480, 340, 240, 170}, ZEIT[STUFEN] = {0, 0, 50, 32};
 }  // namespace
 bool Welt::plLaeuft() const { return spiel.art == SA::Planken && kampf >= 0 && !gewonnen; }
 V2 Welt::plOrt(V2 o) const { return V2{plan.kampf[size_t(kampf)].f.a.x, feldMitte().z} + o; }
@@ -51,8 +51,7 @@ void Welt::plStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && (haltepunkt || sp[i].pos.x > plOrt({PL_UFER, 0}).x)) sp[i].pos = plOrt({ab, -2.4f + i * 1.6f});
 }
-// In der Blase zurück: zur letzten Planke oder Sandbank. Wer es oft springend versucht hat, den setzt sie eine Reihe weiter vorn ab,
-// und warten schon alle anderen drüben, holen sie ihn hinüber
+// In der Blase zurück: zur letzten Planke oder Sandbank, nach vielen Malen auch hinüber zu den anderen
 void Welt::plPlatsch(int i) {
     auto& s = planken;
     auto& p = sp[i];
@@ -60,25 +59,14 @@ void Welt::plPlatsch(int i) {
     const float ab = float(spiel.runde - 1) * PL_RUNDE;
     int drueben = 0;
     for (int k = 0; k < MAX_SPIELER; k++) drueben += k != i && sp[k].aktiv && plO(k).x > ab + PL_RUNDE - .2f;
-    s.nass[n] += s.huepft[n] || s.nass[n] >= 99;  // hineingelaufen ist kein Versuch
-    s.huepft[n] = false;
-    bool hinueber = drueben && (s.nass[n] >= 99 || (drueben == spielerzahl() - 1 && s.nass[n] > 1));
-    const bool weiter = !hinueber && s.nass[n] >= GNADE[int(stufe)];
+    s.nass[n]++;
+    const bool hinueber = s.nass[n] >= GNADE[int(stufe)] || (drueben && drueben == spielerzahl() - 1 && s.nass[n] > 1);
     s.von[n] = plO(i), s.faellt[n] = 1;
     s.nachP[n] = !hinueber && stufe < Stufe::Schwer ? s.letzte[n] : -1;
-    if (weiter) {  // die Planke in der nächsten Reihe, die ihm am nächsten treibt. Nach der letzten Reihe kommt das Ufer
-        const int l = s.letzte[n], reihe = l >= 0 ? s.p[size_t(l)].reihe + 1 : 0;
-        float nah = 1e9f;
-        for (size_t k = 0; k < s.p.size(); k++)
-            if (const auto& q = s.p[k]; q.runde == spiel.runde - 1 && q.reihe == reihe && !q.weg && !q.fass)
-                if (const float d = std::fabs(q.o.z - s.von[n].z); d < nah) nah = d, s.nachP[n] = int(k);
-        hinueber = nah > 1e8f && reihe >= REIHEN[0];
-        if (hinueber) s.nachP[n] = -1;
-    }
     s.nach[n] = {ab + (hinueber ? PL_RUNDE : 0) + 2.f, -2.4f + i * 1.6f};
-    if (hinueber || weiter) s.nass[n] = 0;
+    if (hinueber) s.nass[n] = 0;
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = p.ladung = 0, p.schlag = p.rennt = false, p.schub = {};
-    melde(EA::PlPlatsch, p.pos, float(i), El::Kein, {hinueber || weiter ? 1.f : 0.f, 0});
+    melde(EA::PlPlatsch, p.pos, float(i), El::Kein, {hinueber ? 1.f : 0.f, 0});
 }
 V2 Welt::plO(int i) const { return sp[i].pos - plOrt({}); }
 // Wahr: Er treibt gerade in der Blase und tut sonst nichts
@@ -139,7 +127,6 @@ bool Welt::plSpiel() {
         auto& p = sp[i];
         const size_t n = size_t(i);
         if (!p.aktiv || p.z == SZ::Blase || s.faellt[n]) continue;
-        s.huepft[n] |= p.z == SZ::Luft && p.vy > 0;
         s.still[n] = p.laeuft || p.z == SZ::Luft ? 0 : s.still[n] + 1;
         if (p.z == SZ::Luft || p.y > .05f || p.z == SZ::Rolle) continue;
         const V2 o = plO(i);
@@ -195,7 +182,7 @@ bool Welt::plSpiel() {
     if (const int z = ZEIT[st] * TAKT * (5 + std::min(s.versuch, 5) + (helfer ? 2 : 0)) / 5; z > 0) {
         if (s.uhr == z - 12 * TAKT) melde(EA::PlKnapp, feldMitte());
         if (s.uhr >= z) {  // die Flut spült alle auf die Sandbank zurück
-            s.uhr = 0, s.versuch += mitgemacht();
+            s.uhr = 0, s.versuch++;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) plPlatsch(i), s.nass[size_t(i)] = 0, s.nachP[size_t(i)] = -1, s.nach[size_t(i)].x = ziel - PL_RUNDE + 2;
             melde(EA::PlNochmal, feldMitte(), float(s.versuch));

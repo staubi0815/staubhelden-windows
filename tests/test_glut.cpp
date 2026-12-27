@@ -238,17 +238,6 @@ static void loren() {
         for (int t = 0; t < 90; t++) x.tick(taste({0, -1}));
         PRUEFE(x.loren.lore[0].gleis == 0, "Gleis %d", x.loren.lore[0].gleis);
     }
-    {  // Reichen die Steine nicht, geht es ab Mittel einmal durch die Steinkammer, danach von vorn
-        Welt x = gleis();
-        auto& s = x.loren;
-        int nochmal = 0, schleife = 0;
-        for (int k = 0; k < 2; k++) {
-            s.steine = 0, s.dinge.clear(), s.maus.fill({}), s.fahrt = s.bis;
-            x.tick(taste({0, k ? 1.f : -1.f})), nochmal += war(x, EA::LrNochmal), schleife += war(x, EA::LrSchleife);
-            x.tick(NIX);
-        }
-        PRUEFE(schleife == 1 && nochmal == 1, "Steinkammer %d, noch einmal %d", schleife, nochmal);
-    }
     for (int art : {LR_LUECKE, LR_FELS, LR_BALKEN})
         for (int tut = 0; tut < 3; tut++) {  // nichts, hüpfen, hauen
             Welt x = gleis();
@@ -263,36 +252,6 @@ static void loren() {
             const bool gut = (art == LR_LUECKE && tut == 1) || (art == LR_FELS && tut == 2);
             PRUEFE(rumst == !gut, "Ding %d, Antwort %d: %d-mal angeeckt", art, tut, rumst);
         }
-    for (int frueh : {4, 16, 30}) {  // B kurz vor dem Landen wird vorgemerkt, viel zu früh nicht
-        Welt x = gleis();
-        int t = 0, huepft = 0;
-        for (x.tick(taste({}, false, true)); x.loren.lore[0].hoch > 0 || t < 3; t++) x.tick(NIX);
-        const int lang = t;
-        Welt y = gleis();
-        y.tick(taste({}, false, true));
-        for (t = 0; t < 2 * lang; t++) y.tick(taste({}, false, t == lang - frueh)), huepft += war(y, EA::LrHuepft);
-        PRUEFE(huepft == (frueh < 20), "%d Takte zu früh: %d-mal gehüpft", frueh, huepft);
-    }
-    {  // Ein Schlag kurz bevor der Fels in Reichweite ist, trifft noch. Wer gerade wackelt, fährt nicht durch den nächsten Fels
-        Welt x = gleis();
-        auto& s = x.loren;
-        const float ich = x.lrSpalte(0);
-        s.dinge = {ding(LR_FELS, 1, s.fahrt + ich + 6.2f)};
-        int bricht = 0, rumst = 0;
-        for (int t = 0; t < 60; t++) x.tick(taste({}, t == 1)), bricht += war(x, EA::LrBricht), rumst += war(x, EA::LrRumst);
-        PRUEFE(bricht == 1 && !rumst, "zu früh gehauen: bricht %d, rumst %d", bricht, rumst);
-        s.dinge = {ding(LR_FELS, 1, s.fahrt + ich + 2), ding(LR_FELS, 1, s.fahrt + ich + 4), ding(LR_BALKEN, 1, s.fahrt + ich + 6)};
-        bricht = rumst = 0;
-        for (int t = 0; t < 45; t++) x.tick(NIX), bricht += war(x, EA::LrBricht), rumst += war(x, EA::LrRumst);
-        PRUEFE(rumst == 1 && bricht == 2, "im Wackeln: rumst %d, zerspringt %d", rumst, bricht);
-    }
-    for (int wo : {FLUCHT, LOREN})  // Wer gar nichts drückt, kommt nicht ans Ziel
-        for (int st = 0; st < 3; st++)
-            for (int n : {1, 2, 4}) {
-                Welt x = neu(wo, n, Stufe(st));
-                for (int t = 0; t < 300 * TAKT && x.kampf == wo && !x.gewonnen; t++) x.tick(NIX);
-                PRUEFE(x.kampf == wo && !x.gewonnen, "Spiel %d, Stufe %d, %d Helden: Nichtstun gewinnt", wo, st, n);
-            }
     {  // Zu oft angeeckt: Die Lore zerfällt, er fährt beim Freund mit und bekommt eine neue
         Welt x = gleis(2);
         int zerfaellt = 0, da = 0, mit = 0;

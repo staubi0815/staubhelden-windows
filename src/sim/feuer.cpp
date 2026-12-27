@@ -4,7 +4,6 @@
 // Staubschiff an, pustet es die Linse voll Staub, dann hilft nur Wischen mit A. Weh tut hier nichts. Orte von der Lampe aus
 #include <algorithm>
 #include <cmath>
-#include <utility>
 #include "sim.h"
 namespace sim {
 namespace {
@@ -59,16 +58,14 @@ bool Welt::lfHeld(int i, const Eingabe& e, bool neuA) {
     auto& s = feuer;
     auto& p = sp[i];
     const size_t n = size_t(i);
-    const int schob = std::exchange(s.schiebt[n], 0);
-    s.wischt[n] = std::max(0, s.wischt[n] - 1);
+    s.wischt[n] = std::max(0, s.wischt[n] - 1), s.schiebt[n] = 0;
     if (s.fertig || s.pause || wellenPause > 0 || p.z == SZ::Blase) return false;
     const V2 ich = p.pos - feldMitte();
     const float l = laenge(ich);
     if (l > 1.4f && l < LF_KRANZ + 1.35f && p.z == SZ::Frei && !s.traegt[n]) {  // am Kranz: Wie sehr läuft er rundherum?
         const V2 rum{-ich.z / l, ich.x / l};
         const float quer = punkt(e.weg, rum);
-        if (std::fabs(quer) > .45f || quer * float(schob) > .15f) s.schiebt[n] = quer > 0 ? 1 : -1;
-        if (s.schiebt[n]) p.pos = p.pos + ich * ((LF_KRANZ - l) / l * .16f);  // die Hände bleiben am Griff
+        if (std::fabs(quer) > .45f) s.schiebt[n] = quer > 0 ? 1 : -1;
     }
     if (neuA && l < LF_KRANZ + 1.4f && !s.wischt[n] && s.staub > 0) {
         s.wischt[n] = 14, s.staub--, gutschrift(i, 1);
@@ -182,7 +179,7 @@ bool Welt::lfSpiel() {
                 q.z = 4, s.staub = WISCHEN + n / 2, s.gepustet++;
                 melde(EA::LfPustet, lfOrt(q.o), float(s.gepustet));
                 if (const int d = lfDarf(); d && s.gepustet >= d) {
-                    s.versuch += mitgemacht(), lfRunde();
+                    s.versuch++, lfRunde();
                     melde(EA::LfNochmal, m, float(s.versuch));
                     return true;
                 }

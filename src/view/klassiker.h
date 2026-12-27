@@ -290,9 +290,6 @@ static bool loEreignis(const Welt& w, const Ereignis& e) {
             for (int k = 0; k < 10; k++) plus(FA::Staub, o + V2{zf() - .5f, zf() - .5f}, 1 + zf(), .3f, 50, WHITE, {(zf() - .5f) * .1f, .05f + .04f * zf(), (zf() - .5f) * .1f}, zf() * 360);
             sagtEinmal("Gack gack gack!", o, {255, 206, 170, 255});
             break;
-        case EA::LoLeer:
-            for (int k = 0; k < 6; k++) plus(FA::Staub, o + V2{zf() - .5f, zf() - .5f}, .3f, .4f, 24, {226, 200, 140, 255}, {(zf() - .5f) * .05f, .02f, (zf() - .5f) * .05f});
-            break;
         case EA::LoAetsch:
             sagtEinmal("Ätsch!", o, {216, 196, 255, 255});
             break;

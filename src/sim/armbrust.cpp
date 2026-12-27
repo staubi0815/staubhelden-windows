@@ -4,7 +4,6 @@
 // läuft damit zurück: Wer ihn trifft, bekommt den Stein wieder. Die Figuren sind leicht wie bei der Orgel, keine echten Gegner
 #include <algorithm>
 #include <cmath>
-#include <utility>
 #include "sim.h"
 namespace sim {
 constexpr float FLUG = .62f, ZEIT = 30;                                    // m je Takt. Bis hierher läuft ein Bolzen, ab der Armbrust
@@ -277,9 +276,6 @@ void Welt::abHeld(int i, Eingabe& e) {
         tempo = 0;
     if (laenge(weg) <= .2f) p.blick = {std::cos(dreh), std::sin(dreh)};
     auto& laed = s.laed[size_t(i)];
-    auto& will = s.will[size_t(i)];  // kurz getippt, während sie noch ruht: Der Schuss kommt gleich danach
-    if (s.ruht[size_t(i)]) will = will || haelt;
-    else if (std::exchange(will, false) && !haelt && !laed) laed = 1;
     if (haelt && !s.ruht[size_t(i)] && laenge(weg) < 1) {
         if (++laed == abSpann()) melde(EA::AbVoll, p.pos, float(i));
         return;
@@ -291,7 +287,7 @@ void Welt::abHeld(int i, Eingabe& e) {
     b.d = {std::cos(a), std::sin(a)};
     b.pos = b.pos + b.d * 1.4f;
     s.bolzen.push_back(b);
-    laed = 0, s.ruht[size_t(i)] = (b.voll ? 14 : stufe == Stufe::Leicht || p.computer ? 9 : 18) + (p.computer ? 26 : 0);  // Computerfreunde lassen den anderen etwas übrig
+    laed = 0, s.ruht[size_t(i)] = (b.voll ? 14 : 9) + (p.computer ? 26 : 0);  // Computerfreunde lassen den anderen etwas übrig
     melde(EA::AbSchuss, p.pos, float(i), El::Kein, b.d * (b.voll ? 2.f : 1.f));
 }
 // Jeder nimmt den Nächsten in seiner Gegend, am Rollturm hat jeder sein eigenes Schloss

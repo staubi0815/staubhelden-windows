@@ -1,11 +1,11 @@
 // Ablauf: Menü -> Karte -> Spiel -> Karte. Dazu Messung (Konsole) und Bilder (PC).
 #include "platform/platform.h"
+#include "pruefstand.h"
 #include "stand/stand.h"
 #include "ton/ereignis.h"
 #include "ton/ruettel.h"
 #include "ton/ton.h"
 #include "view/view.h"
-#include <sstream>
 #include <utility>
 #include <algorithm>
 #include <bit>
@@ -1623,17 +1623,17 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(341, "k1-anfang", w.wellenPause <= 0 && w.spiel.t == 90);
             for (auto& d : s.dinge) {
                 const float ab = d.pos.x - s.pos.x;
-                if (d.art == SkArt::Loch && !d.weg && ab < 4 && ab > 2) {
+                if (d.art == SkArt::Balken && !d.weg && ab < 4 && ab > 2) {
                     const int alt = std::exchange(viewArt[0], 1);
-                    mach(342, "k2-loch", w.skRuft(0) && w.spiel.t > 260);
+                    mach(342, "k2-balken", w.skRuft(0) && w.spiel.t > 260);
                     viewArt[0] = alt;
                 }
-                mach(343, "k3-sprung", d.art == SkArt::Loch && !d.weg && ab < .6f && ab > -.2f);
+                mach(343, "k3-sprung", d.art == SkArt::Balken && !d.weg && ab < 1.2f && ab > .4f);
                 if (d.art == SkArt::Saeule && !d.weg && ab < 9 && ab > 7 && !da[344]) {
                     const int alt = std::exchange(viewArt[0], 1);
                     const V2 o = w.steinkugel.reiter[0].o;
                     w.steinkugel.reiter[0].o = {0, 1.35f}, w.sp[0].pos = s.pos + V2{0, 1.35f};
-                    mach(344, "k4-saeule", w.skLoch(0) > 2 || w.skLoch(0) < 0);
+                    mach(344, "k4-saeule", w.skBalken(0) > 2 || w.skBalken(0) < 0);
                     w.steinkugel.reiter[0].o = o, viewArt[0] = alt;
                 }
                 mach(345, "k5-noten", d.art == SkArt::Note && !d.weg && ab < 4 && ab > 2);
@@ -2533,48 +2533,6 @@ static int wolkenBilder() {
     stelle({233, 5}), w.sp[0].pos = w.sp[1].pos = w.sp[2].pos = {219, 2}, laufe(20, {}, false), zeige("w1-ende");
     return 0;
 }
-// Ein Minispiel, wie es am Fernseher aussieht: Tafel, dann alle paar Sekunden ein Bild. Aufruf --film 1-4 (oder 6-1b für das zweite im Level)
-static int filmBilder(std::string nr) {
-    Einstellung e;
-    static Welt w;
-    size_t zweites = 0;
-    if (nr.back() == 'b' || nr.back() == 'c') zweites = size_t(nr.back() - 'a'), nr.pop_back();
-    waehle(nr);
-    size_t k = 0;
-    for (size_t q = 0, n = 0; q < plan.kampf.size(); q++)
-        if (plan.kampf[q].spiel != SA::Keins && n++ == zweites) k = q;
-    const char *wieviele = getenv("SPIELER"), *wieSchwer = getenv("STUFE"), *zeiten = getenv("WANN");  // sonst zwei Spieler auf Mittel
-    const int n4 = std::clamp(wieviele ? atoi(wieviele) : 2, 1, 4);
-    std::array<int, 4> wer{-1, -1, -1, -1}, artig{-1, -1, -1, -1};
-    for (int i = 0; i < n4; i++) wer[size_t(i)] = i, artig[size_t(i)] = 0, viewArt[i] = 1;
-    w.starteLevel(werte, plan, Stufe(std::clamp(wieSchwer ? atoi(wieSchwer) : 1, 0, 3)), wer, 11);
-    richte(w, artig);
-    for (auto& p : w.sp) p.gelernt = p.aktiv;
-    w.nurSpielen(int(k), true);
-    std::string kurz = nr + (zweites == 2 ? "c" : zweites ? "b" : "") + (n4 == 2 ? "" : "-" + std::to_string(n4) + "p");
-    std::vector<int> wanns{60, 180, 240, 480, 780, 1200, 1500, 2100, 2700, 3600};
-    if (zeiten) {
-        wanns.clear();
-        for (std::stringstream ss(zeiten); ss.good();)
-            if (int v; ss >> v) wanns.push_back(v);
-            else break;
-    }
-    auto zeige = [&](const std::string& n) { zweimal(("film-" + kurz + "-" + n).c_str(), [&] { viewZeichne(w, e, true); if (const int nrT = tafelNr(w); nrT && n == "tafel") viewTafel(w, nrT, 2); }); };
-    int im = 0;
-    for (int t = 0; t < 60 * 240 && !w.gewonnen && w.kampfZahl <= int(k); t++) {
-        std::array<Eingabe, 4> ein{};
-        for (int i = 0; i < n4; i++) ein[size_t(i)] = computerspieler(w, i, .7f);
-        if (w.wahlZeit)
-            for (auto& u : ein) u.ok = t % 20 < 3;
-        w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
-        if (w.kampf != int(k)) continue;
-        if (im == 1) zeige("tafel");
-        for (int wann : wanns)
-            if (im == wann) zeige((wann < 1000 ? "0" : "") + std::string(wann < 100 ? "0" : "") + std::to_string(wann));
-        im++;
-    }
-    return 0;
-}
 // Die drei Wege der Arena: Karten, Zahlen und alles, was jede dritte Stufe sichtbar macht
 static int wegeBilder() {
     Einstellung e;
@@ -3091,15 +3049,30 @@ static int titelBilder() {
     }
     return 0;
 }
+#ifdef PRUEFSTAND
+// docs/TESTUMGEBUNG.md: --kabine und --zeugnis, dazu ein Minispiel wie bei --film
+static int pruefstandStart(bool kabine, const std::string& name) {
+    std::string nr = name;
+    size_t zweites = 0;
+    if (nr.back() == 'b' || nr.back() == 'c') zweites = size_t(nr.back() - 'a'), nr.pop_back();
+    if (!alleLevel.count(nr)) return printf("Level %s gibt es nicht\n", nr.c_str()), 2;
+    waehle(nr);
+    size_t k = plan.kampf.size();
+    for (size_t q = 0, n = 0; q < plan.kampf.size(); q++)
+        if (plan.kampf[q].spiel != SA::Keins && n++ == zweites) k = q;
+    if (k == plan.kampf.size()) return printf("%s: hier gibt es kein Minispiel\n", name.c_str()), 2;
+    return kabine ? pruefKabine(werte, plan, int(k), name, PF_AUSGABE) : pruefZeugnis(werte, plan, int(k), name, PF_AUSGABE);
+}
+#endif
 int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
          willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willWolken = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
-    std::string willLevel, nurAblauf, willFilm;
+    std::string willKabine, willZeugnis, willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
+        if (!strcmp(v[i], "--zeugnis") && i + 1 < c) willZeugnis = v[i + 1];
         willBilder |= !strcmp(v[i], "--bilder");
-        if (!strcmp(v[i], "--film") && i + 1 < c) willFilm = v[i + 1];
         if (!strcmp(v[i], "--level")) willLevel = i + 1 < c ? v[i + 1] : "1-1";
         willWesen |= !strcmp(v[i], "--wesen");
         willKarte |= !strcmp(v[i], "--karte");
@@ -3167,6 +3140,7 @@ int main(int c, char** v) {
     pfSpur("Level und Musik");
     waehle("1-1");
     if (!willLevel.empty()) return levelBilder(willLevel);
+    if (!willZeugnis.empty()) return pruefstandStart(false, willZeugnis);
     if (willWesen) return wesenBilder();
     if (willKarte) return kartenBilder();
     if (willDorf) return dorfBilder();
@@ -3174,7 +3148,6 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWolken) return wolkenBilder();
-    if (!willFilm.empty()) return filmBilder(willFilm);
     if (willWege) return wegeBilder();
     if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);

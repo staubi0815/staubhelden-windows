@@ -8,10 +8,6 @@ V2 norm(V2 a) {
     float l = laenge(a);
     return l > 1e-5f ? a * (1 / l) : V2{0, 1};
 }
-V2 drehe(V2 blick, V2 hin, float anteil, float hoechstens) {
-    const float w = std::atan2(blick.x * hin.z - blick.z * hin.x, blick.x * hin.x + blick.z * hin.z), a = std::clamp(w * anteil, -hoechstens, hoechstens), c = std::cos(a), s = std::sin(a);
-    return norm({blick.x * c - blick.z * s, blick.x * s + blick.z * c});
-}
 float punkt(V2 a, V2 b) { return a.x * b.x + a.z * b.z; }
 
 int Welt::spielerzahl() const {
@@ -613,22 +609,6 @@ void Welt::geschosseUndZonen() {
 }
 
 // Dieselbe Welle noch einmal, mit vollen Herzen und heilem Tor
-// Es wird nur leichter, wenn jemand mitspielt. Liegen alle Steuerungen auf dem Sofa, bleibt es, wie es ist
-bool Welt::mitgemacht() const {
-    bool mensch = false;
-    for (auto& p : sp) {
-        if (!p.aktiv || p.computer) continue;
-        mensch = true;
-        if (takt - p.regt < 20 * TAKT) return true;
-    }
-    return !mensch;
-}
-bool Welt::keinerDa() const {
-    return std::none_of(sp.begin(), sp.end(), [&](auto& p) { return p.aktiv && (p.computer || takt - p.regt < 10 * TAKT); });
-}
-bool Welt::gelenkt() const {
-    return mitgemacht() || std::any_of(sp.begin(), sp.end(), [](auto& p) { return p.aktiv && p.computer; });
-}
 void Welt::neuerVersuch() {
     versuche++;
     if ((hart() && !frist() && !(plan.wolke && federn > 0)) || (plan.arena && --leben < 0)) {  // Hardcore verzeiht nichts: das ganze Level beginnt von vorn. In der Arena sind die Versuche gezählt
@@ -636,7 +616,7 @@ void Welt::neuerVersuch() {
         melde(EA::Neustart, {});
         return;
     }
-    pech += mitgemacht();
+    pech++;
     for (auto& g : ge)
         if (g.lebt && !steht(g.art) && g.z != GZ::Schlaeft) kuchenZurueck(g), g.lebt = false;
     karren.kuchen = std::max(karren.kuchen, karren.vorher);  // neuer Versuch, volle Zahl

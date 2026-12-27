@@ -232,8 +232,7 @@ static bool abEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::AbKlonk:
             plus(FA::Funke, o, AB_HOCH, .9f, 10, WHITE);
-            if (e.nach.x > 1.5f && antwortMensch(w, i)) tasteNein(w, i, 'A', "Halt A länger!");
-            else if (e.nach.x > 1.5f) sagtEinmal("Halt A länger!", o, {206, 190, 255, 255});
+            if (e.nach.x > 1.5f) sagtEinmal("Halt A länger!", o, {206, 190, 255, 255});
             break;
         case EA::AbFass:
             plus(FA::Ring, o, .3f, 3.4f, 20, {255, 170, 90, 255});
@@ -257,7 +256,6 @@ static bool abEreignis(const Welt& w, const Ereignis& e) {
         case EA::AbSchloss:
             ringsum(FA::Stern, o + V2{-.4f, 0}, 2.3f, 10, .4f, 28, GOLDGELB, .08f, .06f);
             plus(FA::Ring, o + V2{-.4f, 0}, 2.3f, 1.6f, 16, GOLDGELB);
-            tasteJa(w, int(e.nach.z), 'A', e.nach.x > .5f ? "Offen! Noch mehr Scheiben" : "Offen!");
             break;
         case EA::AbZu:
             plus(FA::Funke, o + V2{-.4f, 0}, 2.3f, .8f, 10, {255, 120, 96, 255});

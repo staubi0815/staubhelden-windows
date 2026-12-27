@@ -243,7 +243,7 @@ void Welt::juHeld(int i, const Eingabe& e, bool neuA) {
     if (s.fertig || wellenPause > 0 || p.z == SZ::Blase) return void(s.laedt[n] = 0);
     if (s.sahne[n] > 60) return void(s.laedt[n] = 0);  // erst muss er sich das Gesicht abwischen
     const bool voll = s.laedt[n] >= LAEDT;
-    if ((neuA || (e.angriff && !s.laedt[n])) && !s.warte[n]) juWirft(i, false), s.laedt[n] = 1;
+    if (neuA && !s.warte[n]) juWirft(i, false), s.laedt[n] = 1;
     else if (e.angriff && s.laedt[n]) {
         if (++s.laedt[n] == LAEDT) melde(EA::Voll, p.pos, float(i));
     } else if (!e.angriff) {

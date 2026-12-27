@@ -214,10 +214,8 @@ static void lichtZeichen(const Welt& w) {
     const bool mensch = viewArt[i], quer = viewArt[i] == 2, wind = l.wz != WZ::Ruhe;
     if (wind && w.spielerzahl() > 1 && l.schutz != 1 && l.schutz != 2 && l.schutz != 4) {
         const V2 o = w.lichtPlatz();
-        bool da = false;  // steht schon einer richtig, verdeckt der Text nur seinen Kopf
-        for (int k = 0; k < 4; k++) da |= k != l.wer && w.sp[k].aktiv && laenge(w.sp[k].pos - o) < 1;
         const Vector2 m = bildOrt({o.x, .1f, o.z}, kam);
-        if (!da) viewText("Hier stehen!", std::clamp(m.x, 150.f, 1130.f),
+        viewText("Hier stehen!", std::clamp(m.x, 150.f, 1130.f),
                  std::clamp(m.y + (l.wind.z < 0 ? 18.f : -58.f), 130.f, 580.f), 34, {170, 255, 160, 255}, 1);
     }
     if (!mensch) return;

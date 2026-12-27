@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 namespace sim {
-constexpr int EULE_DREHT[STUFEN] = {110, 78, 56, 44};  // so lange kündigt sie sich an
+constexpr int EULE_DREHT[STUFEN] = {110, 86, 66, 46};  // so lange kündigt sie sich an
 constexpr int EULE_RUHE[STUFEN] = {330, 270, 215, 165};  // und so lange lässt sie alle in Ruhe
 constexpr int RUF = 45;
 static bool schleicht(const Busch& b) { return laenge(b.v) > BUSCH_STILL; }
@@ -16,7 +16,7 @@ void Welt::buschStarten() {
     const float mitte = f.mitte().z;
     const int st = int(stufe);
     b.pos = {f.a.x + BUSCH_AB + haltepunkt * BUSCH_RUNDE, mitte};
-    const int blaetter[STUFEN] = {5, 3, 2, 2};
+    const int blaetter[STUFEN] = {5, 4, 3, 2};
     b.voll = b.blaetter = blaetter[st] + (helfer ? 1 : 0) + std::min(pech, 3);
     b.t = b.dauer = 0;
     for (auto& g : ge)  // wer bis hierher hinterherlief, findet nur einen Busch
@@ -81,7 +81,7 @@ void Welt::buschHeld(int i, const Eingabe& e, bool neuA) {
     if (!neuA || b.ruft[i] > 0 || b.erwischt || spiel.runde == 0) return;
     b.ruft[i] = RUF;  // Miau! Quak! Muh!
     melde(EA::BuschRuft, p.pos, float(i));
-    if (b.eule != EU::Weg) b.gerufen = true;  // auch schon, während sie sich umdreht
+    if (b.eule == EU::Schaut) b.gerufen = true;
 }
 // Zu mehreren zählt immer der Langsamste, und nach einem Neustart darf es leichter gehen: Die Eule dreht sich träger
 int Welt::buschLuft() const { return stufe == Stufe::Hardcore ? 0 : (spielerzahl() - 1) * 5 + std::min(pech, 4) * 6; }

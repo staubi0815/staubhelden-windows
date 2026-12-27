@@ -178,7 +178,7 @@ bool Welt::mbSpiel() {
     if (std::none_of(s.kugel.begin(), s.kugel.end(), [](auto& k) { return k.lebt; })) {
         if (s.neu <= 0) {  // die letzte ist weg
             if (stufe != Stufe::Leicht && --s.vorrat <= 0) {
-                s.versuch += mitgemacht(), spiel.t = 0;
+                s.versuch++, spiel.t = 0;
                 mbRunde();
                 s.neu = 120;
                 melde(EA::MbNochmal, feldMitte(), float(s.versuch));
@@ -222,7 +222,7 @@ bool Welt::mbComputer(int i, float koennen, Eingabe& e) const {
     }
     hin.x += (1 - koennen) * 2.2f * std::sin(float(takt) * .019f + float(i) * 2.3f);
     const V2 d = hin - ich;
-    if (laenge(d) > (p.laeuft ? .15f : .6f)) e.weg = laenge(d) > 1 ? norm(d) : d;
+    if (laenge(d) > .2f) e.weg = laenge(d) > 1 ? norm(d) : d;
     if (meine && laenge(meine->o - ich) < 2.6f) {
         const uint32_t wuerfel = (uint32_t(takt / 45) * 2654435761u ^ uint32_t(i + 1) * 40503u) % 100;
         e.weg = V2{e.weg.x, -.35f};  // nach vorn schauen

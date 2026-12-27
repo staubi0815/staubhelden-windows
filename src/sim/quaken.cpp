@@ -10,7 +10,7 @@ namespace {
 constexpr int TON_LANG[STUFEN] = {40, 36, 30, 26}, ECHO_LANG[STUFEN] = {2, 3, 4, 5}, ECHO_RUNDEN = 3, ECHO_GEDULD = 40 * TAKT, ECHO_NOCHMAL = 11 * TAKT;
 constexpr int ZUNGE_RUHE[STUFEN] = {150, 120, 95, 75}, RUND_LANG[STUFEN] = {380, 330, 280, 240};
 constexpr float ZUNGE_WEIT = 6.4f, ZUNGE_BREIT = .55f, KEGELT_WEIT = 9, KEGELT_TEMPO = 9.5f;
-constexpr int BS_RUHE[STUFEN] = {130, 105, 85, 68}, BS_DUCKT[STUFEN] = {52, 44, 37, 31}, BS_FERTIG = 200, BS_FLIEGT = 15, STEHT = 5 * TAKT;
+constexpr int BS_RUHE[STUFEN] = {130, 105, 85, 68}, BS_DUCKT[STUFEN] = {52, 44, 37, 31}, BS_FERTIG = 200, BS_FLIEGT = 15;
 constexpr float BS_MEHR[STUFEN] = {.8f, 1, 1.25f, 1.5f}, BS_SPRUNG = 3.1f, BS_STOSS[STUFEN] = {9, 12, 14.5f, 17}, BS_RUTSCHT[STUFEN] = {.8f, 1.2f, 1.5f, 1.8f};
 float bsBreit(const Gegner& g) { return .45f + g.dick; }  // Bauch voran: So breit ist die Bahn, und nur so breit trifft sie
 bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
@@ -256,8 +256,7 @@ bool Welt::bsTreffer(int i, int schaden, V2 richtung, int held, Ha art) {
     if (!bsLaeuft()) return false;
     auto& g = ge[size_t(i)];
     if (g.blitz > 0 || g.z == GZ::Entsteht) return true;
-    float kraft = std::clamp(5 + float(schaden) * .8f, 6.f, 19.f) * (art == Ha::Neben ? .5f : 1.f) / bsMasse(g);
-    if (stufe != Stufe::Leicht && held >= 0 && sumo.steht[size_t(held)] > STEHT) kraft *= .45f;  // nur stehen und hauen genügt ab Mittel nicht, man muss hinter sie laufen
+    const float kraft = std::clamp(5 + float(schaden) * .8f, 6.f, 19.f) * (art == Ha::Neben ? .5f : 1.f) / bsMasse(g);
     if (laenge(richtung) < .05f) richtung = held >= 0 ? g.pos - sp[size_t(held)].pos : g.blick * -1.f;
     g.schub = g.schub + norm(richtung) * kraft, g.blitz = 8;
     if (held >= 0) g.geschubst = held, sterneDazu(held, 2);
@@ -279,8 +278,6 @@ void Welt::bsKroete(int i, int ziel, float weit) {
     if (++g.frist > BS_RUHE[int(stufe)] * (oma ? 2 : 1) && weit < reich && !nass[size_t(ziel)] && !hopser.fliegt[size_t(ziel)] && punkt(g.blick, d) > .9f && darfAngreifen()) {
         g.frist = 0, g.z = GZ::Ansage, g.t = 0, g.zahl = 5, g.dauer = BS_DUCKT[int(stufe)] + (oma ? 14 : 0), g.radTraf = 0;
         g.blick = d, g.von = g.pos, g.nach = g.pos + d * (BS_SPRUNG * (oma ? 1.1f : 1.f));
-        if (sumo.steht[size_t(ziel)] > STEHT)  // wer gar nicht läuft, an dem springt sie nicht von selbst vorbei ins Wasser
-            if (const V2 l = g.nach - feldMitte(); laenge(l) > BS_R - 1.2f) g.nach = feldMitte() + norm(l) * (BS_R - 1.2f);
         if (auto* f = gefahr(GF::Bahn, g.von, g.nach + d * (g.dick * .6f), 0, bsBreit(g), g.dauer, BS_FLIEGT, 0, i)) f->zeigt = true;
         return void(melde(EA::BsDuckt, g.pos, float(i)));
     }
@@ -314,7 +311,6 @@ bool Welt::bsSpiel() {
     const V2 o = feldMitte();
     const int st = int(stufe), n = spielerzahl(), r = spiel.runde, munter = std::max(1, nbMunter());
     s.t++;
-    for (int i = 0; i < MAX_SPIELER; i++) s.steht[size_t(i)] = laenge(sp[size_t(i)].vorher.weg) > .2f ? 0 : s.steht[size_t(i)] + 1;
     // Neigung: Wer nur herumsteht, wiegt fast nichts, sonst kämen die anderen nie gegen ihn an
     V2 zug{};
     const float traegt = BS_R * 1.35f * float(munter);
@@ -356,10 +352,6 @@ bool Welt::bsSpiel() {
         if (oma && s.steil && takt % 50 == 0) melde(EA::BsRutscht, g.pos, float(i));
         if (g.zahl == 6 || laenge(g.pos - o) < BS_R + .1f) continue;
         const int wer = g.geschubst >= 0 && g.geschubst < MAX_SPIELER && sp[size_t(g.geschubst)].aktiv ? g.geschubst : -1;
-        if (st > 0 && wer >= 0 && s.steht[size_t(wer)] > STEHT) {  // von jemandem, der nie läuft: Sie fängt sich gerade noch am Rand
-            g.pos = o + norm(g.pos - o) * (BS_R - .1f), g.schub = {};
-            continue;
-        }
         melde(EA::BsPlatsch, g.pos, float(wer), El::Kein, {float(g.stapel), 0});
         geschafft(i, wer), lebt--;
     }
@@ -409,9 +401,7 @@ bool Welt::bsComputer(int i, float koennen, Eingabe& e) const {
                 return e.weg = weg, true;
             }
         }
-        float l = laenge(q.pos - p.pos) - .35f * laenge(q.pos - o);  // am Rand geht es am schnellsten
-        for (int k = 0; k < MAX_SPIELER; k++)  // da ist schon jemand dran: lieber zu einer anderen
-            if (k != i && da(sp[size_t(k)]) && laenge(q.pos - sp[size_t(k)].pos) + (k < i ? 0.f : .3f) < laenge(q.pos - p.pos)) l += 2;
+        const float l = laenge(q.pos - p.pos) - .35f * laenge(q.pos - o);  // am Rand geht es am schnellsten
         if (l < nah) nah = l, g = &q;
     }
     auto lauf = [&](V2 hin, float reicht) {

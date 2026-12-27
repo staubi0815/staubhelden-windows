@@ -2,15 +2,6 @@
 static const Color GS_BUNT[GS_TOENE] = {{240, 88, 92, 255},   {255, 154, 66, 255}, {250, 214, 74, 255},
                                         {124, 210, 106, 255}, {70, 206, 196, 255}, {92, 150, 246, 255},
                                         {168, 126, 236, 255}, {250, 142, 200, 255}};
-static void antworte(int wer, bool gut, char taste, std::string folge, V2 ort, float hoch);
-static bool antwortMensch(const Welt& w, int i);
-// Bling oder rotes X über einem Menschen. Computerfreunde brauchen keine Antwort
-static void tasteJa(const Welt& w, int i, char taste, const char* t) {
-    if (!viewRuhig && antwortMensch(w, i)) antworte(i, true, taste, t, w.sp[size_t(i)].pos, 2.6f);
-}
-static void tasteNein(const Welt& w, int i, char taste, const char* t) {
-    if (!viewRuhig && antwortMensch(w, i)) antworte(i, false, taste, t, w.sp[size_t(i)].pos, 2.6f);
-}
 static float gsEis = 3, gsSchwung = 0;  // so viel Eis ist zu sehen, so stark pendelt die Glocke
 static int gsGeklappt[4] = {}, gsHupf[2] = {-99, -99}, gsTakt = -99;
 static bool glockenLaeuft(const Welt& w) { return w.spiel.art == SA::Glocken && !w.gewonnen && w.kampf >= 0; }
@@ -168,20 +159,14 @@ static bool glockenEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Funke, o, .4f, e.nach.x == 2 ? 9 : 5, .4f, 28, c, .07f, .09f);
             if (e.nach.x == 2) ringsum(FA::Stern, o, .9f, 4, .4f, 34, WHITE, .05f, .09f);
             for (int i = 0; i < 4; i++)
-                if (w.sp[i].aktiv && laenge(w.sp[i].pos - o) < GS_R + .3f && w.glocken.schlug[i] > 12 && ++gsGeklappt[i] < 4) {
-                    const int still = viewAntwort;
-                    tasteJa(w, i, 'A', ""), viewAntwort = still;  // der Ton der Platte ist hier das Bling
-                }
+                if (w.sp[i].aktiv && laenge(w.sp[i].pos - o) < GS_R + .3f && w.glocken.schlug[i] > 12) gsGeklappt[i]++;
             if (const int k = int(e.nach.z); k && k % 10 == 0)
                 sagt(k > 10 ? "Wunderbar!" : "Zehn am Stück!", o, GOLDGELB);
             break;
         }
         case EA::GsKlonk:
             plus(FA::Staub, o, .2f, .7f, 16, {200, 196, 214, 255});
-            tasteNein(w, int(e.nach.x), 'A', e.nach.z > 1.5f ? "Zu spät!" : e.nach.z > .5f ? "Zu früh!" : e.nach.z > -.5f ? "Falsche Platte!" : "Erst auf eine Platte!");
             break;
-        case EA::SpielRunde:
-            return w.spiel.art == SA::Glocken;
         case EA::GsVerpasst:
             plus(FA::Staub, o, .3f, 1.f, 24, {150, 146, 172, 255});
             break;

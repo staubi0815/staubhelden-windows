@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 namespace sim {
-constexpr int HOPS_KLEIN = 21, HOPS_GROSS = 38, HOPS_FLUCHT = 40, VOLL = 36, RITT_MERKT = 18;
+constexpr int HOPS_KLEIN = 21, HOPS_GROSS = 38, HOPS_FLUCHT = 40, VOLL = 36;
 constexpr float WEIT_KLEIN = 2.9f, WEIT_MIN = 3.2f, WEIT_MAX = 8.2f;
 V2 Welt::rittInsel(int k) const { return feldMitte() + RITT_INSEL[k]; }
 static V2 bogen(V2 a, V2 b, int t, int dauer) { return a + (b - a) * std::min(1.f, float(t) / dauer); }
@@ -41,11 +41,6 @@ void Welt::rittHeld(int i, const Eingabe& e) {
     p.schub = {}, p.ladung = 0, p.laeuft = p.rennt = p.stein = false, p.y = p.vy = 0;
     if (r.h.t >= 0) {
         p.pos = bogen(r.h.von, r.h.nach, ++r.h.t, r.h.dauer);
-        // Schon in der Luft gilt der Stick, und A holt Schwung: Nach der Landung geht es gleich los
-        if (!r.purzelt && !ritt.ende && spiel.runde > 0 && (!r.gross || r.h.dauer - r.h.t < RITT_MERKT)) {
-            if (laenge(e.weg) > .3f && !r.gross) p.blick = norm(p.blick + norm(e.weg) * .45f);
-            if (e.angriff && r.ladung < VOLL && ++r.ladung == VOLL) melde(EA::Voll, p.pos, float(i));
-        }
         if (r.h.t >= r.h.dauer) r.h.t = -1, rittLandet(i);
         return;
     }
@@ -269,7 +264,7 @@ bool Welt::rittSpiel() {
         r.kobold.clear();
         const int zahl[2][4] = {{2, 3, 5, 6}, {3, 5, 7, 8}};
         r.soll = s.runde < 3 ? zahl[s.runde - 1][n - 1] : 0;
-        const int sek[STUFEN] = {0, 60, 40, 32};
+        const int sek[STUFEN] = {0, 90, 60, 36};
         r.zeit = r.frist = sek[st] ? (sek[st] + 12 * pech + (n == 1 && st < 3 ? 20 : 0)) * 60 : 0;
         if (helfer) r.zeit = r.frist = r.frist * 3 / 2;
         r.offen = r.soll;

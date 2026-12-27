@@ -342,7 +342,7 @@ static void grZeichen(const Welt& w) {
         if (s.z == DN_RUHE) return;
         const V2 o = w.feldMitte() - V2{s.dort.x * DN_RX * .8f, s.dort.z * DN_RZ * .75f};
         const Vector2 m = bildOrt({o.x, 1.4f + dnHoch(w, o - w.feldMitte()), o.z}, kam);
-        viewText("Hierhin!", m.x, m.y - 96 + 6 * sinf(w.takt * .22f), 44, GTMOOS, 1);
+        viewText("Hierhin!", m.x, m.y - 34 + 6 * sinf(w.takt * .22f), 44, GTMOOS, 1);
         return;
     }
     if (!grKaempft(w) || !w.bossKampf() || w.boss.z == BZ::Befreit) return;

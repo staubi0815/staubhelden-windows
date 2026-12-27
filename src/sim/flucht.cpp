@@ -8,7 +8,7 @@
 namespace sim {
 namespace {
 constexpr float TEMPO[STUFEN] = {2.3f, 3.4f, 4, 4.6f}, WEIT = 13;
-constexpr int DARF[STUFEN] = {12, 5, 3, 1}, HAELT[STUFEN] = {2, 3, 4, 5}, BROCKEN_ALLE[STUFEN] = {150, 105, 75, 50};
+constexpr int DARF[STUFEN] = {999, 5, 3, 1}, HAELT[STUFEN] = {2, 3, 4, 5}, BROCKEN_ALLE[STUFEN] = {150, 105, 75, 50};
 constexpr int WARTE = 130, PAUSE = 130, FLIEGEN = FU_FLIEGT;
 constexpr const char* PLAN[FU_RUNDEN] = {"SGSBG", "GSBSG", "SBGBS"};
 const char* plan3(int r) { return PLAN[r % FU_RUNDEN]; }  // wird es länger, wechseln sie sich ab
@@ -105,7 +105,7 @@ void Welt::fuHeiss(int i, bool spalte) {
         for (auto& d : s.dinge)
             if (d.art == FU_SPALTE && std::fabs(o.x - d.o.x) < d.halb + .1f) x = d.o.x + d.halb + 1;
     } else {
-        float vorn = s.lava + (keinerDa() ? 4.f : 7.f);  // wer nur dasteht, kommt so nicht ans Ziel
+        float vorn = s.lava + 7;
         for (int k = 0; k < MAX_SPIELER; k++)
             if (k != i && sp[k].aktiv && !s.fliegt[size_t(k)]) vorn = std::max(vorn, std::min(fuO(k).x, s.lava + 11));
         x = std::min(vorn, ende + 1);
@@ -116,10 +116,9 @@ void Welt::fuHeiss(int i, bool spalte) {
         x += .4f;
     }
     s.von[n] = o, s.nach[n] = {x, std::clamp(o.z, -5.5f, 5.5f)};
-    s.fliegt[n] = 1, s.dauer[n] = FLIEGEN, s.heiss[n]++, s.patzer += keinerDa() ? 3 : 1;
+    s.fliegt[n] = 1, s.dauer[n] = FLIEGEN, s.heiss[n]++, s.patzer++;
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = p.ladung = 0, p.schlag = p.rennt = p.puff = false, p.schub = {}, p.blick = {1, 0};
     melde(spalte ? EA::FuFaellt : EA::FuHeiss, p.pos, float(i));
-    melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(spalte ? WK_SPALTE : WK_LAVA), 0});
 }
 // Wahr: Er fliegt gerade und tut sonst nichts
 bool Welt::fuHeld(int i) {
@@ -226,7 +225,7 @@ bool Welt::fuSpiel() {
                 const V2 r = fuO(i) - q.o;
                 if (!p.aktiv || p.z == SZ::Blase || s.fliegt[size_t(i)] || p.schutz > 0 || p.y > 1 || laenge(r) > 1.25f) continue;
                 p.schub = (laenge(r) > .1f ? norm(r) : V2{-1, 0}) * 5.f + V2{-7, 0}, p.schutz = 40, p.rennt = false;
-                melde(EA::FuTrifft, p.pos, float(i)), melde(EA::WinkNein, p.pos, float(i), El::Kein, {WK_STEINSCHLAG, 0});
+                melde(EA::FuTrifft, p.pos, float(i));
             }
         }
     std::erase_if(s.stein, [](auto& q) { return q.t > FU_FAELLT + 40; });
@@ -245,7 +244,7 @@ bool Welt::fuSpiel() {
         return true;
     }
     if (s.patzer > DARF[st] * (n + 1) / 2 + 2 * s.versuch + (helfer ? 2 : 0)) {
-        s.versuch += mitgemacht(), s.patzer = 0;
+        s.versuch++, s.patzer = 0;
         const int haelt = std::max(1, HAELT[st] + (n > 2) - std::min(s.versuch, 2));
         for (auto& q : s.dinge)
             if (q.art == FU_GEROELL && q.o.x > ab) q.weg = false, q.leben = q.voll = haelt;
@@ -273,14 +272,13 @@ bool Welt::fuComputer(int i, float koennen, Eingabe& e) const {
     const bool wach = float(h % 100) < 55 + 50 * koennen;
     if (o.x > ende + .6f + .7f * i && p.y < .1f) return e.weg = V2{.0f, (-2.4f + i * 1.6f - o.z) * .4f}, true;
     if (s.pause) return e.weg = o.x < ende ? V2{1, 0} : V2{}, true;
-    const float bahn = spielerzahl() > 1 ? -4.5f + 3 * float(i) : 0;  // jeder läuft in seiner Bahn, sonst sieht man niemanden
     const FuDing *spalte = nullptr, *geroell = nullptr, *maus = nullptr;
     for (auto& d : s.dinge) {
         const float dx = d.o.x - o.x;
         if (d.art == FU_SPALTE && dx + d.halb > -.3f && (!spalte || d.o.x < spalte->o.x)) spalte = &d;
         if (d.art == FU_GEROELL && dx > -.4f && dx < 7) {  // ist in der Reihe schon ein Loch, dorthin
-            const float wert = std::fabs(d.o.z - o.z) + .7f * std::fabs(d.o.z - bahn) + (d.weg ? -3 : .8f * float(d.leben));
-            if (!geroell || d.o.x < geroell->o.x - 2 || (std::fabs(d.o.x - geroell->o.x) < 2 && wert < std::fabs(geroell->o.z - o.z) + .7f * std::fabs(geroell->o.z - bahn) + (geroell->weg ? -3 : .8f * float(geroell->leben)))) geroell = &d;
+            const float wert = std::fabs(d.o.z - o.z) + (d.weg ? -3 : .8f * float(d.leben));
+            if (!geroell || d.o.x < geroell->o.x - 2 || (std::fabs(d.o.x - geroell->o.x) < 2 && wert < std::fabs(geroell->o.z - o.z) + (geroell->weg ? -3 : .8f * float(geroell->leben)))) geroell = &d;
         }
         if (d.art == FU_MAUS && !d.weg && dx > -1 && dx < 4 && o.x - s.lava > 4 && (!maus || laenge(d.o - o) < laenge(maus->o - o))) maus = &d;
     }
@@ -305,7 +303,7 @@ bool Welt::fuComputer(int i, float koennen, Eingabe& e) const {
         }
         e.weg = norm(V2{std::fabs(z - o.z) > 1.2f && dx < 2.2f ? .1f : 1.f, std::clamp((z - o.z) * .8f, -1.f, 1.f)});
     } else
-        e.weg = {1, std::clamp((bahn - o.z) * .25f, -.45f, .45f)};
+        e.weg = {1, std::clamp(-o.z * .1f, -.2f, .2f)};
     for (auto& q : s.stein)  // einen Bogen um die Kreise
         if (const V2 d = q.o - o; wach && q.t < FU_FAELLT && laenge(d) < 2.4f && d.x > -1) e.weg = norm(V2{.6f, d.z > 0 ? -1.f : 1.f});
     if (!spalte) return true;
@@ -314,7 +312,7 @@ bool Welt::fuComputer(int i, float koennen, Eingabe& e) const {
         const float x = spalte->o.x - spalte->halb - FU_VOR;
         float bz = 0, nah = 1e9f;
         for (float q : {-4.6f, 0.f, 4.6f})
-            if (std::fabs(q - bahn) < nah) nah = std::fabs(q - bahn), bz = q;
+            if (std::fabs(q - o.z) < nah) nah = std::fabs(q - o.z), bz = q;
         const V2 d = V2{x, bz} - o;
         if (d.x < 3.5f && d.x > -2.6f) e.weg = laenge(d) > .5f ? norm(d) : d * .5f;
         return true;

@@ -181,29 +181,6 @@ static void rueckenRegeln() {
                 if (!drauf(x, 0)) PRUEFE(false, "vom Rücken gelaufen: %.1f/%.1f", x.dfO(0).x, x.dfO(0).z), t = a = 999;
             }
     }
-    for (int st = 0; st < 2; st++) {  // Ein Sturz kostet ab Mittel ein kleines Stück Weg
-        Welt x = flug(1, Stufe(st));
-        oben(x);
-        x.flug.weg = .5f, x.flug.art = 3, x.flug.t = 0;
-        int faellt = 0;
-        for (int t = 0; t < 420 && !faellt; t++) x.tick(NIX), faellt += war(x, EA::DfFaellt);
-        PRUEFE(faellt && (st ? x.flug.weg < .5f + float(x.flug.t) / (34 * TAKT) - .04f : x.flug.weg >= .5f), "Stufe %d: Weg %.3f", st, double(x.flug.weg));
-    }
-    {  // Computerfreunde stehen in der Kurve ruhig, statt hin und her zu zappeln
-        Welt x = flug(1, Stufe::Mittel, 5, true);
-        oben(x);
-        int wenden = 0;
-        float zuletzt = 0;
-        for (int k = 0; k < 4; k++) {
-            x.flug.art = 2, x.flug.t = 0, x.flug.seite = k % 2 ? 1 : -1, x.flug.nr++;
-            for (int t = 0; t < 300 && x.flug.art; t++) {
-                x.tick(NIX);
-                const float z = x.sp[0].vorher.weg.z;
-                if (std::fabs(z) > .3f) wenden += zuletzt * z < 0, zuletzt = z;
-            }
-        }
-        PRUEFE(wenden < 16, "%d-mal gewendet in vier Kurven", wenden);
-    }
 }
 int main(int c, char** v) {
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 3;

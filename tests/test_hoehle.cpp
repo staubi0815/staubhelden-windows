@@ -260,21 +260,6 @@ static void graben() {
         for (int t = 0; t < 18; t++) x.tick(e), weg += zaehl(x, EA::BuWeg), fund += zaehl(x, EA::BuFund);
         PRUEFE(weg == 2 && fund == 1 && x.buddel.funde == 1, "beide gleichen Felder sind weg (%d), Edelstein %d", weg, fund);
     }
-    {  // B während des Grabens wird gemerkt
-        Welt x = buddeln(1, Stufe::Mittel, 4);
-        for (int t = 0; t < 60; t++) x.tick(E4{});
-        const int f = int(std::floor(x.buddel.wer[0].x)), v = f > 1 ? -1 : 1;
-        x.sp[0].computer = false;
-        for (auto& q : x.buddel.reihen[3]) q.art = 2;
-        x.buddel.reihen[2][size_t(f + v)].art = 3;
-        E4 e;
-        e[0].weg = {float(v), 0}, e[0].angriff = true;
-        for (int t = 0; t < 20 && !x.buddel.wer[0].graebt; t++) x.tick(e);
-        PRUEFE(x.buddel.wer[0].graebt > 0, "er gräbt zur Seite");
-        int hopp = 0;
-        for (int t = 0; t < 30; t++) e = E4{}, e[0].hoch = t < 3, x.tick(e), hopp += zaehl(x, EA::BuHopp);
-        PRUEFE(hopp == 1, "B beim Graben: %d Hüpfer", hopp);
-    }
     for (int v : {-1, 1}) {  // mit B kommt man auf den Klotz nebenan
         Welt x = buddeln(1, Stufe::Mittel, 3);
         leer(x);

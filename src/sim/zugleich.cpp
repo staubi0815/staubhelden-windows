@@ -81,12 +81,6 @@ void Welt::zgWirft(int i, int k) {
     if (zgWill(d.art) && passt(ZG_ORT[size_t(d.art)], -4)) d.fuer = d.art;
     for (int j = 0; j < MAX_SPIELER; j++)
         if (j != i && sp[size_t(j)].aktiv && sp[size_t(j)].z != SZ::Blase && zgTraegt(j) < 0 && !hopser.fliegt[size_t(j)] && !s.auf[size_t(j)] && passt(lavaO(j), 0)) d.zu = j, d.fuer = -1;
-    if (d.zu < 0 && d.fuer < 0)  // vor ihm steht ein Freund, der etwas anderes braucht
-        for (int f = 0; f < 4; f++)
-            if (const V2 r = ZG_ORT[size_t(f)] - o; f != d.art && s.freund[size_t(f)].da && laenge(r) < 6 && punkt(norm(r), p.blick) > .8f) {
-                melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_MAGNICHT), 0});
-                break;
-            }
     nach.x = std::clamp(nach.x, 1.f, ZG_TOR - 2), nach.z = std::clamp(nach.z, -ZG_QUER / 2 + 1, ZG_QUER / 2 - 1);
     d.z = 2, d.t = 0, d.wer = i, d.von = o, d.nach = nach;
     melde(EA::ZgWirft, p.pos, float(i), El::Kein, {float(d.art), 0});
@@ -104,7 +98,7 @@ void Welt::zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH) {
         if (neuH || neuA) s.druck[n] = s.auf[n];
         if (laenge(e.weg) > .6f) p.blick = norm(e.weg), s.will[n]++;
         else s.will[n] = 0;
-        if (s.will[n] > 14 || !zgWill(ZG_SCHLEIM)) {
+        if (s.will[n] > 22 || !zgWill(ZG_SCHLEIM)) {
             const V2 r = laenge(e.weg) > .3f ? norm(e.weg) : V2{-1, 0};
             s.auf[n] = s.will[n] = 0;
             return hopsen(i, lavaOrt(ZG_ORT[ZG_SCHLEIM] + r * 3.f), 34);
@@ -138,7 +132,7 @@ void Welt::zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH) {
         ZgDing d;
         d.art = ZG_YETI, s.dinge.push_back(d), was = int(s.dinge.size()) - 1;
     }
-    if (was < 0) return void(melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NICHTS), 0}));
+    if (was < 0) return;
     auto& d = s.dinge[size_t(was)];
     d.z = 1, d.wer = i, d.t = 0;
     melde(EA::ZgNimmt, p.pos, float(i), El::Kein, {float(d.art), 0});

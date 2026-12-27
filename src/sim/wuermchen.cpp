@@ -8,7 +8,7 @@
 namespace sim {
 constexpr int FERTIG = 170, FANGRUHE = 40, ZIELT = 34;
 constexpr float SCHEU[STUFEN] = {2.4f, 3.7f, 4.3f, 4.9f}, FALTER[STUFEN] = {2.2f, 3.2f, 4.f, 5.f};
-constexpr int SOLL[STUFEN] = {4, 6, 7, 8}, ZEIT[STUFEN] = {0, 30, 20, 17}, KOMMT[STUFEN] = {600, 330, 230, 150}, WIND = 110,
+constexpr int SOLL[STUFEN] = {4, 6, 7, 8}, ZEIT[STUFEN] = {0, 60, 45, 32}, KOMMT[STUFEN] = {600, 330, 230, 150}, WIND = 110,
               VIELE[STUFEN] = {1, 2, 3, 4};
 int Welt::wuSoll() const { return SOLL[int(stufe)] - (spiel.runde < 2 ? 2 : 0) + spielerzahl() / 2; }
 int Welt::wuZeit() const { return frist() ? 0 : ZEIT[int(stufe)] * TAKT * (4 + wuerm.versuch + (helfer ? 1 : 0)) / 4; }
@@ -70,12 +70,8 @@ void Welt::wuHelden() {
             const float w_ = laenge(d);
             return w_ < .85f || (haut && w_ < arm && (p.z == SZ::Spezial || punkt(norm(d), p.blick) > .3f));
         };
-        const bool satt = wuSchweif(i) >= WU_SCHWEIF;
         for (auto& q : l.w)
-            if (q.da && q.wer < 0 && trifft(q.pos, 2.1f)) {
-                if (satt && p.z == SZ::Angriff && p.t == 4) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_SCHWEIF), 0});
-                wuFang(i, q);
-            }
+            if (q.da && q.wer < 0 && trifft(q.pos, 2.1f)) wuFang(i, q);
         for (int k = 0; k < WU_FALTER; k++)
             if (haut && trifft(l.f[size_t(k)].pos, 2.4f)) wuKlaps(k, i);
         // In der Nähe einer Laterne fliegt eins nach dem anderen hinüber
@@ -254,7 +250,7 @@ bool Welt::wuSpiel() {
     if (const int z = wuZeit(); z > 0) {
         if (l.uhr == z - 10 * TAKT) melde(EA::WuKnapp, feldMitte());
         if (l.uhr >= z) {  // volle Laternen bleiben an, aus den anderen fliegt die Hälfte wieder davon
-            l.uhr = 0, l.versuch += mitgemacht();
+            l.uhr = 0, l.versuch++;
             for (int k = 0; k < l.n; k++)
                 if (l.voll[size_t(k)] < wuSoll()) l.voll[size_t(k)] /= 2;
             melde(EA::WuNochmal, feldMitte(), float(l.versuch));

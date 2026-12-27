@@ -474,11 +474,6 @@ void Welt::angriffStarten(int i, V2 weg) {
         for (auto& g : ge)
             if (g.lebt && g.art == Art::Ball && g.z == GZ::Ansage && laenge(g.pos - p.pos) < 5)
                 p.blick = norm(g.pos - p.pos), stick = false;
-    if (spiel.art == SA::Wuermchen && !stick) {  // ohne Stick schnappt er nach dem nächsten Glühwürmchen
-        float nah = 2.1f;
-        for (auto& q : wuerm.w)
-            if (const float l = laenge(q.pos - p.pos); q.da && q.wer < 0 && q.ruhe <= 0 && l < nah && l > .1f) nah = l, p.blick = norm(q.pos - p.pos);
-    }
     const int glocke = btGlockeNah(i);
     int z = glocke >= 0 ? -1 : p.anvisiert;
     if (z < 0 && glocke < 0)
@@ -760,14 +755,6 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (p.z != SZ::Rolle) p.graebt = p.kraftlauf = 0;  // gleich hier: Viele Minispiele kehren weiter unten vorher um
     const auto& h = w.held[int(p.held)];
     Eingabe e = roh;
-    if (p.computer && spiel.art != SA::Keins && spiel.art != SA::Fussball && spiel.art != SA::Ritt && spiel.art != SA::Billard && !gewonnen) {  // Computerfreunde entscheiden jeden Takt neu. Im Minispiel wird ihr Stick geglättet, sonst zappeln sie. Beim Fußball, beim Billard und beim Ritt kämen sie damit zu spät
-        const auto sanft = [](V2& alt, V2 neu) { return laenge(alt = alt * .75f + neu * .25f) < .02f ? alt = {} : alt; };
-        const float will = laenge(e.weg);
-        e.weg = sanft(p.ruhigWeg, e.weg);
-        if (!p.laeuft && laenge(e.weg) < std::min(.4f, .9f * will)) e.weg = {};  // erst loslaufen, wenn er wirklich weg will
-        e.ziel = laenge(e.ziel) < .02f ? p.ruhigZiel = {} : norm(sanft(p.ruhigZiel, e.ziel));
-    } else
-        p.ruhigWeg = p.ruhigZiel = {};
     const bool nurHilfe = e.hilf && !e.sprung;  // Y am großen Controller rollt und rennt nicht
     e.sprung |= e.hilf;
     float l = laenge(e.weg);
@@ -788,7 +775,6 @@ void Welt::spieler(int i, const Eingabe& roh) {
         else
             p.y = std::max(boden, p.y - 9 * DT);
     }
-    if (p.rettet >= 0 && sp[size_t(p.rettet)].z != SZ::Blase) p.rettet = -1;  // der Freund ist schon frei, sonst wartet ein Computerfreund ewig
     if (p.last >= 0) {  // tragen.cpp. Freunden helfen und Truhen öffnen geht weiter
         lastHeld(i, e, neuA, neuY);
         neuB = neuS = neuR = losA = e.renn = e.abwehr = e.spezial = false;
@@ -812,13 +798,12 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
-    if (tpLaeuft() && tpHeld(i, neuA, neuH)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
-    if (gkLaeuft() && gkHeld(i, e, neuA || neuS || neuY || neuH)) return;
+    if (gkLaeuft() && gkHeld(i, e)) return;
     if (psLaeuft() && psHeld(i, e)) return;
     if (dnLaeuft()) {  // laufen, rennen, springen, mehr braucht es nicht
         if (hopsHeld(i)) return;
-        if (!nurHilfe) neuR |= neuY, e.renn |= e.sprung;  // am kleinen Controller rennt man mit Y
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
@@ -827,7 +812,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (lrLaeuft() && lrHeld(i, e, neuA, neuH)) return;
+    if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
@@ -850,16 +835,14 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (neuA) lichtPust(i);
         neuA = losA = neuS = e.angriff = e.spezial = false;
     }
-    if (roll.da && rollHeld(i, e, neuA, neuR, neuY)) return;
-    if (spiel.art == SA::Tennis && !gewonnen) tennisHeld(i, e, neuA, losA);
-    if (spiel.art == SA::Fussball && !gewonnen) fussHeld(i, e, neuA, losA);
+    if (roll.da && rollHeld(i, neuA)) return;
     if (spiel.art == SA::Schlacht && spiel.runde && !gewonnen) {  // hier fliegen nur Schneebälle
         if (schlachtHeld(i, e, neuA)) return;
         neuA = losA = neuS = e.angriff = e.spezial = false;
         if (p.held != Held::Ritter) neuB = e.abwehr = false;
     }
     if (spiel.art == SA::Glocken && p.z != SZ::Blase) {  // A schlägt die Platte an
-        if (neuA && (p.z == SZ::Frei || p.z == SZ::Luft || p.z == SZ::Rolle) && !glocken.pause && !glocken.fertig) glockenSchlag(i);  // auch mitten im Sprung
+        if (neuA && p.z == SZ::Frei && !glocken.pause && !glocken.fertig) glockenSchlag(i);
         neuA = losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }
     if (krLaeuft() && p.z != SZ::Blase && krHeld(i, neuA)) {  // A schlägt den Kristall an, gekämpft wird hier nicht
@@ -884,10 +867,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sgLaeuft()) {  // Strandgut tragen und werfen, Krabben verscheuchen
         const bool trug = strandgut.traegt[size_t(i)] >= 0;
         if (sgHeld(i, neuA, neuY) || trug) {
-            if (const int t = strandgut.traegt[size_t(i)]; t >= 0 && strandgut.st[size_t(t)].art >= SG_SCHWER) {  // mit Schwerem springt keiner
-                if (neuH) melde(EA::EiSchwer, p.pos, float(i));
-                neuH = e.hoch = false;
-            }
+            if (const int t = strandgut.traegt[size_t(i)]; t >= 0 && strandgut.st[size_t(t)].art >= SG_SCHWER) neuH = e.hoch = false;  // mit Schwerem springt keiner
             neuA = losA = neuB = neuR = e.angriff = e.abwehr = false;
             if (blaseBei(i) < 0) neuY = e.sprung = false;
         }
@@ -917,17 +897,14 @@ void Welt::spieler(int i, const Eingabe& roh) {
         }
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (frLaeuft()) {  // nur laufen und pusten, das geht mit jeder Taste
-        frPusten(i, neuA || neuY || neuH);
+    if (frLaeuft()) {  // nur laufen und pusten
+        if (neuA) frPusten(i);
         neuA = losA = neuS = neuB = neuY = neuR = neuH = e.angriff = e.spezial = e.abwehr = e.sprung = e.hoch = false;
     }
     if (zgLaeuft()) {  // tragen, werfen, auf dem Schleimkönig hüpfen
         zgHeld(i, e, neuA, neuY, neuH);
         if (zg.auf[size_t(i)] || hopser.fliegt[size_t(i)]) return;
-        if (zgTraegt(i) >= 0) {
-            if (neuH) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_SCHWER), 0});
-            neuH = e.hoch = neuR = false;
-        }
+        if (zgTraegt(i) >= 0) neuH = e.hoch = neuR = false;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
     if (dfLaeuft()) {  // auf dem Drachen: laufen, springen, klopfen, festhalten
@@ -952,10 +929,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
         huHeld(i, neuA || neuY);
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (teLaeuft()) neuH = neuH || neuA || neuY;  // jede Taste springt
     if (teLaeuft())  // nur laufen und springen, gefangen wird von selbst
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
-    if (plLaeuft()) neuH = neuH || neuA || neuY;  // jede Taste springt
     if (plLaeuft()) neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;  // laufen, springen, rollen
     if (flLaeuft()) neuS = neuB = neuY = e.spezial = e.abwehr = e.sprung = false;                            // dazu A gegen die Krabben
     if (ogLaeuft()) {  // nur laufen und springen, der Schritt auf die Taste ist der Ton
@@ -964,7 +939,6 @@ void Welt::spieler(int i, const Eingabe& roh) {
         ogEingabe(i, e);
     }
     if (gwLaeuft()) {  // nur laufen, springen und schießen
-        if (hopsHeld(i)) return;
         gwHeld(i, e);
         neuA = losA = neuS = neuB = neuR = neuY = false;
     }
@@ -973,14 +947,12 @@ void Welt::spieler(int i, const Eingabe& roh) {
         abHeld(i, e);
     }
     if (krLaeuft()) neuS = e.spezial = false;
-    if (nbLaeuft() && hopsHeld(i)) return;
     if (nbHeld(i, e, neuA, neuS, neuY)) {  // die Laterne im Nebel
         if (blaseBei(i) < 0) neuY = e.sprung = false;  // befreien geht auch mit der Laterne
         if (nbTraegt() == i) neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = e.hoch = false;
     }
     if (lichtTraegt() == i) {
         lichtHeld(i, e, neuA, neuS);
-        if ((neuR || neuH) && p.z == SZ::Frei) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_FUNKEL), 0});
         neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = false;
         if (blaseBei(i) < 0) neuY = e.sprung = false;  // mit Funkel rennt und rollt niemand
     }
@@ -1001,7 +973,6 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (p.kraftlauf && p.z != SZ::Rolle) p.kraftlauf = 0;
     if (p.taucht && p.z != SZ::Luft) p.taucht = false;
     if (p.hMerken > 0) p.hMerken--;
-    if (neuH && p.stein && spiel.art != SA::Keins && p.z != SZ::Blase) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_STEIN), 0});
     if (p.stein || p.z == SZ::Blase) neuH = false;
     if (neuH && p.z != SZ::Luft) p.hMerken = MERKT;
     p.yFrisch = neuY ? 30 : e.sprung ? std::max(0, p.yFrisch - 1) : 0;
@@ -1426,7 +1397,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     const V2 dort = rollt ? p.pos : p.pos + p.gleit * DT;
     p.pos = dort + p.schub * DT;
     p.schub = p.schub * .86f;
-    if (drehen && p.laeuft && !(gwLaeuft() && (roh.angriff || roh.spezial)) && (!p.halten || (p.rennt && p.anvisiert < 0)) && p.z != SZ::Schild) p.blick = norm(e.weg);
+    if (drehen && p.laeuft && (!p.halten || (p.rennt && p.anvisiert < 0)) && p.z != SZ::Schild) p.blick = norm(e.weg);
     if (p.z == SZ::Schild && p.laeuft && !p.halten) p.blick = norm(p.blick + norm(e.weg) * .2f);
     const V2 wollte = p.pos, alt = stand[size_t(i)];
     imFeld(p.pos, .5f);

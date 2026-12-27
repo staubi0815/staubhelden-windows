@@ -94,7 +94,7 @@ void Welt::irrTakt() {
                 hopsen(j, V2{g.a - 3.5f, g.z[1] + (float(j) - 1.5f) * 1.2f}, 70);
                 melde(EA::IrrFalsch, von, float(m), El::Kein, {float(j), float(k)});
             }
-            s.versuch += mitgemacht(), s.seit = takt;
+            s.versuch++, s.seit = takt;
             if (stufe >= Stufe::Schwer) irrWuerfeln(k), s.t = 0;
             else s.aus[size_t(l)] = true;
         }
@@ -273,13 +273,6 @@ void Welt::nbStarten() {
     nb = Nebellampe{};
     nb.gesehen = fort;
     nb.ort = feldMitte() + V2{0, 1};
-    hopser.fliegt.fill(0);
-    int nr = 0;
-    for (int i = 0; i < MAX_SPIELER; i++)  // jeder an seinem Platz rund um die Laterne, nicht alle auf einem Haufen
-        if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) {
-            const float a = (float(nr++) - float(spielerzahl() - 1) / 2) * 1.5708f;
-            if (const V2 hin = nb.ort + V2{std::sin(a), std::cos(a)} * 2.6f; laenge(sp[size_t(i)].pos - hin) > 1) hopsen(i, hin, 40);
-        }
     spiel.runde = std::min(haltepunkt, 2) + 1;
     nbRunde();
 }
@@ -424,7 +417,7 @@ bool Welt::nbHeld(int i, Eingabe& e, bool neuA, bool neuS, bool neuY) {
         melde(EA::NbAb, s.ort, float(i));
         return true;
     }
-    if (e.abwehr && laenge(e.weg) > .2f) p.blick = drehe(p.blick, e.weg, .22f, .16f), e.weg = {};
+    if (e.abwehr && laenge(e.weg) > .2f) p.blick = norm(p.blick + norm(e.weg) * .2f), e.weg = {};
     if (!neuA && !neuS) return true;
     if (s.blitz) return melde(EA::NbLeer, p.pos, float(i)), true;
     s.blitz = nbBereit(), s.leuchtet = 26;
@@ -485,7 +478,7 @@ bool Welt::nbComputer(int i, float koennen, Eingabe& e) const {
         if (!g) return lauf(feldMitte(), 2.5f), true;
         const V2 d = g->pos - p.pos;
         const float l = laenge(d);
-        e.ziel = drehe(p.blick, dreht(norm(d), (float(h % 200) / 100 - 1) * (1.1f - koennen) * .5f), .5f, .12f);  // er schwenkt die Laterne in Ruhe, statt zwischen zwei Geistern hin und her zu springen
+        e.ziel = norm(dreht(norm(d), (float(h % 200) / 100 - 1) * (1.1f - koennen) * .5f));
         if (l > nbWeit() - 2.5f) e.weg = norm(d);
         else if (l < 3) e.weg = norm(norm(d) * -1.f + norm(feldMitte() - p.pos) * .6f) * .8f;
         if (!s.blitz && wach && (im > 1 || (im && l < 3.2f))) e.angriff = !p.vorher.angriff;
@@ -496,7 +489,7 @@ bool Welt::nbComputer(int i, float koennen, Eingabe& e) const {
     const auto& t = sp[size_t(s.wer)];
     const V2 b = t.blick, quer{b.z, -b.x};
     e = Eingabe{};
-    V2 hin = t.pos + b * (i / 2 ? .9f : 2.4f) + quer * ((i % 2 ? 1.f : -1.f) * (i / 2 ? 2.4f : 1.5f));  // jeder an seiner Ecke des Lichts
+    V2 hin = t.pos + b * 2.4f + quer * (i % 2 ? 1.5f : -1.5f);
     imFeld(hin, 1);
     return lauf(hin, .7f), true;
 }

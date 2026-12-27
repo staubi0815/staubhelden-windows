@@ -108,10 +108,7 @@ void takt(const Welt& w) {
             case EA::AbVoll: dort(e.pos, 0, .28f, 4); break;
             case EA::AbSchuss: nur(e.wert, .18f + .16f * std::min(2.f, laenge(e.nach)), .2f, 9); break;
             case EA::SchlRumst: nur(e.wert, .75f, .4f, 18); break;
-            case EA::KarrenKratzt: alle(.25f, .15f, 8); break;
             case EA::Eile:
-                if (e.nach.x > 0) break;
-                [[fallthrough]];
             case EA::SchlRast: nur(e.wert, .15f, .3f, 10); break;
             case EA::KrakeHaelt: nur(e.wert, .4f, .3f, 18); break;
             case EA::MbSchlag: nur(e.wert, .3f * std::max(.5f, e.nach.x), .15f, 6); break;
@@ -127,16 +124,6 @@ void takt(const Welt& w) {
             case EA::LzTrifft:
                 if (e.nach.x > .5f) nur(e.wert, .22f + .14f * e.nach.x, .3f, 11);
                 break;
-            case EA::GsKlonk: nur(e.nach.x, .12f, .04f, 5); break;
-            case EA::GsTon:
-                if (e.nach.x < 3.5f) dort(e.pos, .05f, .2f, 5);
-                break;
-            case EA::HofBaut: dort(e.pos, .22f, .16f, 7); break;
-            case EA::HofVoll: nur(e.wert, .12f, .04f, 5); break;
-            case EA::HofBumm:
-                if (e.nach.z > .5f) dort(e.pos, .32f, .12f, 8);
-                break;
-            case EA::KrFalsch: nur(e.nach.x, .3f, .1f, 9); break;
             case EA::LzKracht: alle(.45f, .3f, 16); break;
             case EA::KnFaengt: nur(e.wert, .05f, .16f, 4); break;
             case EA::KnKegelt: nur(e.wert, .15f, .25f, 8); break;
@@ -498,8 +485,7 @@ void takt(const Welt& w) {
             case EA::TpKristall: alle(0, .08f, 2); break;
             case EA::TpRing: alle(.08f, .25f, 8); break;
             case EA::TpRumst: alle(.45f, .2f, 14); break;
-            case EA::TpStreift: alle(.2f + .2f * e.wert, .05f, 6 + int(6 * e.wert)); break;
-            case EA::WinkNein: nur(e.wert, .1f, .3f, 6); break;
+            case EA::TpStreift: alle(.2f, .05f, 6); break;
             case EA::TpKlaut: alle(.2f, .25f, 10); break;
             case EA::TpFertig: alle(.3f, .12f, 18); break;
             case EA::WlSchaufelt: nur(e.wert, .14f, .08f, 4); break;

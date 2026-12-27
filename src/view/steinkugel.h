@@ -27,8 +27,8 @@ static void skKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float
         ziel = s.pos + V2{7.5f * (1 - da), 1.5f}, weit = 41 - 6 * da, hoch = s.platzt ? 2.4f : 5.f;
         return;
     }
-    schwenk = 1, weit = 27 + 2.2f * s.r, hoch = s.r * 1.75f;  // die Löcher kommen von unten herauf: Dort muss Platz sein
-    ziel = {s.pos.x + 1.5f + std::clamp(s.v.x, 0.f, 5.f) * .3f, w.feldMitte().z + (s.pos.z - w.feldMitte().z) * .55f};
+    schwenk = 1, weit = 24 + 2.2f * s.r, hoch = s.r * 1.9f;
+    ziel = {s.pos.x + 7.5f + std::clamp(s.v.x, 0.f, 5.f) * .3f, w.feldMitte().z + (s.pos.z - w.feldMitte().z) * .55f};
 }
 static void skBild(const Welt& w) {
     const int platz = skPlatz(w);
@@ -37,7 +37,7 @@ static void skBild(const Welt& w) {
     const auto& s = w.steinkugel;
     const float T = w.takt;
     if (!s.da) {  // sie wartet schon
-        const float r = Welt::skGross(w.spielerzahl());
+        const float r = 3.2f + .35f * w.spielerzahl();
         if (w.kampf < platz || w.wellenPause > 0) stelle(T_SK_KUGEL, {f.a.x + SK_AB, f.mitte().z}, r, 0, r);
         return;
     }
@@ -54,16 +54,10 @@ static void skBild(const Welt& w) {
         if (ab < -14 || ab > 70) continue;
         const float tief = s.fertig ? 0 : 2.2f * std::max(0.f, -ab - s.r * .8f);  // was hinter ihr liegt, versinkt, sonst steht es vor der Kamera
         switch (d.art) {
-            case SkArt::Loch: {  // klebt auf der Kugel und dreht sich mit ihr
-                const float dreht = w.skDreht(d);
-                if (d.weg || s.platzt || fabsf(dreht) > 1.6f) break;
-                const float qz = w.skLochOrt(d).z / s.r, quer = sqrtf(1 - qz * qz);
-                const Vector3 n{quer * sinf(dreht), quer * cosf(dreht), qz};
-                float blinkt = 0;
-                for (int i = 0; i < 4; i++)  // gleich tritt jemand hinein
-                    if (w.sp[i].aktiv && w.skRuft(i) && fabsf(s.reiter[size_t(i)].o.z - qz * s.r) < SK_LOCH && dreht < .3f) blinkt = .3f + .3f * sinf(T * .45f);
-                auto& l = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH, 0, {255, 120, 84, 255}, blinkt);
-                gedreht(l, aufrecht(n));
+            case SkArt::Balken: {
+                const float blinkt = d.nah && !d.weg ? .25f + .25f * sinf(T * .4f) : 0;
+                for (float z = -7; z <= 7; z += 2) stelle(T_SK_BALKEN, {d.pos.x, m + z}, ueber + .3f - tief, 0, 1, 0, SK_GOLD, blinkt);
+                for (float q : {-1.f, 1.f}) stelle(T_SK_PFOSTEN, {d.pos.x, m + q * (SK_BREIT / 2 - .1f)}, -tief, 0, 1).form[1] = ueber + .75f;
                 break;
             }
             case SkArt::Saeule: {
@@ -128,8 +122,8 @@ static void skTakt(const Welt& w) {
         return;
     }
     if (skOrt.x == 0) skOrt = s.pos;
-    V2 d = s.pos - skOrt;
-    skOrt = s.pos, d.z *= SK_SEITE;  // seitwärts rutscht sie mehr, als sie rollt: So bleiben die Löcher lesbar
+    const V2 d = s.pos - skOrt;
+    skOrt = s.pos;
     if (const float l = laenge(d); l > .0001f && l < 2) skRolle = drehUm({d.z / l, 0, -d.x / l}, l / s.r).mal(skRolle);
     if (s.fertig == SK_KRUMM + 30)  // die übrigen Töpflinge laufen davon
         for (auto& q : s.dinge)
@@ -150,7 +144,6 @@ static void skTakt(const Welt& w) {
     }
 }
 static void skHilfe(const Welt& w);
-static void antworte(int wer, bool gut, char taste, std::string folge, V2 ort, float hoch);  // antwort.h
 static void skZeichen(const Welt& w) {
     skHilfe(w);
     const auto& s = w.steinkugel;
@@ -169,7 +162,7 @@ static void skZeichen(const Welt& w) {
     viewText(TextFormat("%d", s.noten), X + B + 70, Y - 8, 34, WHITE, 0);
 }
 // Der sichere Fleck oben auf der Kugel. Wird er verlassen, färbt er sich rot
-static float skSicher(const Welt& w) { return w.skRuhe() + .45f; }
+static float skSicher(const Welt& w) { return 1.25f + .4f * float(w.spielerzahl() - 1); }
 static void skRing(const Welt& w) {
     const auto& s = w.steinkugel;
     if (!s.da || s.platzt || s.fertig || w.spiel.art != SA::Kugel || w.wellenPause > 0) return;
@@ -188,10 +181,10 @@ static void skHilfe(const Welt& w) {
         if (!w.sp[i].aktiv || !viewArt[i] || r.faellt) continue;
         const Vector2 m = bildOrt({w.sp[i].pos.x, skDeck(w, i) + 2.7f + r.hoch, w.sp[i].pos.z}, kam);
         if (w.skRuft(i) && !r.bereit && r.hoch <= 0) {
-            tastenRing({m.x, std::max(170.f, m.y - 34)}, 0, viewArt[i] == 2, w.spielerzahl() > 2 ? "" : "springen!", w.takt * 2, false, 2);
+            tastenRing({m.x, std::max(170.f, m.y - 34)}, 0, viewArt[i] == 2, "springen!", w.takt * 2, false, 2);
             continue;
         }
-        const float weg = std::clamp(r.o.z / w.skKante(), -1.f, 1.f), an = std::clamp((fabsf(r.o.z) / skSicher(w) - .95f) / .2f, 0.f, 1.f);
+        const float weg = std::clamp(r.o.z / w.skKante(), -1.f, 1.f), an = std::clamp((fabsf(r.o.z) / skSicher(w) - .45f) / .5f, 0.f, 1.f);
         if (an <= 0) continue;
         const float B = 64, y = m.y - 18, seite = weg > 0 ? -1.f : 1.f;
         const Color rot = fabsf(r.o.z) > skSicher(w) ? Color{255, 96, 76, 255} : Color{255, 200, 80, 255};
@@ -211,20 +204,19 @@ static void skHilfe(const Welt& w) {
 static void skZeile(const Welt& w) {
     const auto& s = w.steinkugel;
     int unten = 0;
-    bool loch = false, saeule = false;
+    bool balken = false, saeule = false;
     for (int i = 0; i < 4; i++) unten += w.sp[i].aktiv && s.reiter[size_t(i)].faellt > 0;
     for (auto& d : s.dinge) {
         if (d.weg) continue;
         const float ab = d.pos.x - s.pos.x;
-        loch |= d.art == SkArt::Loch && w.skDreht(d) > -1.3f && w.skDreht(d) < .1f;
+        balken |= d.art == SkArt::Balken && ab > -s.r * .5f && ab < 8;
         saeule |= d.art == SkArt::Saeule && ab > 0 && ab < 17;
     }
     viewText(s.platzt      ? "Krümel! Nur noch Krümel!"
              : s.fertig    ? (s.kegel > 9 ? "Alle umgekegelt!" : s.kegel ? "Rumms!" : "Achtung, Kegel!")
-             : s.alle      ? (w.spielerzahl() > 1 ? "Zu viele sind unten! Noch einmal von hier" : "Hoppla! Noch einmal von hier")
+             : s.alle      ? "Hoppla! Gleich geht es weiter"
              : w.wellenPause > 0 ? "Alle hinauf auf die Kugel!"
-             : loch        ? "Löcher! Drüberspringen: B"
-             : fabsf(s.neigt) > .45f ? (s.neigt > 0 ? "Sie rollt nach links! Lauft nach rechts!" : "Sie rollt nach rechts! Lauft nach links!")
+             : balken      ? "Springt über den Balken! B"
              : saeule      ? "Achtung, Kurve! Haltet dagegen!"
              : unten       ? "Die Blase bringt euch wieder hinauf!"
                            : "Bleibt oben im goldenen Ring!",
@@ -246,9 +238,6 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::SkHuepft:
             break;
-        case EA::SkBereit:
-            if (const int i = int(e.wert); viewArt[i]) antworte(i, true, 'B', "", o, oben + 2.6f);
-            break;
         case EA::SkLandet:
             ringsum(FA::Staub, o, oben, 5, .35f, 18, SK_STAUB, .04f, .01f);
             break;
@@ -266,7 +255,7 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
             break;  // über jedem Spieler steht die Taste
         case EA::SkBumm:
             ringsum(FA::Stern, o, oben + 1, 6, .4f, 26, WHITE, .07f, .07f);
-            sagt("Plumps, ein Loch!", o, {255, 206, 170, 255});
+            sagt("Bums!", o, {255, 206, 170, 255});
             wackel = std::max(wackel, .25f);
             break;
         case EA::SkAlleDrueber:

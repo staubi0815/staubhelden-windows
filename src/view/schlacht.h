@@ -119,7 +119,7 @@ static void schlachtBild(const Welt& w) {
         oberVorher = l.ober;
     }
     for (int i = 0; i < 4; i++)
-        if (w.sp[i].aktiv && schneeHeld(w, i)) schneemannBild(w, i);
+        if (w.sp[i].aktiv && schneeHeld(w, i) && !(viewOhne >> i & 1)) schneemannBild(w, i);
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.z == SZ::Blase || l.mann[i] > 0) continue;
@@ -228,7 +228,7 @@ static void schlachtZeichen(const Welt& w) {
                 hinPfeil(p.pos, 3.f, SPF[i], T);
             continue;
         }
-        if (!viewArt[i] || sbGeworfen[i] >= 3 || l.ladung[i] || bannerZeit > 0 || meldungZeit > 0)
+        if (!viewArt[i] || sbGeworfen[i] >= 3 || l.ladung[i] || bannerZeit > 0)
             continue;                                   // bis man es einmal gemacht hat
         bool& schon = gezeigt[w.schlachtSeite(p.pos)];  // je Seite nur einmal
         if (schon) continue;

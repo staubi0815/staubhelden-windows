@@ -3,7 +3,6 @@
 // schaffen. Vier Anritte, jeder nimmt ihm ein Stück Rüstung ab, nach jedem wird gewendet. Reicht es nicht, kommt derselbe noch einmal
 #include <algorithm>
 #include <cmath>
-#include <utility>
 #include "sim.h"
 namespace sim {
 constexpr float TEMPO[STUFEN] = {8.2f, 9.2f, 10.2f, 11.2f}, BRAUCHT[STUFEN] = {.8f, 1.25f, 1.6f, 1.95f};
@@ -14,13 +13,8 @@ int Welt::lzBis() const {  // so viele Takte bis zum Treffen
     const auto& s = lanze;
     return s.z == 1 ? int((s.richtung * VORN - s.x) * s.richtung / std::max(4.f, s.tempo) * TAKT) : 9999;
 }
-int Welt::lzReiter() const {  // wer gerade gar nicht mitspielt, macht es den anderen nicht schwerer
-    int n = 0;
-    for (int i = 0; i < MAX_SPIELER; i++) n += spieltMit(i);
-    return std::max(1, n);
-}
 float Welt::lzSoll() const {
-    return std::max(.7f, float(lzReiter()) * BRAUCHT[int(stufe)] * (1 - .12f * float(std::min(lanze.versuch, 4))) * (helfer ? .8f : 1.f));
+    return std::max(.7f, float(spielerzahl()) * BRAUCHT[int(stufe)] * (1 - .12f * float(std::min(lanze.versuch, 4))) * (helfer ? .8f : 1.f));
 }
 int Welt::lzFenster(bool genau) const { return int(float(genau ? GENAU[int(stufe)] : GUT[int(stufe)]) * (1 + .15f * float(std::min(lanze.versuch, 4)))); }
 bool Welt::lzRot(float z) const { return lanze.spurDa && std::fabs(z - lanze.spur) < LZ_SPUR; }
@@ -94,24 +88,23 @@ void Welt::lzHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
     if (r.wackelt > 0) r.wackelt--;
     if (r.raus > 0) r.raus--;
     if (r.stoss >= 0 && ++r.stoss > LZ_SENKT + 14 && s.z != 1) r.stoss = -1;
-    if (r.hops >= 0 && ++r.hops > LZ_HOPS) r.hops = -1, melde(EA::LzLandet, m + V2{s.x, r.z}, float(i), El::Kein, {std::exchange(r.drueber, false) ? 1.f : 0.f, 0});
-    if (neuB) r.merkt = r.hops < 0 ? 48 : 16;  // etwas zu früh gedrückt zählt auch: Das Pony duckt sich schon
+    if (r.hops >= 0 && ++r.hops > LZ_HOPS) r.hops = -1, melde(EA::LzLandet, m + V2{s.x, r.z}, float(i));
+    if (neuB) r.merkt = 16;  // etwas zu früh gedrückt zählt auch
     if (r.merkt > 0) r.merkt--;
     if (los && r.merkt && r.hops < 0 && !r.wackelt && !r.raus) {
         float nah = 1e9f;
         for (auto& d : s.dinge)
             if (const float dx = (d.pos.x - s.x) * float(s.richtung); d.art == 1 && !d.weg && dx > .3f && std::fabs(d.pos.z - r.z) < LZ_HUERDE + .4f) nah = std::min(nah, dx);
-        const float je = std::max(5.f, s.tempo);
-        if (nah > je * .8f || nah < je * .48f) r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
+        if (nah > 90 || nah < std::max(5.f, s.tempo) * .36f) r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
     }
-    // A senkt die Lanze. Kurz vor dem Ritter zählt es, und zwar nur einmal. Auf Leicht darf man danach noch einmal
+    // A senkt die Lanze. Kurz vor dem Ritter zählt es. Wer viel zu früh drückt, darf noch einmal, sobald sie wieder oben ist
     if (neuA && los && r.stoss < 0 && !r.raus) {
         const int bis = lzBis();
         r.stoss = 0;
-        if (s.z == 1 && bis < 78) r.gab = 1, r.neben = std::abs(bis - LZ_IDEAL);
-        melde(EA::LzSenkt, m + V2{s.x, r.z}, float(i), El::Kein, {s.z == 1 && bis < 110 && bis - LZ_IDEAL > lzFenster(false) ? 1.f : 0.f, 0});
+        if (s.z == 1 && bis < 60) r.gab = 1, r.neben = std::abs(bis - LZ_IDEAL);
+        melde(EA::LzSenkt, m + V2{s.x, r.z}, float(i));
     }
-    if (r.stoss > LZ_SENKT && (!r.gab || (stufe == Stufe::Leicht && s.z == 1 && r.neben > lzFenster(false)))) r.stoss = -1, r.gab = 0;  // zu früh: Die Lanze geht wieder hoch
+    if (r.stoss > LZ_SENKT && (!r.gab || (s.z == 1 && r.neben > lzFenster(false)))) r.stoss = -1, r.gab = 0;  // zu früh: Die Lanze geht wieder hoch
     const float hinten = r.raus ? 3.2f * std::sin(3.14159f * float(r.raus) / LZ_PLUMPS) : r.wackelt ? 1.1f * float(r.wackelt) / 40 : 0;
     p.pos = m + V2{s.x + lzVersatz(i) - float(s.richtung) * hinten, r.z};
     p.blick = {float(s.richtung), 0};
@@ -131,13 +124,12 @@ void Welt::lzTreffen() {  // Klonk! Jetzt wird zusammengezählt
             melde(EA::LzPlumps, sp[i].pos, float(i));
             continue;
         }
-        const int woran = !r.gab ? 1 : r.wackelt ? 2 : 0;  // gar nicht gestoßen, gerade gestolpert
         const int wie = !r.gab || r.wackelt ? 0 : r.neben <= lzFenster(true) ? 2 : r.neben <= lzFenster(false) ? 1 : 0;
         r.gab = wie + 1;
         if (wie) wert += float(wie), trafen++, gutschrift(i, 4 * wie);
-        melde(EA::LzTrifft, sp[i].pos, float(i), El::Kein, {float(wie), float(woran)});
+        melde(EA::LzTrifft, sp[i].pos, float(i), El::Kein, {float(wie), 0});
     }
-    s.wert = wert + (trafen ? s.schwung * .8f * float(lzReiter()) : 0);
+    s.wert = wert + (trafen ? s.schwung * .8f * float(n) : 0);
     s.traf = trafen && s.wert >= lzSoll() ? 1 : -1;
     s.z = 2, s.t = 0;
     const V2 o = m + V2{float(s.richtung) * VORN, LZ_RITTER};
@@ -154,7 +146,7 @@ void Welt::lzTreffen() {  // Klonk! Jetzt wird zusammengezählt
         }
         haltepunkt = spiel.runde;
     } else {
-        s.schwung *= .5f, s.versuch += mitgemacht(), s.mal++;
+        s.schwung *= .5f, s.versuch++;
         melde(EA::LzFast, o, s.wert / lzSoll());
     }
 }
@@ -236,12 +228,10 @@ bool Welt::lzSpiel() {
                 s.schwung = std::min(1.f, s.schwung + 1.35f / float(std::max(3, ringe)));
                 gutschrift(i, 1);
                 melde(EA::LzRing, m + q.pos, float(i), El::Kein, {s.schwung, 0});
-            } else if (q.art == 1 && ab < LZ_HUERDE + .15f && r.hops > 3 && r.hops < LZ_HOPS - 2) {
-                r.drueber = true;
-            } else if (q.art == 1 && ab < LZ_HUERDE + .15f) {
+            } else if (q.art == 1 && ab < LZ_HUERDE + .15f && !(r.hops > 3 && r.hops < LZ_HOPS - 2)) {
                 q.weg = true, r.wackelt = 40;
                 s.schwung = std::max(0.f, s.schwung - .08f);
-                melde(EA::LzRumpelt, m + V2{q.pos.x, r.z}, float(i), El::Kein, {r.hops >= 0 ? 1.f : 0.f, 0});
+                melde(EA::LzRumpelt, m + V2{q.pos.x, r.z}, float(i));
             }
         }
     }
@@ -274,7 +264,7 @@ Eingabe Welt::lzComputer(int i, float koennen) const {
     } else if (s.spurDa)
         ziel = r.z;
     if (const float ab = ziel - r.z; std::fabs(ab) > .15f) e.weg = {0, std::clamp(ab * 1.2f, -1.f, 1.f)};
-    const uint32_t h = uint32_t(spiel.runde * 7 + s.mal * 13 + i * 5 + int(s.saat)) * 2654435761u;
+    const uint32_t h = uint32_t(spiel.runde * 7 + s.versuch * 13 + i * 5 + int(s.saat)) * 2654435761u;
     const int daneben = int((float((h >> 8) % 1000) / 500 - 1) * (1.05f - koennen) * 46);
     if (const int bis = lzBis(); r.stoss < 0 && bis < 55 && bis <= std::max(1, LZ_IDEAL + daneben)) e.angriff = !sp[i].vorher.angriff;
     return e;

@@ -50,7 +50,7 @@ void Welt::sxAntwort(int i) {
         for (int k = 0; k < MAX_SPIELER; k++)
             if (sp[size_t(k)].aktiv) gutschrift(k, 4);
     } else
-        s.versuch += mitgemacht();
+        s.versuch++;
     melde(alle ? EA::SxRichtig : EA::SxFast, sxPlatte(), float(s.richtig), El::Kein, {float(i), float(s.ist.size())});
 }
 bool Welt::sxHeld(int i, bool neuA, bool neuY) {  // wahr: Y ist verbraucht
@@ -67,8 +67,6 @@ bool Welt::sxHeld(int i, bool neuA, bool neuY) {  // wahr: Y ist verbraucht
         melde(EA::SxDreht, sxSaeule(k), float(i), El::Kein, {float(k), float(s.ist[size_t(k)])});
     } else if (laenge(p.pos - sxPlatte()) < SX_PLATTE_R + .2f)
         sxAntwort(i);
-    else if (blaseBei(i) < 0)
-        melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_SAEULE), 0});
     return true;
 }
 bool Welt::sxSpiel() {
@@ -177,7 +175,7 @@ bool Welt::sxComputer(int i, float koennen, Eingabe& e) const {
             }
         }
     // Wer schaut? Ein Mensch, der schon dort steht, sonst der erste Computer
-    int schaut = -1, meine = 0, helfer = 0;
+    int schaut = -1, nr = 0, meine = 0, helfer = 0;
     for (int k = 0; k < MAX_SPIELER; k++)
         if (const auto& q = sp[size_t(k)]; q.aktiv && !q.computer && takt - q.regt < 10 * TAKT && laenge(q.pos - sxPlatte()) < 2) schaut = k;
     for (int k = 0; k < MAX_SPIELER && schaut < 0; k++)
@@ -192,7 +190,7 @@ bool Welt::sxComputer(int i, float koennen, Eingabe& e) const {
     for (size_t k = 0; k < s.ist.size(); k++) stimmt += s.ist[k] == s.soll[k];
     const bool alle = stimmt == int(s.ist.size());
     if (schaut == i && (!alleingelassen || alle || s.t < 200)) {
-        if (lauf(sxPlatte(), .8f) && alle && !traeumt && std::none_of(s.ruck.begin(), s.ruck.end(), [](int r) { return r > 0; })) e.sprung = takt % 40 < 3;
+        if (lauf(sxPlatte(), .5f) && alle && !traeumt && std::none_of(s.ruck.begin(), s.ruck.end(), [](int r) { return r > 0; })) e.sprung = takt % 40 < 3;
         return true;
     }
     if (traeumt || (!sxTafelOffen() && !alleingelassen && takt / 200 % 3)) return true;  // ohne Tafel weiß er nicht weiter, manches hat er sich gemerkt
@@ -201,12 +199,12 @@ bool Welt::sxComputer(int i, float koennen, Eingabe& e) const {
     int ziel = -1;
     for (int runde = 0; runde < 2 && ziel < 0; runde++)
         for (int k = 0; k < int(s.ist.size()); k++)
-            if (s.ist[size_t(k)] != s.soll[size_t(k)] && (runde || k % std::max(1, helfer) == meine)) {
+            if (s.ist[size_t(k)] != s.soll[size_t(k)] && (runde || nr++ % std::max(1, helfer) == meine)) {
                 ziel = k;
                 break;
             }
     if (ziel < 0) return lauf(feldMitte() + V2{float(i) * 1.6f - 2.4f, 1.2f}, .8f), true;
-    if (lauf(sxSaeule(ziel) + V2{0, -1.25f}, sxBei(p.pos) == ziel ? .75f : .3f) && !s.ruck[size_t(ziel)]) e.sprung = takt % 26 < 3;
+    if (lauf(sxSaeule(ziel) + V2{0, -1.25f}, .4f) && !s.ruck[size_t(ziel)]) e.sprung = takt % 26 < 3;
     return true;
 }
 }  // namespace sim

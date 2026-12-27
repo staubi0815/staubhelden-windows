@@ -338,7 +338,7 @@ bool Welt::suSpiel() {
     if (const int z = suZeit(); z > 0) {
         if (s.uhr == z - 10 * TAKT) melde(EA::SuKnapp, m);
         if (s.uhr >= z) {
-            s.versuch += mitgemacht(), spiel.t = 0, suRunde();
+            s.versuch++, spiel.t = 0, suRunde();
             melde(EA::SuNochmal, m, float(s.versuch));
         }
     }

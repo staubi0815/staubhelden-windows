@@ -86,9 +86,9 @@ static void wuZeichen(const Welt& w) {
     }
     for (int i = 0; i < 4; i++) {  // zeigt anfangs, wann man zuschnappen kann
         const auto& p = w.sp[i];
-        if (!p.aktiv || !viewArt[i] || p.z != SZ::Frei || wuGeklappt[i] >= 3 || w.wuSchweif(i) >= WU_SCHWEIF) continue;
+        if (!p.aktiv || !viewArt[i] || p.z != SZ::Frei || wuGeklappt[i] >= 3) continue;
         bool nah = false;
-        for (auto& q : l.w) nah |= q.da && q.wer < 0 && laenge(q.pos - p.pos) < 2.1f;
+        for (auto& q : l.w) nah |= q.da && q.wer < 0 && laenge(q.pos - p.pos) < 2.4f;
         if (!nah) continue;
         const Vector2 m = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
         tastenRing({std::clamp(m.x, 80.f, 1200.f), std::clamp(m.y - 26, 170.f, 560.f)}, 0, viewArt[i] == 2, "fangen",

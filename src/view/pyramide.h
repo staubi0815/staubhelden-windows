@@ -291,17 +291,9 @@ static void pyTasten(const Welt& w) {
         if (w.sxLaeuft()) {
             const auto& s = w.sphinx;
             if (s.phase != SX_RAET || s.fertig || w.wellenPause > 0) continue;
-            if (const int k = w.sxBei(p.pos); k >= 0) {
-                bool schon = false;  // stehen zwei an derselben Säule, reicht ein Ring
-                for (int j = 0; j < i; j++) schon |= w.sp[size_t(j)].aktiv && !w.sp[size_t(j)].computer && viewArt[j] == viewArt[i] && w.sxBei(w.sp[size_t(j)].pos) == k;
-                if (!schon) tastenRing({o.x + (quer && viewArt[0] == 1 ? 76.f : 0.f), o.y}, 0, quer, "drehen", w.takt, false, 0);
-            }
+            if (const int k = w.sxBei(p.pos); k >= 0) tastenRing(o, 0, quer, "drehen", w.takt, false, 0);
             else if (s.wer == i) tastenRing(o, 0, quer, "Stimmt es?", w.takt, false, 0);
             continue;
-        }
-        if (w.keLaeuft() && w.bahn.ruht[size_t(i)] && !w.bahn.fertig && !w.bahn.pause) {  // gleich ist die neue Kugel da
-            const Vector2 u = bildOrt({p.pos.x, -.2f, p.pos.z}, kam);
-            kuStand(1 - float(w.bahn.ruht[size_t(i)]) / 105, WHITE, u.x, u.y + 12, 64);
         }
         if (w.kampf >= 0) {
             if (w.spiel.art != SA::Keins) continue;
@@ -352,7 +344,7 @@ static bool pyZeile(const Welt& w) {
         const bool wackelt = std::any_of(s.m.begin(), s.m.end(), [](auto& q) { return q.z == KM_STEHT && q.wackelt; });
         viewText(s.fertig                  ? "Alle Neune! Und noch ein paar mehr"
                  : w.wellenPause > 0       ? "Mumienkegeln"
-                 : s.pause                 ? "Stark gekegelt!"
+                 : s.pause                 ? "Abgeräumt!"
                  : wackelt                 ? "Sie wackelt! Schnell noch eine Kugel!"
                  : w.spiel.runde == 1      ? "A halten, zielen, loslassen!"
                  : w.spiel.runde == 2      ? (viele ? "Sie rutschen! Zielt ein Stück voraus" : "Sie rutschen! Ziel ein Stück voraus")
@@ -488,7 +480,6 @@ static bool pyEreignis(const Welt& w, const Ereignis& e) {
             for (int k = -2; k < 3; k++) ringsum(FA::Stern, o + V2{0, k * 2.4f}, 1, 6, .42f, 40, GOLDGELB, .07f, .12f);
             melden("Abgeräumt!", GOLDGELB, 80);
             return true;
-        case EA::KeAuf: plus(FA::Ring, o, .1f, 2, 20, BINDE), ringsum(FA::Staub, o, .2f, 9, .6f, 28, STEINSAND, .06f, .04f), sagtEinmal("Bin wieder da!", o, BINDE); return true;
         case EA::KeDrueckt: sagtEinmal("Hab dich lieb!", o, {255, 170, 190, 255}); return true;
         case EA::KeRunde: melden(e.wert < 2.5f ? "Zweite Runde: Sie rutschen hin und her!" : "Letzte Runde: Sie kommen näher!", GOLDGELB, 110); return true;
         case EA::KeFertig: melden("Die Mumien verbeugen sich. Hihi!", GOLDGELB, 130); return true;

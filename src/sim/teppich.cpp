@@ -9,7 +9,7 @@ namespace sim {
 namespace {
 constexpr float TEMPO[STUFEN] = {5.6f, 7, 8.3f, 9.4f}, LANG[TP_RUNDEN] = {135, 165, 190}, LUECKE[STUFEN] = {2.9f, 2.4f, 2.05f, 1.8f};
 constexpr float FAELLT = 10.5f, SCHWUNG = 5.4f, TEILT[4] = {1, .74f, .62f, .54f}, KIPPT = 1.05f, SCHWEBT = 4.6f;
-constexpr int FAEDEN[STUFEN] = {5, 4, 3, 3}, EIN = 40, PAUSE = 130, IMMUN = 80, WIEDER = 25, SAND = 60, GEIER[STUFEN] = {11 * TAKT, 8 * TAKT, 6 * TAKT, 5 * TAKT}, KLAUT = 100;
+constexpr int FAEDEN[STUFEN] = {5, 5, 4, 3}, EIN = 40, PAUSE = 130, IMMUN = 80, GEIER[STUFEN] = {11 * TAKT, 8 * TAKT, 6 * TAKT, 5 * TAKT}, KLAUT = 100;
 float weich(float a, float b, float u) { return a + (b - a) * u * u * (3 - 2 * u); }
 float wolkeY(const TpDing& d, int uhr) { return d.y + 1.1f * std::sin(float(uhr) * .035f + d.x); }
 }  // namespace
@@ -73,7 +73,7 @@ void Welt::tpStarten() {
 }
 void Welt::tpRumst(float wo, float vy) {  // wo: an dieser Stelle des Teppichs
     auto& s = teppich;
-    if (s.wackelt >= WIEDER) return;
+    if (s.wackelt) return;
     s.wackelt = IMMUN, s.gerumst++;
     s.vy = vy, s.vneig += wo > 0 ? .9f : -.9f;
     s.faden = std::max(stufe == Stufe::Leicht ? 1 : 0, s.faden - 1);
@@ -172,9 +172,7 @@ bool Welt::tpSpiel() {
     if (s.y > TP_OBEN) s.y = TP_OBEN, s.vy = std::min(s.vy, 0.f);
     if (s.y < TP_UNTEN) {  // schleift durch den Sand und federt hoch
         s.y = TP_UNTEN, s.vy = 5.4f;
-        const bool kostet = stufe > Stufe::Leicht && !s.wackelt;  // der Sand scheuert einen Faden durch
-        if (kostet) s.wackelt = SAND, s.faden--;
-        melde(EA::TpStreift, m + V2{TP_X, 0}, kostet ? 1.f : 0.f, El::Kein, {float(s.faden), float(s.voll)});
+        melde(EA::TpStreift, m + V2{TP_X, 0});
     }
     std::erase_if(s.dinge, [&](auto& d) { return d.x - s.fahrt < -26; });
     for (auto& d : s.dinge) {
@@ -198,7 +196,7 @@ bool Welt::tpSpiel() {
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[size_t(i)].aktiv) gutschrift(i, 3);
             melde(EA::TpRing, m + V2{TP_X, 0}, neu ? 1.f : 0.f, El::Kein, {float(s.faden), d.y});
-        } else if (!d.vorbei && s.wackelt < WIEDER)
+        } else if (!s.wackelt)
             for (float wo : {1.9f, 0.f, -1.9f}) {
                 const float q = dx - wo, y = s.y + wo * s.neig;
                 if (d.art == TP_WOLKE) {
@@ -212,7 +210,6 @@ bool Welt::tpSpiel() {
                     if (y + 1.15f < d.y || std::fabs(q) > .5f + .09f * (y + 1.15f - d.y)) continue;
                     tpRumst(wo, -2.8f);
                 }
-                d.vorbei = true;  // an jedem Ding eckt man nur einmal an
                 break;
             }
     }
@@ -241,11 +238,10 @@ bool Welt::tpSpiel() {
         else
             g.x += .14f, g.y += .12f;
     }
-    const bool verschlafen = s.fahrt >= s.bis && keinerDa();
-    if (s.faden <= 0 || verschlafen) {  // zerfranst: noch einmal von vorn, die Mäuse nähen ihn schnell
-        s.versuch += mitgemacht(), s.pause = 110, s.kristalle = s.sicher;
+    if (s.faden <= 0) {  // zerfranst: noch einmal von vorn, die Mäuse nähen ihn schnell
+        s.versuch++, s.pause = 110, s.kristalle = s.sicher;
         s.dinge.clear(), s.geier.fill({}), s.haengt.fill(0);
-        return melde(EA::TpNochmal, m, float(s.versuch), El::Kein, {verschlafen ? 1.f : 0.f, 0}), true;
+        return melde(EA::TpNochmal, m, float(s.versuch)), true;
     }
     if (s.fahrt < s.bis) return true;
     for (int i = 0; i < MAX_SPIELER; i++)

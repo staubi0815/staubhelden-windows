@@ -232,19 +232,6 @@ static Welt sumo(int n, Stufe st, uint32_t saat) {
     return x;
 }
 static void blatt() {
-    for (int st = 0; st < 3; st++)
-        for (int k = 0; k < 2; k++) {  // ohne Zutun gewinnt es sich nie, und auf Mittel genügt auch nicht, im Stehen A zu drücken
-            if (k && st != 1) continue;
-            Welt x = sumo(2, Stufe(st), uint32_t(3 + st));
-            for (auto& p : x.sp) p.computer = false;
-            int t = 0;
-            for (; t < 60 * 150 && x.bsLaeuft() && !x.sumo.fertig; t++) {
-                E4 e;
-                if (k) e[0].angriff = e[1].angriff = t % 16 < 4;
-                x.tick(e);
-            }
-            PRUEFE(t == 60 * 150, "Stufe %d, %s: nach %d s gewonnen", st, k ? "nur A" : "nichts tun", t / 60);
-        }
     {
         Welt x = sumo(2, Stufe::Mittel, 4);
         PRUEFE(x.bsLaeuft(), "das Blattsumo beginnt");

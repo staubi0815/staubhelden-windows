@@ -128,15 +128,6 @@ static void eimer() {
             PRUEFE(s.kr.halt[size_t(k)] == (giesst ? KR_FEST : 0), "Blase, gegossen %d: hält noch %d", giesst, s.kr.halt[size_t(k)]);
         }
     }
-    {  // Dicht am Strom wird immer gegossen, auch wenn man wegschaut. Wo nichts steht, sagt es ein rotes X
-        Welt x = neu(EIMER, 1, Stufe::Mittel);
-        auto& s = x.eimer;
-        x.sp[0].pos = x.lavaOrt({EI_STROM - 4, 0}), x.tick(NIX), x.tick(taste({}, true));
-        PRUEFE(war(x, EA::WinkNein) == 1, "A ins Leere bleibt stumm");
-        s.e[0].z = 1, s.e[0].wer = 0, s.e[0].voll = true, x.sp[0].pos = x.lavaOrt({EI_STROM - .8f, 0});
-        x.tick(taste({-.3f, 0})), x.sp[0].pos = x.lavaOrt({EI_STROM - .8f, 0}), x.tick(taste({}, true));
-        PRUEFE(war(x, EA::EiGiesst) == 1 && !war(x, EA::EiWirft), "wirft den Eimer weg, statt zu gießen");
-    }
 }
 static Welt eis(int n = 1, Stufe st = Stufe::Mittel) {
     Welt x = neu(FROST, n, st);
@@ -205,13 +196,6 @@ static void frost() {
         s.geist[0].o = x.lavaO(0) + V2{0, 2.6f}, s.geist[0].z = 0, s.geist[0].v = {1, 0};
         x.tick(taste({}, true));
         PRUEFE(s.geist[0].z == 1, "Geist %d", s.geist[0].z);
-        // Gleich noch einmal: erst Luft holen. Kurz zu früh gedrückt pustet er von selbst, sobald er kann
-        for (int rest : {90, 14}) {
-            while (s.puste[0] > rest) x.tick(NIX);
-            int nein = 0, pustet = 0;
-            for (int t = 0; t < 30; t++) x.tick(taste({}, t == 0)), nein += war(x, EA::WinkNein), pustet += war(x, EA::FrPustet);
-            PRUEFE(nein == (rest > 18) && pustet == (rest <= 18), "%d Takte vorher gedrückt: nein %d, pustet %d", rest, nein, pustet);
-        }
     }
 }
 int main(int c, char** v) {

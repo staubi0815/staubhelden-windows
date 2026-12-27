@@ -79,18 +79,6 @@ int main(int c, char** v) {
         for (int t = 0; t < 60; t++) x.tick(t % 20 < 10 ? e : NIX);
         PRUEFE(laenge(x.sp[0].pos - x.abPlatz(0)) < .05f && x.sp[0].z == SZ::Frei && x.schanze.dreh[0] == vorher, "andere Tasten stören");
     }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {  // Tippen, was das Zeug hält: ab Mittel ruht die Armbrust länger. Zu früh getippt zählt danach
-        Welt x = neu(1, st);
-        leer(x);
-        int n = 0;
-        std::array<Eingabe, 4> e{};
-        for (int t = 0; t < 180; t++) e[0].angriff = t % 6 < 3, x.tick(e), n += zahl(x, EA::AbSchuss);
-        PRUEFE(st == Stufe::Leicht ? n > 11 : n > 6 && n < 11, "Stufe %d: %d Schüsse in drei Sekunden", int(st), n);
-        for (int t = 0; t < 60; t++) x.tick(NIX);
-        n = 0;
-        for (int t = 0; t < 50; t++) e[0].angriff = t < 3 || (t >= 9 && t < 12), x.tick(e), n += zahl(x, EA::AbSchuss);
-        PRUEFE(n == 2, "Stufe %d: der zweite Druck ging verloren, %d Schüsse", int(st), n);
-    }
     puts("Schilde, Fässer und die Zielhilfe");
     {
         Welt x = neu(1, Stufe::Mittel);

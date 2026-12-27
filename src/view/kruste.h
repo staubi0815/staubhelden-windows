@@ -263,10 +263,6 @@ static void lvZeichen(const Welt& w, bool frei) {
             const Vector2 q = bildOrt({p.pos.x, 2.9f, p.pos.z}, kam);
             kuStand(u, u < .35f ? Color{255, 130, 90, 255} : EISHELL, q.x, q.y, 64);
         }
-        if (s.puste[size_t(i)] > 0) {  // holt Luft: Ist der Balken voll, geht A wieder
-            const Vector2 q = bildOrt({p.pos.x, 0, p.pos.z}, kam);
-            kuStand(1 - float(s.puste[size_t(i)]) / FR_PUSTET, WHITE, q.x, q.y + 26, 56);
-        }
         if (viewArt[i] && lvPuste[i] < 3 && !s.puste[size_t(i)])
             for (auto& g : s.geist)
                 if (g.z == 0 && laenge(g.o - w.lavaO(i)) < 3.6f) {
@@ -331,8 +327,7 @@ static bool lvEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Funke, o, 2.5f, 12, .4f, 28, WASSER, .06f, .09f), sagtEinmal("Voll!", o, WASSER);
             return true;
         case EA::EiWirft:
-            lvWarf[i]++;
-            if (e.nach.x > 0) sagtEinmal("Fang!", w.lavaOrt(w.lavaO(i)) + V2{0, -1.6f}, WHITE);
+            lvWarf[i]++, sagtEinmal("Fang!", o, WHITE);
             return true;
         case EA::EiFaengt:
             plus(FA::Ring, o, 2.2f, 1.1f, 14, GOLDGELB), ringsum(FA::Stern, o, 2.2f, 5, .35f, 24, GOLDGELB, .05f, .06f);
@@ -353,7 +348,8 @@ static bool lvEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Funke, o, .4f, 14, .45f, 26, WASSER, .08f, .08f), plus(FA::Ring, o, .1f, 1.9f, 22, WASSER), wackel = std::max(wackel, .08f);
             return true;
         case EA::EiSchwer:
-            return true;  // das rote X sagt es
+            sagtEinmal("Zu schwer zum Springen!", o, WHITE);
+            return true;
         case EA::EiBlase:
             plus(FA::Ring, o, .1f, 1.6f, 26, LAVA), melden("Eine Lavablase! Schnell Wasser darauf", LAVA, 70);
             return true;
@@ -379,11 +375,7 @@ static bool lvEreignis(const Welt& w, const Ereignis& e) {
             const float viel = std::min(1.f, e.nach.x / 160);
             for (int k = 0; k < 10 + int(20 * viel); k++) plus(FA::Staub, o + V2{(zf() - .5f) * (3 + 7 * viel), (zf() - .5f) * (2 + 5 * viel)}, .2f, .6f + .6f * zf(), 40 + 20 * zf(), DAMPF, {0, .04f + .04f * zf(), 0}, zf() * 360);
             ringsum(FA::Funke, o, .3f, 12, .5f, 34, EISHELL, .1f, .06f), wackel = std::max(wackel, .06f + .12f * viel);
-            static char wort[6][32];  // worte merkt sich nur, wo der Text steht
-            static int nr = 0;
-            const int mehr = int(100 * e.nach.x / float(std::max(1, w.frost.ganz)));
-            nr = (nr + 1) % 6, snprintf(wort[nr], 32, mehr > 0 ? e.nach.z > 1.5f ? "Zusammen! +%d %%" : viel > .8f ? "Riesig! +%d %%" : "+%d %%" : "Zisch!", mehr);
-            sagtEinmal(wort[nr], o, EISHELL);
+            sagtEinmal(e.nach.z > 1.5f ? "Zusammen!" : viel > .8f ? "Riesig!" : "Zisch!", o, EISHELL);
             return true;
         }
         case EA::FrFang:

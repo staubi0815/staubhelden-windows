@@ -179,7 +179,6 @@ int main(int c, char** v) {
             ohneFass(x);
             for (int i = 0; i < 2; i++) hin(x, i, x.feldMitte() - x.scheibe.licht[0] * .1f + V2{0, 0});
             for (auto& l : x.scheibe.licht) l = x.feldMitte() + V2{6, 0};
-            for (auto& p : x.sp) p.regt = x.takt;  // sie spielen mit, nur zu langsam
             x.tick(NIX);
             noch += war(x, EA::DsNochmal);
         }

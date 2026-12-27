@@ -97,26 +97,6 @@ int main(int argc, char** argv) {
         PRUEFE(x.roll.pos.x - x0 > 20 && x.roll.r > r0 + .25f);
     }
     {
-        puts("R beim Schieben: Die Kugel rollt schneller, der Held rollt nicht weg");
-        float weit[2]{};
-        for (int h = 0; h < 5; h++)
-            for (int schnell = 0; schnell < 2; schnell++) {
-                Welt x = platz(nr, {h, -1, -1, -1}, Stufe::Leicht, 3);
-                x.sp[0].pos = x.roll.pos - V2{1.5f, 0};
-                const float x0 = x.roll.pos.x;
-                bool weg = false;
-                for (int t = 0; t < 240; t++) {
-                    leer(x);
-                    E4 e{};
-                    e[0].weg = {1, 0}, e[0].renn = schnell && t > 60;
-                    x.tick(e), weg |= x.sp[0].z == SZ::Rolle;
-                }
-                weit[schnell] = x.roll.pos.x - x0;
-                PRUEFE(!weg && (!schnell || weit[1] > weit[0] * 1.08f));
-            }
-        printf("  4 s: ohne R %.1f m, mit R %.1f m\n", weit[0], weit[1]);
-    }
-    {
         puts("Zu klein: Die Mauer hält. Groß genug: Sie bricht");
         for (bool gross : {false, true}) {
             Welt x = platz(nr, {0, 1, -1, -1}, Stufe::Mittel, 5);

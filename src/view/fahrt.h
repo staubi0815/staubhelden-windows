@@ -186,7 +186,6 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e) {
         case EA::KarrenPlatsch:
             plus(FA::Ring, o, .1f, 2.2f, 18, GRUEN);
             ringsum(FA::Funke, o, .6f, 10, .5f, 28, GRUEN, .13f, .13f);
-            std::erase_if(worte, [](auto& q) { return !strcmp(q.t, "Platsch!") || !strcmp(q.t, "Blubb!") || !strcmp(q.t, "Juhu!"); });
             sagt(e.wert < 1 ? "Platsch!" : e.wert < 2 ? "Blubb!" : "Juhu!", o, GRUEN);
             return true;
         case EA::SternDa:

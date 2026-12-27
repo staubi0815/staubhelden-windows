@@ -330,7 +330,7 @@ static bool oaEreignis(const Welt& w, const Ereignis& e) {
             if (e.wert > 1.5f) melden("Alle richtig!", GOLDGELB, 90);
             return true;
         case EA::HuNochmal:
-            melden(e.nach.x > .5f ? "Fips wartet! Lauft zu einem Krug und drückt Y" : "Noch einmal! Fips mischt jetzt langsamer", {255, 200, 150, 255}, 120);
+            melden("Noch einmal! Fips mischt jetzt langsamer", {255, 200, 150, 255}, 120);
             return true;
         case EA::HuRunde:
             melden(e.wert < 2.5f ? "Zweite Runde: ein bisschen flinker!" : "Letzte Runde: ein Krug mehr!", GOLDGELB, 110);

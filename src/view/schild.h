@@ -63,7 +63,6 @@ static void sdTakt(const Welt& w) {
             if (g.lebt && g.puste && g.z == GZ::Pause) schnauf(g.pos, kopf(g) * .8f, .8f);
 }
 static bool sdEreignis(const Welt& w, const Ereignis& e) {
-    if (e.art == EA::Eile && e.nach.x > 0) return true;
     if (e.art == EA::Eile) {  // jemand treibt an: Staub nach hinten
         for (int k = 0; k < 7; k++) plus(FA::Staub, e.pos - V2{.5f + .3f * zf(), zf() - .5f}, .3f + .5f * zf(), .5f, 24, Color{244, 240, 250, 230}, {-.09f - .05f * zf(), .015f, 0}, zf() * 360);
         return true;

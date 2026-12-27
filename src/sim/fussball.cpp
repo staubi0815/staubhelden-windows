@@ -6,9 +6,9 @@
 #include "sim.h"
 namespace sim {
 constexpr int ANSTOSS = 70, JUBEL = 130, FERTIG = 210;
-constexpr float LAUF[STUFEN] = {2.6f, 3.6f, 4.f, 4.7f}, HUETER[STUFEN] = {1.7f, 2.9f, 3.4f, 4.4f},
+constexpr float LAUF[STUFEN] = {2.6f, 3.3f, 3.9f, 4.6f}, HUETER[STUFEN] = {1.7f, 2.5f, 3.2f, 4.3f},
                 SCHUSS[STUFEN] = {7.5f, 9.f, 10.5f, 12.5f}, ZIELT[STUFEN] = {.5f, .72f, .84f, .93f};
-constexpr int HOLT[STUFEN] = {36, 27, 20, 13}, GRENZE[STUFEN] = {99, 4, 4, 2};
+constexpr int HOLT[STUFEN] = {36, 27, 20, 13}, GRENZE[STUFEN] = {99, 5, 4, 2};
 V2 Welt::fussTor(bool ihres) const {
     return feldMitte() + V2{(feldHalb().x - FB_LINIE) * (ihres ? 1.f : -1.f), 0};
 }
@@ -44,24 +44,6 @@ void Welt::fussPurzelt(int i, V2 r, int dauer) {
     k.purzel = k.huete ? dauer * 2 / 3 : dauer, k.holt = 0, k.v = norm(r) * 4.5f;
     melde(EA::FussPurzelt, k.pos, float(i));
 }
-// Am Ball schießt A beim Loslassen: kurz gedrückt ein Schuss, gehalten ein Feuerschuss, der geht dann von selbst los
-void Welt::fussHeld(int i, Eingabe& e, bool& neuA, bool& losA) {
-    auto& f = fuss;
-    const auto& p = sp[size_t(i)];
-    const uint8_t bit = uint8_t(1 << i);
-    if (p.z != SZ::Frei) return void(f.holt &= uint8_t(~bit));
-    if (neuA && f.pause <= 0 && f.y < 2.1f && laenge(f.ort - p.pos) < 2.2f) f.holt |= bit, neuA = false;
-    if (!(f.holt & bit)) return;
-    const bool voll = p.ladung >= ladezeit(i);
-    if (e.angriff && !voll) {  // solange bleibt der Ball am Fuß
-        const V2 hin = p.pos + p.blick * .9f - f.ort;
-        if (f.pause <= 0 && f.y < 1.1f && laenge(hin) < 2.6f) f.v = hin * 6, f.wer = i;
-        return;
-    }
-    f.holt &= uint8_t(~bit);
-    if (voll) losA = true, e.angriff = false;
-    else neuA = true, losA = false;
-}
 void Welt::fussHelden() {
     auto& f = fuss;
     const int st = int(stufe);
@@ -86,11 +68,11 @@ void Welt::fussHelden() {
         const float l = laenge(d);
         const V2 r = l > 1e-3f ? norm(d) : p.blick;
         const bool kopf = p.y > .3f && f.y > .7f && f.y < p.y + 2.2f && l < 1.2f,
-                   schuss = (haut && l < 2.2f && f.y < 2.1f) || kopf || (kegelt(p, l) && f.y < 1.1f),
+                   schuss = (haut && l < 2.2f && punkt(r, p.blick) > .1f && f.y < 2.1f) || kopf || (kegelt(p, l) && f.y < 1.1f),
                    fuehrt = l < .9f && f.y < 1.1f && (p.laeuft || p.z == SZ::Rolle);
         if ((!schuss && !fuehrt) || f.pause > 0 || (f.ruhe > 0 && (f.wer == i || !schuss))) continue;
         if (!schuss) {
-            fussTritt(r + p.blick * 1.1f, p.ladung > 8 ? 4.4f : p.rennt || p.z == SZ::Rolle ? 8.f : 6.2f, 0, i, false);
+            fussTritt(r + p.blick * 1.1f, p.rennt || p.z == SZ::Rolle ? 8.f : 6.2f, 0, i, false);
             continue;
         }
         const bool voll = p.voll || p.z == SZ::Spezial || p.kraft != Kr::Keine;
@@ -270,7 +252,7 @@ bool Welt::fussSpiel() {
         return true;
     }
     if (f.gegen >= GRENZE[int(stufe)] && !frist()) {
-        f.versuch += mitgemacht(), f.tore = f.gegen = 0;
+        f.versuch++, f.tore = f.gegen = 0;
         melde(EA::FussNochmal, feldMitte(), float(f.versuch));
     }
     return true;

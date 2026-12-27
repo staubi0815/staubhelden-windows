@@ -97,13 +97,12 @@ bool Welt::eiGussOrt(int i, V2& wo) const {
     const V2 o = lavaO(i), b = sp[size_t(i)].blick;
     if (const auto& bl = eimer.blase; bl.t > 0 && laenge(bl.o - o) < 3.4f && punkt(norm(bl.o - o), b) > .3f) return wo = bl.o, true;
     const auto& kr = eimer.kr;
-    const float vorn = o.x > EI_STROM - 1.7f ? -2.f : .4f;  // dicht am Strom wird immer gegossen, egal wohin man schaut
     float best = 1e9f;
     for (int k = 0; k < kr.nx * kr.nz; k++) {  // die nächste Lava nach vorn, am liebsten geradeaus
         const V2 q = kr.ort(k), d = q - o;
         if (kr.halt[size_t(k)] || q.x < EI_STROM || q.x > EI_STROM + eiBreit(spiel.runde) || std::fabs(d.x) > GUSS_WEIT || std::fabs(d.z) > GUSS_WEIT) continue;
         const float l = laenge(d), v = punkt(norm(d), b);
-        if (l < GUSS_WEIT && v > vorn && l * (2.4f - 1.8f * v) < best) best = l * (2.4f - 1.8f * v), wo = q + norm(d) * 1.1f;
+        if (l < GUSS_WEIT && v > .4f && l * (2.4f - 1.8f * v) < best) best = l * (2.4f - 1.8f * v), wo = q + norm(d) * 1.1f;
     }
     wo.x = std::min(wo.x, EI_STROM + eiBreit(spiel.runde) - .5f);
     return best < 1e8f;
@@ -141,7 +140,7 @@ void Welt::eiHeld(int i, bool neuA, bool neuY) {
     float nah = 1.75f;
     for (size_t k = 0; k < s.e.size(); k++)
         if (s.e[k].z == 0 && laenge(s.e[k].o - o) - (s.e[k].voll ? .3f : 0) < nah) nah = laenge(s.e[k].o - o) - (s.e[k].voll ? .3f : 0), was = int(k);
-    if (was < 0) return void(melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_EIMER), 0}));
+    if (was < 0) return;
     s.e[size_t(was)].z = 1, s.e[size_t(was)].wer = i, s.e[size_t(was)].t = 0;
     melde(EA::EiNimmt, p.pos, float(i));
 }
@@ -346,7 +345,7 @@ bool Welt::eiComputer(int i, float koennen, Eingabe& e) const {
         const V2 ziel = s.blase.t > 0 && s.blase.o.x < s.vorn.x + 2 ? s.blase.o : s.vorn;
         const int g = graben(o.x, ziel.x);
         if (g >= 0) {  // davor stehen bleiben und werfen
-            const V2 vor{(g ? EI_G2 : EI_G1) - 1.3f, spielerzahl() > 1 ? 1.5f * (float(i) - 1.5f) : std::clamp(o.z, -3.f, 3.f)};  // jeder an seinem Platz
+            const V2 vor{(g ? EI_G2 : EI_G1) - 1.3f, std::clamp(o.z, -3.f, 3.f)};
             if (laenge(vor - o) > .7f) return hin(vor), true;
             const V2 d = norm(eiAsche(g) - o);
             e.weg = d * .25f;
@@ -359,9 +358,6 @@ bool Welt::eiComputer(int i, float koennen, Eingabe& e) const {
             if (punkt(p.blick, norm(d)) > .8f) e.angriff = tipp;
             return true;
         }
-        for (int j = 0; j < MAX_SPIELER; j++)  // gießt vorn schon ein Computerfreund, wartet er dahinter
-            if (j != i && sp[size_t(j)].aktiv && sp[size_t(j)].computer && laenge(s.vorn - o) < 2.6f)
-                if (const int m = eiTraegt(j); m >= 0 && s.e[size_t(m)].voll && laenge(s.vorn - lavaO(j)) + (j < i ? -.01f : .01f) < laenge(s.vorn - o)) return true;
         if (laenge(s.vorn - o) > .45f) return hin(s.vorn), true;
         e.weg = {.25f, 0};
         if (p.blick.x > .9f) e.angriff = tipp;

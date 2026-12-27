@@ -315,10 +315,6 @@ static bool tiefeEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SgNimmt: tiNahm[i]++, plus(FA::Ring, o, .3f, 1.1f, 14, SG_BUNT[std::clamp(int(e.nach.x), 0, SG_ARTEN - 1)]); return true;
         case EA::SgWirft: tiWarf[i]++; return true;
-        case EA::EiSchwer:
-            if (!w.sgLaeuft()) return false;
-            tasteNein(w, i, 'B', "Zu schwer zum Springen!");
-            return true;
         case EA::SgLegt: ringsum(FA::Staub, o, .15f, 6, .45f, 22, {244, 220, 164, 255}, .05f, .03f); return true;
         case EA::SgFaengt: ringsum(FA::Stern, o, 2, 6, .35f, 26, GOLDGELB, .06f, .06f), sagtEinmal("Gefangen!", o, GOLDGELB); return true;
         case EA::SgDrin:
@@ -338,9 +334,7 @@ static bool tiefeEreignis(const Welt& w, const Ereignis& e) {
             for (int k = 0; k < 3; k++) ringsum(FA::Stern, w.sgOrt(SG_KARREN) + V2{k * 2.f - 2, 0}, 1.5f, 10, .5f, 50, SG_BUNT[k], .09f, .12f);
             return true;
         case EA::TaStoss: blub(4, .22f); return true;
-        case EA::TaStupst:
-            if (e.nach.x < -1.5f) return blub(2, .2f), tasteNein(w, i, 'A', "Keine Blase da!"), true;
-            tiStups[i]++, tasteJa(w, i, 'A', ""), blub(3, .3f), plus(FA::Ring, o, .8f, 1.6f, 14, WHITE); return true;
+        case EA::TaStupst: tiStups[i]++, blub(3, .3f), plus(FA::Ring, o, .8f, 1.6f, 14, WHITE); return true;
         case EA::TaBlase: blub(3, .25f); return true;
         case EA::TaAtmet: blub(7, .26f), sagtEinmal(e.nach.x >= 0 ? "Danke!" : "Aaah!", o, LUFTBLAU); return true;
         case EA::TaGerettet: blub(12, .32f), sagtEinmal("Wieder da!", o, GOLDGELB), ringsum(FA::Stern, o, 1.3f, 8, .42f, 32, GOLDGELB, .07f, .08f); return true;
