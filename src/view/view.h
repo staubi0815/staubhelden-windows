@@ -111,13 +111,13 @@ extern int viewPlus;             // Starttaste im Bild: 1 Plus, 2 Minus (linker 
 extern bool viewSchlaeft[4];      // drückt schon lange nichts mehr, der Computer spielt für ihn
 extern int viewArt[4];            // je Spieler: 0 Computer, 1 voller Controller, 2 halber Controller
 struct OptBild {
-    int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1;
+    int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1, zahlen = 1;
     bool zeichen = false, tafeln = true, imSpiel = false, hart = false;  // imSpiel: ohne Spielstand und Zurücksetzen
     std::array<Platz, 4> platz;
     std::string konto, stand;      // Name und was darin geschafft ist
     bool anderes = false, leer = false, test = false;  // anderes: gerade nicht geladen. test: der Stand zum Ausprobieren
 };
-enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
+enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ZAHLEN, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
 void viewOptionen(const OptBild& o, float zeit);
 // Testmodus: L und R halten, dann X X A A B B Y Y
 enum { T_HEIL, T_STARK, T_ITEMS, T_STERNE, T_ZAHLEN, T_OFFEN, T_KAMPF, T_BOSS, T_ZIEL, T_AUS, TESTZEILEN };
@@ -133,6 +133,7 @@ void viewTestmodus(const TestBild& t);
 void viewTestZahlen(const TestZahlen& z);
 void viewTestZeichen();
 extern int viewWackeln;        // 0 aus, 1 wenig, 2 normal
+extern int viewZahlen;         // Schadenszahlen: 0 nie, 1 in der Arena, 2 immer
 extern bool viewZeichenGross;  // Zeichen über den Helden immer groß
 std::string viewLesbar(const std::string& t);  // lässt weg, was die Schrift nicht kann
 void viewNeu(float halten);       // „Alles neu anfangen?“ halten: 0 bis 1, so voll ist der Balken

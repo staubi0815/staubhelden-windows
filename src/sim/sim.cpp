@@ -45,6 +45,7 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
 
 void Welt::welleStarten(int n) {
     welle = n;
+    for (auto& p : sp) p.goldWeg = false;
     if (arenaDa()) torHeil();
     warteschlange.clear();
     wellenPause = plan.arena && n ? 180 : 120;
@@ -116,7 +117,7 @@ int Welt::erzeuge(Art a, V2 pos, bool einzeln) {
             if (rg == Rg::Riesen) g.mal = 1.75f, g.dick = .4f;
             if (rg == Rg::Winzig) g.mal = .6f;
             g.maxLeben = g.leben = std::max(1, int(std::lround(w.gegner[int(a)].leben * w.stufe[int(stufe)].leben *
-                                                               arenaStark(.6f) *
+                                                               arenaStark(.6f) * pfadGegner() *
                                                                (rg == Rg::Riesen ? 2.6f : rg == Rg::Winzig ? .3f : 1.f) *
                                                                w.mehrLeben[size_t(mitspieler() - 1)] *
                                                                (amTor() ? std::max(.6f, 1 - .15f * pech) : 1.f))));
@@ -217,7 +218,12 @@ void Welt::gegner(int i) {
         if (g.z != GZ::Betaeubt) g.sand = 1;
         if (!--g.sand) g.sandRuhe = 260;
     }
-    if (g.hops > 0 && --g.hops) return;  // noch in der Luft
+    if (g.wurfRuhe > 0) g.wurfRuhe--;
+    if (g.hops > 0 && --g.hops) {  // noch in der Luft. Nach der Druckwelle des Hammers fliegt er dabei davon
+        g.schub = g.schub * .93f;
+        if (g.wurfRuhe > 0) g.pos = g.pos + g.schub * DT, imFeld(g.pos, .5f);
+        return;
+    }
     bool starr = g.eis > 0;
     if (starr) g.eis--, g.t--;
     if (g.rutscht && (starr || g.z != GZ::Ansage || g.netz > 0)) {
@@ -435,8 +441,9 @@ void Welt::geschosseUndZonen() {
             }
             s.lebt = false;
         };
+        ksVoll = s.voll && s.art != GA::Feind;
         bool stern = s.voll && s.art == GA::Zauber && !s.baer;
-        const float dick = s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.baer ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
+        const float dick = s.klinge ? .8f : s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.baer ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
         if (s.art == GA::Arm) {
             if (s.lebt = armFliegt(s); !s.lebt) continue;
         } else
@@ -524,6 +531,7 @@ void Welt::geschosseUndZonen() {
             }
         }
     }
+    ksVoll = false;  // was am Boden liegen bleibt, ist kein geladener Treffer mehr
     for (auto& z : zo) {
         if (!z.lebt) continue;
         if (++z.t > z.ttl) {
@@ -744,8 +752,11 @@ void Welt::ablauf() {
         trugAlle();
         bool mehr = welle + 1 < int(wellen().size());
         const bool weiter = nurPlatz < 0 && (mehr || (level && kampf + 1 < int(plan.kampf.size())));
-        // Arena: feste Aufstiege nach der zweiten Welle und nach dem Boss, dann passt es auch beim späteren Einsteigen
-        if (weiter && arenaDa() && teamStufe < 1 + 2 * echteKarten(kampf) + (mehr ? int(welle > 0) : 2)) teamPunkte = teamZiel(), aufstieg();
+        // Arena: nach jeder geschafften Welle ein Punkt für jeden, nach dem Boss dazu ein Herz
+        if (weiter && arenaDa() && pfadWelle < arenaWelle()) {
+            if (!mehr) teamPunkte = teamZiel(), aufstieg();
+            pfadWelle = arenaWelle(), offen = 1;
+        }
         if (offen > 0 && weiter) {
             auswahlStarten();
             return;
@@ -814,9 +825,13 @@ void Welt::auswahlStarten() {
     melde(EA::Auswahl, {});
     for (auto& p : sp) {
         if (!p.aktiv) continue;
-        p.angebot = {int(Vb::Laden), int(Vb::Abwehr), int(spielerzahl() > 1 ? Vb::Team : Vb::Herz)};
-        p.zeiger = 0;
-        p.gewaehlt = false;
+        if (plan.arena) {
+            p.angebot = {0, 1, 2}, p.gewaehlt = pfadRat(int(&p - sp.data())) < 0, p.zeiger = 0;
+            while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
+        } else {
+            p.gewaehlt = false, p.zeiger = 0;
+            p.angebot = {int(Vb::Laden), int(Vb::Abwehr), int(spielerzahl() > 1 ? Vb::Team : Vb::Herz)};
+        }
         p.laeuft = p.halten = p.rennt = p.voll = false;
         p.ladung = p.graebt = p.kraftlauf = 0;
         p.anvisiert = -1;
@@ -860,9 +875,16 @@ void Welt::auswahl(const std::array<Eingabe, MAX_SPIELER>& ein) {
             if (hoch(e) && !hoch(p.vorher)) p.zeiger = (p.zeiger + 2) % 3;
             if (runter(e) && !runter(p.vorher)) p.zeiger = (p.zeiger + 1) % 3;
             // Kurz gesperrt, damit niemand aus Versehen wählt. Nach einer Minute gilt, was markiert ist.
-            if ((e.ok && !p.vorher.ok && wahlZeit > 30) || wahlZeit > 60 * TAKT) {
+            if ((e.ok && !p.vorher.ok && wahlZeit > wahlSperre()) || wahlZeit > 60 * TAKT) {
+                if (plan.arena && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) {  // der ist schon ganz fertig
+                    if (wahlZeit > 60 * TAKT) p.gewaehlt = true;
+                    p.vorher = e, fertig = false;
+                    continue;
+                }
                 p.gewaehlt = true;
-                if (!p.gelernt)
+                if (plan.arena)
+                    pfadPlus(i, p.zeiger);
+                else if (!p.gelernt)
                     p.gelernt = true, p.wahl = p.zeiger;
                 else {
                     int v = p.angebot[p.zeiger];
@@ -986,8 +1008,10 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     tausch();
     koerperTrennen();
     geschosseUndZonen();
+    ksVoll = false;
     wuerfeUndFallen();
     pfaehleTakt();
+    if (plan.arena) wegeTakt();
     kraftTakt();
     if (taschen) helfertierTakt();
     if (edel) diaTakt();

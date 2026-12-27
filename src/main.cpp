@@ -2368,6 +2368,96 @@ static int kraftlaufBilder() {
     }
     return 0;
 }
+// Die drei Wege der Arena: Karten, Zahlen und alles, was jede dritte Stufe sichtbar macht
+static int wegeBilder() {
+    Einstellung e;
+    static Welt w;
+    auto zeige = [&](const std::string& n, bool pause = false) {
+        viewKamera(w, true);
+        zweimal(n.c_str(), [&] { viewZeichne(w, e, true); if (pause) viewPause(w, false, false, true, 0, 1); });
+        printf("%s: %d Dreiecke, %d Aufrufe\n", n.c_str(), viewDreiecke, viewAufrufe);
+    };
+    waehle("A");
+    viewBuehne(&plan);
+    for (int i = 0; i < 4; i++) viewArt[i] = 1;
+    const std::array<std::array<int, 3>, 4> WEG[3] = {{{{0, 0, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}}}, {{{2, 1, 1}, {1, 2, 0}, {5, 0, 0}, {0, 2, 3}}}, {{{12, 5, 3}, {11, 8, 2}, {8, 11, 5}, {4, 9, 11}}}};
+    for (int s = 0; s < 3; s++)
+        for (int fertig = 0; fertig < (s == 1 ? 2 : 1); fertig++) {
+            w.starteLevel(werte, plan, Stufe::Mittel, {s == 1 ? 4 : 0, 1, 2, 3}, 5);
+            for (int t = 0; t < 900 && w.kampf < 0; t++) {
+                for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = plan.kampf[0].f.mitte() + V2{-3.f + 2 * i, 1};
+                w.tick({});
+            }
+            for (int i = 0; i < 4; i++) w.sp[size_t(i)].pfad = WEG[s][size_t(i)], w.sp[size_t(i)].wahl = i % 3;
+            if (s == 2) w.welle = int(w.wellen().size()) - 1;
+            for (int t = 0; t < 400 && !w.wahlZeit; t++) {  // keiner mehr da: Die Welle ist geschafft
+                w.warteschlange.clear(), w.starke.clear();
+                for (auto& g : w.ge) g.lebt = false;
+                w.tick({}), viewEreignisse(w), viewTakt(w);
+            }
+            for (int t = 0; t < 70; t++) {
+                std::array<Eingabe, 4> in{};
+                in[1].kreuz = t == 20 ? 2 : -1, in[2].kreuz = s && t == 20 ? 2 : -1, in[3].kreuz = t == 20 || t == 30 ? 2 : -1;
+                if (fertig) in[0].ok = t == 50, in[3].ok = t == 55;
+                w.tick(in), viewEreignisse(w), viewTakt(w);
+            }
+            zeige("wege-karten-" + std::to_string(s) + (fertig ? "b" : ""));
+        }
+    struct Szene { const char* name; std::array<int, 4> held; std::array<int, 3> weg; bool x, laden; };
+    for (const Szene& z : {Szene{"schlag", {0, 1, 2, 3}, {12, 0, 0}, false, false}, {"laden", {0, 1, 2, 4}, {12, 0, 0}, false, true}, {"spezial", {0, 1, 2, 3}, {0, 12, 0}, true, false}, {"huelle", {0, 1, 2, 4}, {0, 0, 12}, false, false}, {"klapper", {4, 0, 3, 1}, {12, 12, 0}, false, false}}) {
+        w.starteLevel(werte, plan, Stufe::Mittel, z.held, 5);
+        const V2 m = plan.kampf[0].f.mitte();
+        for (int t = 0; t < 900 && (w.kampf < 0 || w.wellenPause > 0); t++) {
+            for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = m + V2{-6.f + 4 * i, 1.5f};
+            w.tick({});
+        }
+        w.warteschlange.clear(), w.starke.clear();
+        for (auto& g : w.ge) g.lebt = false;
+        for (int i = 0; i < 4; i++) {
+            w.pfadSetzen(i, z.weg), w.sp[size_t(i)].energie = 100;
+            for (int n = 0; n < 3; n++)
+                if (const int g = w.erzeuge(n == 2 ? Art::Krieger : Art::Knochling, m + V2{-6.f + 4 * i + (n - 1) * 1.1f, -.6f - .5f * (n == 1)}); g >= 0) w.ge[size_t(g)].z = GZ::Laeuft, w.ge[size_t(g)].leben = w.ge[size_t(g)].maxLeben = 90;
+        }
+        viewEreignisse(w), viewKamera(w, true);
+        for (int t = 0; t < 200; t++) {
+            std::array<Eingabe, 4> in{};
+            for (int i = 0; i < 4; i++) {
+                auto& p = w.sp[size_t(i)];
+                if (p.z != SZ::Kegeln) p.pos = m + V2{-6.f + 4 * i, 1.f}, p.blick = {0, -1};
+                if (z.weg[2] == 0) p.leben = p.maxLeben, p.schutz = 2;
+                in[size_t(i)].angriff = z.laden ? t < w.ladezeit(i) + 10 : !z.x && t % 12 < 3, in[size_t(i)].spezial = z.x && (t == 0 || t == 100);
+            }
+            w.tick(in), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+            for (int wann : {20, 34, 48, 62, 78, 94, 120, 150})
+                if (t == wann) zeige(std::string("wege-") + z.name + "-" + std::to_string(wann));
+        }
+        if (z.x) zeige("wege-pause", true), zeige("wege-pause", true);
+    }
+    // Runas Waffen nach dem Doppelsprung
+    for (int wahl = 0; wahl < 3; wahl++) {
+        w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, -1, -1}, 5);
+        const V2 m = plan.kampf[0].f.mitte();
+        for (int t = 0; t < 900 && (w.kampf < 0 || w.wellenPause > 0); t++) w.sp[0].pos = m, w.sp[1].pos = m + V2{-7, 3}, w.tick({});
+        w.warteschlange.clear(), w.starke.clear();
+        for (auto& g : w.ge) g.lebt = false;
+        w.sp[0].wahl = wahl, w.sp[0].blick = {0, 1};
+        for (int n = 0; n < 7; n++)
+            if (const int g = w.erzeuge(n == 3 ? Art::Krieger : n % 2 ? Art::Kobold : Art::Knochling, m + V2{sinf(n * .9f), cosf(n * .9f)} * (1.3f + .3f * (n % 3))); g >= 0) w.ge[size_t(g)].z = GZ::Betaeubt, w.ge[size_t(g)].dauer = 300, w.ge[size_t(g)].leben = w.ge[size_t(g)].maxLeben = 90;
+        viewEreignisse(w), viewKamera(w, true);
+        for (int t = 0, seit = -1; t < 140 && seit < 60; t++) {
+            std::array<Eingabe, 4> in{};
+            in[0].hoch = t < 14 || (t >= 20 && t < 34), in[0].angriff = t >= 36 && t < 39;
+            w.tick(in);
+            for (auto& q : w.ereignisse) if (q.art == EA::Sturzhieb) seit = 0;
+            viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+            if (seit >= 0) {
+                for (int wann : {3, 12, 24, 44}) if (seit == wann) zeige("wege-sturz" + std::to_string(wahl) + "-" + std::to_string(wann));
+                seit++;
+            } else if (t == 42) zeige("wege-sturz" + std::to_string(wahl) + "-0");
+        }
+    }
+    return 0;
+}
 static int spielBilder() {
     {
         stand::Stand s;
@@ -2750,7 +2840,7 @@ static int titelBilder() {
 int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
-         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willTitel = false;
+         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
     std::string willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
@@ -2760,6 +2850,7 @@ int main(int c, char** v) {
         willKarte |= !strcmp(v[i], "--karte");
         willSpiele |= !strcmp(v[i], "--spielbilder");
         willLauf |= !strcmp(v[i], "--kraftlauf");
+        willWege |= !strcmp(v[i], "--wege");
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
         if (!strcmp(v[i], "--wertung")) willWert = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         if (!strcmp(v[i], "--bosse")) willBoss = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
@@ -2825,6 +2916,7 @@ int main(int c, char** v) {
     if (willTitel) return titelBilder();
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
+    if (willWege) return wegeBilder();
     if (willArena) return arenaBilder(willArena);
     if (willBoss >= 0) return bossBilder(willBoss);
     if (willWert >= 0) return wertBilder(willWert);
@@ -2904,7 +2996,7 @@ int main(int c, char** v) {
     if (!ablage.hinweis.empty()) schreibe("protokoll.txt", (ablage.hinweis + "\n").c_str());
     auto wende = [&] {  // Optionen wirken sofort
         ton::lautstaerke(st.wunsch.musik / 10.f, st.wunsch.klang / 10.f);
-        viewWackeln = st.wunsch.wackeln, viewZeichenGross = st.wunsch.zeichen;
+        viewWackeln = st.wunsch.wackeln, viewZeichenGross = st.wunsch.zeichen, viewZahlen = st.wunsch.zahlen;
     };
     auto geladen = [&] {  // ein Spielstand ist neu da
         if (st.zaehler == 0)
@@ -3116,7 +3208,9 @@ int main(int c, char** v) {
                 w.sp[i].engel = platz[i].engel && stufe != Stufe::Hardcore;
                 int g = st.platz[i].wahl[platz[i].held];  // was der Held im Abenteuer schon gelernt hat
                 if (platz[i].computer) g = plan.nummer == "1-1" ? -1 : i % 3;
-                if (!arena && g >= 0) w.sp[i].gelernt = true, w.sp[i].wahl = g;
+                if (g >= 0) w.sp[i].gelernt = true, w.sp[i].wahl = g;
+                if (arena && arenaPlatz)  // beim Weiterspielen gilt, was dieser Held sich ausgesucht hat
+                    if (const auto weg = st.arenaPfad(int(stufe), platz[i].held); weg[0] + weg[1] + weg[2] == w.pfadWelle - w.zyklus) w.pfadSetzen(i, weg);
             }
             w.taschen = mini < 0, w.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer);
             for (int i = 0; i < 4 && w.taschen; i++)
@@ -3581,6 +3675,8 @@ int main(int c, char** v) {
                     u.zeichen = !u.zeichen;
                 else if (dazu && optZeile == O_TAFELN)
                     u.tafeln = !u.tafeln;
+                else if (dazu && optZeile == O_ZAHLEN)
+                    u.zahlen = std::clamp(u.zahlen + dazu, 0, 2);
                 else if (optZeile == O_ENGEL && stufe != Stufe::Hardcore) {
                     for (int i = 0; i < 4; i++)
                         if (neu(i, A) && bereit && mitspieler(i)) {
@@ -3624,7 +3720,7 @@ int main(int c, char** v) {
                 raus = bereit && einer(B);
             }
             OptBild o;
-            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln;
+            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln, o.zahlen = u.zahlen;
             o.imSpiel = imSpiel, o.hart = stufe == Stufe::Hardcore, o.platz = platz, o.konten = int(konten.size());
             for (int i = 0; i < 4; i++)
                 if (!platz[i].dabei && mitspieler(i)) o.platz[i] = {true, false, false, st.platz[i].held, st.platz[i].engel};
@@ -3903,7 +3999,12 @@ int main(int c, char** v) {
             if (arena) {  // jede geschaffte Welle zählt, gesichert wird nach jeder Runde
                 if (st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft())) kleidNeu();
                 const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + w.leben;
-                if (wert != arenaLief && (karten || w.verloren)) arenaLief = wert, st.arenaHalt(int(stufe), wert), ernten(), gespeichert = sichern();
+                if (wert != arenaLief && (karten || w.verloren)) {
+                    for (auto& p : w.sp)
+                        if (p.aktiv && stand::Stand::neueKarte(arenaLief, wert)) st.arenaPfad(int(stufe), int(p.held), p.pfad);
+                    arenaLief = wert, st.arenaHalt(int(stufe), wert);
+                    ernten(), gespeichert = sichern();
+                }
             }
             if (arena && w.gewonnen && siegZeit == 0)
                 ernten(), sichern();

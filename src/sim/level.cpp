@@ -692,6 +692,8 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     plan = p;
     if (const float h = plan.haerte[size_t(s)]; h != 1) w.stufe[size_t(s)].schaden *= h, w.stufe[size_t(s)].anzahl *= 1 + (h - 1) * .7f;
     leben = 3 - int(s);
+    if (plan.arena)  // hier gibt es keine Richtungswahl, die Waffe wechselt man mit dem Steuerkreuz
+        for (auto& q : sp) q.gelernt = q.aktiv;
     dinge = p.dinge;
     for (auto& q : lf) q.lebt = false;
     fallUhr = fallTreffer = 0;

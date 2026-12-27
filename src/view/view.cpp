@@ -1610,9 +1610,10 @@ bool viewSchlaeft[4] = {};
 int viewArt[4] = {1, 1, 1, 1};
 int viewKostuem[4] = {};
 static void kfLeeren();  // kraftlauf.h
+static void wgLeeren();  // wege.h
 static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     noten.clear(), eff.clear(), worte.clear(), scherben.clear();
-    kfLeeren();
+    kfLeeren(), wgLeeren();
     meldungZeit = kreisZeit = 0;
     bannerZeit = 0;
     torBrach = pfahlTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
@@ -1922,6 +1923,9 @@ static void klArmSpur(const Welt& w, const Geschoss& s);  // klapper.h
 static void klBoden(const Welt& w, int i);
 static bool kfEreignis(const Welt& w, const Ereignis& e);  // kraftlauf.h
 static void kfTakt(const Welt& w);
+static bool wgEreignis(const Welt& w, const Ereignis& e);  // wege.h
+static void wgTakt(const Welt& w);
+static void wgLeuchten(const Welt& w);
 static void kfHinweis(const Welt& w, const Ereignis& e);
 static void lzTakt(const Welt& w);
 static void ritterTaktBild(const Welt& w);
@@ -2018,6 +2022,18 @@ void viewEreignisse(const Welt& w) {
                 plus(FA::Funke, e.pos, .5f, r * 2.2f, 10, {255, 190, 70, 255});
                 ringsum(FA::Staub, e.pos, .3f, 12, .8f + .4f * viel, 30, {236, 214, 180, 255}, r * .05f, .05f);
                 ringsum(FA::Funke, e.pos, .4f, 8, .4f, 22, {255, 196, 70, 255}, r * .06f, .08f);
+                if (e.nach.z == 1) {  // der Hammer: eine zweite Welle läuft hinterher, rundum spritzt der Boden hoch
+                    wackel = std::max(wackel, .8f);
+                    plus(FA::Ring, e.pos, .1f, r * 1.5f, 34, {255, 214, 120, 255});
+                    plus(FA::Ring, e.pos, .25f, r * 1.05f, 28, {255, 246, 214, 255});
+                    for (int k = 0; k < 20; k++) {
+                        const float a = k * .314f + zf() * .2f, weit = r * (k % 2 ? .55f : .9f);
+                        const V2 v{sinf(a), cosf(a)};
+                        plus(FA::Staub, e.pos + v * weit, .15f, .9f + .5f * zf(), 34, {206, 176, 132, 255}, {v.x * .03f, .05f + .04f * zf(), v.z * .03f}, zf() * 360);
+                    }
+                } else if (e.nach.z == 2) {  // der Speer: ein schmaler Lichtstoß in die Tiefe
+                    for (int k = 0; k < 5; k++) plus(FA::Funke, e.pos, .3f + k * .45f, 1.3f - k * .16f, 14, k % 2 ? WHITE : Color{255, 226, 130, 255});
+                }
                 break;
             }
             case EA::Hagel:
@@ -2059,7 +2075,7 @@ void viewEreignisse(const Welt& w) {
                 snprintf(banner, 64, "Stufe %d!", int(e.wert));
                 snprintf(banner2, sizeof banner2, "Alle wieder gesund, Blasen geplatzt, ein Herz mehr");
                 bannerOben = false;
-                bannerZeit = 130;
+                bannerZeit = w.plan.arena ? 0 : 130;  // dort steht es auf den Karten
                 for (auto& p : w.sp)
                     if (p.aktiv) {
                         plus(FA::Funke, p.pos, .8f, 3.4f, 20, {255, 232, 130, 255});
@@ -2679,7 +2695,7 @@ void viewEreignisse(const Welt& w) {
                                                         : "Alle steckten in Blasen, der Kampf beginnt neu");
                 break;
             default:
-                if (!wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
+                if (!wgEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
                     !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
@@ -2741,7 +2757,7 @@ void viewTakt(const Welt& w) {
     if (meldungZeit > 0 && bannerZeit <= 0) meldungZeit--;  // wartet, bis das Banner weg ist
     for (auto& t : worte) t.zeit++;
     worte.erase(std::remove_if(worte.begin(), worte.end(), [](auto& t) { return t.zeit > 60; }), worte.end());
-    kfTakt(w);
+    kfTakt(w), wgTakt(w);
     for (int i = 0; i < 4; i++) {
         if (bereitZeit[i] > 0) bereitZeit[i]--;
         if (leerZeit[i] > 0) leerZeit[i]--;
@@ -3596,11 +3612,11 @@ static void effekte(const Welt* w) {
             klBoden(*w, i);
             if (p.z == SZ::Spezial && p.held == Held::Ritter) {
                 float v = std::min(1.f, p.t / float(WIRBEL_AB));
-                kreis(p.pos, .055f, w->w.held[0].spezialRadius * 1.06f, mitA({255, 214, 110, 235}, v));
+                kreis(p.pos, .055f, w->xRadius(i) * 1.06f, mitA({255, 214, 110, 235}, v));
             }
             if (p.z == SZ::Spezial && p.held != Held::Ritter && p.held != Held::Schnitzer && p.held != Held::Klapper && p.t <= SPEZIAL_WIRK) {
                 float v = p.t / float(SPEZIAL_WIRK);
-                kreis(p.ziel, .055f, w->w.held[int(p.held)].spezialRadius * (1.6f - .55f * v),
+                kreis(p.ziel, .055f, w->xRadius(i) * (1.6f - .55f * v),
                       mitA({255, 214, 110, 235}, v));
             }
             if (p.z == SZ::Schild ||
@@ -3794,6 +3810,7 @@ static void effekte(const Welt* w) {
                     steht({s.pos.x, .97f, s.pos.z}, .95f, T * .1f, zuv(3), WHITE);
                     continue;
                 }
+                if (s.klinge) continue;  // Runas Schwertwelle, in wege.h
                 Color c = s.art == GA::Feind ? Color{230, 90, 220, 255}
                           : s.magisch        ? Color{120, 225, 255, 255}
                                              : farbe(s.el);
@@ -3838,6 +3855,7 @@ static void effekte(const Welt* w) {
                 steht({z.pos.x, .75f, z.pos.z}, z.r * 2.3f, 0, zuv(5), mitA(c, a));
                 steht({z.pos.x - z.r * .4f, 1.6f, z.pos.z}, .8f, 0, zuv(6), mitA(WHITE, a));
             }
+    if (w) wgLeuchten(*w);
     if (w)
         for (int i = 0; i < 4; i++)
             if (w->sp[i].aktiv && (w->sp[i].z == SZ::Blase || skBlase(*w, i) || plNass(*w, i) || taSchlapp(*w, i))) {
@@ -4220,6 +4238,7 @@ static Vector3 heldOrt[4];  // hier wurde er zuletzt gezeichnet
 static int heldTakt[4];
 #include "klapper.h"
 #include "kraftlauf.h"
+#include "wege.h"
 #include "jux.h"
 static std::string uhrzeit(int takte) { return TextFormat("%d:%02d", takte / TAKT / 60, takte / TAKT % 60); }
 #include "wertung.h"
@@ -4258,13 +4277,13 @@ static void spielerBild(const Welt& w, int i) {
         else if (rund) {
             int a = A("2H_Melee_Attack_Spinning");
             pose(f, b, a, wirbelBild(t), true, .5f);
-            spur(f, a, p.pos, p.blick, .92f * (p.gelernt ? 1.25f : 1.f), std::max(float(WIRK_KRAFT), t - 12),
+            spur(f, a, p.pos, p.blick, .92f * wgWaffe(w, i) * (p.gelernt ? 1.25f : 1.f), std::max(float(WIRK_KRAFT), t - 12),
                  std::min(t, 27.f), (31 - t) / 5, {255, 176, 60, 255}, wirbelBild);
         } else if (p.held == Held::Ritter && p.wahl == 1) {
             int k = p.kombo == 2, a = A(k ? "2H_Melee_Attack_Slice" : "2H_Melee_Attack_Chop");
             pose(f, b, a, hammerBild(k, t), false, .3f);
             float kopf = std::min(t, 21.f);
-            spur(f, a, p.pos, p.blick, .92f, std::max(12.f, kopf - 8), kopf, (28 - t) / 6, {255, 176, 60, 255},
+            spur(f, a, p.pos, p.blick, .92f * wgWaffe(w, i), std::max(12.f, kopf - 8), kopf, (28 - t) / 6, {255, 176, 60, 255},
                  [&](float x) { return hammerBild(k, x); });
         } else if (p.held == Held::Ritter && p.wahl == 2) {
             pose(f, b, A("1H_Melee_Attack_Stab"), stichBild(t), false, .4f);
@@ -4292,7 +4311,7 @@ static void spielerBild(const Welt& w, int i) {
             int k = (p.kombo + 2) % 3, a = A(HIEB[k]);
             pose(f, b, a, hiebBild(k, t), false, .4f);
             float kopf = std::min(t, 12.f);
-            spur(f, a, p.pos, p.blick, .92f, std::max(3.f, kopf - 8), kopf, (18 - t) / 5,
+            spur(f, a, p.pos, p.blick, .92f * wgWaffe(w, i), std::max(3.f, kopf - 8), kopf, (18 - t) / 5,
                  k == 2 ? Color{255, 176, 60, 255} : Color{120, 190, 255, 255},
                  [&](float x) { return hiebBild(k, x); });
         } else if (p.held == Held::Schnitzer)
@@ -4340,7 +4359,7 @@ static void spielerBild(const Welt& w, int i) {
         else if (t < WIRBEL_BIS) {
             int a = A("2H_Melee_Attack_Spinning");
             pose(f, b, a, wirbelBild(t), true, .5f);
-            spur(f, a, p.pos, p.blick, .92f, std::max(float(WIRBEL_AB), t - 9), t, 1, {255, 176, 60, 255}, wirbelBild);
+            spur(f, a, p.pos, p.blick, .92f * wgWaffe(w, i), std::max(float(WIRBEL_AB), t - 9), t, 1, {255, 176, 60, 255}, wirbelBild);
         } else
             pose(f, b, A("Idle"), w.takt * .4f, true, .25f);
     } else if (p.z == SZ::Getroffen)
@@ -4426,6 +4445,7 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("Idle"), w.takt * .4f + i * 9, true);
     const bool bald = p.kraft != Kr::Keine && p.kraftZeit < KRAFT_BALD && w.takt / 6 % 2;
     if (p.held == Held::Klapper) klArme(w, i, f, b);
+    wgFigur(w, i, f, b);
     if (p.taucht) klKopfueber(f, b);
     if (klKegelt(w, i, f, b) || klGraebt(w, i, f, b) || kfLicht(w, i)) return;
     y += fahrtDeck(w) + rittDeck(w, i) + krakeDeck(w, i) + skDeck(w, i) + strandDeck(w, i) + tiefeDeck(w, i) + glDeck(w, i) + wsDeck(w, i) + moDeck(w, i) + hlDeck(w, i) + pgDeck(w, i) + gbDeck(w, i) + psDeck(w, i) + grDeck(w, i);
@@ -5324,6 +5344,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     blasenBild(w);
         kraftMarken(w);
         rucksackZeichen(w);
+        wgZahlenBild(w);
         for (auto& t : worte) {
             Vector2 m = vonVorn(w) ? bildOrt({t.p.x, t.p.z, kMitte.z}, kam) : bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
             if (antwortDeckt(m)) continue;
@@ -5336,7 +5357,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         if (meldungZeit > 0 && bannerZeit <= 0)
             viewText(meldung, 640, w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
-    if (w.wahlZeit > 0) auswahlBild(w);
+    if (w.wahlZeit > 0) w.plan.arena ? wgKarten(w) : auswahlBild(w);
     if (w.gewonnen && w.level) {
         if (bannerZeit > 0) viewText(w.frist() ? "Die Zeit ist um!" : "Geschafft!", 640, 190, 104, {255, 244, 190, 255}, 1);
     } else if (w.gewonnen) {
@@ -5372,6 +5393,8 @@ void viewHilfe(const Welt& w) {
         const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
                               ab[h], "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         int bilder = 0;  // schon ausgesuchte Verbesserungen
+        wgPause = w.takt;
+        if (w.plan.arena) wgStand(w, i, x, y - 58);
         for (int v = 0; v < 4; v++)
             for (int n = 0; n < w.sp[i].vb[v]; n++, bilder++)
                 DrawTexturePro(tSymbol, sym(symbolVb(v)), {x + bilder * 44.f, y - 58, 42, 42}, {}, 0, WHITE);

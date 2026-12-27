@@ -30,7 +30,8 @@ int Welt::ksBund(int i, KS k) const {
 }
 float Welt::ksWert(int i, KS k) const {
     const int s = ksStufe(i, k);
-    return s ? KS_WERT[size_t(k)][size_t(s)] * (ksBund(i, k) >= 0 ? BUND_MEHR : 1.f) : 0.f;
+    const float weg = k == KS::Weit && kann(i, Kann::Groesser) ? .25f : 0;
+    return (s ? KS_WERT[size_t(k)][size_t(s)] * (ksBund(i, k) >= 0 ? BUND_MEHR : 1.f) : 0.f) + weg;
 }
 int Welt::ksRest(float genau, float& rest) {  // Schaden und Sterne sind ganze Zahlen: Was beim Runden übrig bleibt, zählt beim nächsten Mal mit
     genau += rest;
@@ -43,13 +44,18 @@ int Welt::ksSchaden(int von, int schaden, Ha art) {
     const int i = wer(von);
     if (i < 0 || i >= MAX_SPIELER || schaden <= 0) return schaden;
     const Quelle q = ksQuelle != Quelle::Raten ? ksQuelle : von >= 0 ? Quelle::A : art == Ha::Neben || art == Ha::Knall || sp[size_t(i)].kraft != Kr::Keine ? Quelle::Sonst : Quelle::X;
-    if (q == Quelle::Sonst) return schaden;
-    const float mehr = ksWert(i, q == Quelle::A ? KS::Kraft : KS::Funken);
+    const auto& f = sp[size_t(i)].pfad;
+    ksGross = q == Quelle::X || (q == Quelle::A && ksVoll);
+    if (q == Quelle::Sonst) {  // Bomben, Netze, Kopfstöße: vom besseren Weg die Hälfte
+        const float mehr = w.k.pfad_schaden * .5f * float(std::max(f[0], f[1]));
+        return mehr > 0 ? ksRest(float(schaden) * (1 + mehr), sp[size_t(i)].ksUebrig[1]) : schaden;
+    }
+    const float mehr = ksWert(i, q == Quelle::A ? KS::Kraft : KS::Funken) + w.k.pfad_schaden * float(f[q == Quelle::A ? 0 : 1]);
     return mehr > 0 ? ksRest(float(schaden) * (1 + mehr), sp[size_t(i)].ksUebrig[q == Quelle::A ? 0 : 1]) : schaden;
 }
 void Welt::sterneDazu(int i, int n) {
     auto& p = sp[size_t(i)];
-    if (const float mehr = ksWert(i, KS::Blitz); mehr > 0) n = ksRest(float(n) * (1 + mehr), p.ksUebrig[2]);
+    if (const float mehr = ksWert(i, KS::Blitz) + w.k.pfad_stern * float(p.pfad[size_t(Pf::Spezial)]); mehr > 0) n = ksRest(float(n) * (1 + mehr), p.ksUebrig[2]);
     p.energie = std::min(100, p.energie + n);
 }
 int Welt::maxSpruenge(int i) const { return 2 + int(KS_WERT[size_t(KS::Wolken)][size_t(ksStufe(i, KS::Wolken))]); }

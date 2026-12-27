@@ -114,6 +114,9 @@ int main() {
         auto n = Ablage(ordner).lade();
         PRUEFE(n.arena(0) == 0 && n.arena(1) == 25 && n.arena(2) == 0 && n.arena(3) == 99);
         PRUEFE(n.arenaWeiter(1) == 0 && n.arenaHalt(1, 32) && !n.arenaHalt(1, 32) && n.arenaWeiter(1) == 32 && n.arenaWeiter(2) == 0 && n.arenaHalt(1, 0) && n.arenaWeiter(1) == 0);
+        n.arenaPfad(1, 3, {12, 7, 10}), n.arenaPfad(1, 0, {12, 12, 12});  // die drei Wege je Held und Stufe
+        PRUEFE((n.arenaPfad(1, 3) == std::array{12, 7, 10}) && (n.arenaPfad(1, 0) == std::array{12, 12, 12}) && (n.arenaPfad(2, 3) == std::array{0, 0, 0}) && (n.arenaPfad(1, 4) == std::array{0, 0, 0}));
+        PRUEFE(!Stand::neueKarte(23, 22) && !Stand::neueKarte(21, 20) && Stand::neueKarte(23, 33) && Stand::neueKarte(3, 13));  // ein Versuch weniger ist keine neue Karte
         PRUEFE(q.sichere(vorher));
     }
     {  // Optionen: hin und zurück, Unsinn wird begrenzt, Zurücksetzen lässt sie stehen, alte Stände haben die üblichen

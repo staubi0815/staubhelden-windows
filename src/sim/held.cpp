@@ -61,6 +61,7 @@ void Welt::einfrieren(int i, int von) {
     }
     g.kaelte = g.brand = 0;
     g.eis = int(g.art == Art::Krieger ? w.k.eis_dauer / 2 : w.k.eis_dauer);
+    if (ksVoll && kann(von, Kann::Glut)) g.eis = g.eis * 3 / 2;
     g.haltVon = von;
     if (g.z == GZ::Ansage) g.z = GZ::Pause, g.t = 0, g.dauer = 22;
     gutschrift(von, 2);
@@ -73,7 +74,7 @@ void Welt::element(int i, El el, int von) {
     if (el == El::Feuer) {
         if (!g.brand) melde(EA::Brand, g.pos);
         g.brand = int(w.k.feuer_brand) * 40;
-        g.brandVon = von;
+        g.brandVon = von, g.glut = false;
     } else if (el == El::Eis && g.eis <= 0) {
         g.brand = 0;
         g.frost = std::max(g.frost, int(w.k.eis_langsam));
@@ -123,7 +124,7 @@ float Welt::kombi(int i, int von, Ha art, El el) {
         g.eis = 0;  // der Treffer sprengt das Eis, ein Netz hält weiter
         mehr(w.k.kombi_volltreffer, g.haltVon);
         kombiMelden(i, Ko::Volltreffer, g.haltVon, held);
-    } else if (g.brand > 0 && (art == Ha::Nah || (art == Ha::Knall && el != El::Feuer))) {
+    } else if (g.brand > 0 && !(g.glut && held == g.brandVon) && (art == Ha::Nah || (art == Ha::Knall && el != El::Feuer))) {
         bool ball = art == Ha::Knall;
         mehr(ball ? w.k.kombi_feuerball : w.k.kombi_funkenflug, g.brandVon);
         kombiMelden(i, ball ? Ko::Feuerball : Ko::Funkenflug, g.brandVon, held);
@@ -230,7 +231,9 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
     if (taumel && held >= 0 && sp[held].mut > 0) f *= w.k.mut_kraft;
+    ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);
+    if (art != Ha::Neben || von < 0) melde(EA::Zahl, g.pos, float(schaden), el, {float(i), ksGross ? 1.f : art == Ha::Neben ? 2.f : 0.f});
     if (!g.matt) gutschrift(held, std::min(schaden, ganz ? boss.leben : g.leben));
     if (!ganz) g.leben -= schaden;
     if (ganz && taumel) boss.treffer++;
@@ -240,6 +243,8 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (!ganz) g.schub = g.schub + norm(richtung) * (schwer(g.art) ? stoss * .4f : stoss);
     melde(EA::Treffer, g.pos, float(schaden), el);
     if (von >= 0) sterneDazu(von, 3);
+    // Weg des Angriffs: Aufgeladenes brennt nach. Mit dem Eisstab hält dafür das Eis länger, siehe einfrieren
+    if ((ganz || g.leben > 0) && ksVoll && kann(held, Kann::Glut) && elementVon(sp[size_t(held)]) != El::Eis) element(i, El::Feuer, held), g.glut = true;
     if (ganz) {
         element(i, el, held);
         bossTreffer(schaden);
@@ -333,6 +338,11 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
         }
     };
     bool ansturm = p.held == Held::Ritter && p.z == SZ::Rolle;
+    if (p.huelle && !(p.z == SZ::Schild && punkt(d, p.blick) > -.35f)) {  // die Seifenhülle platzt, und ihm ist nichts passiert
+        p.huelle = false, p.huelleZeit = 0, p.schutz = 45, p.geblockt++;
+        melde(EA::Pfad, p.pos, float(i), El::Kein, {float(Kann::Huelle), 0});
+        return dornen(i, angreifer);
+    }
     if ((p.z == SZ::Schild && punkt(d, p.blick) > -.35f) || (ansturm && punkt(d, p.rolle) > .1f)) {
         bool perfekt = !ansturm && p.t < w.k.schild_fenster;
         melde(perfekt ? EA::PerfekterBlock : EA::Block, p.pos + p.blick * .7f);
@@ -348,7 +358,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
             return;
         }
     float s = schaden * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
-              (1 - w.held[int(p.held)].ruestung) * (1 - w.k.besser_haut * p.vb[int(Vb::Abwehr)]) * (p.engel ? .5f : 1) *
+              (1 - w.held[int(p.held)].ruestung) * (1 - w.k.besser_haut * p.vb[int(Vb::Abwehr)]) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
               (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
               (p.kraft != Kr::Riese  ? 1
                : parade.z != PZ::Aus ? .35f
@@ -371,6 +381,12 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     p.schutz = 60;
     p.schub = p.schub - d * (p.kraft == Kr::Riese ? 1.5f : 5.f);
     if (e) melde(EA::Schmerz, p.pos, float(e));
+    dornen(i, angreifer);
+    if (p.leben <= 0 && kann(i, Kann::Goldherz) && !p.goldWeg) {  // einmal je Welle steht er einfach wieder auf
+        p.goldWeg = true, p.leben = std::max(2, p.maxLeben / 3), p.schutz = 150;
+        melde(EA::Pfad, p.pos, float(i), El::Kein, {float(Kann::Goldherz), 3});
+        return;
+    }
     if (p.leben <= 0) {
         if (klapperFaellt(i)) return;
         p.leben = 0;
@@ -970,7 +986,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix, neuN);
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
-    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
+    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? w.k.mut_tempo : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo
@@ -1134,8 +1150,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
             drehen = false;
             if (neuA) p.merken = MERKT;
             if (e.angriff && p.t > wirk && !p.voll) lade();
+            if (p.t == wirk && !p.voll) dritterSchlag(i);
             if (p.t == wirk && p.voll)
-                kraftschlag(i);
+                ksVoll = true, meisterschlag(i), kraftschlag(i), ksVoll = false;
             else if (p.t == wirk && ritter) {
                 bool letzter = p.kombo == 3;
                 const float weit = a.reichweite * (1 + ksWert(i, KS::Weit));
@@ -1234,12 +1251,12 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 if (p.t >= WIRBEL_AB && p.t <= WIRBEL_BIS) tempo = h.tempo * .8f;
                 if (p.t >= WIRBEL_AB && p.t < WIRBEL_BIS && (p.t - WIRBEL_AB) % 12 == 5) {
                     bool letzter = p.t + 12 >= WIRBEL_BIS;
-                    melde(EA::Wirbel, p.pos, h.spezialRadius);
+                    melde(EA::Wirbel, p.pos, xRadius(i));
                     for (int g = 0; g < MAX_GEGNER; g++)
-                        if (ge[g].lebt && abstand(ge[g], p.pos) < h.spezialRadius)
+                        if (ge[g].lebt && abstand(ge[g], p.pos) < xRadius(i))
                             schadeGegner(g, h.spezialSchaden, ge[g].pos - p.pos, letzter ? 10.f : 2.f, still(i),
                                          Ha::Nah);
-                    pfaehleTreffen(p.pos, h.spezialRadius, i);
+                    pfaehleTreffen(p.pos, xRadius(i), i);
                 }
                 p.schutz = std::max(p.schutz, 2);
                 if (p.t >= WIRBEL_ENDE) p.z = SZ::Frei;
@@ -1256,7 +1273,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 for (auto& n : zo)
                     if (!n.lebt) {
                         n = Zone{true,   art,
-                                 p.ziel, h.spezialRadius,
+                                 p.ziel, xRadius(i),
                                  0,      jaeger ? 90 : int(w.k.kreis_dauer),
                                  i,      h.spezialSchaden,
                                  el};
@@ -1305,6 +1322,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 if (laenge(e.weg) > 0 && !p.halten) p.blick = norm(e.weg);
                 p.ziel = p.pos;
                 if (p.held == Held::Klapper) {
+                    nachSpezial(i, p.pos);
                     kegelStarten(i, e.weg, false);
                     break;
                 }
@@ -1316,6 +1334,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                     imFeld(p.ziel, 1.f);
                     p.blick = norm(p.ziel - p.pos);
                 }
+                nachSpezial(i, p.ziel);
             } else if (p.hMerken > 0)
                 springen(i);
             else if ((neuR || (neuY && !nurHilfe)) && darfKraftlauf(i))

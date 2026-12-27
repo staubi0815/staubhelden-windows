@@ -213,7 +213,7 @@ void Welt::bossStarten(BA a) {
         if (p.aktiv && p.held == Held::Magier && spielerzahl() == 1) magier = w.br.magierAllein;
     boss.maxLeben = std::max(2, int(std::lround(b.leben * w.stufe[int(stufe)].leben * w.br.stufe[int(stufe)] *
                                                 (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
-                                                (helfer ? .75f : 1.f) * magier * arenaStark(1) *
+                                                (helfer ? .75f : 1.f) * magier * arenaStark(1) * pfadGegner() *
                                                 (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
     if (a == BA::Granit) boss.maxLeben = int(float(boss.maxLeben) * std::array{1.f, .62f, .72f, .8f}[size_t(n)]);  // einer kitzelt immer und haut nicht mit
     boss.leben = a == BA::Einsiedler || a == BA::Klunkerkoenig ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;

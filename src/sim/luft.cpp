@@ -79,9 +79,10 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     const float boden = unter(p.pos, p.y - std::min(0.f, p.vy) * DT);
     if (p.y > boden || p.vy > 0) return;
     melde(EA::Landet, p.pos, float(i), El::Kein, {-p.vy, 0});
-    p.y = boden, p.vy = 0, p.luft = 0;
+    p.y = boden, p.vy = 0;
     p.z = SZ::Frei, p.t = 0;
     if (p.schlag) sprungschlag(i);
+    p.luft = 0;
     if (p.taucht) {  // die Druckwelle beim Eintauchen. Auf einem Podest bleibt es dabei
         p.taucht = p.schlag = false;
         melde(EA::KnGraebt, p.pos, float(i), El::Kein, {2, w.k.luft_radius});
@@ -91,7 +92,23 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     }
     p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = 0;
 }
-float Welt::sturzRadius(int i) const { return w.k.luft_radius + w.k.sturz_radius * std::min(3.f, sp[i].sturz); }
+// Mit dem Hammer aus dem Doppelsprung: die große Druckwelle
+bool Welt::hammerWelle(int i) const { return sp[i].sturz > 0 && sp[i].luft >= 2 && ist(i, Held::Ritter, HAMMER); }
+float Welt::sturzRadius(int i) const {
+    return (w.k.luft_radius + w.k.sturz_radius * std::min(3.f, sp[i].sturz)) * (hammerWelle(i) ? w.k.hammer_welle : ist(i, Held::Ritter, WAECHTER) ? w.k.speer_eng : 1.f);
+}
+// Kleine fliegen im Bogen davon, große taumeln. Danach hat jeder eine Weile Ruhe davor
+void Welt::hochwerfen(int g, V2 von) {
+    auto& q = ge[g];
+    if (!q.lebt || q.art == Art::Teil || steht(q.art) || q.wurfRuhe > 0 || q.hops > 0 || q.riese || fliegt(q) || dahin(q) || q.netz > 0 || q.sand > 0) return;
+    const bool gross = schwer(q.art) || riesig(q.art) || q.gross;
+    betaeube(g, gross ? 80 : HOPS_DAUER + 40);
+    if (q.z != GZ::Betaeubt) return;  // ihn wirft gerade nichts um
+    q.wurfRuhe = int(w.k.hammer_ruhe);
+    for (auto& f : gf)
+        if (f.von == g) f.lebt = false;
+    if (!gross) q.hops = HOPS_DAUER, q.eis = 0, q.schub = norm(laenge(q.pos - von) > .05f ? q.pos - von : q.blick * -1.f) * w.k.hammer_wurf;
+}
 // Klapper kommt mit A von oben auf einen Gegner und federt wieder hoch. Mit jedem A nimmt er den nächsten
 bool Welt::huepfkopf(int i) {
     auto& p = sp[i];
@@ -112,15 +129,21 @@ bool Welt::huepfkopf(int i) {
 void Welt::sprungschlag(int i) {
     auto& p = sp[i];
     const float r = (p.sturz > 0 ? sturzRadius(i) : w.k.luft_radius) * (p.puff ? 1.5f : 1.f);  // aus der Höhe eines Dampfschlots wirkt er weiter
+    const bool welle = hammerWelle(i), speer = p.sturz > 0 && ist(i, Held::Ritter, WAECHTER);
     melde(EA::Sprungschlag, p.pos, r, elementVon(p));
+    int naechster = -1;  // den trifft der Speer besonders hart
+    if (speer)
+        for (int g = 0; g < MAX_GEGNER; g++)
+            if (ge[g].lebt && ge[g].z != GZ::Entsteht && !steht(ge[g].art) && abstand(ge[g], p.pos) < (naechster < 0 ? r : abstand(ge[naechster], p.pos))) naechster = g;
     for (int g = 0; g < MAX_GEGNER; g++)
         if (ge[g].lebt && unten(ge[g]) && abstand(ge[g], p.pos) < r + .4f) buddlerRaus(g, 140);  // aus dem Sand gestampft
     for (int g = 0; g < MAX_GEGNER; g++)
         if (ge[g].lebt && abstand(ge[g], p.pos) < r) {
-            schadeGegner(g, int(w.k.luft_schlag + w.k.sturz_schaden * std::min(3.f, p.sturz)), ge[g].pos - p.pos, p.sturz > 0 ? 8 : 6, i, Ha::Nah, elementVon(p));
+            schadeGegner(g, int((w.k.luft_schlag + w.k.sturz_schaden * std::min(3.f, p.sturz)) * (g == naechster ? w.k.speer_hart : 1.f)), ge[g].pos - p.pos, p.sturz > 0 ? 8 : 6, i, Ha::Nah, elementVon(p));
             if (p.sturz > 1.5f && ge[g].art != Art::Teil) betaeube(g, int(w.k.sturz_betaeubt)), ge[g].haltVon = i;
+            if (welle) hochwerfen(g, p.pos);
         }
-    if (p.sturz > 0) melde(EA::Sturzhieb, p.pos, r, elementVon(p), {p.sturz, 0});
+    if (p.sturz > 0) melde(EA::Sturzhieb, p.pos, r, elementVon(p), {p.sturz, welle ? 1.f : speer ? 2.f : 0.f});
     pfaehleTreffen(p.pos, r, i);
     p.abwehrPause = std::max(p.abwehrPause, 6);
     p.sprungPause = std::max(p.sprungPause, 8);

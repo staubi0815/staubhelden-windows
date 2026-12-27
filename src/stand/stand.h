@@ -41,6 +41,7 @@ struct Wunsch {  // Optionen, seit 0.36.3
     int ruettel = 2;             // Vibration: 0 aus, 1 schwach, 2 normal. Seit 0.36.5
     bool zeichen = false;        // Zeichen über den Helden immer groß
     bool tafeln = true;          // Erklärungen von selbst zeigen
+    int zahlen = 1;              // Schadenszahlen: 0 nie, 1 in der Arena, 2 immer. Seit 0.67.0
     bool operator==(const Wunsch&) const = default;
 };
 struct Stand {
@@ -75,6 +76,9 @@ struct Stand {
     bool arenaMerke(int schwer, int wellen);
     int arenaWeiter(int schwer) const;             // angefangener Lauf: geschaffte Karten * 10 + übrige Versuche, 0: keiner
     bool arenaHalt(int schwer, int wert);          // merkt ihn sich, 0 löscht ihn
+    static bool neueKarte(int alt, int neu) { return neu / 10 != alt / 10; }  // nur dann gelten auch die Wege neu: Wer mitten auf einer Karte verliert, fängt an ihrem Anfang wieder an
+    std::array<int, 3> arenaPfad(int schwer, int held) const;                // dazu die drei Wege dieses Helden: Angriff, Spezial, Schutz
+    void arenaPfad(int schwer, int held, const std::array<int, 3>& stufen);
     int noten() const;
     bool geschafft(const std::string& nummer) const;
     struct Weg {

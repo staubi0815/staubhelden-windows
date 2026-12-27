@@ -189,6 +189,41 @@ int main() {
         }
         PRUEFE(!rolle && laenge(y.sp[0].pos - wo) < .2f, "%s: Y rollt noch", HN[h]);
     }
+    // Runas Waffen beim Sturzhieb: Der Hammer wirft aus dem Doppelsprung alle davon, der Speer trifft einen besonders hart
+    for (int wahl = 0; wahl < 3; wahl++)
+        for (int zwei = 0; zwei < 2; zwei++) {
+            Welt x;
+            neu(x, 0);
+            x.sp[0].gelernt = true, x.sp[0].wahl = wahl, x.sp[0].blick = {1, 0};
+            const Art arten[4] = {Art::Kobold, Art::Kobold, Art::Krieger, Art::Schleim};
+            for (int k = 0; k < 4; k++) {
+                auto& q = x.ge[k] = Gegner{};
+                q.lebt = true, q.art = arten[k], q.leben = q.maxLeben = 500, q.z = GZ::Betaeubt, q.dauer = 900;
+                q.pos = x.sp[0].pos + V2{.9f + .9f * k, k == 2 ? .6f : -.3f};
+            }
+            V2 ab[4];
+            for (int k = 0; k < 4; k++) ab[k] = x.ge[k].pos;
+            int hoch = 0, wellen = 0;
+            float r = 0;
+            for (int t = 0; t < 130; t++) {
+                E4 e{};
+                e[0].hoch = t < 14 || (zwei && t >= 20 && t < 34);
+                e[0].angriff = t >= (zwei ? 36 : 15) && t < (zwei ? 39 : 18);
+                x.tick(e);
+                for (auto& q : x.ereignisse)
+                    if (q.art == EA::Sturzhieb) wellen += q.nach.z == 1, r = q.wert;
+                int jetzt = 0;
+                for (int k = 0; k < 4; k++) jetzt += x.ge[k].hops > 0;
+                hoch = std::max(hoch, jetzt);
+            }
+            int meist = 0, summe = 0;
+            for (int k = 0; k < 4; k++) meist = std::max(meist, 500 - x.ge[k].leben), summe += 500 - x.ge[k].leben;
+            const float weit = laenge(x.ge[0].pos - ab[0]);
+            printf("Waffe %d, %s: Umkreis %.1f m, %d hochgeworfen, der Nächste %.1f m weg, Schaden %d, höchstens %d\n", wahl, zwei ? "doppelt" : "einfach", r, hoch, weit, summe, meist);
+            PRUEFE(wellen == (wahl == 1 && zwei) && (wahl == 1 && zwei ? hoch == 3 && weit > 3 && r > 4 : !hoch), "Waffe %d, %d: Druckwelle", wahl, zwei);
+            PRUEFE(wahl != 2 || meist * 2 > summe, "der Speer trifft keinen besonders");
+            PRUEFE(x.ge[2].hops == 0 && laenge(x.ge[2].pos - ab[2]) < 2.5f, "der Große fliegt davon");
+        }
     // Eine Welle am Boden geht unter einem Springenden durch
     for (int springt = 0; springt < 2; springt++) {
         Welt x;

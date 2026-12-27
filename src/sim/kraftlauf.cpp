@@ -42,7 +42,7 @@ void Welt::kraftlaufen(int i, const Eingabe& e) {
     if (!zu) p.pos = hin;
     // Wer im Weg steht, bekommt es genau einmal ab. Schwere bleiben stehen
     const auto trifft = [&](V2 m, float r, float schaden, float wucht, bool nochmal, auto dazu) {
-        ksQuelle = Quelle::A;
+        ksQuelle = Quelle::A, ksVoll = true;
         for (int g = 0; g < MAX_GEGNER; g++) {
             if (!ge[size_t(g)].lebt || ge[size_t(g)].z == GZ::Entsteht || (!nochmal && (p.gestossen >> g & 1)) || abstand(ge[size_t(g)], m) > r) continue;
             p.gestossen |= 1ull << g;
@@ -50,7 +50,7 @@ void Welt::kraftlaufen(int i, const Eingabe& e) {
             schadeGegner(g, std::max(1, int(std::lround(schaden * st))), laenge(d) > .05f ? norm(d) + p.rolle * .6f : p.rolle, schwer(ge[size_t(g)].art) ? 0 : wucht, i, p.held == Held::Magier ? Ha::Zauber : Ha::Nah, el);
             if (ge[size_t(g)].lebt) dazu(g);
         }
-        ksQuelle = Quelle::Raten;
+        ksQuelle = Quelle::Raten, ksVoll = false;
     };
     const auto nichts = [](int) {};
     switch (p.held) {

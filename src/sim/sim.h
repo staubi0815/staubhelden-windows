@@ -130,7 +130,7 @@ struct WaffeWerte {
     X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(baer_schaden) X(baer_weit) \
         X(feuer_brand) X(feuer_radius) X(feuer_schaden) X(eis_langsam) X(eis_treffer) X(eis_dauer) X(eis_radius)       \
             X(eis_schaden) X(licht_treffer) X(licht_radius) X(licht_heilt) X(kuppel_radius) X(kuppel_dauer)            \
-                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
+                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
                     X(markiert_dauer) X(markiert_mehr) X(wurf_weite) X(wurf_pause) X(bombe_radius) X(bombe_schaden)    \
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
@@ -151,6 +151,10 @@ struct GegnerWerte {
     int leben, schaden, ansage, pause;
     float tempo, reichweite;
 };
+// Drei Wege, nach jeder geschafften Welle der Arena ein Punkt. Jede dritte Stufe bringt etwas, das man sieht. Plan: docs/WEGE.md
+enum class Pf : uint8_t { Angriff, Spezial, Schutz };
+constexpr int PFADE = 3, PFAD_STUFEN = 12, KANN = 12;
+enum class Kann : uint8_t { Groesser, Dritter, Glut, Meister, Weiter, Rueckenwind, Echo, Geschenkt, Huelle, Dornen, Freund, Goldherz };  // je Weg vier, in dieser Reihenfolge
 // Verbesserungen nach der Richtung, immer dieselben drei. Herz ersetzt Team, wenn man allein spielt.
 enum class Vb : uint8_t { Laden, Abwehr, Team, Herz };
 struct AufstiegWerte {
@@ -2135,6 +2139,12 @@ struct Spieler {
     int schiebt = 0;                          // Ticks am Rand der Gruppe
     int yFrisch = 0;                          // Y kurz vorher gedrückt: zählt noch, wenn der Schlag gerade ausläuft
     std::array<int, 4> vb{};                  // Verbesserungen, siehe Vb
+    std::array<int, PFADE> pfad{};            // Arena: so weit auf jedem Weg
+    int schlagNr = 0, xNr = 0;                // so viele gewöhnliche Schläge und Spezialattacken schon, für jeden dritten und jede zweite
+    int echo = 0, wind = 0;                   // Takte, bis die Spezialattacke nachklingt, und so lange läuft er schneller
+    V2 echoOrt;
+    bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
+    int huelleZeit = 0, freundZeit = 0;
     std::array<int, 3> angebot{};
     int zeiger = 0;
     bool gewaehlt = false;
@@ -2158,6 +2168,7 @@ struct Gegner {
     int stinkt = 0;  // steckt in einer Stinkwolke
     int brand = 0, eis = 0, kaelte = 0, netz = 0, markiert = 0,
         kombiPause = 0;                             // kaelte: Eistreffer bis zum Einfrieren
+    bool glut = false;  // brennt vom Weg des Angriffs in der Arena: Die Kombi daraus gehört den Freunden
     int brandVon = -1, haltVon = -1, markVon = -1;  // haltVon: wer eingefroren oder gefangen hat
     GZ z = GZ::Entsteht;
     float dick = 0;  // Boss: so viel größer als ein gewöhnlicher Körper
@@ -2189,7 +2200,8 @@ struct Gegner {
     int gleich = 0, gleichVon = -1;           // purzelt noch ein Stück und zerfällt dann
     int geschubst = -1;                       // wer ihn zuletzt angestoßen hat
     int spuelt = 0, flutNr = 0;                           // so lange trägt ihn die Flutwelle noch
-    int hops = 0;                             // so lange fliegt er noch, vom Dampfschlot hochgepufft
+    int hops = 0;                             // so lange fliegt er noch, vom Dampfschlot oder vom Hammer hochgeworfen
+    int wurfRuhe = 0;                         // so lange wirft ihn keine Druckwelle mehr hoch, sonst käme er nie auf die Beine
     int sand = 0, sandRuhe = 0;               // steckt bis zum Hals im Treibsand, danach hält der ihn eine Weile nicht
     float rad = 0;                            // Mumie: so weit ist sie aufgezogen, 0 bis 1. Rollskorpion: so weit ist er im Bogen, zahl: 1 sticht, 2 Stachel steckt, 3 Rad, 4 auf dem Rücken
     int radTraf = 0;
@@ -2263,6 +2275,8 @@ struct Geschoss {
     bool magisch = false, voll = false;  // voll: aufgeladen
     float hoch = 0;                      // fürs Bild: Finns Pfeilregen kommt von oben
     bool baer = false;                   // Tamos Geisterbär, rennt durch alle hindurch
+    bool klinge = false;                 // Runas Schwertwelle, geht durch alle hindurch
+    bool extra = false;  // Klapper: ein geliehener Arm vom dritten Schlag, der eigene bleibt dran
     bool gold = false;                   // dicke Zauberkugel, jeder Schlag schickt sie zurück
     El el = El::Kein;
     uint64_t getroffen = 0;
@@ -2905,7 +2919,7 @@ enum class EA : uint16_t {
     BumerangBonk,    // trifft Bert selbst, wert = Spieler
     KnWirft, KnWende, KnFaengt, KnHolt,             // Klapper: sein Arm. wert = Held, nach.x: voll
     KnKegelt, KnKegel, KnZusammen,                  // der Kopf rollt los, wirft um (nach.x = wie viele), der Körper kommt nach
-    KraftLauf,  // Kraft-Sprint. wert = Spieler, nach.x: 0 los, 1 Knochen hoch, 2 fertig. nach.z: Dauer oder Umkreis
+    KraftLauf, Pfad, Zahl,  // Kraft-Sprint. wert = Spieler, nach.x: 0 los, 1 Knochen hoch, 2 fertig. nach.z: Dauer oder Umkreis
     KnGraebt,                                      // unter die Erde. wert = Spieler, nach.x: 0 ab, 1 kopfüber los, 2 Druckwelle beim Eintauchen, 3 springt heraus. nach.z = Umkreis
     KnKlappert, KnSpringt, KnFaellt,                // Haufen. nach.x: 0 springt auf, 1 Buh, 2 selbst zusammengesetzt
     RiesePlumpst,  // sitzt auf dem Po, wert = 1: endgültig
@@ -3290,6 +3304,17 @@ struct Welt {
     void steineTragen(int i, const std::array<int, KRAFTSTEINE>& stufen);
     int ksStufe(int i, KS k) const, ksBund(int i, KS k) const;  // Bund: der Freund, der den gleichen trägt und nah ist, oder -1
     float ksWert(int i, KS k) const;
+    // Wege der Arena, wege.cpp
+    int pfadWelle = 0;       // für diese Welle gab es den Punkt schon
+    bool ksGross = false;    // und verdient eine große Zahl
+    bool ksVoll = false;     // der Treffer kommt aus einer aufgeladenen Attacke
+    int wahlSperre() const { return plan.arena ? 70 : 30; }  // Takte. Wer noch auf die Gegner einhämmert, soll nicht aus Versehen wählen
+    bool kann(int i, Kann k) const { return i >= 0 && i < MAX_SPIELER && spiel.art == SA::Keins && sp[size_t(i)].pfad[size_t(k) / 4] >= (int(k) % 4 + 1) * 3; }
+    void schmerzTest(int i, int schaden, V2 von, int angreifer) { schadeSpieler(i, schaden, von, angreifer); }  // nur für Tests
+    int pfadRat(int i) const;  // diesen Weg nähme der Computer als Nächstes, -1: alles voll
+    void pfadPlus(int i, int weg), pfadVerteilen(int i, int punkte), pfadSetzen(int i, const std::array<int, PFADE>& p);
+    float xRadius(int i) const { return w.held[int(sp[size_t(i)].held)].spezialRadius * (kann(i, Kann::Weiter) ? 1.25f : 1.f); }
+    float pfadGegner() const { return arenaDa() ? 1 + w.k.pfad_gegner * arenaWeg() : 1; }  // so viel mehr halten die Gegner aus
     static int ksRest(float genau, float& rest);
     enum class Quelle : uint8_t { Raten, A, X, Sonst } ksQuelle = Quelle::Raten;  // woher der Treffer kommt, wo man es ihm nicht ansieht
     int ksSchaden(int von, int schaden, Ha art), maxSpruenge(int i) const, mehrSpurts(int i) const, diaKasse() const;
@@ -3555,6 +3580,8 @@ struct Welt {
     float schutzRadius(int i) const;
     float wurfRadius(int i) const;
     float sturzRadius(int i) const;
+    bool hammerWelle(int i) const;
+    void hochwerfen(int g, V2 von);
     V2 wurfZiel(int i) const;     // wo Bombe oder Netz gerade landen würden
     float pfahlRadius(int i) const;
     int pfahlArt(int i) const;    // Richtung seines Schnitzers, -1 = noch keine
@@ -3564,7 +3591,7 @@ struct Welt {
     int armeFrei(int i) const;         // Klapper: so viele Arme hat er noch am Körper
     float lockt(int i) const;          // so weit lockt sein Knochenhaufen, 0 = gar nicht
     int totemNah(int i) const;         // sein Totem, das ein Trommelschlag erreicht, -1 = keins
-    float totemRadius(const Pfahl& q) const { return pfahlRadius(q.besitzer) * (q.riese ? w.k.totem_gross : 1.f); }
+    float totemRadius(const Pfahl& q) const { return pfahlRadius(q.besitzer) * (q.riese ? w.k.totem_gross * (kann(q.besitzer, Kann::Weiter) ? 1.25f : 1.f) : 1.f); }
     float rettzeit(int i) const;  // Ticks, bis dieser Held allein eine Blase öffnet
     int rettbar(int i) const { return sp[i].z == SZ::Blase ? -1 : blaseBei(i); }  // Blase in Reichweite, sonst -1
     bool ruhig() const { return gegnerzahl() == 0; }
@@ -4088,7 +4115,7 @@ private:
     void netzWirft(V2 pos, int von);
     void wuerfeUndFallen();
     void aufstieg();
-    void auswahlStarten();
+    void auswahlStarten(), dritterSchlag(int i), meisterschlag(int i), nachSpezial(int i, V2 ort), wegeTakt(), dornen(int i, int angreifer);
     void auswahl(const std::array<Eingabe, MAX_SPIELER>& ein);
     void ruhe();
     void schadeSpieler(int i, int schaden, V2 von, int angreifer);

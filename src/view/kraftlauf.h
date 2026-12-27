@@ -12,7 +12,7 @@ static bool kfPose(const Welt& w, int i, Figur& f, Bild& b) {
         const int a = f.finde("2H_Melee_Attack_Spinning");
         const auto bild = [](float x) { return fmodf(x * 16.f / 11.f, 16.f); };  // schneller als der gewöhnliche Wirbel
         pose(f, b, a, bild(t), true, .6f);
-        spur(f, a, p.pos, p.blick, .92f, std::max(0.f, t - 8), t, 1, {255, 196, 80, 255}, bild);
+        spur(f, a, p.pos, p.blick, .92f * (w.kann(i, Kann::Groesser) ? 1.35f : 1.f), std::max(0.f, t - 8), t, 1, {255, 196, 80, 255}, bild);
     } else if (p.held == Held::Schuetze)
         pose(f, b, f.finde("Rolle"), fmodf(t, 18), false, .6f);
     else if (p.held == Held::Schnitzer)

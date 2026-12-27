@@ -127,7 +127,7 @@ static void klTeile(const Welt& w) {
     for (auto& s : w.gs)
         if (s.lebt && s.art == GA::Arm) {
             const bool gold = viewKostuem[s.besitzer] == 4;
-            stelle(T_KL_ARM, s.pos, 1.f, float(w.takt) * (s.heim ? -.5f : .5f), s.voll ? 1.9f : 1.25f, 0, gold ? Color{255, 206, 90, 255} : WHITE, gold ? .5f : 0);
+            stelle(T_KL_ARM, s.pos, 1.f, float(w.takt) * (s.heim ? -.5f : .5f), (s.voll ? 1.9f : 1.25f) * (w.kann(s.besitzer, Kann::Groesser) ? 1.3f : 1.f), 0, gold ? Color{255, 206, 90, 255} : WHITE, gold ? .5f : 0);
         }
 }
 static void klArmSpur(const Welt& w, const Geschoss& s) {  // zwei Schweife an den Enden, dazu ein Hauch in Spielerfarbe

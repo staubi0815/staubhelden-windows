@@ -85,11 +85,16 @@ void takt(const Welt& w) {
             case EA::Block: dort(e.pos, .2f, .1f, 5); break;
             case EA::Voll: nur(e.wert, 0, .28f, 4); break;
             case EA::Bereit: nur(e.wert, 0, .32f, 5); break;
-            case EA::Sturzhieb: dort(e.pos, .5f, .25f, 11); break;
+            case EA::Sturzhieb: dort(e.pos, e.nach.z == 1 ? .8f : .5f, .25f, e.nach.z == 1 ? 18 : 11); break;
             case EA::Huepfkopf: nur(e.wert, .15f, .3f, 5); break;
             case EA::Kraftschlag: nur(e.wert, .34f, .3f, 9); break;
             case EA::KraftLauf: nur(e.wert, e.nach.x < .5f ? .3f : .15f, e.nach.x < .5f ? .45f : .2f, e.nach.x < .5f ? 14 : 6); break;
             case EA::Luftsprint: nur(e.wert, .06f, .2f, 5); break;
+            case EA::Pfad:
+                if (const auto k = Kann(int(e.nach.x)); k == Kann::Meister) nur(e.wert, .45f, .25f, 12);
+                else if (k == Kann::Goldherz) nur(e.wert, .3f, .5f, 20);
+                else if (k == Kann::Huelle && e.nach.z == 0) nur(e.wert, .1f, .4f, 8);
+                break;
             case EA::Wucht: dort(e.pos, .36f, .16f, 7); break;
             case EA::Sprungschlag: dort(e.pos, .36f, .12f, 8); break;
             case EA::Befreit: nur(e.wert, .2f, .5f, 9), nur(e.nach.x, .15f, .4f, 8); break;

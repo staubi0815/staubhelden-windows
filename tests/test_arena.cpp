@@ -63,7 +63,13 @@ static Lauf spiele(Welt& x, float koennen, int bis, int hoechstens, bool ewig = 
         for (auto& q : x.ereignisse) l.blasen += q.art == EA::Blase, l.items += q.art == EA::ItemDa;
         l.happen = std::max(l.happen, int(std::count_if(x.ha.begin(), x.ha.end(), [](auto& h) { return h.lebt; })));
         l.stufe = x.teamStufe;
-        if (x.kampf >= 0 && x.wellenPause > 0 && !x.offen) PRUEFE(x.teamStufe == 1 + 2 * x.echteKarten(x.kampf) + int(x.welle > 1));  // zwei Aufstiege je Runde
+        if (x.kampf >= 0 && x.arenaDa() && x.wellenPause > 0 && !x.offen) {  // nach jedem Boss ein Herz, nach jeder Welle ein Punkt für jeden
+            PRUEFE(x.teamStufe == 1 + x.echteKarten(x.kampf));
+            for (auto& q : x.sp)
+                if (q.aktiv && std::accumulate(q.pfad.begin(), q.pfad.end(), 0) != x.arenaWelle() - 1) {
+                    if (fehler++ < 9) printf("  FEHLER Punkte: Welle %d (Kampf %d, Teil %d), Held %d hat %d, vergeben bis %d\n", x.arenaWelle(), x.kampf, x.welle, int(q.held), std::accumulate(q.pfad.begin(), q.pfad.end(), 0), x.pfadWelle);
+                }
+        }
         for (auto& q : x.sp)
             if (q.aktiv && !std::isfinite(q.pos.x + q.pos.z)) PRUEFE(false);
         if (x.verloren) return l;
@@ -128,16 +134,17 @@ int main(int argc, char** argv) {
         PRUEFE(std::count(regel.begin(), regel.end(), true) >= 4 && grosse >= 8);
         PRUEFE(p.kampf[7].arena.back().boss == BA::Goldritter && p.kampf.back().arena.back().boss == BA::Klunkerkoenig);
     }
-    {  // später einsteigen: Welle zählt richtig, Aufstiege sind nachgeholt
+    {  // später einsteigen: Welle zählt richtig, die Punkte sind nachgeholt
         Welt x;
         x.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3);
         PRUEFE(x.arenaWelle() == 0);
         x.arenaAb(2);
-        PRUEFE(x.arenaWelle() == 10 && x.offen == 4 && x.wahlZeit > 0 && x.kampfZahl == 2 && !x.portal());
-        for (auto [platz, welle, auf] : {std::array{3, 10, 4}, {5, 20, 8}, {6, 20, 8}, {9, 30, 12}, {10, 31, 12}}) {
+        PRUEFE(x.arenaWelle() == 10 && x.offen == 0 && x.wahlZeit == 0 && x.kampfZahl == 2 && !x.portal());
+        for (auto [platz, welle, auf] : {std::array{3, 10, 2}, {5, 20, 4}, {6, 20, 4}, {9, 30, 6}, {10, 31, 6}}) {
             Welt y;
             y.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3), y.arenaAb(platz);
-            PRUEFE(y.arenaWelle() == welle && y.offen == auf && y.zyklus == platz / 10);
+            PRUEFE(y.arenaWelle() == welle && y.teamStufe == 1 + auf && y.zyklus == platz / 10);
+            for (int i = 0; i < 2; i++) PRUEFE(std::accumulate(y.sp[size_t(i)].pfad.begin(), y.sp[size_t(i)].pfad.end(), 0) == std::min(welle, 30));
         }
     }
     {  // Portal: nach dem Boss geht es auf, alle zusammen gehen sofort durch, einer allein holt die anderen nach
@@ -175,10 +182,10 @@ int main(int argc, char** argv) {
     {  // Endlos: noch einmal von vorn, mit allem, was man hat, und stärkeren Gegnern
         Welt x;
         x.starteLevel(w, p, Stufe::Mittel, {0, 1, -1, -1}, 3);
-        x.arenaAb(7), x.sp[0].vb[0] = 3, x.sp[0].maxLeben = 30, x.leben = 1;
+        x.arenaAb(7), x.pfadSetzen(0, {12, 8, 0}), x.sp[0].maxLeben = 30, x.leben = 1;
         const int stufe = x.teamStufe;
         x.arenaWeiter();
-        PRUEFE(x.zyklus == 1 && x.arenaWelle() == 31 && x.sp[0].vb[0] == 3 && x.sp[0].maxLeben == 30 && x.teamStufe == stufe && x.leben == 1 && x.kampfZahl == 0);
+        PRUEFE(x.zyklus == 1 && x.arenaWelle() == 31 && (x.sp[0].pfad == std::array{12, 8, 0}) && x.sp[0].maxLeben == 30 && x.teamStufe == stufe && x.leben == 1 && x.kampfZahl == 0);
         for (int t = 0; t < 300 && x.kampf < 0; t++) x.sp[0].pos = x.sp[1].pos = p.kampf[0].f.mitte(), x.tick({});
         PRUEFE(x.arenaWelle() == 32 && x.arenaStark(1) > 2);
     }

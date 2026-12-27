@@ -151,6 +151,13 @@ bool Stand::arenaHalt(int schwer, int wert) {
     best["arena_weiter"][size_t(std::clamp(schwer, 0, 3))] = wert;
     return true;
 }
+std::array<int, 3> Stand::arenaPfad(int schwer, int held) const {
+    const int n = wert("arena_weg" + std::to_string(held), schwer);  // je Weg 0 bis 12
+    return {n % 13, n / 13 % 13, std::min(n / 169, 12)};
+}
+void Stand::arenaPfad(int schwer, int held, const std::array<int, 3>& stufen) {
+    best["arena_weg" + std::to_string(held)][size_t(std::clamp(schwer, 0, 3))] = stufen[0] + 13 * stufen[1] + 169 * stufen[2];
+}
 bool Stand::arenaMerke(int schwer, int wellen) {  // hier zählt das Größere
     if (wellen <= arena(schwer)) return false;
     best["arena"][size_t(std::clamp(schwer, 0, 3))] = wellen;
@@ -172,7 +179,7 @@ std::string alsText(const Stand& s) {
     j["best"] = s.best;
     j["steine"] = {{"tor", s.tor}, {"diamanten", s.diamanten}, {"stufe", s.steine}, {"traegt", s.traegt}, {"gesehen", s.ladenGesehen}};
     const auto& u = s.wunsch;
-    j["wunsch"] = {{"musik", u.musik}, {"klang", u.klang}, {"wackeln", u.wackeln}, {"ruettel", u.ruettel}, {"zeichen", u.zeichen}, {"tafeln", u.tafeln}};
+    j["wunsch"] = {{"musik", u.musik}, {"klang", u.klang}, {"wackeln", u.wackeln}, {"ruettel", u.ruettel}, {"zeichen", u.zeichen}, {"tafeln", u.tafeln}, {"zahlen", u.zahlen}};
     std::string t = j.dump(1) + "\n";
     return KOPF + summe(t) + "\n" + t;
 }
@@ -208,7 +215,7 @@ std::optional<Stand> ausText(const std::string& t) {
             auto& u = s.wunsch;
             u.musik = std::clamp(o->value("musik", 10), 0, 10), u.klang = std::clamp(o->value("klang", 10), 0, 10);
             u.wackeln = std::clamp(o->value("wackeln", 2), 0, 2), u.ruettel = std::clamp(o->value("ruettel", 2), 0, 2);
-            u.zeichen = o->value("zeichen", false), u.tafeln = o->value("tafeln", true);
+            u.zeichen = o->value("zeichen", false), u.tafeln = o->value("tafeln", true), u.zahlen = std::clamp(o->value("zahlen", 1), 0, 2);
         }
         if (auto o = j.find("steine"); o != j.end()) {  // seit 0.51
             const auto t = o->value("tor", std::vector<bool>{});

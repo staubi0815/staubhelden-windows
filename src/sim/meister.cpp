@@ -25,7 +25,7 @@ int Welt::arenaWelle() const {
 }
 void Welt::arenaAb(int platz) {
     if (platz <= 0) return;
-    const int alle = int(plan.kampf.size()), echt = echteKarten(alle), auf = std::min(echteKarten(platz), echt - 1) * 2;  // nach dem großen Endboss gibt es keinen Aufstieg mehr
+    const int alle = int(plan.kampf.size()), echt = echteKarten(alle), auf = std::min(echteKarten(platz), echt - 1);  // nach dem großen Endboss gibt es keinen Aufstieg mehr
     zyklus = platz / alle, platz %= alle;
     kampfZahl = passiert = platz;
     const auto& f = plan.kampf[size_t(platz)].f;
@@ -38,15 +38,16 @@ void Welt::arenaAb(int platz) {
         imFeld(p.pos, .5f);
         if (p.aktiv) p.maxLeben += w.auf.herz * auf, p.leben = p.maxLeben;
     }
-    teamStufe += auf, offen = auf;
-    if (offen) auswahlStarten();
+    teamStufe += auf, offen = 0, pfadWelle = arenaWelle();
+    for (int i = 0; i < MAX_SPIELER; i++)  // main setzt danach, was sich jeder beim letzten Mal ausgesucht hat
+        if (sp[size_t(i)].aktiv) pfadVerteilen(i, pfadWelle - zyklus);
 }
 void Welt::arenaWeiter() {
     const Welt alt = *this;
     std::array<int, MAX_SPIELER> h{};
     for (int i = 0; i < MAX_SPIELER; i++) h[size_t(i)] = alt.sp[size_t(i)].aktiv ? int(alt.sp[size_t(i)].held) : -1;
     starteLevel(alt.w, alt.plan, alt.stufe, h, alt.zufall.s | 1);
-    zyklus = alt.zyklus + 1, leben = alt.leben, takt = alt.takt, besiegt = alt.besiegt, teamStufe = alt.teamStufe, taschen = alt.taschen, versuche = alt.versuche;
+    zyklus = alt.zyklus + 1, leben = alt.leben, takt = alt.takt, besiegt = alt.besiegt, teamStufe = alt.teamStufe, taschen = alt.taschen, versuche = alt.versuche, pfadWelle = alt.pfadWelle;
     edel = alt.edel, beute = alt.diaKasse(), diaZahl = alt.diaZahl, diaNr = alt.diaNr, diaBesiegt = alt.diaBesiegt, diaBlau = alt.diaBlau, diaGruen = alt.diaGruen, diaKruege = alt.diaKruege;
     for (auto& d : alt.dia) diaZahl[size_t(d.art)] += d.lebt;
     for (int i = 0; i < MAX_SPIELER; i++) {

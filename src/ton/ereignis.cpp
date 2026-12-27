@@ -135,6 +135,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::Sturzhieb:
                 s(K::Wucht, 1.f, .7f), s(K::Explosion, .45f + .12f * std::min(3.f, e.nach.x), .8f);
+                if (e.nach.z == 1) s(K::Rums, 1.f, .6f);
                 break;
             case EA::Hagel:
                 s(K::Schuss, .8f, 1.f + .1f * e.nach.x);
@@ -156,6 +157,18 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 ton::spiel(K::Aufstieg);
                 break;
             case EA::Auswahl:
+                break;
+            case EA::Pfad:
+                switch (Kann(int(e.nach.x))) {
+                    case Kann::Meister: s(K::Wucht, .8f, .7f); break;
+                    case Kann::Echo: s(K::Zauber, .8f, .75f); break;
+                    case Kann::Rueckenwind: s(K::Schwung, .8f, .7f); break;
+                    case Kann::Huelle: e.nach.z > 0 ? s(K::Bereit, .35f, 1.3f) : s(K::Befreit, .7f, 1.4f); break;
+                    case Kann::Goldherz: s(K::Voll, 1.f, .8f); break;
+                    case Kann::Geschenkt: s(K::Voll, .6f, 1.3f); break;
+                    case Kann::Dritter: s(K::Schwung, .5f, 1.2f); break;
+                    default: break;
+                }
                 break;
             case EA::Gewaehlt:
                 ton::spiel(K::Gewaehlt, 1, 0, 1 + .12f * e.wert);

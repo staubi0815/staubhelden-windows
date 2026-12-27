@@ -10,7 +10,7 @@ constexpr int BUH = 26;
 
 int Welt::armeFrei(int i) const {
     int n = ARME;
-    for (auto& s : gs) n -= s.lebt && s.art == GA::Arm && s.besitzer == i;
+    for (auto& s : gs) n -= s.lebt && s.art == GA::Arm && s.besitzer == i && !s.extra;
     return std::max(0, n);
 }
 void Welt::armWerfen(int i, bool voll) {
@@ -18,9 +18,10 @@ void Welt::armWerfen(int i, bool voll) {
     const auto& h = w.held[int(p.held)];
     const bool werfer = ist(i, Held::Klapper, WERFER), schelm = ist(i, Held::Klapper, SCHELM);
     const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)], weit = (voll ? werfer ? w.k.arm_weit_voll : h.reichweite * 1.25f : h.reichweite) * (1 + ksWert(i, KS::Weit));
-    const int dauer = int(weit / (ARM_TEMPO * DT));
+    const float tempo = ARM_TEMPO * (1 + ksWert(i, KS::Weit));  // weiter heißt auch schneller, sonst fehlt ihm der Arm länger
+    const int dauer = int(weit / (tempo * DT));
     auto los = [&](V2 richtung) {
-        schiesse(GA::Arm, p.pos + p.blick * .5f, richtung * ARM_TEMPO, dauer, voll ? mal(h.schaden * w.k.arm_kraft * st) : h.schaden, i, 99, El::Kein, voll);
+        schiesse(GA::Arm, p.pos + p.blick * .5f, richtung * tempo, dauer, voll ? mal(h.schaden * w.k.arm_kraft * st) : h.schaden, i, 99, El::Kein, voll);
         for (auto& s : gs)
             if (s.lebt && s.art == GA::Arm && s.besitzer == i && s.ttl == dauer) s.greift = voll && schelm;
     };
@@ -50,7 +51,7 @@ bool Welt::armFliegt(Geschoss& s) {
         melde(EA::KnFaengt, p.pos, float(s.besitzer));
         return false;
     }
-    s.v = norm(d) * ARM_HEIM;
+    s.v = norm(d) * ARM_HEIM * (1 + ksWert(s.besitzer, KS::Weit));
     s.pos = s.pos + s.v * DT;
     return true;
 }
@@ -87,8 +88,9 @@ void Welt::kegeln(int i, const Eingabe& e, bool schluss) {
     p.pos = p.pos + p.rolle * (KEGEL_TEMPO * DT);
     if (p.t % 36 == 0) p.gestossen = 0;
     const float st = 1 + w.k.besser_kraft * p.vb[int(Vb::Laden)];
+    if (kurz) ksQuelle = Quelle::A, ksVoll = true;  // der kurze kommt aus dem aufgeladenen Angriff, der lange ist die Spezialattacke
     for (int g = 0; g < MAX_GEGNER; g++) {
-        if (!ge[g].lebt || ge[g].z == GZ::Entsteht || ge[g].flach || (p.gestossen >> g & 1) || abstand(ge[g], p.pos) > .95f) continue;
+        if (!ge[g].lebt || ge[g].z == GZ::Entsteht || ge[g].flach || (p.gestossen >> g & 1) || abstand(ge[g], p.pos) > (kann(i, Kann::Weiter) ? 1.3f : .95f)) continue;
         p.gestossen |= 1ull << g;
         const V2 d = norm(ge[g].pos - p.pos);
         p.umgeworfen += !schwer(ge[g].art);  // der Boss zählt nicht immer wieder neu
@@ -97,6 +99,7 @@ void Welt::kegeln(int i, const Eingabe& e, bool schluss) {
         if (ge[g].lebt && !schwer(ge[g].art)) betaeube(g, 45), ge[g].haltVon = i;
         if (schwer(ge[g].art)) p.rolle = norm(p.rolle - d * (2 * std::max(0.f, punkt(p.rolle, d))));  // prallt ab
     }
+    ksQuelle = Quelle::Raten, ksVoll = false;
     pfaehleTreffen(p.pos, .8f, i);
     if (p.t < p.kegel && !(schluss && p.t > 30)) return;
     p.bMerken = p.xMerken = 0;  // der Druck war fürs Aufhören

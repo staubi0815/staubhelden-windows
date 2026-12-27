@@ -400,7 +400,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     const auto& p = w.sp[i];
     if (!p.aktiv) return e;
     if (w.wahlZeit > 0) {  // sucht sich nach kurzem Überlegen irgendetwas aus
-        int will = (w.takt / 600 + w.welle * 7 + i * 5 + w.besiegt) % 3;
+        int will = w.plan.arena ? std::max(0, w.pfadRat(i)) : (w.takt / 600 + w.welle * 7 + i * 5 + w.besiegt) % 3;
         if (w.wahlZeit % 20 < 10 && p.zeiger != will) e.kreuz = 2;
         e.ok = p.zeiger == will && w.wahlZeit % 20 >= 10;
         return e;
