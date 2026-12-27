@@ -4400,40 +4400,43 @@ def pilzgarten():
     bau('pg_laterne', [glatt((0, 0, 0), (.05, 1.7, 0), .07, .05, HO2, 7), glatt((.05, 1.7, 0), (.42, 1.86, 0), .045, .035, HO2, 6), glatt((.42, 1.86, 0), (.42, 1.62, 0), .015, .015, DU, 5), ei((.42, 1.42, 0), (.16, .18, .16), (255, 232, 140), 10), ei((.42, 1.6, 0), (.21, .08, .21), (236, 96, 110), 10)])
 
 
+# Bausteine für die Höhle: verschieben, Drehkörper, kantiger Brocken, Kristall
+def an(L, m, g=1., w=0.): c, s = math.cos(w), math.sin(w); return [([np.array((p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)) * g + np.array(m, float) for p in P], [np.array((n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c)) for n in N], C) for P, N, C in L]
+def dreh(prof, n=20, wer=None):  # Drehkörper aus (Radius, Höhe, Farbe) von unten nach oben; wer(k, i) -> Radiusfaktor
+    P, N, C = [], [], []; q = lambda k, i: np.array((math.cos(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1), prof[i][1], math.sin(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1)))
+    nn = []
+    for i in range(len(prof)):
+        a, b = prof[max(0, i - 1)], prof[min(len(prof) - 1, i + 1)]; d = (b[1] - a[1], -(b[0] - a[0])); l = math.hypot(*d) or 1; nn.append((d[0] / l, d[1] / l))
+    for k in range(n):
+        for i in range(len(prof) - 1):
+            e = [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]
+            for t in ((0, 1, 2), (0, 2, 3)):
+                for j in t: kk, ii = e[j]; w = kk * math.tau / n; P.append(q(kk, ii)); N.append(np.array((math.cos(w) * nn[ii][0], nn[ii][1], math.sin(w) * nn[ii][0]))); C.append(tuple(prof[ii][2]) + (255,))
+    return P, N, C
+hell = lambda f, k=.4: tuple(int(c + (255 - c) * k) for c in f)
+tief = lambda f, k=.78: tuple(int(c * k) for c in f)
+def kante(m, g, f, k, n=7):  # kantiger Brocken: Flächen statt Rundung
+    z = np.random.default_rng(k); P, _, _ = kugel((0, 0, 0), 1, f, 1, n); q = {}; P = [np.array(p) * q.setdefault(tuple(np.round(p, 3)), z.uniform(.82, 1.12)) * g + m for p in P]; N, C = [], []
+    for i in range(0, len(P), 3):
+        nn = np.cross(P[i + 1] - P[i], P[i + 2] - P[i]); l = np.linalg.norm(nn); nn = nn / l if l > 1e-9 else np.array((0, 1., 0)); mitte = (P[i] + P[i + 1] + P[i + 2]) / 3 - m; nn = nn if nn @ mitte > 0 else -nn
+        h = .84 + .22 * max(0, nn[1]) + .06 * (z.random() - .5); N += [nn] * 3; C += [tuple(int(min(255, c * h)) for c in f) + (255,)] * 3
+    return P, N, C
+def kristall(m, d, h, g, f): m, d = np.array(m, float), np.array(d, float); return [ast(m, m + d * h, g, g * .7, f, 6), kugel(m + d * h, g * .72, hell(f, .5), 1.4, 6)]
+
+
 def grube():
     """9-3: Loren, Weichen, Glocken, Karrenmaulwurf, Bohrmeister Brummel, Bohrmaschine Berta und die Stollenkulisse"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
     glatt = lambda *q: tuple(x[:36] for x in ast(*q))
-    def an(L, m, g=1., w=0.): c, s = math.cos(w), math.sin(w); return [([np.array((p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c)) * g + np.array(m, float) for p in P], [np.array((n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c)) for n in N], C) for P, N, C in L]
-    def dreh(prof, n=20, wer=None):  # Drehkörper aus (Radius, Höhe, Farbe) von unten nach oben; wer(k, i) -> Radiusfaktor
-        P, N, C = [], [], []; q = lambda k, i: np.array((math.cos(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1), prof[i][1], math.sin(k * math.tau / n) * prof[i][0] * (wer(k % n, i) if wer else 1)))
-        nn = []
-        for i in range(len(prof)):
-            a, b = prof[max(0, i - 1)], prof[min(len(prof) - 1, i + 1)]; d = (b[1] - a[1], -(b[0] - a[0])); l = math.hypot(*d) or 1; nn.append((d[0] / l, d[1] / l))
-        for k in range(n):
-            for i in range(len(prof) - 1):
-                e = [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]
-                for t in ((0, 1, 2), (0, 2, 3)):
-                    for j in t: kk, ii = e[j]; w = kk * math.tau / n; P.append(q(kk, ii)); N.append(np.array((math.cos(w) * nn[ii][0], nn[ii][1], math.sin(w) * nn[ii][0]))); C.append(tuple(prof[ii][2]) + (255,))
-        return P, N, C
     WE, DU, GO, GO2 = (255, 250, 238), (52, 40, 66), (252, 198, 84), (214, 150, 58)
     H1, H2, H3 = (186, 128, 82), (150, 98, 64), (112, 74, 58)
     E1, E2, E3 = (176, 182, 206), (126, 132, 162), (82, 84, 114)
     F1, F2, F3, F4 = (132, 118, 172), (108, 96, 148), (164, 150, 202), (86, 76, 122)
     K1, K2, K3 = (96, 226, 236), (255, 142, 200), (255, 214, 110)
-    hell = lambda f, k=.4: tuple(int(c + (255 - c) * k) for c in f)
-    tief = lambda f, k=.78: tuple(int(c * k) for c in f)
     def kipp(L, w): c, s = math.cos(w), math.sin(w); r = lambda p: np.array((p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c)); return [([r(p) for p in P], [r(n) for n in N], C) for P, N, C in L]  # um x
     vorn = lambda L: kipp(L, math.pi / 2)  # was nach oben zeigt, zeigt nach z
-    def kante(m, g, f, k, n=7):  # kantiger Brocken: Flächen statt Rundung
-        z = np.random.default_rng(k); P, _, _ = kugel((0, 0, 0), 1, f, 1, n); q = {}; P = [np.array(p) * q.setdefault(tuple(np.round(p, 3)), z.uniform(.82, 1.12)) * g + m for p in P]; N, C = [], []
-        for i in range(0, len(P), 3):
-            nn = np.cross(P[i + 1] - P[i], P[i + 2] - P[i]); l = np.linalg.norm(nn); nn = nn / l if l > 1e-9 else np.array((0, 1., 0)); mitte = (P[i] + P[i + 1] + P[i + 2]) / 3 - m; nn = nn if nn @ mitte > 0 else -nn
-            h = .84 + .22 * max(0, nn[1]) + .06 * (z.random() - .5); N += [nn] * 3; C += [tuple(int(min(255, c * h)) for c in f) + (255,)] * 3
-        return P, N, C
     def rad(m, r, b, f, nabe, n=16):  # Rad quer zu z, die Achse liegt in x
         return [scheibe(-b, 2 * b, r, r, f, tief(f), n, 0, m), scheibe(-b - .015, 2 * b + .03, r * .62, r * .62, nabe, hell(nabe, .25), n, 0, m), scheibe(-b - .04, 2 * b + .08, r * .2, r * .2, GO, GO, 8, 0, m)]
-    def kristall(m, d, h, g, f): m, d = np.array(m, float), np.array(d, float); return [ast(m, m + d * h, g, g * .7, f, 6), kugel(m + d * h, g * .72, hell(f, .5), 1.4, 6)]
     # ---- Fuhre für die Lore: Steine und Funkelkristalle, liegt oben auf lr_lore
     L = [kante(np.array((x, y, z)), np.array((g, g * .85, g)), f, 60 + k, 7) for k, (x, y, z, g, f) in enumerate(((-.36, 1.02, .1, .3, F1), (.3, 1.0, -.12, .32, F2), (0, 1.14, .05, .33, F3), (.42, 1.0, .22, .2, F1), (-.1, 1.02, -.26, .24, F2), (-.5, .98, -.2, .18, F3)))]
     bau('gb_fuhre', L + kristall((.1, 1.2, .16), (.2, .95, .2), .42, .1, K1) + kristall((-.2, 1.14, -.05), (-.4, .9, .1), .36, .085, K2) + kristall((.34, 1.1, -.05), (.5, .85, -.1), .28, .075, K3))
@@ -4531,10 +4534,113 @@ def grube():
     bau('gb_schild', [ast((0, 0, 0), (0, 1.2, 0), .06, .05, H2, 6), kasten((0, 1.35, 0), (.5, .34, .05), BM), kasten((0, 1.35, .045), (.42, .26, .02), DU), ei((-.02, 1.33, .07), (.17, .17, .03), BM, 12), ei((-.02, 1.33, .1), (.06, .06, .02), DU, 8)])
 
 
+def pst():
+    """9-4: Traumschäfchen, Kristalligel, Opa Granit mit Hand und Schlafmütze, Flickendecke und die Kuschelsachen"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, DU, GO, RO = (255, 250, 240), (52, 40, 66), (252, 198, 84), (255, 150, 176)
+    F1, F2, F3, F4 = (132, 118, 172), (108, 96, 148), (164, 150, 202), (86, 76, 122)
+    K1, K2, K3 = (96, 226, 236), (255, 142, 200), (190, 150, 255)
+    strich = lambda a, b, r=.03, f=DU: ast(a, b, r, r, f, 6)
+    def bogen_(m, r, von, bis, dick, f, n=8, tz=0.):  # Strich entlang eines Kreisbogens, Winkel in Grad, 0 rechts, 90 oben
+        q = [np.array((m[0] + math.cos(math.radians(von + (bis - von) * k / n)) * r[0], m[1] + math.sin(math.radians(von + (bis - von) * k / n)) * r[1], m[2] - tz * abs(k / n - .5) * 2)) for k in range(n + 1)]
+        return [ast(q[k], q[k + 1], dick, dick, f, 6) for k in range(n)] + [kugel(x, dick, f, 1, 5) for x in q]
+    # ---- Traumschäfchen: eine Wolke mit Gesicht, Blick nach z. Rückenhöhe 1, Halbmesser etwa 1
+    W1, W2, W3, GS = (255, 252, 255), (226, 222, 255), (246, 224, 255), (92, 82, 132)
+    z = np.random.default_rng(941)
+    L = [ei((0, .62, -.08), (.78, .5, .82), W2, 14)]
+    for k in range(13): w = k * math.tau / 13; L.append(kugel((math.cos(w) * .74, .52 + .05 * math.sin(k * 2.1), math.sin(w) * .8 - .08), .27 + .03 * float(z.random()), (W1, W2, W3)[k % 3], .95, 9))
+    for k in range(9): w = k * math.tau / 9 + .3; L.append(kugel((math.cos(w) * .48, .88, math.sin(w) * .52 - .1), .27, (W1, W3)[k % 2], .8, 9))
+    L += [kugel((0, .98, -.1), .36, W1, .7, 10), kugel((0, .8, -.98), .2, W1, 1, 8)]
+    kopf = [ei((0, .88, .98), (.27, .28, .26), GS, 13), ei((0, .8, 1.16), (.17, .13, .11), (124, 110, 164), 10), kugel((0, 1.14, .92), .2, W1, .85, 9), kugel((-.15, 1.1, .9), .14, W3, .9, 8), kugel((.15, 1.1, .9), .14, W2, .9, 8)]
+    kopf += [ei((v * .33, .92, .93), (.15, .07, .08), GS, 8) for v in (-1, 1)] + [ei((v * .34, .92, .98), (.1, .04, .05), RO, 7) for v in (-1, 1)] + [ei((v * .17, .82, 1.17), (.05, .035, .03), RO, 7) for v in (-1, 1)]
+    kopf += [q for v in (-1, 1) for q in bogen_((v * .12, .95, 1.215), (.07, .05), 200, 340, .016, WE, 5)] + [ei((0, .83, 1.265), (.045, .03, .02), DU, 7)]
+    beine = [q for v in (-1, 1) for t in (-.42, .42) for q in (ast((v * .36, .42, t), (v * .38, .06, t + .02), .1, .085, GS, 7), ei((v * .38, .05, t + .05), (.1, .06, .13), DU, 7))]
+    bau('ps_schaf', L + kopf + beine)
+    bau('ps_schafsee', [([np.array((p[0] * 1.12, p[1] * .82 - .22, p[2] * 1.12)) for p in P], N, C) for P, N, C in L] + an(kopf, (0, -.24, .1)))  # breit und flach: Darauf reitet man
+    # ---- Kristalligel. Blick nach z, die Stacheln einzeln: Sie zittern, fliegen weg und wachsen nach
+    I1, I2, I3 = (242, 190, 160), (255, 218, 190), (214, 156, 134)
+    def igel(nackt):
+        L = [ei((0, .42, -.05), (.5, .42, .56), I2 if nackt else I3, 15), ei((0, .36, .2), (.4, .34, .42), I2, 13), ei((0, .5, .52), (.3, .28, .28), I2, 13), ei((0, .42, .78), (.12, .1, .14), I2, 9), kugel((0, .45, .92), .07, DU, 1, 9)]
+        L += [ei((v * .25, .74, .4), (.12, .12, .06), I1, 9) for v in (-1, 1)] + [ei((v * .25, .74, .435), (.07, .07, .04), RO, 8) for v in (-1, 1)] + [ei((v * .22, .05, w), (.11, .06, .15), I1, 8) for v in (-1, 1) for w in (-.25, .32)]
+        if nackt:  # schämt sich: rote Bäckchen, Pfötchen vor den Augen, ein Herzchenpflaster auf dem Rücken
+            L += [ei((v * .25, .44, .66), (.1, .065, .05), RO, 9) for v in (-1, 1)] + [q for v in (-1, 1) for q in (ast((v * .36, .34, .4), (v * .16, .6, .76), .075, .07, I1, 7), ei((v * .13, .62, .8), (.115, .1, .06), I1, 9))]
+            L += [ei((v * .06, .84, -.22), (.09, .03, .08), RO, 8) for v in (-1, 1)] + [ei((0, .83, -.12), (.06, .03, .08), RO, 7)]
+        else: L += [q for v in (-1, 1) for q in (ei((v * .14, .58, .745), (.075, .095, .04), WE, 9), ei((v * .13, .57, .78), (.045, .06, .02), DU, 8), kugel((v * .13 - .02, .6, .8), .016, WE, 1, 5))] + [strich((v * .22, .7, .74), (v * .07, .66, .79), .02) for v in (-1, 1)]
+        return L
+    bau('ps_igel', igel(False)); bau('ps_igelnackt', igel(True))
+    z = np.random.default_rng(942)
+    def stachel(m, d, l, g, f): m, d = np.array(m, float), np.array(d, float); d = d / np.linalg.norm(d); return [ast(m, m + d * l * .72, g, g * .8, f, 6), ast(m + d * l * .72, m + d * l, g * .8, .012, hell(f, .6), 6)]
+    L = []
+    for r, n, y in ((0, 1, 1.), (.45, 6, .88), (.82, 10, .56), (1.02, 12, .2)):
+        for k in range(n):
+            w = k * math.tau / n + r * 3; d = np.array((math.sin(w) * r, y, math.cos(w) * r)); d = d / np.linalg.norm(d)
+            if d[2] > .42 and y < .9: continue
+            L += stachel((d[0] * .42, .42 + d[1] * .34, -.05 + d[2] * .46), d + (0, .1, -.12), .42 + .1 * float(z.random()), .085, (K1, K3, K1, K2)[k % 4])
+    bau('ps_igelkleid', L)
+    L = [kugel((0, .5, 0), .42, I3, 1, 14)]  # zusammengerollt: rundum Stacheln, Nullpunkt am Boden
+    for k in range(38): y = 1 - 2 * (k + .5) / 38; r = math.sqrt(1 - y * y); w = k * 2.39996; d = np.array((math.cos(w) * r, y, math.sin(w) * r)); L += stachel(np.array((0, .5, 0)) + d * .36, d, .44, .085, (K1, K3, K1, K2)[k % 4])
+    bau('ps_igelkugel', L)
+    bau('ps_stachel', stachel((0, 0, -.3), (0, 0, 1), .62, .085, K1))
+    # ---- Opa Granit: nur der Kopf, er liegt an der Rückwand. 9 breit, 6 hoch, Blick nach z. Augen und Mund einzeln
+    MO, MO2, MO3 = (112, 186, 132), (86, 156, 118), (156, 214, 140)
+    brocken = lambda Q, s: [kante(np.array(m, float), np.array(g, float), f, s + k, 11) for k, (m, g, f) in enumerate(Q)]
+    L = brocken([((0, 2.5, -1.1), (3.5, 2.75, 1.9), F1), ((0, 4.0, -1.0), (3.1, 1.5, 1.7), F1), ((-2.5, 1.7, -.2), (1.5, 1.4, 1.2), F3), ((2.5, 1.7, -.2), (1.5, 1.4, 1.2), F3), ((0, 1.0, -.1), (2.2, 1.2, 1.2), F1), ((-3.6, 2.6, -1.1), (.75, 1.15, .7), F2), ((3.6, 2.6, -1.1), (.75, 1.15, .7), F2)], 300)
+    L += [ei((0, 2.35, 1.1), (.95, .85, .95), F3, 18), ei((0, 2.95, .8), (.55, .9, .7), F3, 14)] + [ei((v * .42, 1.95, 1.5), (.28, .2, .28), F4, 10) for v in (-1, 1)]  # Knollennase
+    L += [ei((v * 2.35, 1.95, .85), (.62, .4, .3), RO, 12) for v in (-1, 1)]  # rosige Backen
+    z = np.random.default_rng(943)
+    moos = lambda m, g, n, f=(MO, MO2, MO3): [kugel(np.array(m) + np.array(g) * (z.uniform(-1, 1, 3)), float(z.uniform(.24, .42)), f[k % 3], .8, 8) for k in range(n)]
+    L += [q for v in (-1, 1) for q in moos((v * 1.5, 3.9, .75), (.85, .12, .12), 9)]  # Augenbrauen
+    for v in (-1, 1): L += [ei((v * (.35 + .52 * k), 1.55 - .1 * k * k, 1.32 - .16 * k), (.5, .3, .34), (MO3, MO, MO2)[k % 3], 11) for k in range(4)]  # Schnurrbart
+    for k in range(26): w = math.pi * (k % 13) / 12; r = 2.5 - .55 * (k // 13); L.append(kugel((math.cos(w) * r, .62 - .35 * (k // 13) * math.sin(w) + .3 * abs(math.cos(w)), .55 + .75 * math.sin(w)), .46 - .06 * (k // 13), (MO, MO2, MO3)[k % 3], .9, 9))  # Bart
+    M1, M2 = (104, 122, 214), (82, 96, 184)  # Schlafmütze mit Sternen, der Zipfel hängt nach rechts
+    L += [ei((0, 5.0, -.9), (2.95, .52, 1.75), WE, 18), ei((0, 5.55, -.95), (2.6, .9, 1.5), M1, 18)] + [ast(a, b, r, t, M1 if k % 2 else M2, 14) for k, (a, b, r, t) in enumerate((((0, 5.9, -.95), (1.3, 6.65, -.9), 1.9, 1.35), ((1.3, 6.65, -.9), (2.7, 6.6, -.7), 1.35, .9), ((2.7, 6.6, -.7), (3.8, 5.7, -.4), .9, .5), ((3.8, 5.7, -.4), (4.2, 4.7, -.2), .5, .26)))]
+    L += [kugel(m, r, f, 1, 12) for m, r, f in (((1.3, 6.65, -.9), 1.36, M2), ((2.7, 6.6, -.7), .92, M1), ((3.8, 5.7, -.4), .52, M2), ((4.25, 4.4, -.1), .5, WE))]
+    L += [q for m in ((-1.6, 5.75, .42), (-.2, 5.95, .75), (1.0, 6.1, .62), (-.9, 6.6, .2)) for q in (kasten(m, (.17, .17, .05), GO), ei(np.array(m) + (0, 0, .03), (.24, .1, .05), GO, 6), ei(np.array(m) + (0, 0, .03), (.1, .24, .05), GO, 6))]
+    L += brocken([((-4.3, .5, -.6), (.9, .7, .8), F2), ((4.4, .45, -.5), (.95, .65, .8), F1), ((-3.7, .3, .6), (.6, .45, .55), F4), ((3.9, .3, .7), (.55, .4, .5), F2)], 330)
+    bau('ps_gesicht', L)
+    lid = lambda v, h: [ei((v * 1.45, 2.95, .6), (.95, .68, .42), F3, 14)]
+    bau('ps_augezu', [q for v in (-1, 1) for q in lid(v, 0) + bogen_((v * 1.45, 2.98, 1.04), (.74, .34), 200, 340, .085, DU, 9, .18)])
+    offen = lambda v, g: [ei((v * 1.45, 2.95, .6), (.96, .74, .4), WE, 16), ei((v * 1.36, 2.9, .95), (.45, .53, .12), (255, 176, 72), 13), ei((v * 1.36, 2.9, 1.04), (.25 * g, .36 * g, .07), DU, 11), kugel((v * 1.36 - .13, 3.09, 1.1), .09, WE, 1, 7)]
+    halb = lambda v: offen(v, .9) + [ei((v * 1.45, 3.34, .66), (1.02, .48, .5), F3, 14), strich((v * 1.45 - .8, 3.05, .98), (v * 1.45 + .8, 3.05, .98), .07)]
+    bau('ps_augeauf', offen(-1, 1) + halb(1))  # eins ganz, eins halb: Er schaut verschlafen
+    bau('ps_augeblinzelt', halb(-1) + lid(1, 0) + bogen_((1.45, 2.98, 1.04), (.74, .34), 200, 340, .085, DU, 9, .18))
+    bau('ps_mundauf', [ei((0, 1.02, 1.3), (.52, .4, .2), (84, 52, 84), 14), ei((0, .86, 1.42), (.3, .16, .12), (232, 120, 140), 10)])
+    bau('ps_mundzu', bogen_((0, 1.3, 1.52), (.72, .4), 205, 335, .07, (84, 52, 84), 9, .14) + [ei((v * .72, 1.16, 1.36), (.1, .1, .08), RO, 7) for v in (-1, 1)])
+    # ---- Seine Hand liegt offen auf dem Boden, der Arm kommt von rechts. Mulde am Nullpunkt, etwa 2,4 Halbmesser
+    L = brocken([((0, -.05, 0), (2.2, .42, 2.3), F3), ((2.6, .35, 0), (1.5, .85, 1.35), F1), ((4.4, .8, -.1), (1.6, 1.25, 1.5), F1), ((6.2, 1.2, -.2), (1.7, 1.5, 1.6), F2)], 340)
+    for k, (y, w, l) in enumerate(((-1.75, .24, 1.25), (-.62, .07, 1.5), (.55, -.07, 1.45), (1.65, -.26, 1.15))):  # Finger, die Kuppen biegen sich hoch
+        a = np.array((-1.5, .1, y)); d = np.array((-math.cos(w), 0, -math.sin(w)))
+        L += [kante(a + d * l * u + (0, h, 0), np.array((.52, .4, .42)) * g, f, 350 + 5 * k + j, 8) for j, (u, h, g, f) in enumerate(((.15, .06, 1.08, F1), (.6, .16, 1, F3), (1.0, .42, .9, F1)))]
+    L += [kante(np.array((.5 + .5 * k, .25 + .18 * k, -2.35 + .1 * k)), np.array((.62, .48, .5)), (F3, F1, F3)[k], 372 + k, 8) for k in range(3)] + moos((3.6, 1.5, .4), (1.0, .3, .6), 7)
+    bau('ps_hand', L)
+    # ---- Flickendecke: ein Feld 1 x 1, liegt flach, Oberkante bei .1. Zwei Farben, dazu Saum und Zipfel
+    for name, f, g in (('ps_flicken1', (244, 132, 148), WE), ('ps_flicken2', (122, 170, 240), GO), ('ps_flicken3', (250, 208, 118), (236, 120, 130)), ('ps_flicken4', (150, 210, 160), WE)):
+        bau(name, [kasten((0, .04, 0), (.5, .045, .5), tief(f, .86)), ei((0, .07, 0), (.49, .06, .49), f, 10)] + [kasten((v * .47, .092, w), (.014, .008, .07), WE) for v in (-1, 1) for w in (-.3, 0, .3)] + [kasten((w, .092, v * .47), (.07, .008, .014), WE) for v in (-1, 1) for w in (-.3, 0, .3)] + [ei((.13 * v, .125, -.03), (.13, .02, .11), g, 8) for v in (-1, 1)] + [ei((0, .125, .1), (.11, .02, .12), g, 7)])
+    bau('ps_saum', [ei((0, .13, 0), (.24, .17, .56), WE, 12)])  # der dicke weiße Umschlag am oberen Rand
+    bau('ps_zipfel', [kugel((0, .2, 0), .26, (244, 132, 148), .85, 12), kugel((0, .44, 0), .11, GO, .8, 8)] + [ast((0, .46, 0), (math.cos(w) * .2, .72, math.sin(w) * .2), .05, .03, GO if k % 2 else WE, 5) for k, w in enumerate(j * math.tau / 6 for j in range(6))])
+    # ---- Eis, das er pustet: Kristallzaun quer über den Weg, schmilzt weg
+    E1, E2 = (186, 236, 255), (142, 208, 250)
+    bau('ps_eis', stachel((0, -.1, 0), (.08, 1, 0), 1.7, .3, E1) + stachel((.3, -.1, .25), (.35, 1, .2), 1.15, .24, E2) + stachel((-.28, -.1, -.22), (-.3, 1, -.25), 1.25, .25, E2) + stachel((-.12, -.1, .42), (-.2, 1, .4), .8, .18, WE) + stachel((.2, -.1, -.45), (.2, 1, -.4), .85, .18, E1))
+    # ---- Kuschelsachen, liegen am Boden, etwa .6 groß
+    bau('ps_kopfkissen', [([np.array((p[0] * (1 + .16 * (abs(p[2]) / .34) ** 2), p[1], p[2] * (1 + .16 * (abs(p[0]) / .5) ** 2))) for p in P], N, C) for P, N, C in [ei((0, .2, 0), (.5, .2, .36), (206, 190, 255), 14)]] + [kugel((v * .43, .2, w * .29), .075, WE, 1, 7) for v in (-1, 1) for w in (-1, 1)] + [ei((v * .07, .385, -.02), (.085, .03, .07), RO, 7) for v in (-1, 1)] + [ei((0, .385, .06), (.07, .03, .08), RO, 7)])
+    bau('ps_waermflasche', [ei((0, .17, .04), (.36, .15, .42), (238, 98, 98), 13), ei((0, .24, .06), (.25, .1, .3), (255, 140, 130), 11), ast((0, .17, -.34), (0, .17, -.55), .12, .1, (238, 98, 98), 9), ast((0, .17, -.54), (0, .17, -.66), .13, .13, WE, 9)] + [ei((v * .06, .335, .06), (.07, .02, .06), WE, 7) for v in (-1, 1)] + [ei((0, .335, .12), (.06, .02, .07), WE, 7)])
+    H1 = (255, 196, 214)
+    bau('ps_hase', [ei((0, .22, 0), (.22, .23, .2), H1, 11), ei((0, .2, .1), (.15, .16, .13), WE, 9), kugel((0, .54, .03), .2, H1, .95, 11), ei((0, .49, .19), (.09, .065, .05), WE, 8), kugel((0, .52, .24), .025, RO, 1, 6)] + [q for v in (-1, 1) for q in (ast((v * .08, .68, 0), (v * .14, 1.0, -.04), .06, .075, H1, 7), kugel((v * .14, 1.01, -.04), .076, H1, 1, 7), ei((v * .13, .88, .03), (.03, .12, .02), RO, 6), kugel((v * .08, .58, .19), .028, DU, 1, 6), ei((v * .13, .05, .16), (.09, .06, .13), H1, 7), ei((v * .24, .26, .06), (.07, .12, .08), H1, 7))])
+    # ---- Riesenteddy, sitzt, Blick nach z, 2,6 hoch
+    T1, T2, T3 = (206, 146, 96), (240, 198, 146), (170, 114, 78)
+    L = [ei((0, .82, 0), (.82, .8, .7), T1, 16), ei((0, .76, .3), (.56, .56, .46), T2, 13), ei((0, 1.92, .05), (.68, .6, .58), T1, 16), ei((0, 1.74, .55), (.3, .23, .18), T2, 11), ei((0, 1.84, .7), (.11, .08, .06), DU, 9)] + bogen_((0, 1.7, .72), (.1, .07), 200, 340, .02, DU, 6)
+    L += [q for v in (-1, 1) for q in (kugel((v * .55, 2.42, 0), .24, T1, .95, 11), ei((v * .55, 2.42, .16), (.14, .14, .08), T2, 9), kugel((v * .24, 2.02, .56), .065, DU, 1, 8), kugel((v * .24 - .02, 2.04, .61), .02, WE, 1, 5), ei((v * .42, 1.8, .5), (.1, .06, .05), RO, 7), ast((v * .72, 1.18, .1), (v * .98, .72, .32), .24, .22, T1, 9), kugel((v * .98, .7, .32), .23, T1, 1, 9), ast((v * .42, .3, .3), (v * .58, .26, .88), .27, .26, T1, 9), ei((v * .59, .28, 1.0), (.27, .29, .14), T1, 11), ei((v * .59, .28, 1.12), (.17, .18, .05), T2, 9))]
+    L += [ei((v * .22, 1.32, .6), (.22, .14, .1), (240, 96, 110), 9) for v in (-1, 1)] + [kugel((0, 1.32, .66), .1, (255, 140, 130), 1, 8), kasten((.3, .98, .66), (.12, .12, .02), (122, 170, 240), .4)]
+    bau('ps_teddy', L)
+    # ---- Mooskissen: Bis hierhin wird man höchstens zurückgepustet. Und der Buchstabe für sein Schnarchen
+    bau('ps_moos', [ei((0, .03, 0), (.62, .1, .62), MO2, 14), ei((0, .07, 0), (.5, .1, .5), MO, 13)] + [kugel((math.cos(w) * .5, .05, math.sin(w) * .5), .16, (MO3, MO)[k % 2], .55, 7) for k, w in enumerate(j * math.tau / 9 for j in range(9))] + [q for x, y in ((-.2, .1), (.22, -.12), (.05, .28)) for q in (kugel((x, .17, y), .05, WE, .6, 6), kugel((x, .2, y), .025, GO, .8, 5))])
+    bau('ps_z', [kasten((0, .42, 0), (.36, .085, .07), WE), kasten((0, -.42, 0), (.36, .085, .07), WE), ast((.3, .4, 0), (-.3, -.4, 0), .085, .085, WE, 7)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); sturm()

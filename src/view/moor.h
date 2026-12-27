@@ -106,7 +106,7 @@ static void moTeich(const Welt& w) {
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size() && k < w.blatt.size() && k < moTief.size(); k++) {
         const auto& b = w.plan.blatt[k];
-        if (!imBlick(b.pos, 34) || b.r > 5 || b.licht >= 0 || b.pilz) continue;  // das Riesenblatt: quaken.h, die Lichtsteine: hoehle.h, die Pilze: pilze.h
+        if (!imBlick(b.pos, 34) || b.r > 5 || b.licht >= 0 || b.pilz || b.schaf) continue;  // das Riesenblatt: quaken.h, die Lichtsteine: hoehle.h, die Pilze: pilze.h, die Schäfchen: pst.h
         const float voll = b.bluete ? 0 : float(w.blatt[k].last) / float(w.blattTraegt()), zit = voll > .33f ? (voll - .33f) * 1.5f : 0, tief = moTief[k];
         const float y = -.03f + .025f * sinf(T * .05f + k * 1.7f) - .1f * voll - 1.2f * tief;
         auto& l = stelle(b.bluete ? T_MO_BBLATT : T_MO_BLATT, b.pos, y, float(k) * 2.1f + .05f * sinf(T * .013f + k), b.r * 1.04f, .13f * zit * sinf(T * .55f), voll > .6f && w.takt / 6 % 2 ? Color{255, 226, 120, 255} : WHITE, voll > .6f ? .3f : 0);

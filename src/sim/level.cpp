@@ -232,13 +232,15 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
             if (z.art == 3 && (!frei(z.ort) || laenge(z.griff[0] - z.ort) < KORB_R + 1.5f || laenge(z.griff[1] - z.ort) < KORB_R + 1.5f || laenge(z.griff[0] - z.griff[1]) > 13)) throw std::runtime_error("korb: Die Flöten liegen zu nah oder zu weit weg " + x.dump());
             if (z.art == 5 && laenge(z.griff[0] - z.griff[1]) > 7) throw std::runtime_error("echo: Die Steine liegen zu weit auseinander " + x.dump());
             if (z.art == 6 && laenge(z.griff[0] - z.griff[1]) > 16) throw std::runtime_error("riesenpilz: Die Schlucht ist zu breit " + x.dump());
+            if (z.art == 8 && (std::fabs(z.griff[0].x - z.griff[1].x) > .01f || z.griff[1].z - z.griff[0].z < 4 || z.griff[1].z - z.griff[0].z > 7 || !frei(z.griff[0] + V2{DK_LANG + .5f, -.4f}) || !frei(z.griff[1] + V2{DK_LANG + .5f, .4f}) || z.ort.x < z.griff[0].x + DK_LANG + 1))
+                throw std::runtime_error("decke: Zipfel übereinander, 4 bis 7 m auseinander, und 11 m gerade Strecke bis vor den Atem " + x.dump());
             if (z.art == 7)
                 for (float s = 0; s < 27; s += 1)
                     for (float q : {-2.6f, 0.f, 2.8f})
@@ -258,6 +260,13 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (b.bluete && x.size() < 4) b.r = 1.8f;
             p.blatt.push_back(b);
         }
+        for (auto& x : j.value("schaf", json::array())) {  // a, b und wie weit es in seiner Runde voraus ist
+            Blatt b;
+            b.schaf = b.bluete = p.schafe = true, b.r = 1.7f;
+            b.a = b.pos = ort(x.at(0)), b.b = ort(x.at(1)), b.vor = x.at(2);
+            p.blatt.push_back(b);
+        }
+        for (auto& x : j.value("herde", json::array())) p.herde.push_back({ort(x.at(0)), ort(x.at(1))});
         p.teichNetz(), p.brueckenNetz();
         p.hoehle = j.value("hoehle", false);
         for (auto& x : j.value("klang", json::array())) {  // x, z und die Brücke
@@ -469,6 +478,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (k.spiel == SA::Huetchen && (std::fabs(k.f.b.x - k.f.a.x - HU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HU_QUER) > .1f))
                 throw std::runtime_error("das Hütchenspiel braucht 26 mal 17 m");
             if (k.spiel == SA::Gluehkinder && (std::fabs(k.f.b.x - k.f.a.x - GK_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - GK_QUER) > .1f)) throw std::runtime_error("die Glühkinder brauchen 26 mal 14 m");
+            if (k.spiel == SA::Pst && (std::fabs(k.f.b.x - k.f.a.x - PS_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - PS_QUER) > .1f)) throw std::runtime_error("Pst braucht 28 mal 14 m");
             if (k.spiel == SA::Buddeln && (std::fabs(k.f.b.x - k.f.a.x - BU_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - BU_QUER) > .1f))
                 throw std::runtime_error("der Buddelschacht braucht 26 mal 14 m");
             if (k.spiel == SA::Teppich && (std::fabs(k.f.b.x - k.f.a.x - TP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TP_QUER) > .1f))
@@ -730,7 +740,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
-    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, loreLauf = 0;
+    blatt.assign(plan.blatt.size(), {}), klang.assign(plan.klang.size(), {}), brueckeT.assign(size_t(plan.bruecken), 0), brueckeNass.assign(size_t(plan.bruecken), 0), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {}, buddel = {}, stube = {}, gleis.assign(plan.gleis.size(), {}), fracht = {}, berta = {}, loreLauf = 0, herde.assign(plan.herde.size(), {}), decke = {}, pst = {}, schafUhr = 0, schafMit.fill(-1);
     for (size_t k = 0; k < blatt.size(); k++)
         if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});
@@ -744,7 +754,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne", "buddeln", "gluehkinder"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne", "buddeln", "gluehkinder", "pst"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {
@@ -772,7 +782,8 @@ void LevelPlan::laenger(int platz, int stufe) {
     }
     for (auto& d : dinge) v(d.pos), v(d.loch);
     for (auto& q : treibsand) v(q.pos);
-    for (auto& q : blatt) v(q.pos);
+    for (auto& q : blatt) v(q.pos), v(q.a), v(q.b);
+    for (auto& q : herde) v(q.a), v(q.b);
     for (auto& q : gabel) x(q.a), x(q.b);
     for (auto& q : zwei) v(q.griff[0]), v(q.griff[1]), v(q.ort);
     for (auto& q : seil) {

@@ -387,11 +387,11 @@ static Eingabe laufen(const Welt& w, int i) {
         // vor dem verschlossenen Tor warten, auch wer noch einmal weit zurückgelaufen ist
         while (nr > 0 && !w.torOffen && !w.gerade(p.pos, w.plan.weg[size_t(nr)]) && laenge(w.wegZu(p.pos, w.plan.weg[size_t(nr)]) - w.plan.weg[size_t(nr)]) < .01f) nr--;
         const V2 z = w.plan.weg[size_t(nr)];
-        // vorn warten, bis alle da sind
+        // vorn warten, bis alle da sind, aber nicht auf einem Blatt oder Schäfchen
         float hinten = 0;
         for (auto& q : w.sp)
             if (q.aktiv) hinten = std::max(hinten, laenge(q.pos - z));
-        if (spread < 11 || hinten < weit(z) + 4) hin(z + V2{(i - 1.5f) * .5f, (i % 2) * .8f - .4f}, .4f);
+        if (spread < 11 || (!w.plan.blatt.empty() && w.plan.uferBei(p.pos) < 0) || hinten < weit(z) + 4) hin(z + V2{(i - 1.5f) * .5f, (i % 2) * .8f - .4f}, .4f);
     }
     return e;
 }
@@ -484,7 +484,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.spiel.art == SA::Bruecke && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) &&
         w.brueckeComputer(i, k, e))
         return e;
-    if (w.gkComputer(i, k, e) || w.buComputer(i, k, e) || w.tpComputer(i, k, e) || w.huComputer(i, k, e) || w.keComputer(i, k, e) || w.sxComputer(i, k, e) || w.loeweComputer(i, k, e) || w.mumieComputer(i, k, e) || w.krokoComputer(i, k, e) || w.knotenComputer(i, k, e) || w.maulwurfComputer(i, k, e) || w.nbComputer(i, k, e) || w.zpComputer(i, k, e) || w.bsComputer(i, k, e) || w.fmComputer(i, k, e)) return e;
+    if (w.psComputer(i, k, e) || w.gkComputer(i, k, e) || w.buComputer(i, k, e) || w.tpComputer(i, k, e) || w.huComputer(i, k, e) || w.keComputer(i, k, e) || w.sxComputer(i, k, e) || w.loeweComputer(i, k, e) || w.mumieComputer(i, k, e) || w.krokoComputer(i, k, e) || w.knotenComputer(i, k, e) || w.maulwurfComputer(i, k, e) || w.nbComputer(i, k, e) || w.zpComputer(i, k, e) || w.bsComputer(i, k, e) || w.fmComputer(i, k, e)) return e;
     if (w.lichtComputer(i, k, e) || w.rollComputer(i, k, e) || w.schlachtComputer(i, k, e) ||
         w.glockenComputer(i, k, e) || w.fussComputer(i, k, e) || w.wuComputer(i, k, e) || w.dsComputer(i, k, e) || w.gwComputer(i, k, e) || w.loComputer(i, k, e) || w.mbComputer(i, k, e) || w.gaComputer(i, k, e) || w.plComputer(i, k, e) || w.flComputer(i, k, e) || w.sgComputer(i, k, e) || w.taComputer(i, k, e) || w.spComputer(i, k, e) || w.lfComputer(i, k, e) || w.sfComputer(i, k, e) || w.wlComputer(i, k, e) || w.fuComputer(i, k, e) || w.lrComputer(i, k, e) || w.eiComputer(i, k, e) || w.frComputer(i, k, e) || w.fwComputer(i, k, e) || w.zgComputer(i, k, e) || w.dfComputer(i, k, e) || w.suComputer(i, k, e) || w.teComputer(i, k, e) || w.skComputer(i, k, e) ||
         w.krComputer(i, k, e) || w.ogComputer(i, k, e) || w.hofComputer(i, k, e) || w.abComputer(i, k, e))

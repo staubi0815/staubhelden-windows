@@ -1,4 +1,5 @@
 // Prüft den Spielstand: hin und zurück, Beschädigung, Stromausfall beim Schreiben
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -42,6 +43,40 @@ int main() {
         PRUEFE(n.level == s.level && n.platz == s.platz && !n.musik && n.zuletzt == "1-1" && n.stufe == 2);
         PRUEFE(n.level["1-1"].geschafft && n.level["1-1"].stufe == 2 && n.noten() == 1);
         PRUEFE((n.level["1-1"].ziele == std::array<bool, 3>{true, true, true}));
+    }
+    {  // Erfolge: schwerer geschafft zählt auch leichter, bessere Sterne darunter bleiben
+        Stand s;
+        const auto auf = [&](const char* n) { return std::array<int, 4>{s.level[n].auf(0), s.level[n].auf(1), s.level[n].auf(2), s.level[n].auf(3)}; };
+        s.merke("1-1", {true, false, false}, 0);
+        PRUEFE((auf("1-1") == std::array<int, 4>{1, 0, 0, 0}));
+        s.merke("1-1", {true, true, true}, 0), s.merke("1-1", {true, false, false}, 2);
+        PRUEFE((auf("1-1") == std::array<int, 4>{7, 1, 1, 0}));  // drei Sterne auf Leicht bleiben, Schwer hat einen
+        s.merke("1-2", {true, true, true}, 2);
+        PRUEFE((auf("1-2") == std::array<int, 4>{7, 7, 7, 0}));
+        s.merke("1-3", {true, true, false}, 3), s.merke("1-3", {true, false, true}, 1);
+        PRUEFE((auf("1-3") == std::array<int, 4>{7, 7, 3, 3}));
+        s.arenaMerke(2, 12), s.arenaMerke(0, 7), s.sterneMerke("x", 3, 1), s.sterneMerke("x", 1, 3);
+        PRUEFE(s.wertAuf("arena", 0) == 12 && s.wertAuf("arena", 2) == 12 && s.wertAuf("arena", 3) == 0 && s.arena(0) == 7);
+        PRUEFE(s.wertAuf("x_s", 0) == 3 && s.wertAuf("x_s", 2) == 1 && s.wertAuf("x_s", 3) == 1);
+        const auto n = ausText(alsText(s));
+        PRUEFE(n && n->level == s.level);
+        // Ein Stand bis 0.63 kennt nur die schwerste Stufe und die Sterne aus allen zusammen
+        s = {};
+        s.merke("1-1", {true, true, true}, 2), s.merke("1-2", {true, true, false}, 1), s.merke("1-3", {true, false, true}, 0);
+        std::string t = alsText(s);
+        t = t.substr(t.find('\n') + 1);
+        for (size_t i; (i = t.find("\"je\"")) != std::string::npos;) t.erase(i, t.find(']', i) + 1 - i), t.erase(t.find(',', i), 1);
+        uint64_t h = 1469598103934665603ull;
+        for (unsigned char c : t) h = (h ^ c) * 1099511628211ull;
+        char z[20];
+        snprintf(z, sizeof z, "%016llx", (unsigned long long)h);
+        const auto alt = ausText("lichtental " + std::string(z) + "\n" + t);
+        PRUEFE(alt && alt->level.size() == 3);
+        if (alt) s = *alt;
+        PRUEFE((auf("1-1") == std::array<int, 4>{7, 7, 1, 0}));  // geschafft zählt für Schwer, die Sterne sicher nur bis Mittel
+        PRUEFE((auf("1-2") == std::array<int, 4>{3, 3, 0, 0}) && (auf("1-3") == std::array<int, 4>{5, 0, 0, 0}));
+        s.merke("1-1", {true, true, false}, 2);
+        PRUEFE((auf("1-1") == std::array<int, 4>{7, 7, 3, 0}));
     }
     {  // Arena: die meisten Wellen zählen, je Stufe
         Ablage q(ordner);

@@ -37,17 +37,25 @@ void LevelPlan::teichNetz() {
     netz.assign(size_t(alle), std::vector<uint8_t>(size_t(alle), 255));
     for (int a = 0; a < alle; a++) netz[size_t(a)][size_t(a)] = 0;
     auto nah = [&](int a, int b) { netz[size_t(a)][size_t(b)] = netz[size_t(b)][size_t(a)] = 1; };
+    const auto enden = [](const Blatt& q) { return q.schaf ? std::array<V2, 2>{q.a, q.b} : std::array<V2, 2>{q.pos, q.pos}; };
+    const auto luecke = [&](const Blatt& q, const Blatt& o) {  // ein Schäfchen zählt an beiden Enden seiner Strecke
+        float l = 1e9f;
+        for (V2 x : enden(q))
+            for (V2 y : enden(o)) l = std::min(l, laenge(x - y) - q.r - o.r);
+        return l;
+    };
     for (int a = 0; a < n; a++) {
         const auto& q = blatt[size_t(a)];
         for (int b = a + 1; b < n; b++)
-            if (const float l = laenge(q.pos - blatt[size_t(b)].pos) - q.r - blatt[size_t(b)].r; l <= SPRUNG_BLATT) nah(a, b);
+            if (const float l = luecke(q, blatt[size_t(b)]); l <= SPRUNG_BLATT) nah(a, b);
             else if (l <= SPRUNG_PILZ) {  // vom Pilz aus kommt man weiter als zum Pilz hin
                 if (q.pilz) netz[size_t(a)][size_t(b)] = 1;
                 if (blatt[size_t(b)].pilz) netz[size_t(b)][size_t(a)] = 1;
             }
         for (auto& f : boden) {
             if (f.nass) continue;
-            const float l = laenge(V2{std::clamp(q.pos.x, f.a.x, f.b.x), std::clamp(q.pos.z, f.a.z, f.b.z)} - q.pos) - q.r;
+            float l = 1e9f;
+            for (V2 x : enden(q)) l = std::min(l, laenge(V2{std::clamp(x.x, f.a.x, f.b.x), std::clamp(x.z, f.a.z, f.b.z)} - x) - q.r);
             if (l <= SPRUNG_UFER) nah(a, n + f.ufer);
             else if (q.pilz && l <= SPRUNG_PILZ) netz[size_t(a)][size_t(n + f.ufer)] = 1;
         }
@@ -90,7 +98,7 @@ void Welt::teichTakt() {
             const V2 l = p.pos - plan.blatt[size_t(auf[n])].pos;
             if (const float r = plan.blatt[size_t(auf[n])].r; nassKante[n] < 0 && laenge(l) > r) p.pos = plan.blatt[size_t(auf[n])].pos + norm(l) * r;
             nassKante[n] = 0;
-            if (const auto& b = plan.blatt[size_t(auf[n])]; b.bluete) sicher[n] = b.pos + (p.pos - b.pos) * .5f;
+            if (const auto& b = plan.blatt[size_t(auf[n])]; b.bluete && !b.schaf) sicher[n] = b.pos + (p.pos - b.pos) * .5f;
             continue;
         }
         if ((p.z == SZ::Rolle && !p.graebt) || p.z == SZ::Kegeln || (nassKante[n] >= 0 && ++nassKante[n] < KANTE)) continue;  // wer rollt, flitscht über das Wasser
@@ -201,7 +209,12 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
         for (int s = 0; s < MAX_SPIELER; s++) m += s != i && sp[size_t(s)].aktiv && !nass[size_t(s)] && plan.uferBei(sp[size_t(s)].pos) < 0 && laenge(sp[size_t(s)].pos - plan.blatt[size_t(k)].pos) < plan.blatt[size_t(k)].r + .2f;
         return m >= GEDRAENGE + plan.blatt[size_t(k)].bluete;
     };
-    const bool bereit = zum >= n || (blatt[size_t(zum)].weg <= 0 && blatt[size_t(zum)].last < blattTraegt() / 2 && !voll(zum));
+    const auto schaf = [&](int k) { return k < n && plan.blatt[size_t(k)].schaf; };
+    if (schaf(zum)) z = schafEnde(zum, p.pos);
+    // Auf ein Schäfchen steigt er nur, wenn es gerade am Ufer wartet, und herunter erst, wenn es drüben ist
+    const auto liegt = [&](int k, V2 bei) { return laenge(schafEnde(k, bei) - plan.blatt[size_t(k)].pos) < .3f; };
+    const bool bereit = (!schaf(zum) || (liegt(zum, p.pos) && schafWartet(zum))) && (!schaf(hier) || liegt(hier, zum >= n ? land(zum - n, schafEnde(hier, z), .6f) : z)) &&
+                        (zum >= n || (blatt[size_t(zum)].weg <= 0 && blatt[size_t(zum)].last < blattTraegt() / 2 && !voll(zum)));
     if (hier >= n) {  // am Ufer erst zur richtigen Stelle, dann warten, bis das Blatt da ist
         const V2 rand = land(hier - n, z, .35f), d = rand - p.pos;
         if (laenge(d) > .45f && laenge(z - p.pos) > laenge(z - rand) + .35f) return e.weg = norm(wegZu(p.pos, rand) - p.pos), true;

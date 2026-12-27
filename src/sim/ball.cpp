@@ -281,6 +281,7 @@ void Welt::spielStarten(SA a) {
     if (a == SA::Zaehne) return zpStarten();
     if (a == SA::Buddeln) return buStarten();
     if (a == SA::Gluehkinder) return gkStarten();
+    if (a == SA::Pst) return psStarten();
     if (a == SA::Eimer) return eiStarten();
     if (a == SA::Frost) return frStarten();
     if (a == SA::Feuerwerk) return fwStarten();
@@ -372,6 +373,7 @@ bool Welt::spielAblauf() {
         : s.art == SA::Zaehne    ? zpSpiel()
         : s.art == SA::Buddeln   ? buSpiel()
         : s.art == SA::Gluehkinder ? gkSpiel()
+        : s.art == SA::Pst       ? psSpiel()
         : s.art == SA::Eimer     ? eiSpiel()
         : s.art == SA::Frost     ? frSpiel()
         : s.art == SA::Feuerwerk ? fwSpiel()

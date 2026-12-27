@@ -1251,6 +1251,10 @@ void tonEreignisse(const Welt& w, float mitteX) {
                     s(K::Pfft, .5f, .7f), s(K::Bimm, .5f, .9f);
                     break;
                 }
+                if (e.nach.x > 7.5f && e.nach.x < 8.5f) {  // zugedeckt: Er brummt zufrieden
+                    ton::spiel(K::Brummen, .6f, 0, .9f), ton::spiel(K::Kombi, .5f);
+                    break;
+                }
                 ton::spiel(K::Tor, .9f, 0, .8f), ton::spiel(K::Rums, .7f, 0, .8f), ton::spiel(K::Kombi, .6f);
                 break;
             case EA::SturmZieht:
@@ -1656,6 +1660,70 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::SchwarmHoch:
                 s(K::Rascheln, .6f, 1.7f * z), s(K::Bereit, .3f, 1.5f);
+                break;
+            // ----- 9-4: Schäfchen, Kristalligel, Decke, Opa Granit
+            case EA::SchafLos:
+                s(K::Maeh, .3f, 1.1f + .1f * float(int(e.wert) % 3)), s(K::Platsch, .2f, 1.4f);
+                break;
+            case EA::HerdeKlingelt:
+                s(K::Schelle, .6f, 1.f), s(K::Bimm, .4f, 1.5f);
+                break;
+            case EA::HerdeLos:
+                s(K::Maeh, .6f, 1.2f), s(K::Hopp, .5f, 1.2f);
+                break;
+            case EA::TraumSchlaeft:
+                s(K::Bimm, .4f, 1.2f * z), s(K::Pfft, .4f, .6f);
+                break;
+            case EA::TraumWach:
+                s(K::Frage, .35f, 1.5f);
+                break;
+            case EA::IgelRollt:
+                s(K::Rolle, .5f, 1.4f), s(K::Klappern, .5f, 1.5f);
+                break;
+            case EA::IgelSchiesst:
+                s(K::Splittern, .7f, 1.3f * z), s(K::Schwung, .6f, 1.4f);
+                break;
+            case EA::IgelKahl:
+                s(K::Splittern, .7f, 1.1f), s(K::Kichern, .4f, 1.3f);
+                break;
+            case EA::IgelPieks:
+                s(K::Klonk, .5f, 1.8f * z), s(K::Tick, .5f, 1.4f);
+                break;
+            case EA::IgelWieder:
+                s(K::Klangstab, .35f, 1.6f);
+                break;
+            case EA::DeckeFasst:
+                s(K::Rascheln, .6f, .8f), s(K::Knopf, .4f, 1.1f);
+                break;
+            case EA::DeckeLos:
+                s(K::Rascheln, .4f, .6f);
+                break;
+            case EA::DeckeSpannt:
+                s(K::Knarren, .6f, 1.2f);
+                break;
+            case EA::PsRunde:
+                ton::spiel(K::Bimm, .5f, 0, 1.1f);
+                break;
+            case EA::PsGleich:
+                ton::spiel(K::Bereit, .5f, 0, .8f), ton::spiel(K::Tick, .5f, 0, .9f);
+                break;
+            case EA::PsStill:
+                ton::spiel(K::Anvisiert, .8f, 0, .7f), ton::spiel(K::Tick, .7f, 0, .6f);
+                break;
+            case EA::PsSchnarcht:
+                ton::spiel(K::Tapp, .4f, 0, 1.4f);
+                break;
+            case EA::PsErwischt:
+                s(K::Pust, .9f, .7f), s(K::Hopp, .5f, .7f);
+                break;
+            case EA::PsBringt:
+                s(K::Plopp, .6f, .8f), s(K::Gefunden, .5f, 1.1f);
+                break;
+            case EA::PsTeddy:
+                ton::spiel(K::Kombi, .6f), ton::spiel(K::Brummen, .4f, 0, 1.6f);
+                break;
+            case EA::PsFertig:
+                ton::spiel(K::Sieg, .7f), ton::spiel(K::Mampf, .7f, 0, .7f);
                 break;
             // ----- 9-3: Loren, Fracht, Karrenmaulwürfe, Berta
             case EA::LoreKlingelt:
@@ -3754,6 +3822,11 @@ void tonTakt(const Welt& w, float mitteX) {
         const auto& l = w.glocken;
         if (int((l.t - 1) / l.schlag + .5f) != int(l.t / l.schlag + .5f)) ton::spiel(K::Schelle, .1f, -.3f, 1.35f);
     }
+    if (w.psLaeuft() && w.wellenPause <= 0) {  // Er schnarcht laut, dann leiser, dann gar nicht mehr: So hört man, wann es kippt
+        const auto& q = w.pst;
+        if (q.fertig ? q.fertig % 80 == 30 : q.z == PS_SCHNARCHT && q.zt % 74 == 3 && q.dauer - q.zt > 30) ton::spiel(K::Schnarch, .9f, .1f);
+        else if (!q.fertig && q.z == PS_GLEICH && q.zt == 2) ton::spiel(K::Schnarch, .35f, .1f, 1.2f);
+    } else if (w.plan.schafe && w.kampf < 0 && !w.gewonnen && w.takt % 150 == 20 && !w.zwei.empty() && std::fabs(w.plan.zwei[0].ort.x - mitteX) < 22) ton::spiel(K::Schnarch, .5f, std::clamp((w.plan.zwei[0].ort.x - mitteX) / 14, -1.f, 1.f), 1.05f);
     if (w.turm.laeuft && w.takt % 25 == 0) ton::spiel(K::Trommel, .5f, 0, w.takt % 50 ? 1.2f : 1.f);  // Polonaise
     if (w.bossKampf() && w.boss.art == BA::Wichtelturm && w.boss.z == BZ::Auftritt && w.boss.t % 9 == 6)
         ton::spiel(K::Plopp, .7f, 0, .8f + w.boss.t * .006f);

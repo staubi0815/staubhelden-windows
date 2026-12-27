@@ -137,6 +137,18 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (e.nach.x > .5f) nein('S', "Nach dem Läuten schneller weg!");
             break;
         case EA::BtSteckt: alle("Sie steckt fest! Hinten draufhauen!"); break;
+        case EA::PsErwischt:
+            if (wer < 0) antworte(-1, false, 'S', "Einer hat gewackelt! Alle stillstehen", e.pos, 3.4f);
+            else nein('S', "Erwischt! Früher loslassen");
+            break;
+        case EA::PsBringt: ja('S', "Weich! Das gefällt ihm"); break;
+        case EA::PsFertig: alle("Er schmatzt und lächelt!"); break;
+        case EA::DeckeFasst: ja('Y', "Festhalten und zusammen ziehen!"); break;
+        case EA::DeckeSpannt: nein('Y', "Straff! Erst muss der andere nach"); break;
+        case EA::IgelPieks: hart(wer, "Pieks! Erst müssen die Stacheln weg"); break;
+        case EA::IgelSchiesst:
+            if (const int i = antwortNah(w, e.pos, 5.5f); i >= 0 && w.sp[size_t(i)].y > .3f) antworte(i, true, 'B', "Drübergesprungen!", w.sp[size_t(i)].pos);
+            break;
         case EA::GkZuDick: nein('S', "Zu schwer! Noch ein Hut daneben"); break;
         case EA::SchwarmFaellt: alle("Sie liegen! Draufhauen!"); break;
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;

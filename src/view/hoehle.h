@@ -81,11 +81,11 @@ static void hlBild(const Welt& w) {
         const int seit = w.takt - moSpuck[size_t(i)].seit;
         if (seit >= 0 && seit < 60) hlOlli(moSpuck[size_t(i)].pos, -.12f - 1.1f * stGlatt(std::max(0.f, float(seit - 26) / 34)), moSpuck[size_t(i)].dreh, 1.25f, T);
     }
-    buAussen(w), pgBild(w), gbBild(w);
+    buAussen(w), pgBild(w), gbBild(w), psBild(w);
 }
 static void hlBoden(const Welt& w) {
     if (!w.plan.hoehle || vonVorn(w)) return;
-    pgBoden(w), gbBoden(w);
+    pgBoden(w), gbBoden(w), psBoden(w);
     const float T = w.takt;
     for (size_t k = 0; k + 1 < w.plan.blatt.size() && k + 1 < moTief.size(); k++) {  // zwischen den Steinen liegt das Licht
         const auto &a = w.plan.blatt[k], &b = w.plan.blatt[k + 1];
@@ -133,10 +133,12 @@ static void hlTakt(const Welt& w) {
     }
     for (auto& g : w.ge)
         if (g.lebt && g.art == Art::Schwarm && g.starr > 0 && w.takt % 9 == 0 && imBlick(g.pos, 26)) plus(FA::Stern, g.pos + V2{(zf() - .5f) * 1.6f, (zf() - .5f)}, .7f, .28f, 26, GOLDGELB, {0, .025f, 0});
-    buTakt(w), pgTakt(w), gbTakt(w);
+    buTakt(w), pgTakt(w), gbTakt(w), psTakt(w);
 }
 static void hlKamera(const Welt& w, V2& ziel, float& weit) {
-    if (!w.plan.hoehle || w.kampf >= 0) return;
+    if (!w.plan.hoehle) return;
+    psKamera(w, ziel, weit);
+    if (w.kampf >= 0) return;
     gbKamera(w, ziel, weit);
     for (auto& p : w.sp)
         if (p.aktiv && w.riesenPilz(p.pos) >= 0) return void((ziel.z -= 1.6f, weit = std::max(weit, 29.f)));  // so hoch, wie sie dort fliegen, reicht das Bild sonst nicht
@@ -149,8 +151,8 @@ static void hlKamera(const Welt& w, V2& ziel, float& weit) {
 static void hlZeichen(const Welt& w) {
     if (!w.plan.hoehle) return;
     if (buBlende > .01f) DrawRectangle(0, 0, 1280, 720, {22, 14, 40, (unsigned char)(255 * std::min(1.f, buBlende))});
-    pgZeichen(w), gbZeichen(w);
-    if (w.wahlZeit || w.gewonnen || gkInnen(w)) return;
+    pgZeichen(w), gbZeichen(w), psZeichen(w);
+    if (w.wahlZeit || w.gewonnen || gkInnen(w) || psInnen(w)) return;
     if (buInnen(w)) return buZeichen(w);
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
@@ -184,7 +186,7 @@ static bool hlDorf(const std::string& wer, const std::string& tut, V2 p, float d
 }
 static bool hlEreignis(const Welt& w, const Ereignis& e) {
     if (!w.plan.hoehle) return false;
-    if (buEreignis(w, e) || gbEreignis(w, e)) return true;
+    if (buEreignis(w, e) || gbEreignis(w, e) || psEreignis(w, e)) return true;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3), k = int(e.wert);
     switch (e.art) {
@@ -216,7 +218,7 @@ static bool hlEreignis(const Welt& w, const Ereignis& e) {
 template <class S, class G>
 static void hoehleKulisse(const LevelPlan& p, V2 a, V2 b, Zufall& z, S setzt, G geh) {
     auto setz = [&](const char* n, float x, float y, float dreh, float gr, float hoch) {
-        if (gbFrei(p, x, y)) setzt(p.pilze ? pgStatt(n, z.n()) : p.gleis.empty() ? n : gbStatt(n, z.n()), x, y, dreh, gr, hoch);
+        if (gbFrei(p, x, y) && psFrei(p, x, y)) setzt(p.pilze ? pgStatt(n, z.n()) : p.schafe ? psStatt(n, z.n()) : p.gleis.empty() ? n : gbStatt(n, z.n()), x, y, dreh, gr, hoch);
     };
     const auto L = strandLand(p);
     const float ab = p.hoehleAb < 1e8f ? p.hoehleAb : -1e9f;

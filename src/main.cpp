@@ -18,7 +18,7 @@
 #include <rlgl.h>
 #include <stdexcept>
 using namespace sim;
-enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung };
+enum class Bildschirm { Titel, Menue, Karte, Dorf, Laden, Vorher, Spiel, Nachher, Ergebnis, Spiele, SpielStufen, SpielErgebnis, Arena, ArenaErgebnis, Optionen, Messung, Erfolge };
 // Je Ort drei Sekunden mit jeder Einstellung. einzeln: nach jedem Malschritt auf die Grafik warten und die Zeiten notieren
 struct MessPunkt {
     const char *name, *ort;  // Level, leer: 20 Gegner auf dem Kampfplatz
@@ -166,10 +166,34 @@ static std::vector<SpielFeld> spielFelder(const std::vector<MiniSpiel>& m, const
     std::vector<SpielFeld> f;
     for (auto& q : m) {
         SpielFeld k{int(q.art), q.level[0] == 'S' || s.geschafft(q.level), q.level, {}, {}};
-        for (int st = 0; st < STUFEN; st++) k.best[size_t(st)] = s.wert(wertName(q.art), st), k.sterne[size_t(st)] = s.wert(wertStamm(q.art) + "_s", st);
+        for (int st = 0; st < STUFEN; st++) k.best[size_t(st)] = s.wert(wertName(q.art), st), k.sterne[size_t(st)] = s.wertAuf(wertStamm(q.art) + "_s", st);  // schwerer geschafft zählt auch leichter
         f.push_back(k);
     }
     return f;
+}
+static ErfolgBild erfolge(const std::vector<MiniSpiel>& m, const stand::Stand& s, int reiter) {
+    ErfolgBild b;
+    b.reiter = reiter;
+    if (reiter == 0) {
+        const auto f = felder(s);
+        std::string welt;
+        for (size_t i = 0; i < f.size(); i++) {
+            if (!f[i].gebaut) continue;
+            if (karte.stationen[i].welt != welt) b.zeilen.push_back({"", welt = karte.stationen[i].welt, true, true, {}, {}});
+            ErfolgZeile z{f[i].nummer, f[i].name, false, f[i].offen, {}, {}};
+            if (auto l = s.level.find(f[i].nummer); l != s.level.end())
+                for (int k = 0; k < STUFEN; k++) z.sterne[size_t(k)] = l->second.auf(k);
+            b.zeilen.push_back(z);
+        }
+    } else if (reiter == 1)
+        for (auto& q : spielFelder(m, s)) {
+            ErfolgZeile z{"", viewSpielTitel(q.bild), false, q.offen, {}, {}};
+            for (size_t k = 0; k < 4; k++) z.sterne[k] = (1 << q.sterne[k]) - 1, z.best[k] = viewRekord(q.bild, q.best[k]);
+            b.zeilen.push_back(z);
+        }
+    else
+        for (int k = 0; k < STUFEN; k++) b.wellen[size_t(k)] = s.wertAuf("arena", k);
+    return b;
 }
 // Das Dorf, wie es nach diesem Spielstand aussieht: Es wohnt dort, wer schon befreit ist
 static LevelPlan dorfJetzt(const stand::Stand& s) {
@@ -1072,6 +1096,19 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(1787, "gb12-laeutet", nach(12, 12)), mach(1788, "gb13-faehrt", nach(13, 8)), mach(1789, "gb14-steckt", nach(14, 60)), mach(1790, "gb15-brocken", nach(15, 30)), mach(1791, "gb16-dreht", nach(16, 3)), mach(1792, "gb17-taucht", nach(17, 40)), mach(1793, "gb18-hoch", nach(18, 5)), mach(1794, "gb19-schicht", nach(19, 80)), mach(1795, "gb20-nurfels", nach(20, 8)), mach(1796, "gb21-kampflore", nach(21, 40)), mach(1797, "gb22-rums2", nach(8, 60));
             mach(1798, "gb23-berta", w.bossKampf() && w.boss.t == 40);
             for (int k = 0; k < 20; k++) mach(1800 + k, TextFormat("gb%d-weg", k + 24), w.kampf < 0 && w.sp[0].pos.x > 4 + 16.f * float(k));
+        }
+        if (w.plan.schafe) {
+            static std::array<int, 24> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::HerdeKlingelt), merk(1, q.art == EA::HerdeLos), merk(2, q.art == EA::TraumSchlaeft), merk(3, q.art == EA::IgelRollt), merk(4, q.art == EA::IgelSchiesst), merk(5, q.art == EA::IgelWieder), merk(6, q.art == EA::DeckeFasst), merk(7, q.art == EA::DeckeSpannt), merk(8, q.art == EA::ZweiOffen);
+                merk(9, q.art == EA::PsRunde), merk(10, q.art == EA::PsGleich), merk(11, q.art == EA::PsStill), merk(12, q.art == EA::PsErwischt), merk(13, q.art == EA::PsBringt), merk(14, q.art == EA::PsTeddy), merk(15, q.art == EA::PsFertig), merk(16, q.art == EA::IgelPieks);
+            }
+            for (int i = 0; i < 4; i++) merk(17, w.sp[size_t(i)].aktiv && w.kampf < 0 && w.schafMit[size_t(i)] >= 0);
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1820, "ps0-klingelt", nach(0, 50)), mach(1821, "ps1-herde", nach(1, 90)), mach(1822, "ps2-schlaeft", nach(2, 40)), mach(1823, "ps3-rollt", nach(3, 30)), mach(1824, "ps4-schiesst", nach(4, 14)), mach(1825, "ps5-nackt", nach(4, 80)), mach(1826, "ps6-decke", nach(6, 60)), mach(1827, "ps7-straff", nach(7, 5)), mach(1828, "ps8-warm", nach(8, 30));
+            mach(1829, "ps9-start", nach(9, 60)), mach(1830, "ps10-gleich", nach(10, 40)), mach(1831, "ps11-still", nach(11, 40)), mach(1832, "ps12-erwischt", nach(12, 10)), mach(1833, "ps13-bringt", nach(13, 8)), mach(1834, "ps14-teddy", nach(14, 200)), mach(1835, "ps15-fertig", nach(15, 60)), mach(1836, "ps16-reitet", nach(17, 70)), mach(1837, "ps17-pieks", nach(16, 3));
+            for (int k = 0; k < 22; k++) mach(1840 + k, TextFormat("ps%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > 4 + 15.f * float(k));
         }
         if (w.plan.hoehle && w.plan.nummer == "9-1") {
             static std::array<int, 20> am{};
@@ -2244,12 +2281,29 @@ static int ablaeufe(const std::string& nur) {
 
 // Für die Auswahl: jedes Spiel mitten im Geschehen, ohne Anzeige. tools/spielbilder.py macht daraus assets/fertig/spiele.png
 static int spielBilder() {
+    {
+        stand::Stand s;
+        for (auto& q : karte.stationen)
+            if (q.nummer < "7-3") s.merke(q.nummer, {true, q.ort.x > 0, q.nummer[2] % 2 == 0}, q.nummer < "2-3" ? 2 : q.nummer < "4-1" ? 1 : 0);
+        s.merke("1-1", {true, true, true}, 3), s.merke("1-2", {true, true, false}, 3);
+        s.arenaMerke(0, 31), s.arenaMerke(1, 24), s.arenaMerke(2, 7);
+        for (auto& m : miniSpiele())
+            if (m.level < "5-1") {
+                const int g = int(m.art) % 3;
+                s.sterneMerke(wertStamm(m.art), g, 1 + g), s.best[wertName(m.art)][size_t(g)] = wertRegel(m.art).art == WA::Zeit ? 3000 + g * 700 : 30 + g * 9;
+            }
+        for (int k = 0; k < 4; k++) {
+            auto b = erfolge(miniSpiele(), s, k == 3 ? 0 : k);
+            b.oben = k == 3 ? int(b.zeilen.size()) - ERFOLG_ZEILEN : 0;
+            zweimal(("spiele-7-erfolge-" + std::to_string(k)).c_str(), [&] { viewErfolge(b, 1.f); });
+        }
+    }
     for (auto& m : miniSpiele()) {
         waehle(m.level);
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Gluehkinder ? 700 : m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Pst ? 620 : m.art == SA::Gluehkinder ? 700 : m.art == SA::Buddeln ? 520 : m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {
@@ -2706,8 +2760,10 @@ int main(int c, char** v) {
     std::array<Knoepfe, 4> k, a;
     Einstellung e;
     Stufe stufe = Stufe::Mittel;
-    int modus = 0;       // im Menü gewählt: 0 Abenteuer, 1 Minispiele, 2 Arena
-    bool arena = false;  // modus 2
+    int modus = 0;       // im Menü gewählt: M_ABENTEUER …
+    int erReiter = 0, erOben = 0;  // Erfolge: Seite und erste Zeile
+    double erHalten = 0;           // so lange wird schon geblättert
+    bool arena = false;  // M_ARENA
     const auto minis = miniSpiele();
     int miniWahl = 0, mini = -1;  // gewählt und gerade gespielt, -1: Abenteuer oder Arena
     bool miniNeu = false;
@@ -3093,7 +3149,7 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Menue) {
             pfHaelften();
             auto frei = [&](int h) { return arena || st.frei(h); };  // in der Arena darf man jeden ausprobieren
-            bool optAuf = false;
+            bool optAuf = false, erfAuf = false;
             for (int i = 0; i < 4; i++) {
                 auto& p = platz[i];
                 if (p.dabei && !p.computer && fort[i] > 1)
@@ -3106,8 +3162,8 @@ int main(int c, char** v) {
                                 p.held = (p.held + d) % HELDEN;
                             while (!frei(p.held));
                 }
-                if (neu(i, A) && modus == 3)
-                    optAuf = true;
+                if (neu(i, A) && modus >= M_ERFOLGE)
+                    (modus == M_ERFOLGE ? erfAuf : optAuf) = true;
                 else if (neu(i, A)) {
                     if (!p.dabei || p.computer) {
                         p = {true, false, false, st.platz[i].held, st.platz[i].engel};
@@ -3124,7 +3180,7 @@ int main(int c, char** v) {
                 }
                 auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.6f || q.spiel.kreuz == 0; };
                 auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .6f || q.spiel.kreuz == 2; };
-                modus = (modus + neu(i, runter) + 3 * neu(i, hoch)) % 4, arena = modus == 2;
+                modus = (modus + neu(i, runter) + (MENUE - 1) * neu(i, hoch)) % MENUE, arena = modus == M_ARENA;
                 // Schutzengel erst beim Loslassen und nur mit der Taste allein: L+R und SL+SR trennen und verbinden Hälften
                 bool r = k[i].schulterR, l = k[i].schulterL;
                 if (r && !a[i].schulterR) engelTaste[i] = true;
@@ -3167,14 +3223,16 @@ int main(int c, char** v) {
                 }
             if (optAuf)
                 zuOptionen();
-            else if (wo == Bildschirm::Menue && mensch && alle && modus != 3) {
+            else if (erfAuf)
+                wo = Bildschirm::Erfolge, seiteAb = jetzt, erReiter = erOben = 0, ton::spiel(ton::K::Knopf);
+            else if (wo == Bildschirm::Menue && mensch && alle && modus < M_ERFOLGE) {
                 for (int i = 0; i < 4; i++)
                     if (platz[i].dabei && !platz[i].computer)
                         st.platz[i].held = platz[i].held, st.platz[i].engel = platz[i].engel;
                 sichern();
                 if (arena)
                     zurArena();
-                else if (modus == 1)
+                else if (modus == M_SPIELE)
                     zurAuswahl();
                 else
                     zurKarte();
@@ -3216,6 +3274,25 @@ int main(int c, char** v) {
                 start();
                 wo = Bildschirm::Vorher;
             }
+        } else if (wo == Bildschirm::Erfolge) {
+            auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
+            auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
+            auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.5f || q.spiel.kreuz == 0; };
+            auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .5f || q.spiel.kreuz == 2; };
+            if (const int d = einer(re) - einer(li)) erReiter = (erReiter + d + 3) % 3, erOben = 0, ton::spiel(ton::K::Knopf, .6f);
+            const auto b0 = erfolge(minis, st, erReiter);
+            bool h = false, r = false;
+            for (auto& q : k) h |= hoch(q), r |= runter(q);
+            int schritt = einer(runter) - einer(hoch);
+            const double davor = erHalten;
+            erHalten = h != r ? erHalten + dt : 0;  // gehalten läuft es weiter
+            if (!schritt && erHalten > .4 && int(erHalten / .08) != int(davor / .08)) schritt = r ? 1 : -1;
+            const int neuOben = std::clamp(erOben + schritt, 0, std::max(0, int(b0.zeilen.size()) - ERFOLG_ZEILEN));
+            if (neuOben != erOben) erOben = neuOben, ton::spiel(ton::K::Tick, .35f);
+            auto b = b0;
+            b.oben = erOben;
+            viewErfolge(b, float(jetzt));
+            if (jetzt - seiteAb > .3 && einer(B)) zumMenue();
         } else if (wo == Bildschirm::Spiele) {
             const auto f = spielFelder(minis, st);
             const int n = int(f.size()), davor = miniWahl;

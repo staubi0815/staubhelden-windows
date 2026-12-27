@@ -39,6 +39,8 @@ static Vorstellung vorstellung(int art) {
             return {"Fledermausschwärme!", "Jeder Hieb geht hindurch. Schlagt einen Kristall an, dann plumpsen sie herunter: draufhauen!"};
         case Art::Schnecke:
             return {"Tropfsteinschnecken!", "Läuft euch ein Schatten nach? Lauft weg! Steckt sie kopfüber fest: draufhauen!"};
+        case Art::Igel:
+            return {"Kristalligel!", "Von außen piekst er nur! Springt über die Stacheln. Danach ist er nackt: draufhauen!"};
         case Art::Maulwurf:
             return {"Karrenmaulwürfe!", "Von vorn prallt alles ab! Rennt einer los: zur Seite. Kippt die Karre um: draufhauen!"};
         case Art::Nebelgeist:

@@ -352,6 +352,16 @@ void takt(const Welt& w) {
             case EA::RiesenLandet: rings(e.pos, 3.5f, .25f, .05f, 7); break;
             case EA::RiesenFliegt: alle(.35f, .2f, 18); break;
             case EA::SchneckeFaellt: rings(e.pos, 5, .4f, .1f, 12); break;
+            case EA::HerdeLos: rings(e.pos, 10, .05f, .15f, 12); break;
+            case EA::IgelRollt: rings(e.pos, 5, .05f, .25f, 20); break;
+            case EA::IgelSchiesst: rings(e.pos, 6, .2f, .3f, 9); break;
+            case EA::IgelPieks: nur(e.wert, .1f, .4f, 5); break;
+            case EA::DeckeFasst: nur(e.wert, .2f, .15f, 5); break;
+            case EA::DeckeSpannt: nur(e.wert, .35f, .1f, 10); break;
+            case EA::PsStill: alle(.25f, .1f, 8); break;
+            case EA::PsErwischt: e.wert < 0 ? alle(.5f, .2f, 16) : nur(e.wert, .5f, .2f, 16); break;
+            case EA::PsBringt: nur(e.wert, .1f, .3f, 9); break;
+            case EA::PsFertig: alle(.3f, .25f, 26); break;
             case EA::LoreKlingelt: rings(e.pos, 9, .04f, .2f, 10); break;
             case EA::LoreRollt: rings(e.pos, 12, .22f, .05f, 40); break;
             case EA::LorePlatt: nur(e.wert, .6f, .2f, 16); break;

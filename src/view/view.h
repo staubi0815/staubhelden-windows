@@ -43,6 +43,7 @@ struct KartenFeld {  // eine Station auf der Levelkarte
 void viewKarte(const sim::Karte& k, const std::vector<KartenFeld>& f, int wahl, const std::array<Platz, 4>& p,
                const Einstellung& e, float zeit, float dt, bool sofort, int dorf = 0, float schloss = 99, float torAuf = 99);  // dorf: 1 offen, 2 mit Neuem. schloss: so lange ist es her, dass jemand gegen das nächste Schloss lief. torAuf: so lange, dass ein Sterntor aufging
 void viewTitel(const Einstellung& e, float zeit, int art);  // Startbild. art: 0 kein Controller da, 1 ja, 2 nur das Bild fürs Symbol
+enum { M_ABENTEUER, M_SPIELE, M_ARENA, M_ERFOLGE, M_OPTIONEN, MENUE };  // Zeilen im Hauptmenü
 void viewMenue(const std::array<Platz, 4>& p, sim::Stufe s, const std::string& abenteuer, int modus,
                const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit);
 struct SpielFeld {  // ein Minispiel in der Auswahl
@@ -53,6 +54,21 @@ struct SpielFeld {  // ein Minispiel in der Auswahl
 };
 void viewSpiele(const std::vector<SpielFeld>& f, int wahl, float zeit);
 void viewSpielStufen(const SpielFeld& f, sim::Stufe s, float zeit);  // Seite zu einem Spiel: vier Stufen, was zählt, was schwerer wird
+struct ErfolgZeile {
+    std::string nummer, name;          // ohne Nummer und mit kopf: Überschrift einer Welt
+    bool kopf = false, offen = false;  // offen: schon einmal so weit gewesen
+    std::array<int, 4> sterne{};       // je Stufe: 1 geschafft, 2, 4 die beiden anderen Sterne
+    std::array<std::string, 4> best{};  // Minispiele: der Rekord darunter
+};
+struct ErfolgBild {
+    int reiter = 0, oben = 0;  // 0 Kampagne, 1 Minispiele, 2 Wellen. oben: erste sichtbare Zeile
+    std::vector<ErfolgZeile> zeilen;
+    std::array<int, 4> wellen{};
+};
+constexpr int ERFOLG_ZEILEN = 9;  // so viele passen ins Bild
+void viewErfolge(const ErfolgBild& b, float zeit);
+const char* viewSpielTitel(int spiel);
+std::string viewRekord(int spiel, int wert);  // Zeit oder Punkte als Text, leer: noch keiner
 void viewArena(int best, int weiter, int leben, sim::Stufe s, float zeit);  // Startseite. best: so viele Wellen geschafft, weiter: gespeichert ab dieser Welle oder 0
 void viewArenaErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int best, int vorher);  // vorher: Rekord vor diesem Lauf
 void viewSpielErgebnis(const sim::Welt& w, const Einstellung& e, float zeit, int spiel, int best, bool neu);  // best: Rekord vor oder nach diesem Lauf

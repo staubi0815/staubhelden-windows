@@ -19,6 +19,7 @@ static float kopf(const Gegner& g) {
            : g.art == Art::Kroete                                ? (kroeteRund(g) ? 2.2f : 1.4f * std::max(1.f, g.mal))
            : g.art == Art::Schwarm                               ? (g.starr > 0 ? 1.1f : 2.5f)
            : g.art == Art::Schnecke                              ? 2.9f
+           : g.art == Art::Igel                                  ? 1.9f
            : g.art == Art::Maulwurf                              ? 2.4f
            : g.art == Art::Nebelgeist                            ? (g.gross ? 3.1f : 1.95f)
            : g.art == Art::Kroko                                 ? 1.9f
@@ -249,7 +250,7 @@ static void aepfelBild(const Welt& w) {
 // Dorfleute sind Holzfiguren: sie wippen, hüpfen und winken im Ganzen
 static bool schneeDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);  // schnee.h
 static bool dorfBild(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
-    if (gbDorf(wer, tut, p, dreh, zeit) || riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit) || qkDorf(wer, tut, p, dreh, zeit) || pgDorf(wer, tut, p, dreh, zeit) || hlDorf(wer, tut, p, dreh, zeit) || hsDorf(wer, tut, p, dreh, zeit) || gmDorf(wer, tut, p, dreh, zeit))
+    if (gbDorf(wer, tut, p, dreh, zeit) || psDorf(wer, tut, p, dreh, zeit) || riesenDorf(wer, tut, p, dreh, zeit) || waldDorf(wer, tut, p, dreh, zeit) || schneeDorf(wer, tut, p, dreh, zeit) || goDorf(wer, tut, p, dreh, zeit) || esDorf(wer, tut, p, dreh, zeit) || glDorf(wer, tut, p, dreh, zeit) || wsDorf(wer, tut, p, dreh, zeit) || moDorf(wer, tut, p, dreh, zeit) || nbDorf(wer, tut, p, dreh, zeit) || qkDorf(wer, tut, p, dreh, zeit) || pgDorf(wer, tut, p, dreh, zeit) || hlDorf(wer, tut, p, dreh, zeit) || hsDorf(wer, tut, p, dreh, zeit) || gmDorf(wer, tut, p, dreh, zeit))
         return true;
     if (wer == "leuchtturm") return stelle(T_LT_TURM, p, 0, -.18f, .62f), true;  // weit hinten am Ufer
     int was = wer == "oma" ? T_OMA : wer == "fiete" ? T_FIETE : wer == "moewe" ? T_MOEWE : wer == "flaschenpost" ? T_FLASCHENPOST : wer == "linse" ? T_LINSE : wer == "fietekarren" ? T_SG_KARREN : -1;

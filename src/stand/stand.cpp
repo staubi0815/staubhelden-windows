@@ -8,6 +8,16 @@ using json = nlohmann::json;
 constexpr int FASSUNG = 1;
 static const std::string KOPF = "lichtental ";
 
+int Level::auf(int schwer) const {
+    int n = 0;
+    for (size_t s = size_t(std::clamp(schwer, 0, 3)); s < je.size(); s++) n |= je[s];
+    return n;
+}
+int Stand::wertAuf(const std::string& eintrag, int schwer) const {
+    int n = 0;
+    for (int s = std::clamp(schwer, 0, 3); s < 4; s++) n = std::max(n, wert(eintrag, s));
+    return n;
+}
 int Stand::noten() const {
     return int(std::count_if(level.begin(), level.end(), [](auto& l) { return l.second.ziele[1]; }));
 }
@@ -18,8 +28,8 @@ bool Stand::geschafft(const std::string& nummer) const {
 void Stand::allesOffen(const std::string& nummer) {
     if (nummer.size() != 3 || nummer[0] < '1' || nummer[0] > '9') return;
     auto& l = level[nummer];
-    l.geschafft = true;
-    if (nummer[0] < '7') l.ziele = {true, true, true};
+    l.geschafft = true, l.je[0] |= 1;
+    if (nummer[0] < '7') l.ziele = {true, true, true}, l.je[0] = 7;
     if (!tor[0]) tor = {true, true, true}, diamanten = std::max(diamanten, 2000);
 }
 bool Stand::frei(int held) const { return held < 3 || (held == 3 ? geschafft("2-5") : geschafft("4-5")); }
@@ -92,7 +102,7 @@ int Stand::kleider() const {
 }
 void Stand::merke(const std::string& nummer, const std::array<bool, 3>& ziele, int schwer) {
     auto& l = level[nummer];
-    for (int i = 0; i < 3; i++) l.ziele[i] = l.ziele[i] || ziele[i];
+    for (int i = 0; i < 3; i++) l.ziele[i] = l.ziele[i] || ziele[i], l.je[size_t(std::clamp(schwer, 0, 3))] |= ziele[i] << i;
     if (ziele[0]) l.geschafft = true, l.stufe = std::max(l.stufe, schwer);
 }
 bool Stand::rekord(const std::string& spiel, int schwer, int takte) {
@@ -142,7 +152,7 @@ static std::string summe(const std::string& t) {  // FNV-1a
 std::string alsText(const Stand& s) {
     json j{{"fassung", FASSUNG},   {"zaehler", s.zaehler}, {"stufe", s.stufe},        {"musik", s.musik},
            {"zuletzt", s.zuletzt}, {"gesehen", s.gesehen}, {"level", json::object()}, {"platz", json::array()}};
-    for (auto& [n, l] : s.level) j["level"][n] = {{"geschafft", l.geschafft}, {"ziele", l.ziele}, {"stufe", l.stufe}};
+    for (auto& [n, l] : s.level) j["level"][n] = {{"geschafft", l.geschafft}, {"ziele", l.ziele}, {"stufe", l.stufe}, {"je", l.je}};
     for (auto& p : s.platz)
         j["platz"].push_back({{"held", p.held}, {"wahl", p.wahl}, {"engel", p.engel}, {"kleid", p.kleid}, {"tasche", p.tasche}, {"item", p.item}});
     j["best"] = s.best;
@@ -167,7 +177,16 @@ std::optional<Stand> ausText(const std::string& t) {
         s.zuletzt = j.at("zuletzt");
         s.gesehen = std::clamp(j.value("gesehen", 0), 0, KLEIDER);  // gibt es seit 0.14
         for (auto& [k, v] : j.at("level").items())
-            s.level[k] = {v.at("geschafft"), v.at("ziele"), std::clamp(v.at("stufe").get<int>(), -1, 3)};
+{
+            auto& l = s.level[k] = {v.at("geschafft"), v.at("ziele"), std::clamp(v.at("stufe").get<int>(), -1, 3), {}};
+            if (auto je = v.find("je"); je != v.end()) {
+                for (size_t n = 0; n < je->size() && n < l.je.size(); n++) l.je[n] = je->at(n).get<int>() & 7;
+                continue;
+            }
+            // Bis 0.63 stand nur da, wie schwer es höchstens war, die Sterne kamen aus allen Stufen zusammen. Sie zählen darum höchstens für Mittel
+            if (l.geschafft) l.je[size_t(std::max(0, l.stufe))] |= 1;
+            for (int i = 0; i < 3; i++) l.je[size_t(std::clamp(l.stufe, 0, 1))] |= l.ziele[size_t(i)] << i;
+        }
         if (auto b = j.find("best"); b != j.end())  // seit 0.34
             for (auto& [k, v] : b->items())
                 for (size_t n = 0; n < v.size() && n < 4; n++) s.best[k][n] = std::max(0, v[n].get<int>());

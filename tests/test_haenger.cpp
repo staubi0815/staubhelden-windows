@@ -25,7 +25,7 @@ static std::string lies(const std::string& p) {
 static const char* SN[] = {"Kampf",    "Tennis", "Billard",   "Katapult", "Talfahrt", "Ritt",     "Krake",
                            "Busch",    "Bruecke", "Schlitten", "Licht",    "Rollen",   "Schlacht", "Glocken",
                            "Fussball", "Wuermchen", "Scheibe", "Kugel",
-                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne", "Sumo", "Zaehne", "Buddeln", "Gluehkinder"};
+                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne", "Sumo", "Zaehne", "Buddeln", "Gluehkinder", "Pst"};
 static std::string name(int k) {
     auto& q = plan.kampf[k];
     std::string s = q.boss != BA::Keiner ? "Boss " + std::to_string(int(q.boss)) : SN[int(q.spiel)];
@@ -70,7 +70,7 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
     if (plan.moor && plan.uferBei(x.sp[i].pos) < 0)  // auf den Seerosen stünden sie sonst alle mit auf seinem Blatt, und es wäre voll
         for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
     for (size_t k = 0; k < x.zwei.size(); k++)  // eine Aufgabe für zwei: auf die Untätigen kann er nicht zählen, er fängt allein an und wartet auf das Glühwürmchen
-        if (!x.zwei[k].offen && (std::fabs(plan.zwei[k].ort.x - x.sp[i].pos.x) < 16 || (plan.zwei[k].art == 7 && x.sp[i].pos.x > plan.zwei[k].griff[0].x - 8 && x.sp[i].pos.x < plan.zwei[k].ort.x)))
+        if (!x.zwei[k].offen && (std::fabs(plan.zwei[k].ort.x - x.sp[i].pos.x) < 16 || (plan.zwei[k].art >= 7 && x.sp[i].pos.x > plan.zwei[k].griff[0].x - 8 && x.sp[i].pos.x < plan.zwei[k].ort.x)))
             for (int q = faulAb; q < faulBis; q++) c.sp[q].aktiv = c.sp[q].aktiv && q == i;
     for (auto& q : plan.seil)  // am Seil genauso
         if (x.sp[i].pos.x > q.f.a.x - 5 && x.sp[i].pos.x < q.f.b.x + 9)
@@ -88,7 +88,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance
@@ -153,6 +153,8 @@ int main(int c, char** v) {
                         printf("  bei Kampf %d geschafft %d Weg %d", x.kampf + 1, x.kampfZahl, x.wegNr);
                         for (auto& p : x.sp)
                             if (p.aktiv) printf(" (%.1f %.1f z%d)", p.pos.x, p.pos.z, int(p.z));
+                        for (auto& g : x.ge)
+                            if (g.lebt) printf(" Gegner %d (%.1f %.1f z%d zahl%d leben%d)", int(g.art), g.pos.x, g.pos.z, int(g.z), int(g.zahl), g.leben);
                     }
                     puts("");
                 }

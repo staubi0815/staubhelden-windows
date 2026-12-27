@@ -110,7 +110,7 @@ static const char* NAMEN[] = {
     "fell",      "fell-gross",    "pfahl",      "donner",    "sog",      "mut",        "eule",      "knack",
     "quak",      "robbe",         "pluff",      "rutsch",    "schelle",  "sturm",      "fauchen",   "pfft",
     "pust",      "tauen",         "knirsch",    "kichern",   "troete",   "klangstab",  "bimm",      "krug-bricht", "holz-bricht", "sternchen",
-    "hopp",      "tapp", "pfiff", "pfeife", "miau", "muh", "maeh", "wuff", "richtig", "daneben"};
+    "hopp",      "tapp", "pfiff", "pfeife", "miau", "muh", "maeh", "wuff", "richtig", "daneben", "schnarch"};
 static_assert(std::size(NAMEN) == size_t(K::Zahl));
 const char* name(K k) { return NAMEN[int(k)]; }
 
@@ -506,6 +506,9 @@ static Probe baue(K k) {
         case K::Wuff:
             for (float t : {0.f, .24f}) b.tonn(t, .14f, 340, 170, 1, 1, .008f).rausch(t, .1f, 1200, 500, .45f, .6f, .008f);
             return b.fertig(.55f);
+        case K::Schnarch:  // sägt tief ein und pfeift hoch wieder aus
+            for (int i = 0; i < 13; i++) b.tonn(i * .042f, .05f, 74 + i * 2.4f, 66 + i * 2.4f, .55f + .035f * i, 2, .006f).rausch(i * .042f, .04f, 420 + i * 26, 300 + i * 20, .5f, .8f, .1f);
+            return b.tonn(.68f, .5f, 780, 420, .3f, 0, .12f, .02f).rausch(.66f, .5f, 1500, 700, .35f, .5f, .4f).fertig(.62f);
         case K::Richtig:
             return b.glocke(0, 88, .5f, .3f).glocke(.07f, 95, .7f, .5f).fertig(.42f);
         case K::Daneben:

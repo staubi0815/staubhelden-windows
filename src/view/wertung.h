@@ -58,7 +58,8 @@ static constexpr WertText WERTTEXT[SPIELE] = {
     {"Je schneller alle Kröten im Wasser sind, desto besser. Jeder eigene Plumps kostet Zeit.", "mehr Kröten, kräftigere Bauchklatscher, das Blatt wird rutschiger"},
     {"Je schneller alles blitzt und die Tuba heraus ist, desto besser. Verklebte Zähne, Wellen und Zwicker kosten Zeit.", "mehr staubige Zähne, mehr Schleime, schnellere Wellen, kürzeres Aaaa"},
     {"Je schneller alle unten sind, desto besser. Wer platt ist, verliert Zeit.", "tiefere Abschnitte, mehr Edelsteine und graue Steine, zusammen stampfen wird knapper"},
-    {"Je schneller alle im Bett sind, desto besser. Jeder Plumps ins Moos kostet zwei Sekunden.", "mehr Kinder, mehr auf einmal, kleinere Hüte"}};
+    {"Je schneller alle im Bett sind, desto besser. Jeder Plumps ins Moos kostet zwei Sekunden.", "mehr Kinder, mehr auf einmal, kleinere Hüte"},
+    {"Je schneller er zugedeckt schläft, desto besser. Jedes Erwischtwerden kostet zwei Sekunden.", "mehr Kuschelsachen, kürzeres Schnarchen, und er schaut länger hin"}};
 static_assert(WERTTEXT[SPIELE - 1].zaehlt, "je Minispiel eine Zeile");
 static const Color KRISTALL_LILA{190, 140, 255, 255}, KRISTALL_GOLD{255, 214, 96, 255};
 static void kristall2d(float x, float y, float g, bool gold) {  // geschliffener Stein mit vier Flächen

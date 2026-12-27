@@ -127,6 +127,7 @@ enum class K {
     Muh,
     Maeh,
     Wuff,
+    Schnarch,  // Opa Granit: Chrrr … püüüh
     Richtig,  // Taste im richtigen Moment: helles Bling
     Daneben,
     Zahl

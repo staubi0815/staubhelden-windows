@@ -9,6 +9,8 @@ struct Level {
     bool geschafft = false;
     std::array<bool, 3> ziele{};  // einmal erreicht bleibt erreicht, auch über mehrere Versuche
     int stufe = -1;               // schwerste geschaffte Stufe, -1 = keine
+    std::array<int, 4> je{};      // je Stufe, was dort erreicht wurde: 1 geschafft, 2 Notenblatt, 4 Aufgabe. Seit 0.64
+    int auf(int schwer) const;    // für „Erfolge": was schwerer geschafft ist, zählt auch für alles Leichtere
     bool operator==(const Level&) const = default;
 };
 constexpr int KLEIDER = 4;  // Kostüme je Held, 0 ist immer das normale
@@ -54,6 +56,7 @@ struct Stand {
     bool punkte(const std::string& spiel, int schwer, int wert);     // Minispiele, bei denen das Größere zählt, eigener Eintrag „…_p"
     bool sterneMerke(const std::string& spiel, int schwer, int n);   // „…_s"
     int wert(const std::string& eintrag, int schwer) const;         // 0: noch keiner
+    int wertAuf(const std::string& eintrag, int schwer) const;      // der größte auf dieser oder einer schwereren Stufe
     std::array<bool, 3> tor{};             // Sterntor offen: vor Welt 7, vor Welt 8. Einmal offen bleibt offen
     int diamanten = 0;                     // gemeinsame Kasse
     std::array<int, STEINE> steine{};      // gekaufte Stufe je Kraftstein, gilt für alle Helden

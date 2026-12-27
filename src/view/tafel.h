@@ -502,6 +502,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                          {"", "Der helle Fleck am Boden zeigt, wo es landet"},
                                          {"", "Fällt eins ins Moos, klettert es zurück und kommt noch mal"}}}};
     if (nr == int(SA::Gluehkinder)) return &KINDER[allein];
+    static const Anleitung PST[] = {{"Pst!",
+                                     "Bringt Opa Granit seine Kuschelsachen!",
+                                     {{"S", "Schnarcht er laut: lauft! Lasst los, sobald oben „Gleich …“ steht"},
+                                      {"", "Macht er die Augen auf, muss jeder stillstehen"},
+                                      {"R", "Rennen ist schneller, aber ihr rutscht dann ein Stück weiter"}}},
+                                    {"Pst!",
+                                     "Bring Opa Granit seine Kuschelsachen!",
+                                     {{"S", "Schnarcht er laut: lauf! Lass los, sobald oben „Gleich …“ steht"},
+                                      {"", "Macht er die Augen auf, musst du stillstehen"},
+                                      {"R", "Rennen ist schneller, aber du rutschst dann ein Stück weiter"}}}};
+    if (nr == int(SA::Pst)) return &PST[allein];
     static const Anleitung ZAEHNE[] = {{"Zähneputzen!",
                                         "Putzt König Großmaul die Zähne!",
                                         {{"Y", "Am staubigen Zahn halten und schrubben, bis er blitzt"},

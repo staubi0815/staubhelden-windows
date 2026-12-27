@@ -72,6 +72,7 @@ enum class Art : uint8_t {
     Schwarm,     // Fledermausschwarm. Kein Hieb trifft ihn, erst der Klang eines Kristalls holt ihn herunter
     Schnecke,    // Tropfsteinschnecke: klebt an der Decke, fällt Haus voran und steckt dann kopfüber fest
     Maulwurf,    // Karrenmaulwurf: schiebt eine Schubkarre voll Steine, rennt geradeaus und kippt um
+    Igel,        // Kristalligel: schießt seine Stacheln ab, danach ist er nackt
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -80,7 +81,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 36;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 37;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -186,8 +187,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 55;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder, Pst };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 56;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1438,6 +1439,9 @@ struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
     bool bluete = false;
     int licht = -1;  // Welt 9: Stein dieser Lichtbrücke, nur bei Licht da
     bool pilz = false;  // 9-2: Leuchtpilz, federt jeden hoch
+    bool schaf = false;  // 9-4: Traumschäfchen, schwimmt zwischen a und b hin und her. vor: Anteil der Runde, den es voraus ist
+    V2 a, b;
+    float vor = 0;
 };
 // 9-1 Buddelschacht
 constexpr int BU_W = 14, BU_FERTIG = 130;
@@ -1575,10 +1579,43 @@ struct Berta {
     bool faehrt = false;
     float tief = 0;                                     // 1: ganz unter der Erde
 };
+// 9-4, schaefchen.cpp und pst.cpp
+constexpr int HERDE_N = 5;
+constexpr float HERDE_LUECKE = 1.5f, DK_LANG = 11, DK_SPANNT = 2.2f;
+struct HerdePlan {
+    V2 a, b;  // im Kampf hüpfen die Schäfchen von a nach b
+};
+struct Herde {
+    int t = 0;
+    float s = -1;  // so weit ist das erste, -1: keine da
+};
+struct Decke {
+    std::array<float, 2> s{}, zieht{};  // so weit ist jeder Zipfel
+    std::array<int, 2> wer{-1, -1};
+    int sagt = 0;
+};
+constexpr float PS_LANG = 28, PS_QUER = 14, PS_START = -11, PS_ZIEL = 10.4f;
+constexpr std::array<float, 2> PS_KISSEN{-3.9f, 3.2f};
+constexpr int PS_FERTIG = 170;
+enum { PS_SCHNARCHT, PS_GLEICH, PS_STILL };
+struct Pst {
+    int t = 0, z = PS_SCHNARCHT, zt = 0, dauer = 200, fertig = 0;
+    int da = 0, geholt = 0, erwischt = 0;       // so viele Sachen liegen schon in seiner Hand, so viele sind unterwegs oder da
+    std::array<int, 4> traegt{-1, -1, -1, -1};  // die wievielte Sache
+    std::array<V2, 4> v{};
+    std::array<int, 4> ruht{};                  // so lange hat er sich nicht bewegt
+    std::array<int, 4> weg{};                   // wird gerade zurückgepustet oder hüpft zum Start
+    std::array<bool, 4> heim{}, rutscht{}, faul{};  // faul: hat den Controller weggelegt, für ihn muss in dieser Runde keiner etwas holen
+    std::array<float, 4> von{}, nach{}, will{};
+    bool grosse = false;                        // der Riesenteddy
+    float teddy = PS_START, teddyV = 0, teddyVon = 0, teddyNach = 0;
+    int teddyT = 0;
+};
 // Ab Level 31, sturm.cpp: Aufgaben, die nur zwei schaffen
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 8 Decke: griffe die beiden Zipfel, ort der eisige Atem dahinter
     // 7 Fracht: griff[0] hier steht die Lore, griff[1] vor dem Felsen, ort der Fels
     // 6 Riesenpilz: griff[0] seine Mitte vor der Schlucht, griff[1] wo sie landen, ort Mitte der Schlucht
     // 5 Quak-Echo: griffe die beiden Steine, ort das Schilftor
@@ -1917,6 +1954,8 @@ struct LevelPlan {
     std::vector<Gabel> gabel;          // 8-2: Irrlichter vor drei Gassen
     bool nebel = false;                // Schwaden über dem Boden
     std::vector<GleisPlan> gleis;      // 9-3: hier rollen Loren
+    std::vector<HerdePlan> herde;      // 9-4: hier hüpfen Schäfchen durch den Kampf
+    bool schafe = false;               // es schwimmen Schäfchen im See
     std::vector<Flaeche> stapf;        // 8-3: hier läuft das Haus über alle hinweg
     bool zuZweit() const { return sturm || !zwei.empty() || !gabel.empty() || !stapf.empty() || !gleis.empty() || hoehle; }  // ab Level 31 ist nie einer allein
     std::vector<Blatt> blatt;
@@ -2120,6 +2159,7 @@ struct Gegner {
     float rad = 0;                            // Mumie: so weit ist sie aufgezogen, 0 bis 1. Rollskorpion: so weit ist er im Bogen, zahl: 1 sticht, 2 Stachel steckt, 3 Rad, 4 auf dem Rücken
     int radTraf = 0;
     int rammt = 0;                            // von dieser Lore wurde er schon überrollt
+    int traum = 0;                            // schläft, weil ihn ein Schäfchen angehüpft hat
     bool frosch = false;                      // Schleim, der ein Staubfrosch ist: schwimmt, will zu den Steinträgern
 };
 constexpr float KAEFER_WELLE = 2.1f, MURMEL_R[4] = {0, .75f, 1.f, 1.35f};
@@ -2159,7 +2199,10 @@ V2 krokoMaul(const Gegner& g);
 bool kroeteRund(const Gegner& g);  // hat sich verschluckt, der nächste Schlag kegelt sie davon
 V2 kroeteMaul(const Gegner& g);
 bool karreVorn(const Gegner& g);  // die Schubkarre ist noch im Weg
+bool igelStachlig(const Gegner& g);  // jetzt piekst er nur
+inline bool igelNacktIst(const Gegner& g) { return g.art == Art::Igel && g.zahl == 3 && g.z == GZ::Pause; }
 inline bool karreHin(const Gegner& g) { return g.art == Art::Maulwurf && g.zahl == 3 && g.z == GZ::Pause; }  // umgekippt, er bleibt sitzen
+inline bool wehrlos(const Gegner& g) { return karreHin(g) || igelNacktIst(g); }  // ein Treffer kürzt das nicht ab
 bool schneckeOben(const Gegner& g);  // hängt an der Decke oder ist auf dem Weg
 bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
@@ -2241,6 +2284,8 @@ struct Gefahr {
     bool sessel = false;          // 8-3: ein Sessel rutscht vorbei, drüberspringen geht
     bool stamm = false;           // 8-5: König Großmaul rollt wie ein Baumstamm, ebenso
     int lore = 0;                 // 9-3: zeigt den Weg der Lore auf diesem Gleis, von 1 an gezählt
+    bool stachel = false;         // 9-4: Ring aus Kristallstacheln, trifft auch Gegner
+    uint64_t gepiekst = 0;        // jeden nur einmal, als Bits
     bool brocken = false;         // 9-3: ein Brocken fällt von der Decke
     bool hicks = false;           // 8-5: etwas Verschlucktes fliegt aus seinem Maul
     bool strahl = false;          // 8-5: Zeiger, aber aus Wasser
@@ -2903,6 +2948,10 @@ enum class EA : uint16_t {
     FrachtRein, FrachtRaus, FrachtFasst, FrachtLos, FrachtRichtig, FrachtFalsch, FrachtHeu, FrachtRums, FrachtSteht,  // wert = Held, nach.x = Weiche
     KarreScharrt, KarreLos, KarreKippt, KarreHoch, KarreKlonk,  // wert = Gegner, Klonk: Held
     BtKlingt, BtDumpf, BtGanz, BtRuckelt, BtFrei, BtHilft, BtSteckt, BtRums, BtTrifft, BtHorcht, BtHoert, BtZielt, BtLos, BtRattert, BtDreht, BtSchicht, BtTaucht, BtBebt, BtHoch,  // Klingt: wert = Held, nach = {Glocke, 1 sie hört es}
+    SchafLos, HerdeKlingelt, HerdeLos, TraumSchlaeft, TraumWach,  // wert = Schäfchen, Herde oder Gegner
+    IgelRollt, IgelSchiesst, IgelKahl, IgelPieks, IgelWieder,     // wert = Gegner, Pieks: Held
+    DeckeFasst, DeckeLos, DeckeSpannt,                            // wert = Held, nach.x = Zipfel
+    PsRunde, PsGleich, PsStill, PsSchnarcht, PsErwischt, PsBringt, PsTeddy, PsFertig,  // Erwischt: wert = Held oder -1, nach.x = Kissen. Bringt: nach = {wie viele, welche}
     GkRunde, GkRaus, GkHops, GkMoos, GkBett, GkZuDick, GkHilft, GkFertig,  // Glühkinder. wert = Held oder Kind, nach = {Höhe, Kind}
     BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
@@ -3063,6 +3112,17 @@ struct Welt {
     int hebelBei(V2 p, float r) const, frHaelt(int k, int j) const, frachtHier() const;
     float frWeicheBei(int j) const;
     V2 frHebel(int k, int j) const, frOrt(int k) const;
+    std::vector<Herde> herde;  // schaefchen.cpp
+    Decke decke;
+    int schafUhr = 0;
+    std::array<int, 4> schafMit{-1, -1, -1, -1};
+    V2 schafEnde(int k, V2 bei) const, herdeOrt(int k, int nr) const, dkZipfel(int k, int g) const;
+    bool schafWartet(int k) const, herdeHuepft(int k) const, herdeKommt(int k) const, deckeComputer(int i, int k, Eingabe& e) const;
+    Pst pst;  // pst.cpp
+    bool psLaeuft() const, psComputer(int i, float koennen, Eingabe& e) const;
+    int psSoll() const;
+    float psKissen(float x) const;
+    V2 psTeddy() const;
     Berta berta;  // berta.cpp
     V2 btGlocke(int k) const, btWand(int k) const;
     int btGlockeNah(int i) const;  // diese Glocke meint er mit A
@@ -4140,6 +4200,11 @@ private:
     void fmStarten(), fmRunde(), fmFliege(int art);  // froschmaul.cpp
     void gleisTakt(), gleisZeigt(int k), frachtTakt(int k), frRaus(V2 wohin), maulwurf(int i, int ziel, float weit), maulwurfSagtAn(int i), karreKippt(int i);  // grube.cpp
     bool hebelHeld(int i, bool neuY), frachtHeld(int i, const Eingabe& e, bool neuY, bool neuB), maulwurfTreffer(int i, int held, V2 richtung, Ha art);
+    void schafTakt(), herdeTakt(), einschlaefern(int e, int dauer), traumTreffer(int i, float& f), stachelTakt(), deckeTakt(int k);  // schaefchen.cpp
+    void igel(int i, int ziel, float weit), igelSagtAn(int i), igelRollt(int i), igelNackt(int i);
+    bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
+    void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
+    bool psHeld(int i, const Eingabe& e), psSpiel();
     void btStarten(), btTakt(), btKlingt(int k, int held), btTreffer(float& f), btBohrtFest(int k), btFaehrt(int schaden);  // berta.cpp
     bool btAngriff(), btGlockeTreffer(int i, int held);
     void stapfTakt(), kzStarten(), kzTakt(), kzHinein(), kzZiehen(), kzFussFrei(), kzTreffer(int i, int schaden, float& f);  // haus.cpp

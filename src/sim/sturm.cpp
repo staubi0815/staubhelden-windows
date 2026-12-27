@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[8] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R, 0, 0}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[9] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R, 0, 0, 0}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -57,6 +57,10 @@ void Welt::zweiTakt() {
             riesenTakt(int(k));
             continue;
         }
+        if (q.art == 8) {
+            deckeTakt(int(k));
+            continue;
+        }
         if (q.art == 7) {
             frachtTakt(int(k));
             continue;
@@ -101,7 +105,8 @@ bool Welt::zweiComputer(int i, float koennen, Eingabe& e) const {
     for (size_t k = 0; k < zwei.size(); k++) {
         const auto& q = plan.zwei[k];
         if (!zwei[k].offen && q.art == 7 && p.pos.x > q.griff[0].x - 8 && p.pos.x < q.ort.x) return frachtComputer(i, int(k), e);
-        if (q.art == 7) continue;
+        if (!zwei[k].offen && q.art == 8 && p.pos.x > q.griff[0].x - 9 && p.pos.x < q.ort.x) return deckeComputer(i, int(k), e);
+        if (q.art == 7 || q.art == 8) continue;
         if (zwei[k].offen || std::fabs(q.ort.x - p.pos.x) > ZWEI_WEIT || (!gerade(p.pos, q.griff[0]) && !(q.art >= 2 && gerade(p.pos, q.griff[1])))) continue;
         if (q.art == 6 && p.pos.x > q.ort.x) continue;  // schon drüben
         if (q.art == 2) return wurfComputer(i, int(k), e);
