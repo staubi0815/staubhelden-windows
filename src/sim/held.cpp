@@ -755,6 +755,14 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (p.z != SZ::Rolle) p.graebt = p.kraftlauf = 0;  // gleich hier: Viele Minispiele kehren weiter unten vorher um
     const auto& h = w.held[int(p.held)];
     Eingabe e = roh;
+    if (p.computer && spiel.art != SA::Keins && spiel.art != SA::Fussball && spiel.art != SA::Ritt && spiel.art != SA::Billard && !gewonnen) {  // Computerfreunde entscheiden jeden Takt neu. Im Minispiel wird ihr Stick geglättet, sonst zappeln sie. Beim Fußball, beim Billard und beim Ritt kämen sie damit zu spät
+        const auto sanft = [](V2& alt, V2 neu) { return laenge(alt = alt * .75f + neu * .25f) < .02f ? alt = {} : alt; };
+        const float will = laenge(e.weg);
+        e.weg = sanft(p.ruhigWeg, e.weg);
+        if (!p.laeuft && laenge(e.weg) < std::min(.4f, .9f * will)) e.weg = {};  // erst loslaufen, wenn er wirklich weg will
+        e.ziel = laenge(e.ziel) < .02f ? p.ruhigZiel = {} : norm(sanft(p.ruhigZiel, e.ziel));
+    } else
+        p.ruhigWeg = p.ruhigZiel = {};
     const bool nurHilfe = e.hilf && !e.sprung;  // Y am großen Controller rollt und rennt nicht
     e.sprung |= e.hilf;
     float l = laenge(e.weg);
@@ -798,12 +806,13 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuR = e.renn = false;
         if (!e.hilf && blaseBei(i) < 0) neuY = e.sprung = false;
     }
-    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuR || neuY)) return;
+    if (tpLaeuft() && tpHeld(i, neuA, neuH || neuY)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
-    if (gkLaeuft() && gkHeld(i, e)) return;
+    if (gkLaeuft() && gkHeld(i, e, neuA || neuS || neuY || neuH)) return;
     if (psLaeuft() && psHeld(i, e)) return;
     if (dnLaeuft()) {  // laufen, rennen, springen, mehr braucht es nicht
         if (hopsHeld(i)) return;
+        if (!nurHilfe) neuR |= neuY, e.renn |= e.sprung;  // am kleinen Controller rennt man mit Y
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
     if (juLaeuft() && jux.art == JU_HUEPFEN && juHuepft(i, e, neuH, neuA)) return;
@@ -812,7 +821,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (jux.sahne[size_t(i)] > 60) e.weg = e.weg * .45f;
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
-    if (lrLaeuft() && lrHeld(i, e, neuA, neuH || neuR)) return;
+    if (lrLaeuft() && lrHeld(i, e, neuA, neuH)) return;
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
@@ -939,6 +948,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         ogEingabe(i, e);
     }
     if (gwLaeuft()) {  // nur laufen, springen und schießen
+        if (hopsHeld(i)) return;
         gwHeld(i, e);
         neuA = losA = neuS = neuB = neuR = neuY = false;
     }
@@ -947,6 +957,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         abHeld(i, e);
     }
     if (krLaeuft()) neuS = e.spezial = false;
+    if (nbLaeuft() && hopsHeld(i)) return;
     if (nbHeld(i, e, neuA, neuS, neuY)) {  // die Laterne im Nebel
         if (blaseBei(i) < 0) neuY = e.sprung = false;  // befreien geht auch mit der Laterne
         if (nbTraegt() == i) neuA = losA = neuS = neuB = neuR = neuH = e.angriff = e.spezial = e.renn = e.abwehr = e.hoch = false;
@@ -1397,7 +1408,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     const V2 dort = rollt ? p.pos : p.pos + p.gleit * DT;
     p.pos = dort + p.schub * DT;
     p.schub = p.schub * .86f;
-    if (drehen && p.laeuft && (!p.halten || (p.rennt && p.anvisiert < 0)) && p.z != SZ::Schild) p.blick = norm(e.weg);
+    if (drehen && p.laeuft && !(gwLaeuft() && (roh.angriff || roh.spezial)) && (!p.halten || (p.rennt && p.anvisiert < 0)) && p.z != SZ::Schild) p.blick = norm(e.weg);
     if (p.z == SZ::Schild && p.laeuft && !p.halten) p.blick = norm(p.blick + norm(e.weg) * .2f);
     const V2 wollte = p.pos, alt = stand[size_t(i)];
     imFeld(p.pos, .5f);

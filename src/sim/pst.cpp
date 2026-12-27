@@ -29,7 +29,7 @@ void Welt::psStarten() {
     hopser.fliegt.fill(0);
     int nr = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[size_t(i)].aktiv) sp[size_t(i)].pos = feldMitte() + V2{PS_START - .6f, (float(nr++) - float(spielerzahl() - 1) / 2) * 2.4f}, sp[size_t(i)].blick = {1, 0};
+        if (sp[size_t(i)].aktiv) sp[size_t(i)].pos = feldMitte() + V2{PS_START - .6f, (float(nr++) - float(spielerzahl() - 1) / 2) * 2.4f - .5f}, sp[size_t(i)].blick = {1, 0};
     spiel.runde = std::min(haltepunkt, 2) + 1;
     psRunde();
 }
@@ -156,7 +156,7 @@ bool Welt::psHeld(int i, const Eingabe& e) {
         return true;
     }
     const float l = std::min(1.f, laenge(e.weg));
-    const bool rennt = e.renn;
+    const bool rennt = e.renn || (e.sprung && !e.hilf);  // am kleinen Controller rennt man mit Y
     auto& v = s.v[n];
     if (l > .2f && !s.fertig && wellenPause <= 0) {
         const V2 soll = norm(e.weg) * (l * (rennt ? RENNT : GEHT)), d = soll - v;
@@ -190,7 +190,7 @@ bool Welt::psComputer(int i, float koennen, Eingabe& e) const {
         if (!mensch || will || s.z == PS_SCHNARCHT) e.weg = {1, 0};
         return true;
     }
-    const V2 hin{feldMitte().x + PS_ZIEL + 1, feldMitte().z + (float(i) - 1.5f) * 2};
+    const V2 hin{feldMitte().x + PS_ZIEL + 1, feldMitte().z + (float(i) - 1.5f) * 2.4f - .5f};
     if (s.traegt[n] < 0 && sp[n].pos.x - feldMitte().x > PS_ZIEL - .5f) return true;
     e.weg = norm(hin - sp[n].pos), e.renn = rennt;
     return true;

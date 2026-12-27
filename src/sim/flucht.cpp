@@ -244,7 +244,7 @@ bool Welt::fuSpiel() {
         return true;
     }
     if (s.patzer > DARF[st] * (n + 1) / 2 + 2 * s.versuch + (helfer ? 2 : 0)) {
-        s.versuch++, s.patzer = 0;
+        s.versuch += mitgemacht(), s.patzer = 0;
         const int haelt = std::max(1, HAELT[st] + (n > 2) - std::min(s.versuch, 2));
         for (auto& q : s.dinge)
             if (q.art == FU_GEROELL && q.o.x > ab) q.weg = false, q.leben = q.voll = haelt;

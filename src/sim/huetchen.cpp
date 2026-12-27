@@ -153,12 +153,12 @@ bool Welt::huSpiel() {
         nr++, wach += huDabei(i), richtig += gut && huDabei(i);
     }
     if (s.t < 24 + 20 * nr + 50) return true;
-    const bool geschafft = richtig == wach || s.versuch > 4;  // irgendwann ist auch Fips müde
+    const bool geschafft = (wach && richtig == wach) || s.versuch > 4;  // irgendwann ist auch Fips müde
     if (!geschafft) {
-        s.versuch++, huRunde();
+        s.versuch += mitgemacht(), huRunde();
         return melde(EA::HuNochmal, m, float(s.versuch)), true;
     }
-    if (richtig == wach) melde(EA::HuVoll, m + V2{0, HU_REIHE}, float(richtig));
+    if (wach && richtig == wach) melde(EA::HuVoll, m + V2{0, HU_REIHE}, float(richtig));
     s.versuch = 0;
     if (letzteRunde(3)) {
         for (int i = 0; i < MAX_SPIELER; i++)

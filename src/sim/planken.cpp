@@ -182,7 +182,7 @@ bool Welt::plSpiel() {
     if (const int z = ZEIT[st] * TAKT * (5 + std::min(s.versuch, 5) + (helfer ? 2 : 0)) / 5; z > 0) {
         if (s.uhr == z - 12 * TAKT) melde(EA::PlKnapp, feldMitte());
         if (s.uhr >= z) {  // die Flut spült alle auf die Sandbank zurück
-            s.uhr = 0, s.versuch++;
+            s.uhr = 0, s.versuch += mitgemacht();
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv) plPlatsch(i), s.nass[size_t(i)] = 0, s.nachP[size_t(i)] = -1, s.nach[size_t(i)].x = ziel - PL_RUNDE + 2;
             melde(EA::PlNochmal, feldMitte(), float(s.versuch));

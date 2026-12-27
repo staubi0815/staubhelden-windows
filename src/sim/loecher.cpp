@@ -90,6 +90,12 @@ bool Welt::loSpiel() {
             if ((p.z == SZ::Angriff || p.z == SZ::Spezial || p.z == SZ::Stoss) && p.t < 16 && l < 2.6f && (p.z == SZ::Spezial || l < 1.2f || punkt(norm(d), p.blick) > .45f)) loHieb(k, i);
             if (kegelt(p, l)) loHieb(k, i);
         }
+        for (int i = 0; i < MAX_SPIELER; i++) {  // ausgeholt, und keiner war da
+            const auto& p = sp[size_t(i)];
+            if (!p.aktiv || p.z != SZ::Angriff || p.t != 15 || p.held == Held::Magier || p.held == Held::Schuetze || s.loch[size_t(k)].z) continue;
+            const V2 d = o - p.pos;
+            if (laenge(d) < 2 && punkt(norm(d), p.blick) > .6f && std::all_of(s.loch.begin(), s.loch.end(), [&](auto& l) { return takt - l.hieb[size_t(i)] > 20; })) melde(EA::LoLeer, o, float(i));
+        }
         for (auto& g : gs)
             if (g.lebt && g.art != GA::Feind && s.loch[size_t(k)].z == 2 && laenge(g.pos - o) < .9f) loHieb(k, g.besitzer), g.lebt = false;
     }
@@ -117,7 +123,7 @@ bool Welt::loSpiel() {
     if (const int z = loZeit(); z > 0) {
         if (s.uhr == z - 10 * TAKT) melde(EA::LoKnapp, feldMitte());
         if (s.uhr >= z) {
-            s.versuch++, spiel.t = 0, loRunde(), s.pause = 0, s.kommt = 100;
+            s.versuch += mitgemacht(), spiel.t = 0, loRunde(), s.pause = 0, s.kommt = 100;
             melde(EA::LoNochmal, feldMitte(), float(s.versuch));
             return true;
         }

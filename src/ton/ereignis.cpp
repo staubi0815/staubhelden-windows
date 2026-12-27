@@ -3211,6 +3211,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::LoHuhn:
                 s(K::Quak, .9f, 1.5f), s(K::Rascheln, .7f), s(K::Quak, .7f, 1.8f);
                 break;
+            case EA::LoLeer:
+                s(K::Staub, .4f, .8f * z);
+                break;
             case EA::LoAetsch:
                 s(K::Kichern, .45f, 1.1f * z);
                 break;

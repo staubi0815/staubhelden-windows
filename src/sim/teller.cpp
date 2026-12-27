@@ -92,7 +92,7 @@ void Welt::teLandet(TeWurf& q) {
             for (int i : da) gutschrift(i, 10);
             melde(EA::TeFertig, o);
         } else
-            s.versuch++, s.kommt = 60, melde(EA::TeScherben, o, 0, El::Kein, {3, float(da.size())});
+            s.versuch += mitgemacht(), s.kommt = 60, melde(EA::TeScherben, o, 0, El::Kein, {3, float(da.size())});
         return;
     }
     if (q.art == 1) {
@@ -155,7 +155,7 @@ bool Welt::teSpiel() {
         return true;
     }
     if (s.darf && !genug && s.scherben > s.darf) {
-        s.versuch++, spiel.t = 0, teRunde(), s.kommt = 110;
+        s.versuch += mitgemacht(), spiel.t = 0, teRunde(), s.kommt = 110;
         melde(EA::TeNochmal, feldMitte(), float(s.versuch));
         return true;
     }

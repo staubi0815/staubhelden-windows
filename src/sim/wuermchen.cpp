@@ -250,7 +250,7 @@ bool Welt::wuSpiel() {
     if (const int z = wuZeit(); z > 0) {
         if (l.uhr == z - 10 * TAKT) melde(EA::WuKnapp, feldMitte());
         if (l.uhr >= z) {  // volle Laternen bleiben an, aus den anderen fliegt die Hälfte wieder davon
-            l.uhr = 0, l.versuch++;
+            l.uhr = 0, l.versuch += mitgemacht();
             for (int k = 0; k < l.n; k++)
                 if (l.voll[size_t(k)] < wuSoll()) l.voll[size_t(k)] /= 2;
             melde(EA::WuNochmal, feldMitte(), float(l.versuch));

@@ -1,0 +1,29 @@
+test_ball
+test_fuss
+test_ritt
+test_moor
+test_nebel
+test_pst
+test_grossmaul
+test_hoehle
+test_pilze
+test_quaken
+test_granit
+test_scheibe
+test_klassiker
+test_jux
+test_spiele
+test_arena
+test_wertung
+test_ton
+test_ruettel
+test_tasten
+test_rollen
+test_schlacht
+test_licht
+test_krake
+test_orgel
+test_strand
+test_wuerm
+zufall 3 8-1
+zufall 3 9-5

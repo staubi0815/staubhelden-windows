@@ -120,7 +120,7 @@ void Welt::dfNiest(bool gewollt) {  // Hatschi!
     s.kitzel = 0, s.flusen.clear(), s.art = 0, s.t = 0, s.warte = RUHE[int(stufe)];
     melde(EA::DfHatschi, feldMitte() + V2{DF_VORN + 3, 0}, gewollt ? 1.f : 0.f);
     if (gewollt) return;
-    s.zurueck = 50, s.versuch++, s.weg = std::max(0.f, s.weg - .12f);
+    s.zurueck = 50, s.versuch += mitgemacht(), s.weg = std::max(0.f, s.weg - .12f);
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[size_t(i)].aktiv && !s.haelt[size_t(i)]) dfFaellt(i);
 }

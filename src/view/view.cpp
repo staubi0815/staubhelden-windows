@@ -4791,7 +4791,7 @@ static void totemZeichen(const Welt& w) {
         if (p.held == Held::Schnitzer) {
             if (totemRufe[i] >= 4 && !wechselTipp && !meldungZeit && !bossImBild(w))
                 wechselTipp = true, melden(viewArt[i] == 2 ? "Tamo: SL holt ein anderes Totem!" : "Tamo: Steuerkreuz hoch, runter holt ein anderes Totem!", SPF[i], 260);
-            if (totemRufe[i] >= 5 || p.last >= 0) continue;
+            if (totemRufe[i] >= 5 || p.last >= 0 || w.spiel.art != SA::Keins) continue;  // im Minispiel zählt nur dessen Regel
             bool nah = false;
             for (auto& g : w.ge)
                 nah |= g.lebt && g.z != GZ::Schlaeft && g.z != GZ::Entsteht && !steht(g.art) && laenge(g.pos - p.pos) < w.w.k.pfahl_weit;
@@ -5386,7 +5386,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         ratBand(w);
         antwortBild(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten || w.spiel.art == SA::Loecher || w.spiel.art == SA::Mauer || w.spiel.art == SA::Scheibe ? 122 : w.spiel.art == SA::Pst ? 160 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) wgKarten(w);
     if (w.gewonnen && w.level) {

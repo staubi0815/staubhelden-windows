@@ -96,6 +96,12 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::KrokoHaelt: ja('Y', "Festgehalten! Jetzt draufhauen!"); break;
         case EA::KrokoFrueh: nein('Y', "Zu früh! Erst zuschnappen lassen"); break;
         case EA::KrokoLos: nein('Y', "Losgezappelt!"); break;
+        case EA::GwHatschi:
+            if (e.nach.x > 0) nein('S', "Lauf unter dem Staub weg!");
+            break;
+        case EA::LoLeer: nein('A', "Leer!"); break;
+        case EA::FmHapps: ja('A', e.nach.x == 1 ? "Zählt dreifach!" : ""); break;
+        case EA::FmDaneben: nein('A', "Daneben!"); break;
         case EA::FmPlumps: alle("Plumps! Das reicht für alle!"); break;
         case EA::FmRutscht: nein('A', "Abgerutscht! Trefft ihn zusammen"); break;
         case EA::KeWackelt: ja('A', "Sie wackelt! Gleich noch eine!"); break;
@@ -190,7 +196,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::GrDrueber: ja('B', "Drüber!"); break;
         case EA::GrStolpert: nein('B', "Nicht gesprungen!"); break;
         case EA::DnHaelt: alle("Gehalten!", 1.5f); break;
-        case EA::DnWeiter: antworte(-1, false, 'S', "Ein Haus ist gerutscht. Noch einmal!", e.pos, 1.5f); break;
+        case EA::DnWeiter: antworte(-1, false, 'S', e.nach.x > 0 ? "Ein Haus ist gerutscht. Noch einmal!" : "Lauft dorthin, wo es hochgeht!", e.pos, 1.5f); break;
         case EA::GmKlemmt: e.wert >= 0 ? ja('Y', "Festhalten!") : alle("Das Maul klemmt: draufhauen!"); break;
         case EA::GmFrueh: nein('Y', "Zu früh! Erst wenn er Haaa macht"); break;
         case EA::GmKaut: nein('Y', "Haps! Zu spät"); break;

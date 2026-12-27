@@ -272,7 +272,7 @@ bool Welt::taSpiel() {
     if (const int z = taZeit(); z > 0) {
         if (s.uhr == z - 12 * TAKT) melde(EA::TaEile, m);
         if (s.uhr >= z) {
-            s.versuch++, s.liegt.clear(), taRunde();
+            s.versuch += mitgemacht(), s.liegt.clear(), taRunde();
             melde(EA::TaNochmal, m, float(s.versuch));
         }
     }
