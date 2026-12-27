@@ -209,16 +209,17 @@ void Welt::bossStarten(BA a) {
     boss = Boss{};
     boss.art = a;
     const auto& b = bossWerte();
-    int n = std::max(0, spielerzahl() - 1);
+    int n = zielArt() == ZM::Voll ? zielGruppe() : std::max(0, spielerzahl() - 1);
     float magier = 1;  // allein braucht Pimm am längsten, also hält der Boss bei ihm weniger aus
     for (auto& p : sp)
-        if (p.aktiv && p.held == Held::Magier && spielerzahl() == 1) magier = w.br.magierAllein;
+        if (p.aktiv && (p.held == Held::Magier || (zielArt() == ZM::Voll && p.held == Held::Klapper)) && spielerzahl() == 1) magier = w.br.magierAllein;
     boss.maxLeben = std::max(2, int(std::lround(b.leben * w.stufe[int(stufe)].leben * w.br.stufe[int(stufe)] *
                                                 (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
-                                                (helfer ? .75f : 1.f) * magier * arenaStark(1) * pfadGegner() *
+                                                (helfer ? .75f : 1.f) * magier * zielLeben() * arenaStark(1) * pfadGegner() *
                                                 (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
     if (a == BA::Granit) boss.maxLeben = int(float(boss.maxLeben) * std::array{1.f, .62f, .72f, .8f}[size_t(n)]);  // einer kitzelt immer und haut nicht mit
-    boss.leben = a == BA::Einsiedler || a == BA::Klunkerkoenig ? boss.maxLeben * (3 - haltepunkt) / 3 : haltepunkt ? boss.maxLeben / 2 : boss.maxLeben;
+    boss.leute = n;
+    boss.leben = boss.maxLeben * (bossRunden() - haltepunkt) / bossRunden();
     boss.phase = haltepunkt;
     tau = Tau{}, krone = Krone{};
     V2 wo = feldMitte() + V2{0, -feldHalb().z * .3f};
@@ -230,7 +231,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Schleimkoenig && haltepunkt) koenigTeilen();
     if (a == BA::Wichtelturm) {
         turm = Wichtelturm{};
-        rollNeu(feldMitte() + V2{-feldHalb().x * .55f, feldHalb().z * .4f}, RO_KLEIN);
+        rollNeu(hatZiel() ? turmPlatz() : feldMitte() + V2{-feldHalb().x * .55f, feldHalb().z * .4f}, RO_KLEIN);
         if (haltepunkt) turmTeilen();
     }
     if (a == BA::Brummelyeti) yetiStarten();
@@ -256,6 +257,8 @@ void Welt::bossStarten(BA a) {
         if (!zweiter) b.wer = schar(welle, .8f), b.nach = 40 * TAKT, b.seite = seiteWaehlen(schuebe[0].seite), schuebe.push_back(b);
     }
     if (istMeister(a)) meisterStarten();
+    if (hatZiel()) zielRunde();
+    else boss.panzer.ast.fill(astHerzen());  // ohne Aufgabe hat der Baumriese immer beide Äste
     melde(EA::BossDa, ge[boss.teil[0]].pos, float(int(a)));
 }
 // Während seiner größten Attacke und beim Verwandeln schützt ihn ein Schild, danach ist er außer Atem. Ausgenommen sind Angriffe,
@@ -272,10 +275,10 @@ static int schildAb(BA a, int angriff, bool ganz) {  // je Angriff ein Bit. ganz
             if (s.art == a) return (ganz ? s.alles : s.vorher) >> angriff & 1;
     return 0;
 }
-static bool schildDabei(const Boss& b) { return schildAb(b.art, b.angriff, true) || schildAb(b.art, b.angriff, false); }
+static bool schildDabei(const Boss& b, bool fest) { return !fest && (schildAb(b.art, b.angriff, true) || schildAb(b.art, b.angriff, false)); }
 void Welt::bossZustand(BZ z, int dauer) {
     // Auch wer danach feststeckt oder taumelt, ist außer Atem
-    boss.puste = (z == BZ::Luecke || z == BZ::Wanken) && boss.z == BZ::Angriff && boss.folge < 0 && (boss.t >= boss.ansage || boss.schritt) && schildDabei(boss);
+    boss.puste = (z == BZ::Luecke || z == BZ::Wanken) && boss.z == BZ::Angriff && boss.folge < 0 && (boss.t >= boss.ansage || boss.schritt) && schildDabei(boss, zielFest());
     boss.z = z;
     boss.t = 0;
     boss.dauer = dauer;
@@ -284,11 +287,13 @@ void Welt::bossZustand(BZ z, int dauer) {
     for (int g : boss.teil)
         if (g >= 0) ge[g].z = z == BZ::Wanken ? GZ::Betaeubt : GZ::Pause, ge[g].t = 0, ge[g].dauer = std::max(1, dauer);
 }
+void Welt::bossSitzt(int dauer) { zielFest() ? bossZustand(BZ::Luecke, std::min(dauer, 45)) : bossZustand(BZ::Wanken, dauer); }
 void Welt::bossWanken(float um) {
     if (boss.art == BA::Grossmaul) return;  // ihn hält nur der Balken auf
     if (boss.art == BA::Berta) return;      // sie hält nur der Fels auf
     if (boss.art == BA::Granit) return;     // ihn hält nur das Moos auf
     if (boss.art == BA::Knarz && !knarz.innen) return;  // ein Haus setzt sich nur, wenn zwei ziehen
+    if (zielFest()) return;                 // K.O. geht er nur durch seine Aufgabe
     if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
         boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
         return;
@@ -302,14 +307,63 @@ void Welt::bossWanken(float um) {
     melde(EA::BossWankt, ge[boss.vorn()].pos);
     bossZustand(BZ::Wanken, w.br.wanken);
 }
-void Welt::bossTreffer(int schaden) {
-    if (boss.art == BA::Schleimkoenig && boss.phase && !krone.gejagt &&
-        boss.teil[1] >= 0) {  // erst die Kronenjagd, dann der Rest
-        schaden = std::clamp(boss.leben - boss.maxLeben / 4, 0, schaden);
-        if (!schaden && krone.z == KZ::Sitzt) boss.wankRuhe = 0, bossWanken(1);
+// Die gerade offenen wunden Punkte zum Anvisieren und Werfen. Falsch: Einen mit dieser Nummer gibt es gerade nicht
+bool Welt::zielpunkt(int nr, V2& ort) const {
+    if (nr < 0 || !bossKampf() || boss.teil[0] < 0) return false;
+    std::vector<V2> v;
+    if (eigenerBoss())
+        eigenZiele(v);
+    else if (panzerDa()) {
+        const ZS a = aufgabe();  // Nur was man trifft. Torten und Fässer hebt man auf, Krone, Seil und Feuer sind zum Hinlaufen
+        const bool holen = a == ZS::Torte || a == ZS::Helm || a == ZS::Knallfass || a == ZS::Funkenfass || a == ZS::Krone || a == ZS::Seil || a == ZS::Falle || a == ZS::Schneekugel || a == ZS::Feuer || a == ZS::Zapfen || a == ZS::Baum || a == ZS::Dach;
+        for (auto& o : zielOrte())
+            if (o.jetzt && (!holen || laenge(o.ort - ge[size_t(boss.vorn())].pos) < .1f)) v.push_back(o.ort);
+    } else if (boss.z == BZ::Wanken || (!zielFest() && boss.z == BZ::Luecke && boss.puste)) {  // er liegt oder ist außer Puste
+        const int k = boss.teil[3] >= 0 ? boss.teil[3] : boss.vorn();
+        if (ge[size_t(k)].lebt) v.push_back(ge[size_t(k)].pos);
+    } else if (!hatZiel() && boss.z != BZ::Auftritt && boss.z != BZ::Wandel && boss.z != BZ::Befreit) {  // Bosse ohne Aufgabenplan
+        const auto& g = ge[size_t(boss.vorn())];
+        const V2 vorn = g.pos + g.blick * (.4f + g.dick), hinten = g.pos - g.blick * (.4f + g.dick);
+        switch (boss.art) {
+            case BA::Rasselina:  // die Rassel steckt im Boden
+                if (rkSteckt()) v.push_back(rassel.ort);
+                break;
+            case BA::Drache:  // am Boden ist die Nase weich
+                if (drache.liegt) v.push_back(vorn);
+                break;
+            case BA::Granit:  // sein Ohr, solange die Faust im Moos steckt
+                if (grSteckt()) v.push_back(grSchulter());
+                break;
+            case BA::Grossmaul:  // der Zahn, solange der Balken hält
+                if (gross.maul == GM_KLEMMT) v.push_back(vorn);
+                break;
+            case BA::Knochenritter:
+                if (ritter.ab && boss.teil[1] >= 0) v.push_back(ritter.kopf);
+                if (ritter.wache || (boss.z == BZ::Luecke && ritter.luecke)) v.push_back(hinten);
+                break;
+            case BA::Kanonengolems:
+                for (size_t k = 0; k < 3; k++)
+                    if (const int t = boss.teil[k]; t >= 0 && golem.liegt[k] && ge[size_t(t)].lebt) v.push_back(ge[size_t(t)].pos);
+                break;
+            case BA::Berta:
+                if (btSteckt()) v.push_back(hinten);
+                break;
+            case BA::Ruediger:  // das offene Maul
+                if (ruOffen()) v.push_back(g.pos);
+                break;
+            case BA::Klunkerkoenig:  // mitten ins Gesicht
+                if (meister.panzer) v.push_back(g.pos);
+                break;
+            default: break;
+        }
     }
+    if (nr >= int(v.size())) return false;
+    return ort = v[size_t(nr)], true;
+}
+void Welt::bossTreffer(int schaden) {
+    if (zielFest() && boss.z != BZ::Wanken && !drache.geputzt) return;  // auch Glut und Gift warten auf das K.O.
     boss.leben -= schaden;
-    const int haelften = boss.art == BA::Einsiedler || boss.art == BA::Klunkerkoenig ? 3 : 2, halb = boss.maxLeben * (haelften - 1 - std::min(boss.phase, haelften - 1)) / haelften;  // er zieht zweimal um
+    const int haelften = bossRunden(), halb = boss.maxLeben * (haelften - 1 - std::min(boss.phase, haelften - 1)) / haelften;  // er zieht zweimal um
     if (boss.phase < haelften - 1 && boss.leben <= halb) {  // was darüber hinausgeht, verfällt
         boss.leben = halb;
         boss.phase = haltepunkt = boss.phase + 1;
@@ -317,6 +371,8 @@ void Welt::bossTreffer(int schaden) {
         boss.beutel.clear();
         boss.wanken = 0;
         ruhe();
+        if (hatZiel() && boss.z == BZ::Wanken) return boss.panzer.neu = true, bossRappelt();  // erst aufstehen, dann verwandeln
+        if (hatZiel()) zielRunde();
         melde(EA::BossWandel, ge[boss.vorn()].pos);
         bossZustand(BZ::Wandel, 180);
         return;
@@ -367,7 +423,8 @@ void Welt::bossAnsage(int angriff, int grund) {
 bool Welt::bossSchild() const {
     const auto& b = boss;
     if (b.art == BA::Keiner || b.luft) return false;
-    if (b.z == BZ::Wandel) return true;
+    if (b.z == BZ::Wandel || b.z == BZ::Rappelt) return true;
+    if (zielFest()) return false;  // sonst hält ihn schon sein Panzer
     return b.z == BZ::Angriff && (schildAb(b.art, b.angriff, true) ? b.schritt != -1 : schildAb(b.art, b.angriff, false) && b.t < b.ansage && b.schritt <= 0);
 }
 // Auch von den Gegnern haben das einige, aber nur die großen: die Starken der Arena, der Troll beim Rundschlag und der Golem beim Stampfen
@@ -387,6 +444,11 @@ void Welt::bossTakt() {
     b.t++;
     if (b.wankRuhe > 0) b.wankRuhe--;
     kroneTakt();
+    if (hatZiel()) {
+        const auto vorher = b.z;
+        zielTakt();
+        if (b.z != vorher) return;
+    }
     if (b.art == BA::Wichtelturm) turmTakt();
     if (b.art == BA::Brummelyeti) yetiTakt();
     if (b.art == BA::Knochenritter) ritterTakt();
@@ -448,7 +510,7 @@ void Welt::bossTakt() {
     if (kampf >= 0 && b.z != BZ::Befreit && b.phase && b.zahl >= 2 && !kugelKam && !arenaDa() && plan.kampf[kampf].kraft != Kr::Keine)
         kugelLegen(plan.kampf[kampf].kraft, plan.kampf[kampf].kraftOrt, false);
     auto& g = ge[b.vorn()];
-    const int pause = w.br.pause[int(stufe)] * (b.phase ? 3 : 4) / 4, luecke = w.br.luecke[int(stufe)];
+    const int pause = w.br.pause[int(stufe)] * (zielFest() ? 2 : b.phase ? 3 : 4) / 4, luecke = zielFest() ? 24 : w.br.luecke[int(stufe)];  // am Panzer nützt eine Lücke niemandem
     switch (b.z) {
         case BZ::Auftritt:
             if (b.t > 110) bossZustand(BZ::Laeuft, 60);
@@ -538,7 +600,7 @@ void Welt::bossTakt() {
                     break;
             }
             if (fertig && b.z == BZ::Angriff) {
-                bossZustand(BZ::Luecke, b.folge >= 0 ? 24 : schildDabei(b) ? std::max(100, luecke * 3 / 2) : b.schritt != -1 ? 24 : b.kette ? luecke * 13 / 10 : luecke);
+                bossZustand(BZ::Luecke, zielFest() ? luecke : b.folge >= 0 ? 24 : schildDabei(b, zielFest()) ? std::max(100, luecke * 3 / 2) : b.schritt != -1 ? 24 : b.kette ? luecke * 13 / 10 : luecke);
             }
             break;
         }
@@ -552,33 +614,30 @@ void Welt::bossTakt() {
             break;
         case BZ::Wanken:
             if (b.t < b.dauer) break;
+            if (zielFest()) {
+                bossRappelt();
+                break;
+            }
             b.wankRuhe = b.art == BA::Knochenritter && std::exchange(ritter.luecke, false) ? 30 : w.br.wankRuhe;  // nur sein Schwert steckte: Danach zählt der Rücken gleich wieder
-            if (krone.z != KZ::Sitzt)  // jetzt wollen sie ihre Krone zurück
-                bossZustand(BZ::Klau);
-            else
-                bossZustand(BZ::Laeuft, pause / 2);
+            bossZustand(BZ::Laeuft, pause / 2);
             break;
         case BZ::Klau:
             kroneJagd();
             break;
         case BZ::Wandel:
-            if (b.t == 90 && b.art == BA::Schleimkoenig) koenigTeilen();
+            if (b.t == 90 && b.art == BA::Schleimkoenig && b.teil[1] < 0) koenigTeilen();
             if (b.t == 90 && b.art == BA::Wichtelturm) turmTeilen();
             if (b.t == 90 && b.art == BA::Brummelyeti) yetiPustet();
-            if (b.t == 90 && b.art == BA::Knochenritter) ritterKopfAb();
+            if (b.t == 90 && b.art == BA::Knochenritter && !ritter.ab) ritterKopfAb();
             if (b.t == 130) lege(feldMitte() + V2{-3, 2}, true), lege(feldMitte() + V2{3, 2}, true);
             if (b.t < b.dauer) break;
-            if (b.art == BA::Baumriese)
-                tauStarten();
-            else if (b.art == BA::Schleimkoenig)  // vom Teilen ganz schwindlig, gleich kullert die Krone
-                melde(EA::BossWankt, ge[b.vorn()].pos), bossZustand(BZ::Wanken, w.br.wanken * 3 / 4);
-            else
-                bossZustand(BZ::Laeuft, 40);
+            bossZustand(BZ::Laeuft, 40);
             break;
         case BZ::Zieht:
             if (b.art != BA::Drache && b.art != BA::Staubkoenig && b.art != BA::Knarz) tauSpiel();  // sonst: drTuchTakt
             break;
         case BZ::Befreit:
+        case BZ::Rappelt:  // siehe zielTakt
             break;
     }
     if (b.art == BA::Baumriese && b.z != BZ::Luecke && !(b.z == BZ::Angriff && b.angriff == 1))
@@ -662,12 +721,8 @@ void Welt::bossWeg() {
     const auto& r = repertoire(b.art);
     const bool nah = b.ziel >= 0 && abstand(ge[b.vorn()], sp[b.ziel].pos) < 2.6f;
     const bool zweiter = b.folge >= 0;
-    int a = zweiter ? b.folge : bossZieht(nah);
-    if (b.art == BA::Rasselina) {  // spätestens jeder dritte Angriff ist ein Stich, und zum Konzert sitzen die Kinder auf dem Rücken
-        const bool draussen = std::any_of(rassel.kind.begin(), rassel.kind.end(), [](auto& k) { return k.z != RK_HUCKE; });
-        if (rassel.seit >= 2 || (draussen && a >= 3)) a = 0;
-        rassel.seit = a ? rassel.seit + 1 : 0;
-    }
+    int a = zielFest() ? zielAngriff() : zweiter ? b.folge : bossZieht(nah);
+    if (b.art == BA::Rasselina) a = rkZieht();
     if (b.art == BA::Knarz && !knarz.innen) {  // spätestens jeder zweite Angriff ist ein Stampfer
         if (b.zuletzt != 0 && b.zahl) a = 0;
     }
@@ -684,10 +739,11 @@ void Welt::bossWeg() {
         if (berta.klang >= 0 || berta.seit >= 2) a = 0;
         berta.seit = a ? berta.seit + 1 : 0;
     }
+    if (b.art == BA::Schleimkoenig && a == KRONE_LOS) return kroneLos();
     b.folge = -1;
     b.kette = zweiter;
     // Kette: zwei bekannte Angriffe gleich hintereinander. Nicht auf Leicht und erst in der zweiten Hälfte
-    if (!zweiter && a == r.erst && b.phase && stufe != Stufe::Leicht && b.gezeigt[r.erst] > 0 &&
+    if (!zielFest() && !zweiter && a == r.erst && b.phase && stufe != Stufe::Leicht && b.gezeigt[r.erst] > 0 &&
         b.gezeigt[r.dann] > 0 && zufall.n() % 100 < (stufe == Stufe::Mittel ? 50u : 70u))
         b.folge = r.dann;
     if (b.art == BA::Schleimkoenig && b.phase && a != 3 && b.zahl && !zweiter && b.teil[1] >= 0 &&
@@ -719,7 +775,7 @@ bool Welt::schuettelbaum() {
                     if (k) q = q + V2{sinus(dreh + k * 2.6f), kosinus(dreh + k * 2.6f)} * 2.3f;
                     imFeld(q, .6f);
                     if (auto* f = gefahr(GF::Kreis, q, g.pos, 1.2f, 0, b.ansage + k * 12, 1, schaden, -1))
-                        f->apfel = true, f->gold = k == 1 && n < (spielerzahl() > 2 ? 2 : 1) && baelle(BS::Gold) < 2;
+                        f->apfel = true, f->gold = k == 1 && n < (spielerzahl() > 2 ? 2 : 1) && baelle(BS::Gold) + n < zielStuecke() - zielFertig();
                 }
             }
         return b.t > b.ansage + 30;
@@ -744,7 +800,7 @@ bool Welt::schuettelbaum() {
             auto& d = dinge[k];
             const V2 e = norm(b.nach - b.von), q = d.pos - b.von;
             const float l = punkt(q, e), quer = std::fabs(q.x * e.z - q.z * e.x);
-            if (d.art != DA::Baum || takt < d.prall || !begehbar(d.pos, 1) || quer > .9f + g.dick || l < 2.5f ||
+            if (d.art != DA::Baum || takt < d.prall || !begehbar(d.pos, 1) || quer > (stufe == Stufe::Leicht ? 1.3f : .9f) + g.dick || l < 2.5f ||
                 l > laenge(b.nach - b.von) + 1.5f)
                 continue;
             b.nach = b.von + e * std::max(1.f, l - .7f - g.dick), b.baum = int(k);
@@ -767,9 +823,8 @@ bool Welt::schuettelbaum() {
         }
         lege(d.pos + V2{-1, 1.3f}), lege(d.pos + V2{1, 1.3f});
         melde(EA::BaumKracht, d.pos, 1.5f);
-        b.baum = -1, b.wanken = 0, b.lohn = true;
-        melde(EA::BossWankt, g.pos);
-        bossZustand(BZ::Wanken, 240);
+        b.baum = -1;
+        panzerAb(ZS::Baum, d.pos, b.ziel);
         return true;
     }
     melde(EA::BossPrallt, g.pos, 1.5f);
@@ -777,7 +832,6 @@ bool Welt::schuettelbaum() {
         b.t = 0;
         return false;
     }
-    bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);
     return true;
 }
 
@@ -895,7 +949,7 @@ bool Welt::schleimkoenig() {
             }
         }
         b.lohn = false;
-        bossZustand(BZ::Wanken, w.br.luecke[int(stufe)] * 6 / 5);
+        bossSitzt(w.br.luecke[int(stufe)] * 6 / 5);
         return true;
     }
     // Zusammenrollen: beide nehmen einen Helden in die Mitte, dann rollen sie aufeinander zu
@@ -930,7 +984,7 @@ bool Welt::schleimkoenig() {
     if (f < 1) return false;
     melde(EA::BossPrallt, (x.pos + y.pos) * .5f, 2.f);
     b.schritt = 0;
-    bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);
+    bossSitzt(w.br.luecke[int(stufe)]);
     return true;
 }
 }  // namespace sim

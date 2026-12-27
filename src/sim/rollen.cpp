@@ -339,11 +339,11 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
     if (turmKampf) {
         int erster = -1;  // zwei rollen, die anderen hauen
         for (int n = 0, da = 0; n < MAX_SPIELER; n++)
-            if (sp[n].aktiv && sp[n].z != SZ::Blase && da++ < 1) erster = n;
+            if (sp[n].aktiv && sp[n].z != SZ::Blase && (!zielFest() || sp[n].computer) && da++ < 1) erster = n;
         if (boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Befreit || boss.z == BZ::Wanken ||
             turm.laeuft)
             return false;
-        if (i != erster || (spielerzahl() < 2 && boss.t % 1200 > 700)) return false;
+        if (i != erster || (spielerzahl() < 2 && boss.t % 1200 > 700) || (zielFest() && zielLaesst(i))) return false;
     } else if (spiel.runde == 0 || k.fertig)
         return false;
     int nah = 0;
@@ -357,7 +357,7 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
     for (int n = 0; n < MAX_SPIELER; n++)
         if ((k.schiebt >> n & 1) && !sp[n].computer) D = norm(sp[n].vorher.weg);
     const V2 m = feldMitte();
-    if (laenge(D) < .1f && turmKampf) {
+    if (laenge(D) < .1f && turmKampf && k.r >= turmKugel()) {
         const auto &a = ge[boss.teil[0]], &b = ge[std::max(0, boss.teil[1])];
         D = norm((boss.teil[1] >= 0 && laenge(b.pos - k.pos) < laenge(a.pos - k.pos) ? b.pos : a.pos) - k.pos);
     } else if (laenge(D) < .1f && rollPasst()) {
@@ -370,10 +370,10 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
         }
     } else if (laenge(D) < .1f) {
         float best = -1e9f;
-        const float ende = rollMauer(k.nr) - 1 - k.r, start = rollMauer(k.nr) - RO_RUNDE + 2;
+        const float ende = turmKampf ? m.x + feldHalb().x - .8f - k.r : rollMauer(k.nr) - 1 - k.r, start = turmKampf ? m.x - feldHalb().x + .8f : rollMauer(k.nr) - RO_RUNDE + 2;
         for (int a = 0; a < 16; a++) {
             const V2 r{sinus(a * .3927f), kosinus(a * .3927f)};
-            float wert = r.x * 1.2f + punkt(r, k.v) * .9f;
+            float wert = (turmKampf ? 0 : r.x * 1.2f) + punkt(r, k.v) * .9f;
             for (float l = k.r; l < k.r + 6; l += 1)
                 for (float q = -.6f; q <= .6f; q += .6f) {
                     const V2 o = k.pos + r * l + V2{r.z, -r.x} * (q * k.r);
@@ -386,17 +386,21 @@ bool Welt::rollComputer(int i, float koennen, Eingabe& e) const {
             for (auto& d : dinge)
                 if (d.art == DA::Eisfels && laenge(d.pos - k.pos) < k.r + 6 && punkt(norm(d.pos - k.pos), r) > .8f)
                     wert -= 8;
+            for (int n : boss.teil)
+                if (turmKampf && n >= 0 && laenge(ge[size_t(n)].pos - k.pos) < k.r + 5 && punkt(norm(ge[size_t(n)].pos - k.pos), r) > .8f) wert -= 8;
             if (wert > best) best = wert, D = r;
         }
     }
-    int nr = 0;
-    for (int n = 0; n < i; n++) nr += sp[n].aktiv;
-    const float fach = (nr - (spielerzahl() - 1) * .5f) * std::min(.55f, .8f / k.r);  // nebeneinander
+    int nr = 0, mit = 0;  // wer untätig herumsteht, braucht keinen Platz
+    for (int n = 0; n < MAX_SPIELER; n++)
+        if (sp[n].aktiv && (sp[n].computer || (k.schiebt >> n & 1) || n == i)) mit++, nr += n < i;
+    float fach = (nr - (mit - 1) * .5f) * (turmKampf ? std::min(.55f, .8f / k.r) : std::min(.6f, .95f / k.r));  // nebeneinander
+    if (mit > 1 && D.z > .35f && spiel.art == SA::Rollen && std::fabs(fach) < .75f) fach = nr % 2 ? .75f : -.75f;  // rollt sie zur Kamera, verdeckt sie, wer dahinter steht: lieber daneben
     const V2 quer{D.z, -D.x}, platz = k.pos - (D * kosinus(fach) + quer * sinus(fach)) * (k.r + KONTAKT + .05f);
     const V2 d = k.pos - p.pos;
     const float l = laenge(d);
-    e = Eingabe{};
-    if (l < k.r + 1.1f && punkt(norm(d), D) > (k.schiebt >> i & 1 ? .6f : .72f)) {  // wer schon schiebt, läuft nicht gleich wieder los
+    e = Eingabe{}, e.eilig = turmKampf;  // an der Kugel geht es hin und her, das ist kein Zittern
+    if (l < k.r + 1.1f && punkt(norm(d), D) > (k.schiebt >> i & 1 ? turmKampf ? .6f : .5f : turmKampf ? .72f : .6f)) {  // wer schon schiebt, läuft nicht gleich wieder los. Zum Turm hin muss er genauer dahinter stehen
         e.weg = norm(D + quer * std::clamp(punkt(platz - p.pos, quer) * .5f, -.4f, .4f));
         return true;
     }

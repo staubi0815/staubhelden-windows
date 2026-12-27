@@ -1078,7 +1078,9 @@ void start(const std::string& noten, const std::string& instrumente) {
     hall[0].neu(0);
     hall[1].neu(29);
 }
+void (*hoert)(K) = nullptr;
 void spiel(K k, float laut, float seite, float hoehe) {
+    if (hoert && laut >= .02f) hoert(k);
     std::lock_guard<std::mutex> s(sperre);
     auto& p = klaenge[int(k)];
     if (p.empty() || laut < .02f || uhr - zuletzt[int(k)] < HZ / 22)

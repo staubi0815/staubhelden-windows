@@ -20,8 +20,9 @@ static void wildeTier(const Welt& w, int i) {
         auto& l = stelle(T_WL_TRAEGER, g.pos, y + hops, d, S, kipp, ton.c, ton.s);
         l.form[3] = roll;
         const float voll = g.gekickt || g.z == GZ::Ansage ? an : 0, bebt = 1 + .22f * voll + .06f * voll * sinf(T * 1.1f);
-        const bool rot = voll > 0 && w.takt / (voll > .6f ? 3 : 7) % 2;  // blinkt immer schneller
-        auto& b = stelle(T_WL_BOMBE, g.pos + vor * (.18f * kipp * S), (1.4f + .04f * sinf(t * 3.2f)) * S + y + hops, d, S * bebt, kipp, rot ? Color{255, 90, 70, 255} : ton.c, rot ? .6f : ton.s);
+        const SigTon knallt = voll > 0 ? sigKnalltTon(float(g.dauer - g.t)) : SigTon{};
+        const bool rot = knallt.s > .5f;  // blinkt immer schneller
+        auto& b = stelle(T_WL_BOMBE, g.pos + vor * (.18f * kipp * S), (1.4f + .04f * sinf(t * 3.2f)) * S + y + hops, d, S * bebt, kipp, rot ? knallt.c : ton.c, rot ? knallt.s : ton.s);
         b.form[3] = roll * 1.4f;
         return;
     }

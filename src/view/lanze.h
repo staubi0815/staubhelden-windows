@@ -2,7 +2,7 @@
 constexpr float LZ_GROSS = 1.25f, LZ_GAUL = 1.3f, LZ_SITZ = 1.25f, VORN_LZ = 14;
 static float lzGang[5] = {};  // Galopp der vier Ponys und des Knochengauls
 static float lzJubel = 0, lzPuff = 0;
-static int lzStiess[4] = {}, lzSprang[4] = {};
+static int lzStiess[4] = {};
 struct LzPferd {
     V2 o;
     float y = 0, dreh = 0, nick = 0, gr = 1;
@@ -22,7 +22,7 @@ static LzPferd lzPony(const Welt& w, int i) {
     p.o = w.feldMitte() + V2{s.x + lzVersatz(i), r.z};
     const float lauf = std::min(1.f, s.tempo / 9);
     p.dreh = float(s.richtung) * PI / 2 - float(s.richtung) * lzWendet(w) - .06f * r.v * float(s.richtung);
-    p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(lzGang[i])) : 0) - (r.hops < 0 && r.merkt && !r.wackelt ? .16f : 0);  // duckt sich zum Sprung
+    p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(lzGang[i])) : 0);
     p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / LZ_HOPS) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : .07f * lauf * cosf(lzGang[i]);
     return p;
 }
@@ -175,7 +175,10 @@ static void lzBild(const Welt& w) {
             stelle(T_LZ_RING, o, 1.75f + .1f * sinf(phase) + u * 1.4f, PI / 2 + (q.weg ? u * 5 : .35f * sinf(phase * .7f)), 1.55f * (1 - .75f * u), 0, WHITE, .16f + .4f * u);
         } else {
             const float u = q.weg ? std::min(1.f, float(q.t) / 10) : 0;
-            stelle(T_LZ_HUERDE, o + V2{float(s.richtung) * .5f * u, 0}, .12f * u, float(s.richtung) * PI / 2 - PI / 2, 1, 0).form[3] = 1.35f * u;
+            auto& l = stelle(T_LZ_HUERDE, o + V2{float(s.richtung) * .5f * u, 0}, .12f * u, float(s.richtung) * PI / 2 - PI / 2, 1, 0);
+            l.form[3] = 1.35f * u;
+            const float rest = (q.pos.x - s.x) * float(s.richtung) / std::max(4.f, s.tempo) * TAKT;  // rot, und immer schneller: springen!
+            if (s.z == 1 && !q.weg && rest > 0 && rest < 100) sigAn(l, sigKnalltTon(rest));
         }
     }
 }
@@ -257,12 +260,6 @@ static void lzZeichen(const Welt& w) {
             tastenRing(ort, 1 - std::max(0, bis) / 50.f, viewArt[i] == 2, dran > 1 ? "" : jetzt ? "jetzt!" : "gleich", int(w.takt), bis > w.lzFenster(false), 1);
             continue;
         }
-        if (lzSprang[i] > 3 || r.hops >= 0 || r.wackelt || r.merkt) continue;
-        for (auto& e : s.dinge)
-            if (const float dx = (e.pos.x - s.x) * float(s.richtung); e.art == 1 && !e.weg && dx > 0 && dx < s.tempo * .75f && fabsf(e.pos.z - r.z) < LZ_HUERDE + .3f) {
-                tastenRing(o, 0, viewArt[i] == 2, "springen!", int(w.takt) * 2, false, 2);
-                break;
-            }
     }
     if (stoss && dran > 1) viewText(jetzt ? "jetzt!" : "gleich", std::clamp(reihe.x, 60 + 56.f * dran, 1220 - 56.f * dran), std::clamp(reihe.y - 20, 190.f, 600.f) - 96, 40, {190, 255, 200, 255}, 1);
 }
@@ -278,7 +275,7 @@ static void lzZeile(const Welt& w) {
              : s.z == 2                                  ? s.traf > 0 ? "Volltreffer!" : "Beinahe!"
              : s.spurDa                                  ? "Raus aus der roten Bahn!"
              : w.lzBis() < 90                            ? viele ? "Drückt A, wenn sich der Ring schließt!" : "Drück A, wenn sich der Ring schließt!"
-             : huerde && w.spiel.runde == 2              ? viele ? "Springt mit B über die Hürden!" : "Spring mit B über die Hürden!"
+             : huerde && w.spiel.runde == 2              ? "Hopp, über die Hürden!"
              : viele                                     ? "Sammelt Ringe, das gibt Schwung!"
                                                          : "Sammle Ringe, das gibt Schwung!",
              640, 8, 30, WHITE, 1);
@@ -293,12 +290,9 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
             return w.spiel.art == SA::Lanze;
         case EA::LzLos:
             lzJubel = std::max(lzJubel, .6f);
-            if (e.wert < 2 && !w.lanze.versuch)
-                for (int& n : lzSprang) n = 0;
             if (e.wert < 5) melden(w.lanze.versuch ? "Und noch einmal, hüa!" : e.wert < 2 ? "Hüa! Los geht's!" : e.wert < 3 ? "Achtung, Hürden!" : e.wert < 4 ? w.spielerzahl() > 1 ? "Jetzt zielt er auf euch!" : "Jetzt zielt er auf dich!" : "Letzter Anritt!", GOLDGELB, 90);
             return true;
         case EA::LzHuepft:
-            lzSprang[i] += w.spiel.runde == 2 || w.spiel.runde == 4;  // nur dort gibt es Hürden
             ringsum(FA::Staub, o, .2f, 5, .6f, 24, sand, .05f, .03f);
             return true;
         case EA::LzLandet:

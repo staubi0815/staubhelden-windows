@@ -158,6 +158,7 @@ static void arena(const LevelPlan& p) {
                     pruefe(!x.gegnerzahl() && x.boss.art == BA::Keiner, "beim Countdown ist schon jemand da", wo);
                     std::array<Eingabe, 4> e{};  // alle können laufen
                     e[0].weg = {x.sp[0].pos.x > x.feldMitte().x ? -1.f : 1.f, 0};
+                    e[0].eilig = true;  // hier läuft er hin und her, das würde ein Computerfreund sonst bremsen
                     const V2 vor = x.sp[0].pos;
                     x.tick(e);
                     zahlen += laenge(x.sp[0].pos - vor) > .01f;

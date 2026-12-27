@@ -112,9 +112,10 @@ static bool wertEreignis(const Welt& w, const Ereignis& e) {
             return true;
         }
         case EA::WertFehler:
-            if (e.wert > 0 && wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.9f, -int(e.wert), w.takt, -1});
+            if (e.wert > 0 && wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.9f + (w.spiel.art == SA::Kugel ? w.skHoehe(e.pos - w.steinkugel.pos) : 0.f), -int(e.wert), w.takt, -1});
             return true;
         case EA::WertLos: {
+            if (w.bossKampf()) return true;  // beim Boss zählt der Boss, die Uhr sieht man auch so
             const auto& r = w.wertung.regel;
             const std::string zeit = uhrzeit(r.dauer[size_t(w.stufe)] * TAKT);
             melden(r.art == WA::Zeit ? "Schnell und ohne Fehler!" : r.art == WA::Strecke ? "Sammelt Kristalle! Fehler kosten welche" : w.wertung.art == SA::Fussball ? (zeit + " Minuten: Schießt viele Tore!").c_str() : (zeit + " Minuten: Sammelt, so viel ihr könnt!").c_str(), GOLDGELB, 110);

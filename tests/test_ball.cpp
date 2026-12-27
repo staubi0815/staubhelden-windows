@@ -172,7 +172,7 @@ int main() {
         }
         PRUEFE(rein);
     }
-    puts("Goldapfel: liegt nach dem Wurf da, zurückgeschlagen bringt er den Schüttelbaum ins Wanken");
+    puts("Goldapfel: liegt nach dem Wurf da, drei zurückgeschlagene werfen den Schüttelbaum um");
     const int b13 = int(p13.kampf.size()) - 1;
     {
         auto x = platz(p13, b13, {0, -1, -1, -1}, Stufe::Mittel);
@@ -196,11 +196,11 @@ int main() {
             for (int t = 0; t < 60 && !traf; t++) {
                 E4 e{};
                 e[0].angriff = t < 3;
-                x.tick(e), traf |= gab(x, EA::GoldTrifft), gewankt += gab(x, EA::BossWankt);
+                x.tick(e), traf |= gab(x, EA::GoldTrifft), gewankt += gab(x, EA::PanzerAb);
             }
             PRUEFE(traf);
         }
-        PRUEFE(gewankt == 1 && x.boss.leben < vorher && x.boss.lohn && x.boss.z == BZ::Wanken);
+        PRUEFE(gewankt == 3 && x.boss.leben == vorher && x.boss.lohn && x.boss.z == BZ::Wanken);
     }
     puts("Kreisel: lockt man ihn auf einen Baum, kracht er hinein, der Baum ist frei");
     {
@@ -208,7 +208,7 @@ int main() {
         for (uint32_t s = 1; s < 9; s++) {
             auto x = platz(p13, b13, {0, -1, -1, -1}, Stufe::Mittel, s);
             x.haltepunkt = 1;
-            x.boss.leben = x.boss.maxLeben / 2, x.boss.phase = 1;
+            x.boss.leben = x.boss.maxLeben / 2, x.boss.phase = 1, x.zielNeu();
             const Ding* baum = nullptr;
             for (auto& d : x.dinge)
                 if (d.art == DA::Baum && x.begehbar(d.pos)) baum = &d;
@@ -230,6 +230,7 @@ int main() {
             for (int alle : {1, 2}) {
                 auto x = platz(p25, int(p25.kampf.size()) - 1, {0, alle > 1 ? 1 : -1, -1, -1}, Stufe::Mittel, s);
                 const V2 m = x.feldMitte();
+                x.boss.phase = x.haltepunkt = 1, x.zielNeu();
                 for (int t = 0; t < 2400; t++) {
                     // zu zweit die Seiten tauschen, allein im Bogen um die Wurzeln herum
                     for (int i = 0; i < alle; i++) {

@@ -164,7 +164,7 @@ bool Welt::buHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
         p.pos = buOrt(b.x), p.y = buHoch(b.y);
         return true;
     };
-    b.stampft = std::max(0, b.stampft - 1);
+    b.stampft = std::max(0, b.stampft - 1), b.leer = std::max(0, b.leer - 1);
     b.hopp = neuB ? VORAB : std::max(0, b.hopp - 1), b.nochmal = neuA ? VORAB : std::max(0, b.nochmal - 1);  // kurz zu früh gedrückt gilt trotzdem
     if (b.platt) return b.platt--, stellen();
     const int reihe = int(std::floor(b.y - .05f));
@@ -201,10 +201,11 @@ bool Welt::buHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
         if (b.richt == 2 && !buFest(b.zx, b.zy)) b.zx += b.x - std::floor(b.x) > .5f ? 1 : -1;  // steht auf der Kante
         const int a = buFeld(b.zx, b.zy);
         if (a != BU_LUFT && a != BU_WAND && b.zy >= 0) {
-            b.graebt = GRAEBT, b.nochmal = 0, melde(EA::BuGraebt, p.pos, float(i), El::Kein, {p.y, float(b.richt)});
+            b.graebt = GRAEBT, b.nochmal = b.leer = 0, melde(EA::BuGraebt, p.pos, float(i), El::Kein, {p.y, float(b.richt)});
             return stellen();
         }
     }
+    if (neuA && !b.leer) b.leer = GRAEBT, melde(EA::BuLuft, p.pos, float(i), El::Kein, {p.y, float(b.richt)});  // da ist nichts: Er schwingt trotzdem, und trifft er gleich etwas, gräbt er
     if (b.hopp > 0 && unten) b.hopp = 0, b.vy = -SPRUNG / BU_Z, melde(EA::BuHopp, p.pos, float(i), El::Kein, {p.y, 0});
     // Seitwärts: fest ist, was auf Höhe des Körpers liegt
     if (const float vx = std::fabs(e.weg.x) > .25f ? e.weg.x * LAEUFT / BU_Z * DT : 0; vx != 0) {

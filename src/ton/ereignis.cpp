@@ -332,6 +332,24 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::BossWankt:
                 break;  // klingt mit dem Hinsetzen, siehe tonTakt
+            // Boss mit Ziel. Für alle dieselben Klänge, damit man sie wiedererkennt
+            case EA::PanzerAb: s(K::Splittern, .9f, .8f), s(K::Kombi, .9f, .9f + .12f * float(int(e.nach.x) % 10)); break;
+            case EA::PanzerKling: s(K::Kling, .55f, z * .85f); break;
+            case EA::ZielNein: s(K::Leer, .8f); break;
+            case EA::ZielHilfe: s(K::Befreit, .9f, 1.1f); break;
+            case EA::BossKo: s(K::Rums, 1, .6f), ton::spiel(K::Voll); break;
+            case EA::BossRappelt: s(K::Brummen, 1, 1.1f); break;
+            case EA::AstHieb: s(K::Wucht, .8f, 1.2f), s(K::Knarren, .5f, 1.5f); break;
+            case EA::AstAb: s(K::Knarren, 1, .8f), s(K::Splittern, 1, .6f); break;
+            // Fässer zum Werfen
+            case EA::FassRollt: s(K::Rutsch, .5f, .8f); break;
+            case EA::FassDa: s(K::Klonk, .5f, .8f), s(K::Bimm, .3f, 1.3f); break;
+            case EA::FassZuendet: s(K::Pfft, .7f, 1.3f); break;
+            case EA::FassTickt: s(K::Tick, .7f, 1.2f + .5f * std::max(0.f, 1 - e.nach.x / 120)); break;
+            case EA::FassKnall: e.wert > .5f ? s(K::Donner, .7f, 1.3f) : s(K::Explosion, .8f, .9f * z); break;
+            case EA::FassFort: s(K::Puff, .4f); break;
+            case EA::FassTrifft: s(K::Rums, 1, .9f), s(K::Splittern, .6f); break;
+            case EA::DrSchwebt: ton::spiel(K::Wind, .8f, 0, .8f), ton::spiel(K::SchwungGross, .7f, 0, .6f); break;
             case EA::BossWandel:
                 ton::spiel(K::Wandel);
                 break;
@@ -1027,9 +1045,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::GoAuf:
                 s(K::Klonk, .4f, .8f * z);
                 break;
-            case EA::GoKling:
-                s(K::Block, .5f, 1.4f * z);
-                break;
             case EA::GoRumst:
                 s(K::Rums, .7f, .9f * z);
                 break;
@@ -1205,6 +1220,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::ZgAuf:
                 s(K::Plopp, .5f, 1.2f);
+                break;
+            case EA::ZgDruckt:
+                s(K::Plopp, .35f, e.nach.x > .5f ? 1.7f : 1.3f);
                 break;
             case EA::ZgHuepft:  // im Takt klingt es heller
                 s(K::Blubber, .6f, .8f * z), s(K::Plopp, .6f, e.nach.x > 1.5f ? 1.5f : 1.f);
@@ -1794,12 +1812,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::GrHoch:
                 s(K::Hopp, .6f, .9f * z);
                 break;
-            case EA::GrHopst:
-                s(K::Hopp, .6f, 1.15f * z);
-                break;
-            case EA::GrTapp:
-                s(K::Tapp, .4f, .9f * z);
-                break;
             case EA::GrOben:
                 s(K::Gefunden, .6f, 1.1f);
                 break;
@@ -2043,6 +2055,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::BuGraebt:
                 s(K::Knirsch, .3f, 1.3f * z);
+                break;
+            case EA::BuLuft:
+                s(K::Schwung, .45f, 1.2f * z);
                 break;
             case EA::BuWeg:  // eine ganze Gruppe: der Ton gehört zur Farbe, und er klingt nur einmal
                 if (e.nach.z < 1.5f || w.takt != buTakt) s(K::Splittern, e.nach.z > 4 ? .55f : .3f, 1.2f * z), s(K::Klangstab, .3f + .03f * std::min(10.f, e.nach.z), e.wert < 1.5f ? 1.f : e.wert < 2.5f ? 1.26f : e.wert < 3.5f ? 1.5f : 2.f);
@@ -2614,6 +2629,11 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::StkPatscht:
                 ton::spiel(K::Rums, 1, 0, .6f), s(K::Haufen, .7f, .7f);
                 break;
+            case EA::KlHieb:
+            case EA::StkHieb: s(K::Kling, .8f, 1.5f), s(K::Splittern, .3f, 1.7f); break;
+            case EA::KlSplittert:
+            case EA::StkSplittert: s(K::Splittern, 1, 1.2f); break;
+            case EA::StkFaust: s(K::Splittern, .9f, .7f), s(K::Kombi, .8f, 1.3f); break;
             case EA::StkErinnert:
                 s(K::Entsteht, .9f, .6f), s(K::Haufen, .7f, .8f);
                 break;
@@ -2727,9 +2747,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::DrPlumps:
                 s(K::Rums, .8f, .7f), s(K::Schwindel, .5f);
-                break;
-            case EA::DrKling:
-                s(K::Block, .45f, 1.5f * z);
                 break;
             case EA::DrRichtet:
                 ton::spiel(K::Brummen, .8f, 0, .7f);
@@ -2919,9 +2936,26 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::EsWirbel:
                 s(K::SchwungGross, .8f, .6f);
                 break;
-            case EA::EsKling:  // Porzellan, Holz oder Schiffsrumpf
-                if (e.nach.x < .5f) s(K::Klangstab, .6f, 1.7f * z);
-                else s(K::Klonk, .6f, (e.nach.x < 1.5f ? 1.f : .7f) * z);
+            case EA::EsSchloss:
+                s(K::Klonk, .8f, 1.3f * z);
+                break;
+            case EA::EsSchlossAb:
+                s(K::Klangstab, .8f, 1.2f), s(K::Klonk, .8f, 1.6f), s(K::Splittern, .5f, 1.2f);
+                break;
+            case EA::EsLos:
+                s(K::SchwungGross, .8f, .7f), s(K::Klonk, .5f, 1.7f);
+                break;
+            case EA::EsAnker:
+                s(K::Rums, .8f, .9f), s(K::Klonk, .7f, .7f);
+                break;
+            case EA::EsPackt:
+                s(K::Klonk, .7f, 1.5f * z);
+                break;
+            case EA::EsZerrt:
+                s(K::Knarren, .7f, .9f * z), s(K::Klonk, .4f, 1.8f);
+                break;
+            case EA::EsPlanke:
+                ton::spiel(K::Splittern, .8f, 0, .8f), ton::spiel(K::Haufen, .7f);
                 break;
             case EA::EsArm:
                 ton::spiel(K::Platsch, .6f, 0, .7f), ton::spiel(K::Blubber, .6f, 0, .8f);
@@ -2931,9 +2965,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::EsDach:
                 s(K::Rums, .8f, 1.1f), s(K::Klangstab, .6f, .8f + .15f * e.nach.x);
-                break;
-            case EA::EsKippt:
-                ton::spiel(K::Haufen, .8f, 0, .8f), ton::spiel(K::Rums, .8f, 0, .7f), ton::spiel(K::Schwindel, .6f);
                 break;
             case EA::EsHausWeg:
                 ton::spiel(K::Splittern, .7f, 0, .8f), ton::spiel(K::Haufen, .7f);
@@ -3119,6 +3150,18 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::RiStolpert:
                 s(K::Klappern, .9f), s(K::Rums, .8f, .9f), ton::spiel(K::Kombi, .8f);
+                break;
+            case EA::RiSeil:
+                s(K::Knarren, .8f, 1.3f), s(K::Schwung, .5f, 1.4f);
+                break;
+            case EA::RiSeilAb:
+                s(K::SchwungGross, .8f, 1.4f), s(K::Frage, .7f, .7f);
+                break;
+            case EA::RiLeuchter:
+                s(K::Rums, 1, .7f), s(K::Klappern, .9f, 1.2f), s(K::Klonk, .8f, .6f);
+                break;
+            case EA::RiPose:
+                s(K::Klonk, .5f, 1.2f), s(K::Frage, .6f, 1.2f);
                 break;
             case EA::RiRuft:
                 s(K::Frage, .7f, .75f + .06f * e.wert);
@@ -3410,12 +3453,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::AbTeil:
                 ton::spiel(K::Fest, .8f);
                 break;
-            case EA::SkHuepft:
-                s(K::Hopp, .6f, z);
-                break;
-            case EA::SkLandet:
-                s(K::Tapp, .6f, .9f);
-                break;
             case EA::SkFaellt:
                 s(K::Blase, .8f), s(K::Rutsch, .5f, 1.2f);
                 break;
@@ -3580,6 +3617,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::YetiStampft:
                 s(K::Rums, .9f, .7f), s(K::Donner, .3f + .1f * std::min(e.wert, 4.f), .8f);
+                break;
+            case EA::YetiZapfen:
+                s(K::Splittern, 1, .7f), s(K::Rums, .9f, .9f);
                 break;
             case EA::YetiLawine:
                 s(K::Donner, 1, .6f), s(K::Sturm, .9f, .7f);
@@ -3988,6 +4028,12 @@ void tonEreignisse(const Welt& w, float mitteX) {
 }
 void tonTakt(const Welt& w, float mitteX) {
     if (w.bossKampf() && w.boss.z == BZ::Wanken && w.boss.t == 1) ton::spiel(K::Schwindel);
+    static int offen = 0;  // geht am Boss etwas Neues auf, klingelt es leise
+    int jetzt = 0;
+    if (w.hatZiel() || w.eigenerBoss())
+        for (auto& o : w.zielOrte()) jetzt += o.jetzt;
+    if (jetzt > offen) ton::spiel(K::Bereit, .45f, 0, 1.3f);
+    offen = jetzt;
     if (w.bossKampf() && w.boss.art == BA::Anklopfer && w.boss.z == BZ::Auftritt && w.boss.t > 56 && w.boss.t % 15 == 0)
         ton::spiel(K::Eimer, .8f, .3f);  // klopft sich auf den eigenen Eimer
     if (w.steinkugel.da && !w.steinkugel.platzt && w.wellenPause <= 0 && laenge(w.steinkugel.v) > .8f && w.takt % 22 == 0)  // sie rumpelt

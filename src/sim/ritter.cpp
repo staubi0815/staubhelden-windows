@@ -15,6 +15,7 @@ V2 RiWurf::ort(int t) const {
 }
 void Welt::ritterStarten() {
     ritter = Ritter{};
+    leuchterStarten();
     if (haltepunkt) ritterKopfAb();
 }
 void Welt::ritterKopfAb() {
@@ -31,6 +32,10 @@ void Welt::ritterTakt() {
     auto& b = boss;
     auto& r = ritter;
     const auto& g = ge[b.teil[0]];
+    if (zielFest() && b.phase && !r.ab && (b.z == BZ::Laeuft || b.z == BZ::Angriff)) ritterKopfAb();
+    leuchterTakt();
+    if (r.sitzt > 0 && (--r.sitzt, b.z != BZ::Luecke)) r.sitzt = 0;
+    if (b.z == BZ::Wandel) r.nackt = false;
     if (b.z != BZ::Angriff) {
         r.wache = false;
         for (auto& q : r.wurf) q.da = false;
@@ -69,12 +74,33 @@ void Welt::ritterTakt() {
         r.kopf = g.pos + (laenge(d) > .02f ? norm(d) : V2{1, 0}) * (1.1f + g.dick), imFeld(r.kopf, .6f);
     ge[b.teil[1]].pos = r.kopf;
 }
+// Mit Ziel zählt jeder Treffer auf den Kopf: Der Körper klappt kurz zusammen
+bool Welt::ritterKopfHieb(int i, int held, V2 richtung, Ha) {
+    auto& r = ritter;
+    if (boss.art != BA::Knochenritter || !r.ab || i != boss.teil[1]) return false;
+    if (r.ruhe > 0) return true;
+    const bool dran = aufgabe() == ZS::Kopf;
+    r.ruhe = dran ? 150 : 26, r.huepft = -1, r.hoch = 0, r.t = 30;  // danach verschnauft er, sonst wäre es im Nu vorbei
+    r.v = norm(richtung) * 9.f;
+    ge[size_t(i)].blitz = 9;
+    if (held >= 0) sterneDazu(held, 3);
+    melde(EA::RiKopf, r.kopf, float(held));
+    if (!dran) return true;
+    for (auto& f : gf)
+        if (f.von >= 0) f.lebt = false;
+    for (auto& q : r.wurf) q.da = false;
+    bossZustand(BZ::Luecke, 80), r.sitzt = 80;
+    melde(EA::RiStolpert, ge[size_t(boss.teil[0])].pos, float(held));
+    panzerAb(ZS::Kopf, r.kopf, held);
+    return true;
+}
 // Ein Treffer auf den Körper oder den Kopf. Wahr: schon erledigt, kostet kein Leben
 bool Welt::ritterTreffer(int i, int held, V2 richtung, Ha art, float& f) {
     auto& b = boss;
     if (b.art != BA::Knochenritter) return false;
     auto& r = ritter;
     auto& g = ge[i];
+    if (r.ab && i == b.teil[1] && hatZiel() && b.z == BZ::Wanken) return false;  // er liegt: Auch auf den Kopf zählt jeder Schlag
     if (r.ab && i == b.teil[1]) {  // kullert davon wie ein Ball
         if (r.ruhe) return true;
         r.ruhe = art == Ha::Neben ? 70 : 26, r.huepft = -1, r.hoch = 0, r.t = 30;
@@ -113,12 +139,19 @@ bool Welt::ritterTreffer(int i, int held, V2 richtung, Ha art, float& f) {
     }
     return false;
 }
-// 0 Kurz, kurz, lang, 1 Schildwache, 2 Wiederkomm-Schwert, 3 Blindwirbel (erst wenn der Kopf ab ist)
+// Stehen mehrere da, regnet es Kerzen: Auf Mittel und schwerer reicht es nicht, wenn einer ausweicht
+void Welt::ritterKerzen(int ansage) {
+    for (int i = 0; i < MAX_SPIELER; i++)
+        if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) gefahr(GF::Kreis, sp[size_t(i)].pos, sp[size_t(i)].pos, 1.8f + .1f * float(stufe), 0, ansage, 1, bossWerte().schaden, boss.teil[0]);
+}
+// 0 Kurz, kurz, lang, 1 Schildwache, 2 Wiederkomm-Schwert, 3 Blindwirbel (erst wenn der Kopf ab ist), 4 Angeben (nur mit Ziel, leuchter.cpp)
 bool Welt::knochenritter() {
     auto& b = boss;
     auto& r = ritter;
     const int nr = b.teil[0], schaden = bossWerte().schaden, st = int(stufe), klein = std::max(ansagezeit(w.br.klein), 26);
     auto& g = ge[nr];
+    if (b.angriff == 4) return leuchterPose();
+    if (zielFest() && b.angriff > 1 && (b.t == 24 || (b.t == 72 && zielGruppe() > 1)) && stufe != Stufe::Leicht && zielGruppe() > 0) ritterKerzen(std::max(klein, 40));
     auto anvisiert = [&](int wer) { return wer >= 0 ? sp[wer].pos : feldMitte(); };
     if (b.angriff == 0) {
         const bool lang = b.schritt == 2;
@@ -128,14 +161,28 @@ bool Welt::knochenritter() {
             const V2 d = anvisiert(b.ziel) - g.pos;
             g.blick = norm(d);
             g.von = g.pos, g.nach = g.pos + g.blick * std::clamp(laenge(d) - 2.f - g.dick, 0.f, lang ? 1.2f : 2.4f);
+            if (aufgabe() == ZS::Leuchter)  // mit Ziel zieht es ihn dabei ins Licht
+                if (const int k = leuchterNah(g.pos); k >= 0) {
+                    const V2 zum = r.leuchter[size_t(k)].ort - g.pos;
+                    g.nach = g.pos + norm(zum) * std::min(laenge(zum), b.schritt ? lang ? 1.2f : 2.6f : 6.5f);
+                }
             imFeld(g.nach, .5f + g.dick);
             if (lang) {
                 V2 bis = rand(g.nach, g.blick, .3f);
                 if (laenge(bis - g.nach) > 8.5f) bis = g.nach + g.blick * 8.5f;
                 if (laenge(bis - g.nach) < 2.4f) bis = g.nach + g.blick * 2.4f;
                 gefahr(GF::Bahn, g.nach + g.blick * .4f, bis, 1, .85f, je, 1, schaden + 1, nr);
+                if (zielFest())  // im Abenteuer bekommt jeder seine eigene Bahn
+                    for (int i = 0; i < MAX_SPIELER; i++) {
+                        const V2 zu = norm(sp[i].pos - g.nach);
+                        if (i == b.ziel || !sp[i].aktiv || sp[i].z == SZ::Blase || punkt(zu, g.blick) > .85f) continue;
+                        gefahr(GF::Bahn, g.nach + zu * .4f, g.nach + zu * std::min(8.5f, laenge(rand(g.nach, zu, .3f) - g.nach)), 1, .85f, je, 1, schaden + 1, nr);
+                    }
             } else
                 gefahr(GF::Faecher, g.nach, g.blick, 3.1f + g.dick, .35f, je, 1, schaden, nr);
+            if (zielFest() && !lang)  // der Saal bebt: Auf alle anderen fallen Kerzen
+                for (int i = 0; i < MAX_SPIELER; i++)
+                    if (i != b.ziel && sp[i].aktiv && sp[i].z != SZ::Blase) gefahr(GF::Kreis, sp[i].pos, sp[i].pos, 1.8f + .1f * float(st), 0, je, 1, schaden, nr);
         }
         g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(b.t) / (float(je) * .6f));
         if (b.t == je) melde(EA::RiHieb, g.pos, float(b.schritt), El::Kein, g.blick);
@@ -145,6 +192,7 @@ bool Welt::knochenritter() {
             return false;
         }
         b.lohn = false;
+        if (zielFest()) return bossZustand(BZ::Luecke, spielerzahl() == 1 ? 110 : 80), true;  // am Panzer nützt das nur, wenn ein Leuchter über ihm hängt
         r.luecke = true, bossZustand(BZ::Wanken, w.br.luecke[st] * 6 / 5);  // das Schwert steckt im Boden
         return true;
     }
@@ -177,7 +225,7 @@ bool Welt::knochenritter() {
         return true;
     }
     if (b.angriff == 2) {
-        const int viele = b.phase && st > 0 ? 2 : 1;  // später fliegt auch der Schild
+        const int viele = (b.phase || (zielFest() && spielerzahl() > 1)) && st > 0 && !r.nackt ? 2 : 1;  // später fliegt auch der Schild
         if (b.t == 1) {
             V2 erst;
             r.ende = 0;
@@ -244,8 +292,9 @@ bool Welt::knochenritter() {
         schadeSpieler(i, schaden, g.pos, -1);
         if (p.z != SZ::Rolle) p.schub = p.schub + weg * 7.f;
     }
-    if (nun < 300 + 40 * st) return false;
+    if (nun < 300 + 40 * st && (!zielFest() || aufgabe() == ZS::Kopf)) return false;  // ist der Kopf schon getroffen, hört er gleich auf
     b.lohn = false;
+    if (zielFest()) return bossZustand(BZ::Luecke, 60), r.sitzt = 60, true;
     r.luecke = true, bossZustand(BZ::Wanken, w.br.luecke[st]);  // ganz schwindlig
     return true;
 }
@@ -264,7 +313,9 @@ bool Welt::ritterComputer(int i, float koennen, Eingabe& e) const {
         if (vorn > 0 && vorn < 5 && std::fabs(quer) < 2.4f + g.dick) return norm(zu + V2{-zu.z, zu.x} * (quer > 0 ? 1.1f : -1.1f));
         return zu;
     };
-    if (r.ab && boss.z == BZ::Angriff && boss.angriff == 3) {
+    if (leuchterComputer(i, e)) return true;
+    if (r.ab && ((boss.z == BZ::Angriff && boss.angriff == 3) || aufgabe() == ZS::Kopf)) {
+        if (aufgabe() == ZS::Kopf && (r.ruhe > 0 || zielLaesst(i))) return false;
         for (int k = 0; k < MAX_SPIELER; k++)
             if (k != i && sp[k].aktiv && sp[k].z != SZ::Blase && laenge(sp[k].pos - r.kopf) < laenge(p.pos - r.kopf)) return false;
         const V2 d = r.kopf - p.pos;
@@ -272,7 +323,7 @@ bool Welt::ritterComputer(int i, float koennen, Eingabe& e) const {
         if (laenge(d) < (nahkampf ? 1.9f : 5.f)) e.ziel = norm(d), e.angriff = takt % 10 < 5;
         return true;
     }
-    if (boss.z == BZ::Wanken || (!r.wache && (boss.phase || boss.ziel == i))) return false;
+    if (boss.z == BZ::Wanken || zielFest() || (!r.wache && (boss.phase || boss.ziel == i))) return false;
     const V2 d = p.pos - g.pos;
     if (punkt(norm(d), g.blick) < -.45f) return false;  // steht schon hinter ihm
     const float soll = (nahkampf ? 2.1f : 4.f) + g.dick, l = laenge(d);

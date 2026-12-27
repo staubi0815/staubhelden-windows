@@ -177,6 +177,7 @@ constexpr int LIEDTEILE = 10, UHRLIEDER = 2;
 void start(const std::string& noten, const std::string& instrumente);
 // seite -1 links bis 1 rechts, hoehe 2 = eine Oktave höher
 void spiel(K k, float laut = 1, float seite = 0, float hoehe = 1);
+extern void (*hoert)(K k);  // Prüfstand: erfährt jeden Klang, auch ohne Lautsprecher
 void musik(M m, bool ausleiern = false);  // ausleiern: die Spieluhr wird langsamer und bleibt stehen
 void vonVorn();                           // das laufende Lied beginnt neu
 // Im Kampf wird dasselbe Lied schneller und voller. hitze 0 bis 1: wie viel gerade los ist, ganz heiß einen Halbton

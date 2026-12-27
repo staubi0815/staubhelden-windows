@@ -20,7 +20,8 @@ int Welt::baelle(BS s) const {
 V2 Welt::ballRichtung(int i, V2 r) const {
     const auto& g = ge[i];
     const float genau[STUFEN] = {.7f, .86f, .93f, .97f};
-    float best = genau[int(stufe)] - (hart() ? 0 : std::min(.3f, spiel.dauer / 60.f * .003f));
+    const float gold[STUFEN] = {-2, .2f, .6f, .86f};  // auf Leicht fliegt der Goldapfel immer zum Baum, egal, von wo man haut
+    float best = g.sorte == BS::Gold ? gold[int(stufe)] : genau[int(stufe)] - (hart() ? 0 : std::min(.3f, spiel.dauer / 60.f * .003f));
     V2 weg = norm(r);
     auto ziel = [&](V2 p) {
         const V2 d = norm(p - g.pos);
@@ -199,7 +200,7 @@ void Welt::ballTakt(int i) {
             continue;
         }
         if (boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wandel || boss.z == BZ::Zieht ||
-            boss.z == BZ::Befreit) {
+            boss.z == BZ::Befreit || (zielFest() && aufgabe() != ZS::Apfel)) {
             ab(o.pos, r + .55f + o.dick, .6f);
             continue;
         }
@@ -213,8 +214,7 @@ void Welt::goldTrifft(int i, int k) {
     ge[k].blitz = 14;
     melde(EA::GoldTrifft, ge[i].pos, float(held));
     gutschrift(held, 10);
-    bossTreffer(std::max(1, boss.maxLeben * 3 / 100));
-    bossAufgabe(.34f);
+    panzerAb(ZS::Apfel, ge[k].pos, held);
 }
 // Eine Aufgabe ist geschafft: der Balken füllt sich. Kippt er dadurch um, tun Treffer solange mehr weh
 void Welt::bossAufgabe(float um) {

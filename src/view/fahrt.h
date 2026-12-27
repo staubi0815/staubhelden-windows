@@ -61,8 +61,12 @@ static void fahrtBild(const Welt& w) {
                 stelle(T_FELS, h.pos, 0, nr * 1.7f, 1.12f * da);
                 break;
             case FD::Stamm:
-                stelle(T_STAMMQUER, h.pos, 0, PI / 2, 1.f * da);
+            {
+                auto& l = stelle(T_STAMMQUER, h.pos, 0, PI / 2, 1.f * da);  // rot, und immer schneller: springen!
+                const float rest = (h.pos.x - k.pos.x - 1) / std::max(4.f, r.tempo) * TAKT;
+                if (rest > -10 && rest < 100 && !r.aus && w.wellenPause <= 0) sigAn(l, sigKnalltTon(rest));
                 break;
+            }
             case FD::Stern:
                 stelle(w.wertung.an ? T_STAUBKRISTALL : T_STERNGROSS, h.pos, .85f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), (w.wertung.an ? 1.6f : 1.05f) * da, 0,
                        w.wertung.an ? Color{206, 140, 255, 255} : Color{255, 240, 170, 255}, w.wertung.an ? .45f : .18f);
@@ -107,19 +111,14 @@ static void fahrtBoden(const Welt& w) {
         }
     if (w.fahrt.hops >= 0 && w.fahrtHoehe() > .1f) kreis(w.karren.pos, .05f, 1.5f, {40, 30, 62, 120}, .4f, .45f);
 }
-static void fahrtZeichen(const Welt& w) {  // kommt ein Stamm, zeigt der Ring die Taste
+static void fahrtZeichen(const Welt& w) {  // am Anfang: wohin der Stick lenkt
     auto& r = w.fahrt;
     if (w.spiel.art != SA::Talfahrt || w.wellenPause > 0 || r.hops >= 0 || r.umgekippt || r.aus) return;
     int art = 0;
     for (int i = 3; i >= 0; i--)
         if (w.sp[i].aktiv && viewArt[i]) art = viewArt[i];
     if (!art) return;
-    if (w.fahrtStamm() && r.bereit < 0) {
-        Vector2 m = bildOrt({w.karren.pos.x + 3.6f, 4.6f, w.karren.pos.z}, kam);
-        tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 165.f, 560.f)}, 0, art == 2, "hüpfen!", w.takt * 2,
-                   false, 2);
-        return;
-    }
+    if (w.fahrtStamm()) return;
     if (w.spiel.runde > 1 || w.spiel.t > 330) return;
     for (float s : {-1.f, 1.f}) {  // am Anfang zeigen zwei Pfeile, wohin der Stick lenkt
         const float h = 3 * sinf(w.takt * .15f);

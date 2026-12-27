@@ -193,8 +193,8 @@ int main() {
         for (int i = 0; i < 120; i++) x.tick({});
         PRUEFE(x.versuche == 1 && x.parade.z == PZ::Kugel && x.berge() == 5 && x.sp[0].kraft == Kr::Keine);
     }
-    puts("Bosse: jeder Angriff kommt vor, die Reihenfolge ist jedes Mal anders, Ketten nur ab Mittel");
-    for (auto [nr, kp, art] : {std::tuple{"1-3", 0, 1}, {"1-5", 0, 2}, {"2-4", 0, 3}, {"2-5", 0, 4}}) {
+    puts("Bosse: jeder Angriff kommt vor, die Reihenfolge ist jedes Mal anders, Ketten nur ab Mittel");  // Bosse mit Ziel richten sich nach ihrer Aufgabe: test_boss ziel
+    for (auto [nr, kp, art] : {std::tuple{"1-5", 0, 2}, {"2-4", 0, 3}}) {
         auto p = plan(nr);
         for (kp = 0; kp < int(p.kampf.size()) && int(p.kampf[kp].boss) != art; kp++) {
         }
@@ -210,7 +210,7 @@ int main() {
                     std::string folge;
                     for (int i = 0; i < 60 * 60; i++) {
                         for (auto& q : x.sp) q.leben = q.maxLeben, q.fest = 0;
-                        x.boss.leben = x.boss.maxLeben, x.torHalt = x.torVoll;
+                        x.boss.leben = x.boss.maxLeben, x.torHalt = x.torVoll, x.boss.panzer.offen = true;  // ohne Aufgabe dazwischen
                         if (x.boss.art == BA::Schleimkoenig && haelfte && x.boss.teil[1] < 0)
                             x.boss.teil[1] = setze(x, Art::Teil, x.ge[x.boss.teil[0]].pos + V2{3, 0});
                         x.tick({});
@@ -220,7 +220,7 @@ int main() {
                     folgen.insert(folge + char('a' + haelfte));
                     if (saat == 1) printf("  %s Stufe %d Hälfte %d: %s\n", nr, s, haelfte + 1, folge.c_str());
                 }
-                const size_t kann = art == 1 ? 2 : art == 2 && haelfte ? 4 : art == 4 && haelfte ? 4 : 3;
+                const size_t kann = art == 2 && haelfte ? 4 : 3;
                 PRUEFE(gesehen.size() == kann);
             }
             PRUEFE(folgen.size() >= (s ? 6 : 4));
@@ -256,7 +256,7 @@ int main() {
                 if (y.boss.teil[1] < 0) y.boss.teil[1] = setze(y, Art::Teil, y.ge[y.boss.teil[0]].pos + V2{3, 0});
                 for (int i = 0; i < 60 * 40; i++) {
                     for (auto& q : y.sp) q.leben = q.maxLeben;
-                    y.boss.leben = y.boss.maxLeben;
+                    y.boss.leben = y.boss.maxLeben, y.boss.panzer.offen = true;
                     y.tick({});
                     if (y.boss.angriff != 1 || y.boss.z != BZ::Angriff) continue;
                     const int o = y.boss.teil[y.boss.krone ^ 1];

@@ -5,8 +5,8 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int FOLGT[STUFEN] = {150, 125, 105, 90}, HAELT[STUFEN] = {40, 32, 26, 22}, OHNE = 190, LANG[STUFEN] = {640, 560, 480, 420}, KIESEL[STUFEN] = {150, 112, 90, 72}, PLATT = 420, GEDULD = 45 * TAKT, DANEBEN[STUFEN] = {1, 2, 3, 4}, HOPST = 26, HAUT = 16;
-constexpr float STEIN[STUFEN] = {.42f, .3f, .24f, .2f}, FAUST = 1.75f, LAEUFT = 4.4f, ROLLT = 6.2f;
+constexpr int FOLGT[STUFEN] = {150, 125, 105, 90}, HAELT[STUFEN] = {40, 32, 26, 22}, OHNE = 190, LANG[STUFEN] = {640, 560, 480, 420}, KIESEL[STUFEN] = {150, 112, 90, 72}, PLATT = 420, GEDULD = 45 * TAKT, DANEBEN[STUFEN] = {1, 2, 3, 4}, HAUT = 16;
+constexpr float STEIN[STUFEN] = {.42f, .3f, .24f, .2f}, KIESELHOCH = .35f, FAUST = 1.75f, LAEUFT = 4.4f, ROLLT = 6.2f;
 bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
 
@@ -37,6 +37,7 @@ void Welt::grLoslassen() {  // Er zieht die Faust heraus, und alle rutschen lach
         auto& p = sp[size_t(k)];
         z.fiel[size_t(k)] = z.auf[size_t(k)] * GR_HOCH, z.auf[size_t(k)] = 0;
         if (!da(p)) continue;
+        if (p.z == SZ::Luft) z.fiel[size_t(k)] += p.y, p.z = SZ::Frei, p.y = p.vy = 0;
         V2 hin = feldMitte() + V2{(float(k) - 1.5f) * 2.2f, feldHalb().z * .1f};
         imFeld(hin, .8f);
         hopsen(k, hin, 44);
@@ -65,9 +66,11 @@ bool Welt::grHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
     const size_t n = size_t(i);
     if (z.auf[n] > 0) {
         const float lang = std::max(3.f, laenge(grSchulter() - grGelenk())), quer = (float(i) - 1.5f) * .42f;
-        p.z = SZ::Frei, p.t = 0, p.y = p.vy = 0, p.ladung = 0, p.schub = p.gleit = {}, p.voll = false;
+        const bool luft = p.z == SZ::Luft;  // springen geht hier wie überall: sofort, kurz, lang, doppelt
+        if (!luft) p.z = SZ::Frei, p.t = 0, p.y = p.vy = 0;
+        p.ladung = 0, p.schub = p.gleit = {}, p.voll = false;
+        if (p.hMerken > 0) p.hMerken--;
         p.schutz = std::max(p.schutz, 2);
-        if (z.hopst[n] && --z.hopst[n] == 0) melde(EA::GrTapp, p.pos, float(i));
         const bool oben = z.auf[n] >= 1;
         float um = 0;
         if (z.stolpert[n])
@@ -78,10 +81,11 @@ bool Welt::grHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
             if (v > .25f || e.weg.z < -.4f) um = LAEUFT / lang * DT;
             else if (v < -.4f && !oben) um = -LAEUFT / lang * DT;
             else if (v < -.4f && oben && e.weg.z > .8f) um = -LAEUFT / lang * DT;
-            if (neuH && !z.hopst[n] && !oben) z.hopst[n] = HOPST, melde(EA::GrHopst, p.pos, float(i));
         }
+        if (luft) inDerLuft(i, e, false, neuH && !z.stolpert[n]);
+        else if ((neuH || p.hMerken > 0) && !z.stolpert[n]) springen(i);
         z.auf[n] = std::min(1.f, z.auf[n] + um);
-        if (z.auf[n] >= 1 && !oben) z.hopst[n] = 0, melde(EA::GrOben, grSchulter(), float(i));
+        if (z.auf[n] >= 1 && !oben) melde(EA::GrOben, grSchulter(), float(i));
         if (z.auf[n] <= 0) {  // wieder unten
             z.auf[n] = 0, imFeld(p.pos, .6f);
             return true;
@@ -91,7 +95,8 @@ bool Welt::grHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
         p.pos = laenge(hin) > .25f ? p.pos + hin * std::max(.25f, .25f / laenge(hin)) : soll;
         p.laeuft = um != 0, p.rennt = false, p.blick = z.auf[n] >= 1 ? V2{0, -1} : um < 0 && !z.stolpert[n] ? a * -1.f : a;
         if (z.haut[n]) z.haut[n]--;
-        if (z.auf[n] >= 1 && (neuA || (e.angriff && z.haut[n] == 0)) && z.haut[n] <= 3) {  // auf den Staubpfropf
+        if (neuA && z.auf[n] < 1) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_OBEN), 0});
+        if (z.auf[n] >= 1 && p.z != SZ::Luft && (neuA || (e.angriff && z.haut[n] == 0)) && z.haut[n] <= 3) {  // auf den Staubpfropf
             z.haut[n] = HAUT, z.ohr = true;
             schadeGegner(boss.teil[0], 11, {0, -1}, 0, i, Ha::Nah);
             z.ohr = false;
@@ -110,7 +115,7 @@ bool Welt::grHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
     }
     const V2 d = grSchulter() - grGelenk();
     if (z.rest > 50 && laenge(p.pos - grGelenk()) < 1.35f && (punkt(e.weg, norm(d)) > .4f || e.weg.z < -.6f)) {
-        z.auf[n] = .01f, z.hopst[n] = z.stolpert[n] = z.haut[n] = 0;
+        z.auf[n] = .01f, z.stolpert[n] = z.haut[n] = 0;
         p.rennt = false, p.ladung = 0;
         melde(EA::GrHoch, p.pos, float(i));
         return true;
@@ -158,10 +163,10 @@ void Welt::grTakt() {  // läuft immer mit
             for (int i = 0; i < MAX_SPIELER; i++) {
                 const size_t n = size_t(i);
                 if (z.auf[n] <= 0 || z.auf[n] >= 1 || z.stolpert[n] || z.auf[n] > vor || z.auf[n] < k) continue;
-                if (z.hopst[n] > 3 && z.hopst[n] < HOPST - 2)
+                if (sp[n].y > KIESELHOCH)
                     melde(EA::GrDrueber, sp[n].pos, float(i));
                 else
-                    z.stolpert[n] = 30, z.hopst[n] = 0, melde(EA::GrStolpert, sp[n].pos, float(i));
+                    z.stolpert[n] = 30, melde(EA::GrStolpert, sp[n].pos, float(i));
             }
         }
         std::erase_if(z.kiesel, [](float k) { return k < 0; });
@@ -291,13 +296,14 @@ bool Welt::grAngriff() {
 bool Welt::grComputer(int i, float k, Eingabe& e) const {
     const auto& p = sp[size_t(i)];
     const auto& z = granit;
-    if (boss.art != BA::Granit || !bossKampf() || !da(p) || p.z == SZ::Luft || wellenPause > 0 || hopser.fliegt[size_t(i)] || boss.z == BZ::Befreit) return false;
+    if (boss.art != BA::Granit || !bossKampf() || !da(p) || (p.z == SZ::Luft && z.auf[size_t(i)] <= 0) || wellenPause > 0 || hopser.fliegt[size_t(i)] || boss.z == BZ::Befreit) return false;
     const int wurf = int((uint32_t(takt / 80) * 73856093u ^ uint32_t(i + 1) * 83492791u) >> 9) % 100;
     if (z.auf[size_t(i)] > 0) {  // auf dem Arm: hinauf, über die Kiesel hüpfen, oben hauen
         const float u = z.auf[size_t(i)], lang = std::max(3.f, laenge(grSchulter() - grGelenk()));
         e = Eingabe{};
-        if (u >= 1) return e.angriff = takt % (k > .6f ? 18 : 26) < 3, true;
+        if (u >= 1 && p.z != SZ::Luft) return e.angriff = takt % (k > .6f ? 18 : 26) < 3, true;
         e.weg = norm(grSchulter() - grGelenk());
+        if (p.z == SZ::Luft) return e.hoch = p.vy > 0, true;  // gehalten springt er hoch
         for (float s : z.kiesel)
             if (const float weit = (s - u) * lang; weit > 0 && weit < 1.5f && weit > .5f && wurf < int(45 + 55 * k)) e.hoch = !p.vorher.hoch;
         return true;

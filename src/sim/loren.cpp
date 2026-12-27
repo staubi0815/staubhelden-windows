@@ -131,8 +131,12 @@ bool Welt::lrHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
             if (const int g = std::clamp(l.gleis + will, 0, LR_GLEISE - 1); g != l.gleis) l.gleis = g, melde(EA::LrWechselt, p.pos, float(i), El::Kein, {float(will), 0});
         }
         l.zog = will;
-        l.hops = neuH ? 18 : std::max(0, l.hops - 1);
-        if (l.hops && l.hoch <= .02f && l.wackelt < IMMUN - 15) l.hops = 0, l.vy = HUEPFT, l.hoch = .02f, melde(EA::LrHuepft, p.pos, float(i));
+        if (neuH && l.hoch > .02f && !l.zwei && (l.vy > 0 || l.hoch > .35f)) {  // in der Luft noch einmal
+            l.zwei = true, l.vy = std::max(l.vy, HUEPFT * .93f), l.hops = 0;
+            melde(EA::LrHuepft, p.pos, float(i), El::Kein, {1, 0});
+        } else
+            l.hops = neuH ? 18 : std::max(0, l.hops - 1);
+        if (l.hops && l.hoch <= .02f && l.wackelt < IMMUN - 15) l.hops = 0, l.zwei = false, l.vy = HUEPFT, l.hoch = .02f, melde(EA::LrHuepft, p.pos, float(i));
     }
     l.hau = std::max(0, l.hau - 1), l.holt |= neuA;
     if (l.holt && takt - l.schlag >= 18) l.holt = false, l.hau = 18, l.schlag = takt, melde(EA::LrSchlag, p.pos, float(i));
@@ -319,7 +323,7 @@ bool Welt::lrComputer(int i, float koennen, Eingabe& e) const {
         if (d.art == LR_BALKEN) wert[size_t(d.gleis)] += 22 * nah, wert[size_t(d.gleis + 1)] += 22 * nah;
         if (std::fabs(lrGleis(d.gleis) - z) > 1.1f) continue;
         if (d.art == LR_FELS && wach && dx < 4.6f) e.angriff = e.angriff || (s.uhr + i * 5) % 20 < 3;
-        if (d.art == LR_LUECKE && wach && dx > .2f && dx < v * .22f + .7f && !l.raus) e.hoch = s.uhr % 2;
+        if (d.art == LR_LUECKE && wach && dx > .2f && dx < v * .22f + .7f && !l.raus && l.hoch <= .02f) e.hoch = s.uhr % 2;
     }
     if (l.raus || !wach) return true;
     int best = l.gleis;

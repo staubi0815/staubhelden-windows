@@ -1,0 +1,16 @@
+test_gleich
+test_ritter 3
+test_boss messe 40 7-5
+test_boss messe 40 1-3
+test_boss messe 40 1-5
+test_boss messe 40 2-5
+test_boss messe 40 4-5
+test_steinkugel
+test_krone
+test_tau
+test_ball
+test_bande
+zufall 25
+balance 30
+messe_zeugnis alle 4 1
+test_haenger 2 1-5

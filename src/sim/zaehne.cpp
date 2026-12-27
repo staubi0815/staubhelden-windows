@@ -184,7 +184,7 @@ bool Welt::zpComputer(int i, float k, Eingabe& e) const {
     };
     if (zpTubaRunde()) {
         const int spaet = int((1 - k) * 30);
-        if (!lauf(zpTuba() + V2{-1.5f - .35f * float(i % 2), (float(i) - 1.5f) * 1.25f}, .5f)) return true;
+        if (!lauf(zpTuba() + V2{-1.35f - .95f * float(i % 2), (float(i) - 1.5f) * 1.1f}, .5f)) return true;
         e.hilf = s.offen ? s.takt > 8 + spaet / 2 : s.takt < int(h % 40) * spaet / 30;  // wer langsam schaut, zieht einen Moment zu lang
         return true;
     }
@@ -207,7 +207,7 @@ bool Welt::zpComputer(int i, float k, Eingabe& e) const {
         if (l < nah) nah = l, b = q;
     }
     if (b < 0) return lauf(feldMitte() + V2{-1, (float(i) - 1.5f) * 1.5f}, .6f), true;
-    if (lauf(zpZahn(b) + V2{0, b < 5 ? 1.1f : -1.1f}, .6f)) e.hilf = wach || s.putzt[size_t(i)] >= 0;
+    if (lauf(zpZahn(b) + V2{spielerzahl() > 2 ? (float(i) - 1.5f) * .5f : 0.f, b < 5 ? 1.1f : -1.1f}, .6f)) e.hilf = wach || s.putzt[size_t(i)] >= 0;
     return true;
 }
 }  // namespace sim

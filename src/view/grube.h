@@ -156,8 +156,9 @@ static void gbGlocken(const Welt& w, V2 m, V2 halb) {  // ohne laufenden Kampf s
         const auto& q = w.berta.glocke[size_t(k)];
         const float ton = kampf ? float(q.ton) / 26 : 0;
         stelle(T_GB_RAHMEN, o, 0, dreh, 1.05f).form[3] = .16f * krumm;
-        const float hell = kampf && !q.verbogen ? .12f + .08f * sinf(T * .1f + k) + .4f * ton : 0;
-        stelle(krumm > .5f ? T_GB_GLOCKEPLATT : T_GB_GLOCKE, o, 2.2f - .12f * krumm, dreh, 1.12f, .5f * ton * sinf(T * .6f), krumm > .5f ? WHITE : GOLDGELB, krumm > .5f ? 0 : hell).form[3] = .3f * krumm;
+        const SigTon gelb = kampf ? zielTon(w, o - w.btWand(k) * .5f) : SigTon{};
+        const float hell = kampf && !q.verbogen ? std::max(gelb.s, .06f + .4f * ton) : 0;
+        stelle(krumm > .5f ? T_GB_GLOCKEPLATT : T_GB_GLOCKE, o, 2.2f - .12f * krumm, dreh, 1.12f, .5f * ton * sinf(T * .6f) + (gelb.s > 0 ? .1f * sigWackel(T) : 0), krumm > .5f ? WHITE : GOLDGELB, krumm > .5f ? 0 : hell).form[3] = .3f * krumm;
         leuchte(o, 3.4f, krumm > .5f ? .25f : .7f + ton);
     }
 }
@@ -177,7 +178,7 @@ static void gbBoss(const Welt& w) {
     const auto& b = w.boss;
     const auto& z = w.berta;
     const auto& g = w.ge[size_t(b.teil[0])];
-    h.dreh = atan2f(g.blick.x, g.blick.z), h.tief = z.tief, h.t = toenung(g), h.bebt = .02f;
+    h.dreh = atan2f(g.blick.x, g.blick.z), h.tief = z.tief, h.t = zielHaut(w, toenung(g)), h.bebt = .02f;
     if (b.z == BZ::Befreit) h.auge = T_GB_BT_ZU, h.bebt = 0, h.brille = true, h.t = {WHITE, 0}, h.dreh = .4f;
     else if (w.btSteckt()) {
         const int noch = b.dauer - b.t;
@@ -231,14 +232,13 @@ static void gbBoden(const Welt& w) {
         const V2 o = w.btGlocke(k);
         const bool hoert = z.klang == k || z.zielK == k;
         if (z.glocke[size_t(k)].verbogen || w.btSteckt()) continue;
-        kreis(o - w.btWand(k) * .5f, .05f, hoert ? 1.7f + .2f * sinf(T * .3f) : 1.35f + .06f * sinf(T * .08f + k), hoert ? GBROT : GOLDGELB, hoert ? .16f : .08f, hoert ? .18f : .07f);
+        if (hoert) kreis(o - w.btWand(k) * .5f, .05f, 1.7f + .2f * sinf(T * .3f), GBROT, .16f, .18f);  // sie kommt
         if (hoert && z.tief < .1f) {  // gestrichelt: Sie hat genau diese Glocke gehört
             const V2 d = norm(o - g.pos), q{d.z, -d.x};
             const float lang = laenge(o - g.pos);
             for (float s = 2.2f + fmodf(T * .06f, 1.2f); s < lang - 1; s += 1.2f) viereck(g.pos + d * s + q * .12f, g.pos + d * s - q * .12f, g.pos + d * (s + .6f) - q * .12f, g.pos + d * (s + .6f) + q * .12f, .045f, mitA(GBGELB, .6f));
         }
     }
-    if (w.btSteckt()) kreis(g.pos - w.btWand(z.steckt) * 2.1f, .05f, 1.5f + .1f * sinf(T * .25f), GOLDGELB, .14f, .16f);
 }
 static void gbTakt(const Welt& w) {
     if (!gbDa(w)) return;

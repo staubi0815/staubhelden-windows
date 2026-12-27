@@ -486,6 +486,7 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             plus(FA::Funke, o, .2f, .5f, 10, LAVAHELL);
             return true;
         case EA::LrHuepft:
+            if (e.nach.x > 0) plus(FA::Ring, o, w.loren.lore[size_t(std::clamp(int(e.wert), 0, 3))].hoch + .3f, 1.5f, 16, WHITE);
             ringsum(FA::Funke, o, .1f, 6, .3f, 16, LAVAHELL, .06f, .05f);
             return true;
         case EA::LrLandet:

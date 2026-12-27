@@ -167,7 +167,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
     }
     int an = 0;
     for (size_t k = 0; k < x.dinge.size(); k++) {
-        if (k >= vor.dinge.size() || (x.dinge[k].art == DA::Bruch && (x.dinge[k].nr == int(BR::Sandball) || x.dinge[k].nr == int(BR::Melone)))) continue;  // Sandbälle kommen immer neu, Melonen wachsen nach
+        if (k >= vor.dinge.size() || (x.dinge[k].art == DA::Bruch && (x.dinge[k].nr == int(BR::Sandball) || x.dinge[k].nr == int(BR::Melone) || x.dinge[k].nr >= int(BR::Knallfass)))) continue;  // Sandbälle kommen immer neu, Melonen wachsen nach, Fässer rollen herein
         auto &d = x.dinge[k], &v = vor.dinge[k];
         if (d.auf < 0 || d.auf > 1.2f) return "Balken falsch";
         bool trug = false;  // heil wieder abgestellt

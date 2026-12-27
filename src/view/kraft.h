@@ -83,11 +83,19 @@ static void kraftRing(float x, float y, float r, const Spieler& p, int takt) {
              bald && takt / 8 % 2 ? Color{255, 110, 90, 255} : kraftFarbe(p.kraft));
     DrawTexturePro(tSymbol, sym(kraftSymbol(p.kraft)), {x - r * .8f, y - r * .8f, r * 1.6f, r * 1.6f}, {}, 0, WHITE);
 }
-static void kraftMarken(const Welt& w) {
-    for (auto& p : w.sp) {
+static Vector2 freierFleck(Rectangle r, Vector2 war, float oben);  // ringe.h
+static void belegen(Rectangle r);
+static float rufMass(), rufOben();
+static void kraftMarken(const Welt& w) {  // nie auf einem anderen Helden
+    static Vector2 war[4];
+    for (int i = 0; i < 4; i++) {
+        const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.kraft == Kr::Keine || w.parade.z != PZ::Aus) continue;  // in der Parade läuft keine Zeit ab
         const Vector2 m = bildOrt({p.pos.x, 2.f * p.gross + .9f, p.pos.z}, kam);
-        kraftRing(std::clamp(m.x, 40.f, 1240.f), std::clamp(m.y, 130.f, 600.f), 19, p, w.takt);
+        const float r = 19 * std::max(.8f, rufMass()), g = 1.4f * r, x = std::clamp(m.x, 40.f, 1240.f), y = std::clamp(m.y, 130.f, 600.f);
+        const Vector2 ab = freierFleck({x - g, y - g, 2 * g, 2 * g}, war[i], rufOben());
+        war[i] = ab, belegen({x + ab.x - g, y + ab.y - g, 2 * g, 2 * g});
+        kraftRing(x + ab.x, y + ab.y, r, p, w.takt);
     }
 }
 // Kopfzeile der Riesenparade. Wahr: sie ersetzt „Welle x von y"

@@ -70,6 +70,7 @@ void Welt::einfrieren(int i, int von) {
 void Welt::element(int i, El el, int von) {
     auto& g = ge[i];
     if (!g.lebt || steht(g.art) || g.flach || kugelt(g.art) || unten(g) || loeweSitzt(g)) return;
+    if (el == El::Feuer && g.art == Art::Teil && panzerDa()) return;  // am Panzer brennt nichts, und Glut würde sein Gelb verdecken
     if (el == El::Feuer) {
         if (!g.brand) melde(EA::Brand, g.pos);
         g.brand = int(w.k.feuer_brand) * 40;
@@ -174,6 +175,10 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (g.art == Art::Wurzel) {  // auch hier zählt jeder Schlag gleich
         if (art == Ha::Neben || g.blitz > 0) return;
         g.blitz = 9;
+        if (aufgabe() == ZS::Wurzel && g.knoten < 0) {  // die soll sich verknoten, nicht zerhauen lassen
+            zielPrallt(g.pos, held, richtung, true);
+            return;
+        }
         melde(EA::Treffer, g.pos, 1);
         if (von >= 0) sterneDazu(von, 3);
         if (--g.leben > 0) return;
@@ -203,6 +208,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         g.blitz = 5;
         return;
     }
+    if (ganz && panzerHaelt(i, held, art, richtung)) return;
     if (bandeGetroffen(i, richtung, stoss, held, art, schaden)) {
         if (el == El::Eis) element(i, el, held);  // Kälte kommt auch durch den Deckel
         return;
@@ -226,11 +232,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f);
-    if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
-        f *= .12f;
-        if (g.blitz <= 0) melde(EA::Abprall, g.pos);
-    }
+    if (ganz) dracheTreffer(i, f), koenigTreffer(i, f), ruedigerTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f), eigenKling(i, held, art, richtung);
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
     if (ganz ? boss.puste && !boss.lohn : g.puste && g.z == GZ::Pause && !riesig(g.art)) f *= ganz && boss.z == BZ::Wanken ? 1.25f : 1.5f;  // außer Atem nach der großen Attacke
@@ -369,7 +371,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
             gehalten(k, false);
             return;
         }
-    float s = schaden * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
+    float s = schaden * zielWucht() * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
               (1 - w.held[int(p.held)].ruestung) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
               (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
               (p.kraft != Kr::Riese  ? 1
@@ -384,7 +386,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
         }
     int e = int(s);  // Rest als Glück: halber Schaden heißt, dass jeder zweite halbe Treffer nur schubst
     if (zufall.f(0, 1) < s - e) e++;
-    if (hart() && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
+    if ((hart() || zielArt() == ZM::Voll) && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
     if (plan.arena) e = std::min(e, std::max(2, int(float(p.maxLeben) * (hart() ? .7f : .45f))));  // auch in Welle 30 wirft kein einziger Treffer um
     if (e && !p.computer) schummel.treffer++;
     if (schummel.heil) e = 0;
@@ -417,7 +419,19 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
 // ---------- Anvisieren ----------
 // Einmal drücken: der nächste Gegner bleibt das Ziel, bis er besiegt ist, dann kommt der nächste. Noch einmal: einer
 // weiter, gibt es keinen anderen: aus. Halten: aus.
+// Hat ein Boss gerade einen wunden Punkt offen, kommt der zuerst. Schließt er sich, springt das Ziel auf den Boss.
 // Staubhaufen zählen nicht, sonst hinge der Blick nach dem Kampf an einem Haufen in der Ferne.
+bool Welt::ersterZiel(int i, float weit) {
+    auto& p = sp[i];
+    p.wund = false, p.fixWeg = 0;
+    const int b = bossKampf() ? boss.vorn() : -1;
+    float nah = weit;
+    V2 q;
+    for (int n = 0; b >= 0 && ge[b].lebt && zielpunkt(n, q); n++)
+        if (const float l = laenge(q - p.pos); l < nah) nah = l, p.wund = true, p.wundOrt = q;
+    p.anvisiert = p.wund ? b : zielFuer(p.pos, p.blick, weit, -1.1f, false);
+    return p.anvisiert >= 0;
+}
 void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
     auto& p = sp[i];
     auto gut = [&](int g, float weit) {
@@ -426,33 +440,66 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
     };
     // Steigt jemand aus und der Computer übernimmt, lässt er los. Er drückt nie L und käme sonst nie von diesem Gegner weg
     if (p.computer && !e.fix && !neuN) p.anvisiert = -1, p.fixHalten = 0;
+    if (p.anvisiert < 0) p.wund = false;
     int alt = p.anvisiert;
+    const bool altWund = p.wund;
+    const V2 altOrt = p.wundOrt;
+    if (p.wund) {  // Er wandert mit, oder er ist zu
+        float nah = 2.2f;
+        V2 q, neu{};
+        for (int n = 0; bossKampf() && zielpunkt(n, q); n++)
+            if (const float l = laenge(q - altOrt); l < nah) nah = l, neu = q;
+        p.wund = nah < 2.2f && ge[p.anvisiert].lebt && laenge(neu - p.pos) < 24;
+        if (p.wund) p.wundOrt = neu, p.fixWeg = 0;
+    }
     // Das Ziel bleibt, bis es besiegt oder weit weg ist. Wer kurz untertaucht oder in die Luft springt, bleibt es auch
-    if (p.anvisiert >= 0) {
+    if (p.anvisiert >= 0 && !p.wund) {
         const auto& g = ge[p.anvisiert];
         p.fixWeg = gut(p.anvisiert, 24) ? 0 : p.fixWeg + 1;
         if (!g.lebt || steht(g.art) || g.flach || abstand(g, p.pos) > 24 || p.fixWeg > 150)
-            p.anvisiert = zielFuer(p.pos, p.blick, 11, -1.1f, false), p.fixWeg = 0;
+            ersterZiel(i, 11);
     }
     // Kurz getippt bleibt es an, der nächste Tipp nimmt den nächsten Gegner. Gehalten gilt es, bis man loslässt
-    if (!e.fix && p.fixHalten >= FIX_HALTEN) p.anvisiert = -1, alt = -1;
+    if (!e.fix && p.fixHalten >= FIX_HALTEN) p.anvisiert = -1, p.wund = false, alt = -1;
     p.fixHalten = e.fix ? p.fixHalten + 1 : 0;
-    if (p.fixHalten >= FIX_HALTEN && p.anvisiert < 0) p.anvisiert = zielFuer(p.pos, p.blick, 14, -1.1f, false);
+    if (p.fixHalten >= FIX_HALTEN && p.anvisiert < 0) ersterZiel(i, 14);
     neuN |= neuF;
     if (neuN && p.anvisiert < 0)
-        p.anvisiert = zielFuer(p.pos, p.blick, 14, -1.1f, false);
-    else if (neuN) {  // reihum im Uhrzeigersinn
-        float w0 = arctan2(ge[p.anvisiert].pos.x - p.pos.x, ge[p.anvisiert].pos.z - p.pos.z), best = 9;
-        int b = p.anvisiert;
+        ersterZiel(i, 14);
+    else if (neuN) {  // reihum im Uhrzeigersinn. Offene wunde Punkte: erst alle, dann alle Gegner, dann von vorn
+        std::vector<V2> punkte;
+        V2 q;
+        for (int n = 0; bossKampf() && zielpunkt(n, q); n++)
+            if (laenge(q - p.pos) < 14 && ge[boss.vorn()].lebt) punkte.push_back(q);
+        size_t dran = punkte.size();  // welcher davon gerade
+        for (size_t n = 0; n < punkte.size() && p.wund; n++)
+            if (laenge(punkte[n] - p.wundOrt) < .01f) dran = n;
+        const auto winkel = [&](int g) { return arctan2(ge[g].pos.x - p.pos.x, ge[g].pos.z - p.pos.z); };
+        const auto belegt = [&](int g) { return std::any_of(punkte.begin(), punkte.end(), [&](V2 o) { return laenge(o - ge[g].pos) < .5f; }); };  // da ist der Punkt schon
+        const float w0 = p.wund ? 4.f : winkel(p.anvisiert);
+        float best = 99;
+        int b = -1;
         for (int g = 0; g < MAX_GEGNER; g++)
-            if (g != p.anvisiert && gut(g, 14)) {
-                float d = w0 - arctan2(ge[g].pos.x - p.pos.x, ge[g].pos.z - p.pos.z);
-                if (d <= 0) d += 6.2832f;
+            if ((g != p.anvisiert || p.wund) && gut(g, 14) && !belegt(g)) {
+                float d = w0 - winkel(g);
+                if (d <= 0) {
+                    if (!punkte.empty()) continue;  // einmal herum
+                    d += 6.2832f;
+                }
                 if (d < best) best = d, b = g;
             }
-        p.anvisiert = b == p.anvisiert ? -1 : b;
+        const auto punkt = [&](size_t n) { p.wund = true, p.wundOrt = punkte[n], p.anvisiert = boss.vorn(); };
+        if (p.wund && dran + 1 < punkte.size())
+            punkt(dran + 1);
+        else if (b >= 0)
+            p.wund = false, p.anvisiert = b;
+        else if (!punkte.empty() && !(p.wund && punkte.size() == 1))
+            punkt(0);
+        else
+            p.anvisiert = -1, p.wund = false;
+        p.fixWeg = 0;
     }
-    if (p.anvisiert >= 0 && p.anvisiert != alt) melde(EA::Anvisiert, ge[p.anvisiert].pos, float(i));
+    if (p.anvisiert >= 0 && (p.anvisiert != alt || p.wund != altWund || (p.wund && laenge(p.wundOrt - altOrt) > 2.2f))) melde(EA::Anvisiert, zielOrt(i), float(i));
     bool zielt = laenge(e.ziel) > .4f;
     p.halten = p.anvisiert >= 0 || zielt || e.fix;
     if (p.z != SZ::Frei && p.z != SZ::Schild && p.z != SZ::Angriff && p.z != SZ::Rolle && p.z != SZ::Luft) return;
@@ -460,8 +507,8 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
         p.blick = norm(e.ziel);
     else if (const int k = btGlockeNah(i); k >= 0 && p.z == SZ::Angriff)
         p.blick = norm(btGlocke(k) - p.pos);  // Bertas Glocke geht vor
-    else if (p.anvisiert >= 0)  // auch beim Rennen, Rollen und Springen
-        p.blick = norm(ge[p.anvisiert].pos - p.pos);
+    else if (p.anvisiert >= 0 && laenge(zielOrt(i) - p.pos) > .1f)  // auch beim Rennen, Rollen und Springen
+        p.blick = norm(zielOrt(i) - p.pos);
 }
 
 // ---------- Angriffe ----------
@@ -493,7 +540,8 @@ void Welt::angriffStarten(int i, V2 weg) {
                      p.halten ? .9f
                      : nah    ? (stick ? .1f : -1.1f)
                               : .9f);  // ohne Anvisieren nur ein kleines Stück, sonst fliegt der Schuss, wohin man schaut
-    if (z >= 0) p.blick = norm(ge[z].pos - p.pos);
+    const V2 wo = z >= 0 ? z == p.anvisiert ? zielOrt(i) : ge[z].pos : p.pos;
+    if (z >= 0) p.blick = norm(wo - p.pos);
     if (glocke >= 0) {  // mit einem Schritt zur Glocke
         const V2 d = btGlocke(glocke) - p.pos;
         p.blick = norm(d);
@@ -502,8 +550,8 @@ void Welt::angriffStarten(int i, V2 weg) {
     if (p.held != Held::Ritter) return;
     p.kombo = p.voll ? 0 : p.komboZeit > 0 ? p.kombo % 3 + 1 : 1;
     p.komboZeit = a.takt + 24;
-    float abstand = p.wahl == WAECHTER ? 1.7f : .15f + (z >= 0 ? koerper(ge[z]) : 0);  // Speer bleibt auf Abstand
-    float schritt = z >= 0     ? std::clamp(laenge(ge[z].pos - p.pos) - abstand, 0.f, p.anvisiert >= 0 ? 1.5f : .9f)
+    float abstand = p.wahl == WAECHTER ? 1.7f : .15f + (z >= 0 ? p.wunder() ? .6f : koerper(ge[z]) : 0);  // Speer bleibt auf Abstand
+    float schritt = z >= 0     ? std::clamp(laenge(wo - p.pos) - abstand, 0.f, p.anvisiert >= 0 ? 1.5f : .9f)
                     : p.halten || glocke >= 0 ? 0.f
                                : .3f;
     p.schub = p.schub + p.blick * (schritt / .119f);  // Ausfallschritt, Schub klingt nach dieser Strecke ab
@@ -616,7 +664,7 @@ void Welt::sprung(int i, V2 weg) {
         if (level && kampf < 0 && plan.blatt.empty() && plan.treibsand.empty())  // nicht durch die Mauer in einen Gang, aus dem niemand herausfindet
             for (int n = 9; n > 0 && fremd(von, p.pos); n--) p.pos = n > 1 ? von + p.rolle * (.38f * float(n)) : von, imFeld(p.pos, .5f);
         p.schutz = std::max(p.schutz, 20);
-        if (p.anvisiert >= 0) p.blick = norm(ge[p.anvisiert].pos - p.pos);
+        if (p.anvisiert >= 0) p.blick = norm(zielOrt(i) - p.pos);
         melde(EA::Teleport, p.pos);
         return;
     }
@@ -775,6 +823,18 @@ void Welt::spieler(int i, const Eingabe& roh) {
         e.ziel = laenge(e.ziel) < .02f ? p.ruhigZiel = {} : norm(sanft(p.ruhigZiel, e.ziel));
     } else
         p.ruhigWeg = p.ruhigZiel = {};
+    if (p.computer && (spiel.art == SA::Keins || spiel.art == SA::Billard || spiel.art == SA::Schiff) && !gewonnen) {
+        // Im Kampf wird nichts geglättet, sonst weichen sie zu spät aus. Wer aber eben erst umgekehrt ist und schon wieder zurück will, wartet
+        // einen Augenblick, ob er es ernst meint, und länger, wenn es zuletzt nur ein Schrittchen war. Am Rand seines Abstands stünde er sonst nie still
+        if (laenge(e.weg) < .2f) p.willKehren = 0;
+        else if (const V2 hin = norm(e.weg); punkt(hin, p.richtung) > -.3f) p.richtung = hin, p.willKehren = 0, p.schritte++;
+        else if (e.eilig || takt - p.gekehrt >= 24 || ++p.willKehren > (p.schritte > 5 ? 7 : 16)) p.richtung = hin, p.gekehrt = takt, p.willKehren = p.schritte = 0;
+        else {
+            if (p.z == SZ::Frei && laenge(e.ziel) < .4f && laenge(e.weg) < .5f) p.blick = hin;  // hinschauen darf er
+            e.weg = {};
+        }
+        if (e.eilig) p.gekehrt = takt, p.schritte = 0;  // nach dem Ausweichen kurz draußen bleiben
+    }
     const bool nurHilfe = e.hilf && !e.sprung;  // Y am großen Controller rollt und rennt nicht
     e.sprung |= e.hilf;
     float l = laenge(e.weg);
@@ -796,9 +856,17 @@ void Welt::spieler(int i, const Eingabe& roh) {
             p.y = std::max(boden, p.y - 9 * DT);
     }
     if (p.rettet >= 0 && sp[size_t(p.rettet)].z != SZ::Blase) p.rettet = -1;  // der Freund ist schon frei, sonst wartet ein Computerfreund ewig
+    if (p.last < 0 && klTraegt(i) < 0 && !p.itemZielt) p.zielt = 0;
+    if (p.itemZielt) {  // rucksack.cpp
+        itemZielen(i, e, neuR || neuH || neuY);
+        neuA = losA = neuB = neuS = e.angriff = e.abwehr = e.spezial = false;
+        if (p.itemZielt) neuY = e.sprung = e.hilf = false;
+    }
     if (p.last >= 0) {  // tragen.cpp. Freunden helfen und Truhen öffnen geht weiter
-        lastHeld(i, e, neuA, neuY);
-        neuB = neuS = neuR = losA = e.renn = e.abwehr = e.spezial = false;
+        const bool frei = blaseBei(i) < 0 && dingBei(i) < 0, weicht = p.zielt > 0 && (neuR || neuH || (neuY && frei));
+        lastHeld(i, e, neuA, neuY, weicht);
+        neuR = weicht && (neuR || (neuY && !nurHilfe));  // Wer gerade zielt, darf wegrollen und behält es in der Hand
+        neuB = neuS = losA = e.renn = e.abwehr = e.spezial = false;
         if (blaseBei(i) < 0 && dingBei(i) < 0) neuY = e.sprung = false;
     }
     if (spiel.art == SA::Ritt && !gewonnen) return e.angriff |= e.hoch, rittHeld(i, e);
@@ -813,6 +881,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
     if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || grHeld(i, e, neuA, neuH) || (zpLaeuft() && zpHeld(i, e))) return;
+    if (gmTraegt(i) >= 0 && neuA) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_HAENDE), 0});
     if (gmTraegt(i) >= 0) neuA = losA = neuS = neuB = neuR = neuY = e.angriff = e.spezial = e.abwehr = e.renn = e.sprung = false, p.ladung = 0;  // beide Hände voll
     if (fmHeld(i, e, neuA)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
@@ -822,9 +891,11 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (tpLaeuft() && tpHeld(i, neuA, neuH)) return;
     if (buLaeuft() && buHeld(i, e, neuA || neuS || neuY, neuH)) return;
     if (gkLaeuft() && gkHeld(i, e, neuA || neuS || neuY || neuH)) return;
+    if (psLaeuft() && (neuA || neuH) && !pst.fertig && wellenPause <= 0) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(neuA ? WK_PST : WK_PSTB), 0});
     if (psLaeuft() && psHeld(i, e)) return;
     if (dnLaeuft()) {  // laufen, rennen, springen, mehr braucht es nicht
         if (hopsHeld(i)) return;
+        if (neuA) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_DAGEGEN), 0});
         if (!nurHilfe) neuR |= neuY, e.renn |= e.sprung;  // am kleinen Controller rennt man mit Y
         neuA = losA = neuS = neuB = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = false;
     }
@@ -841,10 +912,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (lzLaeuft()) return lzHeld(i, e, neuA, neuH);
     if (plLaeuft() && plHeld(i)) return;
     if (taLaeuft()) return taHeld(i, e, neuA || neuY, neuH || neuR);
-    if (spiel.art == SA::Kugel && !gewonnen) return skHeld(i, e, neuA || neuY || neuH);
+    if (spiel.art == SA::Kugel && !gewonnen) return e.renn |= e.sprung && !nurHilfe, skHeld(i, e, neuA || neuH);  // am kleinen Controller rennt man mit Y
     if (spiel.art == SA::Talfahrt && !gewonnen) return fahrtHeld(i, e, neuA || neuY || neuH);
     if (klTraegt(i) >= 0) {  // eine Torte in der Hand: A wirft sie
-        if (neuA) klWirft(i);
+        if (zielen(i, e, neuA, e.angriff, neuR || neuH || neuY)) klWirft(i);
         neuA = losA = neuS = e.angriff = e.spezial = false;
     }
     const bool riese = p.kraft == Kr::Riese;  // stampft mit A, alles andere ruht. Y hilft weiter Freunden
@@ -890,7 +961,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (sgLaeuft()) {  // Strandgut tragen und werfen, Krabben verscheuchen
         const bool trug = strandgut.traegt[size_t(i)] >= 0;
-        if (sgHeld(i, neuA, neuY) || trug) {
+        if (sgHeld(i, neuA, neuY, neuY && nurHilfe) || trug) {
             if (const int t = strandgut.traegt[size_t(i)]; t >= 0 && strandgut.st[size_t(t)].art >= SG_SCHWER) {  // mit Schwerem springt keiner
                 if (neuH) melde(EA::EiSchwer, p.pos, float(i));
                 neuH = e.hoch = false;
@@ -1020,10 +1091,11 @@ void Welt::spieler(int i, const Eingabe& roh) {
         p.kombo = 0;
     if (takt % 30 == 0 && p.energie < 100) sterneDazu(i, 1);
     const bool tamo = p.held == Held::Schnitzer;  // seine Totems wechselt er jederzeit, auch mitten im Kampf
+    const bool totem = tamo && p.gelernt && neuN && p.last < 0 && klTraegt(i) < 0 && !p.itemZielt;  // quer gehalten wechselt dieselbe Taste sein Totem. Hat er etwas zum Werfen, visiert sie an
     if (p.gelernt && waffeFrei(i)) {
         const int n = tamo ? RICHTUNGEN : std::clamp(p.waffen, 1, RICHTUNGEN);
-        int neu = neuN || (e.kreuz == 2 && v.kreuz != 2)  ? (p.wahl + 1) % n
-                  : e.kreuz == 0 && v.kreuz != 0 ? (p.wahl + n - 1) % n
+        int neu = totem || (neuN && !tamo) || (e.kreuz == 2 && v.kreuz != 2 && p.z != SZ::Wurf)  ? (p.wahl + 1) % n
+                  : e.kreuz == 0 && v.kreuz != 0 && p.z != SZ::Wurf ? (p.wahl + n - 1) % n
                                                  : p.wahl;
         if (neu != p.wahl) {
             p.wahl = neu;
@@ -1031,7 +1103,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             melde(EA::Wechsel, p.pos, float(i), elementVon(p));
         }
     }
-    if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix && !(tamo && neuN), neuN && !tamo);  // quer gehalten wechselt dieselbe Taste sein Totem
+    if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix && !totem, neuN && !totem);
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
     float tempo = h.tempo * (gold(i, Gold::Schuhe) ? GOLD_SCHNELLER : 1.f) * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? 1 + (w.k.mut_tempo - 1) * std::min(1.35f, (p.mutMal - 1) / (w.k.mut_kraft - 1)) : 1.f) *  // mit Fahne geht es langsamer
@@ -1135,7 +1207,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 p.gestossen = 0;
                 p.abwehrPause = abwehrZeit(i);
                 int z = p.anvisiert >= 0 ? p.anvisiert : zielFuer(p.pos, p.blick, 4.f, -.2f);
-                if (z >= 0) p.blick = norm(ge[z].pos - p.pos);
+                if (z >= 0) p.blick = norm((z == p.anvisiert ? zielOrt(i) : ge[z].pos) - p.pos);
                 break;
             }
             if (p.halten || p.laeuft) break;  // ohne Stick dreht sich der Schild von selbst zur Gefahr
@@ -1242,14 +1314,14 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 if (p.t >= WURF_ENDE) p.z = SZ::Frei, p.voll = false;
                 break;
             }
-            if (laenge(e.weg) > 0)
-                p.ziel = p.ziel + e.weg * (10.f * DT);
-            else if (p.anvisiert >= 0)
-                p.ziel = ge[p.anvisiert].pos;
-            if (laenge(p.ziel - p.pos) > w.k.wurf_weite) p.ziel = p.pos + norm(p.ziel - p.pos) * w.k.wurf_weite;
-            imFeld(p.ziel, .4f);
-            if (laenge(p.ziel - p.pos) > .3f) p.blick = norm(p.ziel - p.pos);
-            if (!e.abwehr) p.voll = true, p.t = 0;
+            if (neuR || neuH || (neuY && !nurHilfe)) {  // lieber weg hier: Die Bombe bleibt in der Tasche
+                p.z = SZ::Frei;
+                if (!neuH && p.sprungPause == 0) sprung(i, e.weg);
+                break;
+            }
+            ringSchieben(i, e, w.k.wurf_weite);
+            if (!p.wunder()) imFeld(p.ziel, .4f);
+            if (!e.abwehr) p.ziel = wurfZieht(p.ziel), p.voll = true, p.t = 0;
             break;
         case SZ::Kuppel:
             tempo *= .4f;
@@ -1376,7 +1448,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 if (p.held == Held::Schuetze || el == El::Feuer ||
                     el == El::Eis) {  // Ziel steht fest und ist am Boden zu sehen
                     int z = p.anvisiert >= 0 ? p.anvisiert : zielFuer(p.pos, p.blick, h.reichweite, -.2f);
-                    p.ziel = z >= 0 ? ge[z].pos : p.pos + p.blick * 5.f;
+                    p.ziel = z < 0 ? p.pos + p.blick * 5.f : z == p.anvisiert ? zielOrt(i) : ge[z].pos;
                     imFeld(p.ziel, 1.f);
                     p.blick = norm(p.ziel - p.pos);
                 }
@@ -1400,8 +1472,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 else if (p.held != Held::Schuetze)
                     p.abwehrPause = abwehrZeit(i);
                 else {
-                    int z = p.anvisiert >= 0 ? p.anvisiert : zielFuer(p.pos, p.blick, w.k.wurf_weite, .3f);
-                    p.ziel = z >= 0 ? ge[z].pos : p.pos + p.blick * 4.f;
+                    p.ziel = p.anvisiert >= 0 ? zielOrt(i) : p.pos + p.blick * 4.f;
                     imFeld(p.ziel, .4f);
                 }
             } else if ((neuA || p.merken > 0) && p.held == Held::Klapper && !armeFrei(i))

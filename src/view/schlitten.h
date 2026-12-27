@@ -4,9 +4,16 @@ static bool schlLaeuft(const Welt& w) { return w.spiel.art == SA::Schlitten && !
 static float schlDa(const Welt& w) {  // so weit sind die Schlitten schon aufgetaucht
     return w.spiel.t > 0 || w.wellenPause <= 0 ? 1 : std::clamp((90 - w.wellenPause) / 30.f, 0.f, 1.f);
 }
-static float schlNick(const Rodler& r) {
-    if (r.hops < 0) return 0;
-    return -(r.luft > SCHL_HOPS ? .55f : .34f) * cosf(PI * r.hops / r.luft);
+static float schlNick(const Welt& w, int i) {  // in der Luft geht die Nase erst hoch, dann hinunter
+    const auto& p = w.sp[i];
+    return p.z == SZ::Luft ? -(w.schlitten.r[i].flug ? .55f : .34f) * std::clamp(p.vy / 9, -1.f, 1.f) : 0;
+}
+// Rot: Hier muss man springen. Der Stamm blinkt immer schneller, bis der Vorderste da ist
+static SigTon schlStammTon(const Welt& w, const SchlDing& d) {
+    float rest = 1e9f;
+    for (int i = 0; i < 4; i++)
+        if (const float dx = d.pos.x - w.schlitten.r[i].pos.x; w.sp[i].aktiv && !w.schlitten.r[i].kugel && dx > -.7f) rest = std::min(rest, std::max(0.f, dx) / std::max(4.f, w.schlitten.tempo) * TAKT);
+    return rest < 100 && !w.schlitten.aus ? sigKnalltTon(rest) : SigTon{};
 }
 // Wo und wie hoch der Held sitzt. Falsch: gerade unter der Kugel, dann zeichnet ihn niemand
 static bool schlSitzt(const Welt& w, int i, V2& wo, float& y) {
@@ -19,7 +26,7 @@ static bool schlSitzt(const Welt& w, int i, V2& wo, float& y) {
         y = R + R * .96f * h - .2f;
         return h > -.25f;
     }
-    if (w.spiel.t > 0) y += r.hoehe() + .34f;
+    if (w.spiel.t > 0) y += .34f;
     return true;
 }
 static void schlBild(const Welt& w) {
@@ -61,8 +68,8 @@ static void schlBild(const Welt& w) {
         }
         const float wild = r.wackelt > 0 ? sinf(r.wackelt * .45f) * r.wackelt / 80.f : 0;
         const float um = r.wackelt > 30 ? float(80 - r.wackelt) / 50 : 0;  // nach einem Rums kreiselt er einmal ganz herum
-        const float dreh = atan2f(std::max(6.f, s.tempo), r.v.z) + (w.spiel.t > 0 ? (um > 0 ? 2 * PI * um * (2 - um) : 1.2f * wild) : 0);
-        auto& l = stelle(was, r.pos, .02f + r.hoehe(), dreh, 1.3f * da, schlNick(r));
+        const float dreh = atan2f(std::max(6.f, s.tempo), r.v.z) + (w.spiel.t > 0 ? (um > 0 ? 2 * PI * um * (2 - um) : 1.2f * wild) : 0) + (w.sp[i].z == SZ::Luft && w.sp[i].luft >= 2 ? 2 * PI * std::min(1.f, float(w.takt - doppelTakt[i]) / 20) : 0);
+        auto& l = stelle(was, r.pos, .02f + w.sp[i].y, dreh, 1.3f * da, schlNick(w, i));
         l.form[3] = .2f * std::clamp(r.v.z / 8, -1.f, 1.f) + .25f * wild;
     }
     if (!s.geplatzt && (w.spiel.t > 0 || w.wellenPause < 80)) {
@@ -82,7 +89,10 @@ static void schlBild(const Welt& w) {
                     stelle(T_EISFELS, d.pos, 0, nr * 1.7f, 1.05f * auf);
                 break;
             case SD::Stamm:
-                stelle(T_STAMMQUER, d.pos, 0, PI / 2, 1.f * auf).form[0] = 1.18f;
+            {
+                auto& l = stelle(T_STAMMQUER, d.pos, 0, PI / 2, 1.f * auf);
+                l.form[0] = 1.18f, sigAn(l, schlStammTon(w, d));
+            }
                 break;
             case SD::Robbe: {
                 auto& l = stelle(T_ROBBE, d.pos, 0, d.v > 0 ? 0 : PI, 1.35f * auf);
@@ -118,7 +128,7 @@ static void schlBoden(const Welt& w) {
     const int runde = std::max(1, w.spiel.runde);
     for (int i = 0; i < 4; i++)
         if (w.sp[i].aktiv && !s.r[i].kugel) {
-            const float h = s.r[i].hoehe();
+            const float h = w.sp[i].y;
             kreis(s.r[i].pos, .05f, 1.15f, h > .2f ? Color{40, 30, 62, 130} : mitA(SPF[i], .9f), .1f,
                   h > .2f ? .4f : .1f);
         }
@@ -139,7 +149,7 @@ static void schlSpur(const Welt& w) {
     const int runde = std::max(1, w.spiel.runde);
     for (int i = 0; i < 4; i++) {
         auto& r = s.r[i];
-        if (!w.sp[i].aktiv || r.kugel || r.hops >= 0 || s.tempo < 3 || w.takt % 3 != i % 3) continue;
+        if (!w.sp[i].aktiv || r.kugel || w.sp[i].z == SZ::Luft || s.tempo < 3 || w.takt % 3 != i % 3) continue;
         const float q = std::fabs(r.v.z) > 3 ? 1.f : .6f;  // in der Kurve stiebt es
         plus(FA::Staub, r.pos + V2{-1.1f, (zf() - .5f) * .9f}, .15f, q * (.6f + .4f * zf()), 26, SCHNEEWEISS,
              {-.02f, .018f, -r.v.z * .004f}, zf() * 360);
@@ -164,23 +174,6 @@ static void schlZeichen(const Welt& w) {
     if (!schlLaeuft(w) || w.wellenPause > 0 || w.spiel.t <= 0) return;
     auto& s = w.schlitten;
     const int runde = std::max(1, w.spiel.runde);
-    const bool eng = w.spielerzahl() > 2;  // zu viert stehen große Tasten im Weg: jeder bekommt eine kleine in seiner Farbe
-    auto klein = [&](Vector2 m, int i, int welche, const char* text) {
-        m = {std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 34, 150.f, 540.f)};
-        DrawCircleV(m, 24, {40, 30, 62, 235});
-        DrawRing(m, 21, 26, 0, 360, 32, SPF[i]);
-        if (viewArt[i] == 2) punkte(m.x, m.y, welche == 4 ? 1 : 2, WHITE, .8f);
-        else viewText(welche == 4 ? "R" : "B", m.x, m.y - 16, 32, WHITE, 1);
-        viewText(text, m.x, m.y - 60, 30, {190, 255, 200, 255}, 1);
-    };
-    std::array<Vector2, 4> ring{};  // Fahren zwei nebeneinander, rücken ihre Tasten auseinander, und nur bei einer steht der Text
-    int ringe = 0;
-    auto frei = [&](Vector2 m) {
-        for (int runden = 0; runden < 4; runden++)
-            for (int k = 0; k < ringe; k++)
-                if (fabsf(ring[size_t(k)].x - m.x) < 110 && fabsf(ring[size_t(k)].y - m.y) < 80) m.x = ring[size_t(k)].x + (ring[size_t(k)].x > 1000 ? -112.f : 112.f);
-        return ring[size_t(ringe++)] = m;
-    };
     for (int i = 0; i < 4; i++) {
         auto& r = s.r[i];
         if (!w.sp[i].aktiv || !viewArt[i] || r.kugel || s.aus) continue;
@@ -192,24 +185,11 @@ static void schlZeichen(const Welt& w) {
             static int gelernt[4];
             if (w.spiel.t < 5) gelernt[i] = 0;
             if (r.rast) gelernt[i]++;
-            if (runde == 1 && w.spiel.t > 150 && gelernt[i] < 40 && r.schwung > .5f && r.hops < 0 && w.schlStamm(i) <= 0 && r.wackelt <= 0) {
+            if (runde == 1 && w.spiel.t > 150 && gelernt[i] < 40 && r.schwung > .5f && w.sp[i].z != SZ::Luft && w.schlStamm(i) <= 0 && r.wackelt <= 0) {
                 const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
-                const bool erster = !ringe;
-                if (eng) {
-                    klein(m, i, 4, erster ? "halten: schneller!" : ""), ringe++;
-                    continue;
-                }
-                tastenRing(frei({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}), 0, viewArt[i] == 2, erster ? "halten: schneller!" : "", w.takt, false, 4);
-                continue;
+                tastenRing({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}, 0, viewArt[i] == 2, "halten: schneller!", w.takt, false, 4);
             }
         }
-        if (r.hops >= 0 || runde > 2) continue;
-        if (w.schlStamm(i) <= 0 || r.bereit) continue;  // die Taste erscheint, sobald ein Druck zählt
-        const Vector2 m = bildOrt({r.pos.x + 1, 3.2f, r.pos.z}, kam);
-        const bool erster = !ringe;
-        if (eng) klein(m, i, 2, erster ? "hüpfen!" : ""), ringe++;
-        else tastenRing(frei({std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y, 150.f, 540.f)}), 0, viewArt[i] == 2, erster ? "hüpfen!" : "",
-                   w.takt * 2, false, 2);
     }
     if (!s.geplatzt && !s.alle && s.abstand < 5) {
         const Vector2 m = bildOrt({s.kugelX(runde), 2 * s.kugelR(runde), w.feldMitte().z}, kam);

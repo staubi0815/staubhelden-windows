@@ -139,6 +139,7 @@ static bool buEreignis(const Welt& w, const Ereignis& e) {
         case EA::BuRunde:
             if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Tiefer! Der nächste Abschnitt!" : "Der letzte Abschnitt!", GOLDGELB, 100);
             break;
+        case EA::BuLuft: plus(FA::Staub, o + V2{e.nach.z == 0 ? -.6f : e.nach.z == 1 ? .6f : 0.f, 0}, e.nach.x + .7f, .3f, 12, WHITE, {(zf() - .5f) * .04f, .02f, 0}); break;
         case EA::BuGraebt: plus(FA::Staub, o, y + .6f, .45f, 16, BUERDE, {(zf() - .5f) * .05f, .03f, 0}); break;
         case EA::BuWeg: {
             const Color c = e.wert >= 1 && e.wert <= 4 ? BUFARBE[int(e.wert) - 1] : BUERDE;
