@@ -32,10 +32,11 @@ static Welt seil(int n, Stufe st, uint32_t saat) {
     for (int i = 0; i < 4; i++) x.sp[i].pos = p.kampf[nr].f.mitte() + V2{-3.f + 2 * i, 4};
     for (int t = 0; t < 400 && (x.boss.art == BA::Keiner || x.boss.z == BZ::Auftritt); t++) x.tick({});
     x.bossTest();
-    for (int t = 0; t < 300 && x.boss.z != BZ::Zieht; t++) {
+    for (int t = 0; t < 400 && !x.panzerDa(); t++) {
         for (auto& q : x.sp) q.leben = q.maxLeben;
         x.tick({});
     }
+    x.zielTest();  // die Wurzeln sind verknotet
     PRUEFE(x.boss.z == BZ::Zieht && x.tau.z == TZ::Da && x.boss.phase == 1);
     return x;
 }

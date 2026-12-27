@@ -1,59 +1,172 @@
-// 5-5 Der Einsiedler: ein Riesenkrebs, der sich in fremden Häusern versteckt. Hinten klingt nur das Haus, vorn ist er weich, aber dort sind die
-// Scheren. Teekanne, Truhe und Schiff greifen jede anders an. Der Moorkrake hilft: Wer auf seinem Arm steht, wird aufs Hausdach geworfen.
-// Nach ein paar Würfen kippt der Krebs um. Bei zwei Dritteln und einem Drittel Leben zieht er um, haltepunkt merkt sich das Haus
+// 5-5 Der Einsiedler: ein Riesenkrebs, der sich in fremden Häusern versteckt. Solange das Haus heil ist, prallt alles ab, und jedes knackt anders:
+// Teekanne: Der Moorkrake hilft. Wer sich auf seinen Arm stellt, wird aufs Dach geworfen, und sie bekommt einen Riss.
+// Truhe: Nach der Rutschpartie sitzt er zu und schwindlig da. Dann hängen zwei Schlösser vorn dran, die haut man ab.
+// Schiff: Nach dem Wirbel steckt sein Anker im Sand. Wer ihn packt und wegrennt, reißt ihm eine Planke heraus. Dazu noch einmal der Krake
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float HINTEN[STUFEN] = {.5f, .4f, .34f, .3f}, DACH[STUFEN] = {.045f, .035f, .03f, .026f};
-constexpr int WUERFE[STUFEN] = {2, 3, 3, 4}, ARM_RUHE[STUFEN] = {5 * TAKT, 6 * TAKT, 7 * TAKT, 8 * TAKT}, ARM_LIEGT = 7 * TAKT, ARM_KOMMT = 50, FLUG = 46;
+constexpr int ARM_RUHE[STUFEN] = {100, 120, 140, 160}, ARM_LIEGT = 7 * TAKT, ARM_KOMMT = 50, FLUG = 46;
+constexpr int ZU[STUFEN] = {330, 290, 260, 240};         // so lange sitzt er zu da
+constexpr int ANKER_FLUG = 28, STECKT[STUFEN] = {420, 380, 340, 310};
+constexpr float ARMLANG = 1.05f, LEINE = .5f;              // Held bis Anker, so viel gibt die Kette nach
 }  // namespace
 void Welt::einsiedlerStarten() {
     krebs = Einsiedler{};
     krebs.haus = boss.phase;
-    krebs.armUhr = 5 * TAKT;
+    krebs.armUhr = 2 * TAKT;
 }
 bool Welt::esFliegt(int i) const { return boss.art == BA::Einsiedler && krebs.flug[size_t(i)] > 0; }
 V2 Welt::esHausOrt(int k) const {  // dort steht Haus k, solange er noch nicht darin wohnt
     const V2 h = feldHalb();
     return feldMitte() + V2{(k == 1 ? -1.f : 1.f) * (h.x - 4), 1.2f - h.z};
 }
-void Welt::esKippt(int held) {
-    auto& b = boss;
-    const V2 o = ge[size_t(b.teil[0])].pos;
-    for (auto& f : gf)
-        if (f.von >= 0) f.lebt = false;
-    krebs.wuerfe = 0, krebs.zu = false, krebs.wirbelt = 0;
-    melde(EA::EsKippt, o, float(held)), melde(EA::BossWankt, o);
-    b.wanken = 0, b.folge = -1, b.lohn = true;
-    bossZustand(BZ::Wanken, w.br.wanken);
+V2 Welt::esSchlossOrt(int k) const {  // links und rechts vorn an der Truhe
+    const auto& g = ge[size_t(boss.teil[0])];
+    return g.pos + g.blick * .75f + V2{g.blick.z, -g.blick.x} * (k ? .72f : -.72f);
 }
-// Läuft immer mit: der Arm des Kraken, wer gerade fliegt, und der Umzug
+bool Welt::esSitzt() const { return boss.z == BZ::Luecke && krebs.zu; }
+// Vor jeder Runde und nach dem Aufrappeln: so viele Schlösser, wie noch fehlen
+void Welt::esBereit() {
+    int rest = 0;
+    const auto& r = zielHier()->was[size_t(boss.phase)];
+    for (int k = 0; k < ZIEL_STUECKE; k++) rest += r[k] == ZS::Schloss && !(boss.panzer.fertig >> k & 1);
+    for (int k = 0; k < 2; k++) krebs.schloss[size_t(k)] = k < rest ? 3 + spielerzahl() + hart() : 0;
+}
+void Welt::esWeg() {
+    if (boss.art != BA::Einsiedler) return;
+    auto& s = krebs;
+    for (int& t : s.schlossTeil)
+        if (t >= 0) ge[size_t(t)].lebt = false, t = -1;
+    if (s.ankerTeil >= 0) ge[size_t(s.ankerTeil)].lebt = false, s.ankerTeil = -1;
+    s.anker = s.zug = s.wirbelt = 0, s.zieht.fill(false), s.zu = false;
+    if (s.arm == 1 || s.arm == 2) s.arm = 4, s.armT = 0;
+}
+// Ein Schlag auf Schloss oder Anker. Wahr: Es war so etwas
+bool Welt::esHieb(int i, int held, V2 richtung) {
+    if (boss.art != BA::Einsiedler) return false;
+    auto& s = krebs;
+    if (i == boss.teil[0] && held >= 0 && esSitzt())  // ein Pfeil aus der Nähe fliegt über das Schloss hinweg: Gemeint war es trotzdem
+        for (int t : s.schlossTeil)
+            if (const V2 p = sp[size_t(held)].pos; t >= 0 && laenge(p - ge[size_t(t)].pos) < 1.9f && punkt(p - ge[size_t(i)].pos, ge[size_t(i)].blick) > .6f) i = t;
+    auto& g = ge[size_t(i)];
+    if (i == s.ankerTeil) {  // wer dagegenhaut, packt ihn
+        if (held < 0 || s.zieht[size_t(held)] || sp[size_t(held)].z == SZ::Blase) return true;
+        if (laenge(sp[size_t(held)].pos - s.ankerOrt) > 2.6f) {  // aus der Ferne geht das nicht
+            if (g.blitz <= 0) zielPrallt(s.ankerOrt, held, richtung, true);
+            return g.blitz = 5, true;
+        }
+        s.zieht[size_t(held)] = true, boss.panzer.seit = 0, boss.panzer.prall.fill(0);
+        melde(EA::EsPackt, s.ankerOrt, float(held));
+        return true;
+    }
+    for (int k = 0; k < 2; k++) {
+        if (s.schlossTeil[size_t(k)] != i) continue;
+        if (g.blitz > 0) return true;
+        g.blitz = 9, ge[size_t(boss.teil[0])].blitz = 9;
+        boss.panzer.seit = 0, boss.panzer.prall.fill(0);
+        if (held >= 0) sterneDazu(held, 3);
+        const V2 o = g.pos;
+        melde(EA::EsSchloss, o, float(held), El::Kein, richtung);
+        if (--s.schloss[size_t(k)] > 0) return true;
+        g.lebt = false, s.schlossTeil[size_t(k)] = -1;
+        melde(EA::EsSchlossAb, o, float(k), El::Kein, richtung);
+        boss.dauer = std::max(boss.dauer, boss.t + 110);
+        panzerAb(ZS::Schloss, o, held);
+        return true;
+    }
+    return false;
+}
+// Der Anker: 0 an Bord, 1 fliegt in die Mitte, 2 steckt im Sand oder hängt an den Helden
+void Welt::esAnker() {
+    auto& s = krebs;
+    auto& b = boss;
+    if (!s.anker) return;
+    auto& g = ge[size_t(b.teil[0])];
+    if (b.z != BZ::Luecke || aufgabe() != ZS::Anker) return esWeg();
+    s.ankerT++;
+    const V2 zu = s.ankerOrt - g.pos;
+    if (laenge(zu) > .3f) g.blick = norm(zu);
+    if (s.anker == 1) {
+        const float f = std::min(1.f, float(s.ankerT) / float(ANKER_FLUG));
+        s.ankerOrt = s.ankerVon + (s.ankerZiel - s.ankerVon) * f;
+        if (s.ankerT < ANKER_FLUG) return;
+        s.anker = 2, s.ankerT = 0, s.kette = laenge(s.ankerZiel - g.pos) + LEINE;
+        if ((s.ankerTeil = teil(s.ankerOrt, .5f)) >= 0) ge[size_t(s.ankerTeil)].z = GZ::Pause, ge[size_t(s.ankerTeil)].dauer = 1 << 20;
+        melde(EA::EsAnker, s.ankerOrt);
+        return;
+    }
+    V2 soll{};
+    int mit = 0, stramm = 0, wer = -1;
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        auto& p = sp[size_t(i)];
+        if (!s.zieht[size_t(i)]) continue;
+        if (!p.aktiv || p.z == SZ::Blase || p.z == SZ::Getroffen || laenge(p.pos - s.ankerOrt) > 2.8f) {  // losgelassen
+            s.zieht[size_t(i)] = false;
+            continue;
+        }
+        const V2 d = p.pos - g.pos;
+        const float l = laenge(d);
+        const V2 r = l > .1f ? d * (1 / l) : V2{0, 1};
+        if (l > s.kette + ARMLANG + .015f) p.pos = g.pos + r * std::max(s.kette + ARMLANG, l - .16f), stramm++, wer = i;  // weiter geht es nicht: Jetzt zerrt es an ihm
+        soll = soll + g.pos + r * std::clamp(laenge(p.pos - g.pos) - ARMLANG, g.dick + .6f, s.kette), mit++;
+    }
+    if (mit) s.ankerOrt = s.ankerOrt + (soll * (1 / float(mit)) - s.ankerOrt) * .35f;
+    if (s.ankerTeil >= 0) ge[size_t(s.ankerTeil)].pos = s.ankerOrt, ge[size_t(s.ankerTeil)].schub = {}, ge[size_t(s.ankerTeil)].dick = mit ? .05f : .5f;  // wer ihn hält, wird nicht weggeschoben
+    s.zug = stramm ? s.zug + 1 + stramm : std::max(0, s.zug - 1);
+    if (stramm) {
+        b.panzer.seit = 0, b.dauer = std::max(b.dauer, b.t + 30);
+        if (s.zug % 24 < 1 + stramm) melde(EA::EsZerrt, g.pos, float(stramm), El::Kein, g.blick);
+    }
+    if (s.zug < 90 + 30 * (spielerzahl() - 1)) return;
+    const V2 o = g.pos, r = g.blick;
+    for (int i = 0; i < MAX_SPIELER; i++)
+        if (s.zieht[size_t(i)]) sp[size_t(i)].schub = r * 5.f, gutschrift(i, 4);
+    esWeg();
+    s.risse++;
+    melde(EA::EsPlanke, o, float(wer), El::Kein, r);
+    b.dauer = b.t + 70;
+    panzerAb(ZS::Anker, o, wer);
+}
+// Läuft immer mit: der Arm des Kraken, wer gerade fliegt, Schlösser, Anker und der Umzug
 void Welt::einsiedlerTakt() {
     auto& b = boss;
     auto& s = krebs;
     auto& g = ge[size_t(b.teil[0])];
     const int st = int(stufe);
     s.gerumst = std::max(0, s.gerumst - 1);
-    if (b.z != BZ::Angriff) s.zu = false, s.wirbelt = 0;
+    if (b.z != BZ::Angriff && b.z != BZ::Luecke) s.zu = false;
+    if (b.z != BZ::Angriff) s.wirbelt = 0;
     if (b.z == BZ::Wandel) {  // nackt ins nächste Haus
-        s.arm = 0, s.armUhr = 3 * TAKT, s.wuerfe = 0;
+        s.arm = 0, s.armUhr = TAKT;
         if (b.t == 1) s.von = g.pos, melde(EA::EsHausWeg, g.pos, float(s.haus));
         const V2 hin = esHausOrt(b.phase) + V2{0, 1.6f};
         const float f = std::clamp(float(b.t - 45) / 60.f, 0.f, 1.f), weich = f * f * (3 - 2 * f);
         g.pos = s.von + (hin - s.von) * weich;
         if (f > 0 && f < 1) g.blick = norm(hin - s.von + V2{0, .01f});
-        if (b.t == 112) s.haus = b.phase, melde(EA::EsHausNeu, g.pos, float(s.haus));
+        if (b.t == 112) s.haus = b.phase, s.risse = 0, melde(EA::EsHausNeu, g.pos, float(s.haus));
         if (b.t == 125) g.blick = {0, 1};
     }
-    const bool darf = b.z == BZ::Laeuft || b.z == BZ::Angriff || b.z == BZ::Luecke;
+    for (int k = 0; k < 2; k++) {  // die Schlösser hängen nur vorn, solange er zu ist
+        int& t = s.schlossTeil[size_t(k)];
+        const bool da = esSitzt() && aufgabe() == ZS::Schloss && s.schloss[size_t(k)] > 0;
+        if (da && t < 0) {
+            if ((t = teil(esSchlossOrt(k), .5f)) >= 0) ge[size_t(t)].z = GZ::Pause, ge[size_t(t)].dauer = 1 << 20;
+        } else if (!da && t >= 0)
+            ge[size_t(t)].lebt = false, t = -1;
+        if (t >= 0) ge[size_t(t)].pos = esSchlossOrt(k), ge[size_t(t)].schub = {};
+    }
+    const auto vorher = b.z;
+    esAnker();
+    if (b.z != vorher) return;
+    const bool darf = aufgabe() == ZS::Dach;
     if (b.z == BZ::Befreit || b.z == BZ::Auftritt) s.arm = 0;
     // Der Arm: 0 fort, 1 kommt, 2 liegt, 3 schleudert, 4 zieht sich zurück
     s.armT++;
     if (s.arm == 0 && darf && --s.armUhr <= 0) {
         const V2 h = feldHalb();
-        V2 o = feldMitte() + V2{zufall.f(-.5f, .5f) * h.x, 2.6f - h.z};
+        V2 o = feldMitte() + V2{zufall.f(-.5f, .5f) * h.x, 3.4f - h.z};
         if (laenge(o - g.pos) < 3.4f) o.x = feldMitte().x + (g.pos.x > feldMitte().x ? -.45f : .45f) * h.x;
         s.armOrt = o, s.arm = 1, s.armT = 0;
         melde(EA::EsArm, o);
@@ -68,20 +181,19 @@ void Welt::einsiedlerTakt() {
             los |= s.steht[size_t(i)] > 22;
         }
         if (los && darf) {  // alle, die darauf stehen, fliegen zusammen
-            int mit = 0;
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (s.steht[size_t(i)]) {
                     auto& p = sp[i];
-                    s.flug[size_t(i)] = 1, s.ab[size_t(i)] = p.pos, mit++;
+                    s.flug[size_t(i)] = 1, s.ab[size_t(i)] = p.pos;
                     p.z = SZ::Luft, p.t = 0, p.luft = 2, p.schlag = false, p.rennt = false, p.schub = {}, p.ladung = 0;
                     melde(EA::EsWurf, p.pos, float(i));
                 }
-            s.gemeinsam = mit, s.gelandet = 0;
-            s.arm = 3, s.armT = 0;
+            s.arm = 3, s.armT = 0, b.panzer.seit = 0;
         } else if (s.armT > ARM_LIEGT || !darf)
             s.arm = 4, s.armT = 0;
     }
     if ((s.arm == 3 || s.arm == 4) && s.armT > 40) s.arm = 0, s.armUhr = ARM_RUHE[st];
+    bool gelandet = false;
     for (int i = 0; i < MAX_SPIELER; i++) {
         int& t = s.flug[size_t(i)];
         if (!t) continue;
@@ -102,26 +214,14 @@ void Welt::einsiedlerTakt() {
         p.pos = g.pos + V2{weg.x * kosinus(float(i) - 1.5f) - weg.z * sinus(float(i) - 1.5f), weg.x * sinus(float(i) - 1.5f) + weg.z * kosinus(float(i) - 1.5f)} * (g.dick + 1.7f);
         imFeld(p.pos, .5f);
         p.y = 2.2f, p.vy = 2, p.luft = 2, p.schutz = 45;
-        const bool erster = s.gelandet++ == 0;
         gutschrift(i, 8), teamPunkte += 1;
         s.gerumst = 24;
-        if (erster || s.gelandet == 2) s.wuerfe++;
-        melde(EA::EsDach, g.pos, float(i), El::Kein, {float(s.wuerfe), float(WUERFE[st])});
-        if (b.z == BZ::Wandel || b.z == BZ::Befreit || b.z == BZ::Wanken) continue;
-        const auto davor = b.z;
-        const bool kippt = s.wuerfe >= WUERFE[st];
-        bossTreffer(std::max(1, int(float(b.maxLeben) * DACH[st] * (erster ? 1.f : .5f))));
-        if (b.z == BZ::Wandel || b.z == BZ::Befreit) return;
-        if (kippt && (b.z == davor || b.z != BZ::Wanken)) return esKippt(i);
+        melde(EA::EsDach, g.pos, float(i), El::Kein, {float(zielFertig() + !gelandet), float(zielStuecke())});
+        if (gelandet || !darf) continue;
+        gelandet = true, s.risse++;  // wer zusammen fliegt, macht zusammen einen Riss
+        panzerAb(ZS::Dach, g.pos, i);
+        if (b.z != vorher) return;
     }
-}
-// Von hinten trifft man nur das Haus
-void Welt::einsiedlerTreffer(int i, int held, V2 richtung, Ha art, float& f) {
-    if (boss.art != BA::Einsiedler || boss.z == BZ::Wanken || boss.teil[0] != i) return;
-    const auto& g = ge[size_t(i)];
-    if (!krebs.zu && punkt(norm(richtung), g.blick) < .3f) return;
-    f *= HINTEN[int(stufe)];
-    if (art != Ha::Neben && g.blitz <= 0) melde(EA::EsKling, g.pos - g.blick * (.5f + g.dick), float(held), El::Kein, {float(krebs.haus), 0});
 }
 // 0 Heißer Tee, 1 Schere, 2 Rutschpartie, 3 Klappe, 4 Breitseite, 5 Wirbel
 bool Welt::einsiedler() {
@@ -150,7 +250,7 @@ bool Welt::einsiedler() {
         return true;
     }
     if (b.angriff == 1) {
-        const int klein = std::max(ansagezeit(w.br.klein), 26), male = st > 0 ? 2 : 1;
+        const int klein = std::max(ansagezeit(w.br.klein), 26), male = st > 0 && aufgabe() != ZS::Schloss ? 2 : 1;
         for (int k = 0; k < male; k++) {
             const int ab = 1 + k * (b.ansage + 16), lang = k ? klein : b.ansage;
             if (b.t == ab) {
@@ -165,19 +265,25 @@ bool Welt::einsiedler() {
         return true;
     }
     if (b.angriff == 2) {  // Deckel zu und los. Am Rand prallt er ab und zielt neu
-        const int fahrten = 2 + (st > 1), klein = std::max(ansagezeit(w.br.klein), 28), rutscht = 34, je = klein + rutscht + 14, erste = b.ansage - klein;
+        const int fahrten = 2 + (st > 1 && aufgabe() != ZS::Schloss), klein = std::max(ansagezeit(w.br.klein), 28), rutscht = 34, je = klein + rutscht + 14, erste = b.ansage - klein;
         const int hier = b.t - erste, v = hier > 0 ? (hier - 1) / je : -1, t = hier > 0 ? (hier - 1) % je + 1 : 0;
         s.zu = true;
         if (b.t == 1) melde(EA::EsZu, g.pos), g.blick = zu(b.ziel);
         if (v < 0) return false;
         if (v >= fahrten) {
-            s.zu = false, b.schritt = -1;
+            b.schritt = -1;
+            if (aufgabe() == ZS::Schloss) {  // rundherum schwindlig: Er dreht sich nach vorn, damit man die Schlösser sieht, und bleibt zu sitzen
+                g.blick = norm(V2{(feldMitte().x - g.pos.x) * .04f, 1});
+                return bossZustand(BZ::Luecke, ZU[st] + (spielerzahl() == 1 ? 60 : 0)), true;
+            }
+            s.zu = false;
             return true;
         }
         if (t == 1) {
             const V2 r = zu(bossZiel());
             g.blick = r, g.von = g.pos, g.nach = rand(g.pos, r, g.dick + .7f);
             if (const V2 d = g.nach - g.von; laenge(d) > 13) g.nach = g.von + norm(d) * 13;
+            if (aufgabe() == ZS::Schloss) g.nach.z = std::min(g.nach.z, feldMitte().z + feldHalb().z - 4);  // vorn muss noch jemand stehen können
             gefahr(GF::Bahn, g.von, g.nach, 1, g.dick + .45f, klein, rutscht, schaden, nr);
         }
         if (t == klein) melde(EA::EsRutscht, g.pos, 0, El::Kein, g.nach);
@@ -196,7 +302,7 @@ bool Welt::einsiedler() {
         return true;
     }
     if (b.angriff == 4) {  // nach beiden Seiten, danach auf Lücke versetzt
-        const int salven = 1 + (st > 0), klein = std::max(ansagezeit(w.br.klein), 30), je = b.ansage + 20;
+        const int salven = 1 + (st > 0 && aufgabe() != ZS::Anker), klein = std::max(ansagezeit(w.br.klein), 30), je = b.ansage + 20;
         for (int v = 0; v < salven; v++) {
             const int ab = 1 + v * je, lang = v ? klein : b.ansage;
             if (b.t == ab) {
@@ -215,7 +321,7 @@ bool Welt::einsiedler() {
         return true;
     }
     if (b.angriff == 5) {  // der Anker kreist an der Kette
-        const int lang = 150 - 12 * st;
+        const int lang = (aufgabe() == ZS::Anker ? 124 : 150) - 12 * st;
         if (b.t == 1) {
             const float a = arctan2(g.blick.x, g.blick.z), dreh = (zufall.n() % 2 ? 1.f : -1.f) * (st > 1 ? 9.4f : 7.6f);
             s.winkel = a + 1.2f, s.dreht = dreh, s.weit = g.dick + 3.9f;
@@ -226,18 +332,33 @@ bool Welt::einsiedler() {
         if (b.t == b.ansage) melde(EA::EsWirbel, g.pos);
         if (b.t < b.ansage + lang + 6) return false;
         s.wirbelt = 0, b.schritt = -1;
+        if (aufgabe() == ZS::Anker) {  // hui, er lässt zu lang: Der Anker fliegt in den Sand
+            const float a = s.winkel + s.dreht, weit = s.weit - 1.2f;
+            const V2 mitte = feldMitte() - g.pos;
+            s.ankerVon = s.ankerOrt = g.pos + V2{sinus(a), kosinus(a)} * weit;
+            s.ankerZiel = g.pos + (laenge(mitte) > 2 ? norm(mitte) : V2{mitte.x < 0 ? -1.f : 1.f, 0}) * weit;  // zur freien Seite, damit man ziehen kann
+            s.anker = 1, s.ankerT = s.zug = 0, s.zieht.fill(false);
+            melde(EA::EsLos, s.ankerVon, 0, El::Kein, s.ankerZiel);
+            return bossZustand(BZ::Luecke, ANKER_FLUG + STECKT[st] + (spielerzahl() == 1 ? 60 : 0)), true;
+        }
         return true;
     }
     return true;
 }
-// Computer: Der Nächste läuft zum Arm, auf Zuruf ein zweiter. Vor dem Anker wird gehüpft
+// Computer: Der Nächste läuft zum Arm, auf Zuruf ein zweiter. Schlösser und Anker holen sich die, die gerade nichts anderes vor sich haben. Vor dem Anker wird gehüpft
 bool Welt::einsiedlerComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];
     if (boss.art != BA::Einsiedler || !bossKampf() || p.z == SZ::Blase || wellenPause > 0 || boss.z == BZ::Befreit) return false;
     if (esFliegt(i)) return e = Eingabe{}, true;
     const auto& s = krebs;
+    const auto& g = ge[size_t(boss.teil[0])];
     const uint32_t h = uint32_t(takt / 60) * 73856093u ^ uint32_t(i + 1) * 83492791u;
     const float wurf = float((h >> 7) % 1000) / 1000;
+    if (s.zieht[size_t(i)]) {  // festhalten und weg
+        e = Eingabe{};
+        if (wurf < .5f + .5f * koennen) e.weg = norm(p.pos - g.pos + V2{.01f, 0}), e.eilig = true;
+        return true;
+    }
     for (auto& f : gf)
         if (f.lebt && f.form == GF::Zeiger && f.t > f.ansage - 6 && wurf < .3f + .65f * koennen) {
             const V2 d = p.pos - f.pos;
@@ -246,13 +367,26 @@ bool Welt::einsiedlerComputer(int i, float koennen, Eingabe& e) const {
             const float offen = std::remainder(a - jetzt, 6.2832f), streift = bald - jetzt;
             if (offen * streift > 0 && std::fabs(offen) < std::fabs(streift) + .45f / std::max(1.f, l)) return e = Eingabe{}, e.hoch = true, true;
         }
+    if (wurf > .3f + .7f * koennen || zielLaesst(i)) return false;
+    auto hin = [&](V2 o, float nah) {
+        e = Eingabe{};
+        const V2 d = o - p.pos;
+        if (laenge(d) > nah) e.weg = norm(d), e.eilig = true;
+        else e.ziel = norm(d + V2{0, -.01f}), e.angriff = takt % 16 < 5;
+        return true;
+    };
+    if (s.anker == 2 && !gegnerBei(p.pos, 2.2f, true)) return hin(s.ankerOrt, 1.2f);
+    if (s.schlossTeil[0] >= 0 || s.schlossTeil[1] >= 0) {
+        const int k = s.schlossTeil[size_t(i % 2)] >= 0 ? i % 2 : 1 - i % 2;
+        return hin(esSchlossOrt(k), 1.4f);
+    }
     if (s.arm != 1 && s.arm != 2) return false;
     int davor = 0;
     for (int k = 0; k < MAX_SPIELER; k++) davor += k != i && sp[k].aktiv && sp[k].z != SZ::Blase && laenge(sp[k].pos - s.armOrt) + (k < i ? 0.f : .01f) < laenge(p.pos - s.armOrt);
-    if (davor > (wurf < koennen * .6f ? 1 : 0) || wurf > .3f + .7f * koennen || laenge(p.pos - s.armOrt) > 14) return false;
+    if (davor > (wurf < koennen * .6f ? 1 : 0) || laenge(p.pos - s.armOrt) > 18) return false;
     const V2 d = s.armOrt - p.pos;
     e = Eingabe{};
-    if (laenge(d) > .6f) e.weg = norm(d);
+    if (laenge(d) > .6f) e.weg = norm(d), e.eilig = true;
     return true;
 }
 }  // namespace sim

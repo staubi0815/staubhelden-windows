@@ -100,7 +100,7 @@ bool Welt::anklopfer() {
             b.von = g.pos, b.nach = {std::max(g.pos.x, tor.x + 15), std::clamp(g.pos.z, tor.z - 4, tor.z + 4)};
         V2 d = b.nach - g.pos;
         if (laenge(d) > .1f) {
-            g.pos = g.pos + norm(d) * std::min(laenge(d), 5.5f * DT);
+            g.pos = g.pos + norm(d) * std::min(laenge(d), (zielFest() ? 9.f : 5.5f) * DT);
             g.blick = norm(d);
             return false;
         }
@@ -114,7 +114,7 @@ bool Welt::anklopfer() {
                 if (int k = erzeuge(Art::Knochling, g.pos + V2{.5f, z}); k >= 0) ge[k].matt = true;
         return false;
     }
-    if (b.treffer >= bremsen()) {  // gebremst: er kippt um wie ein Käfer
+    if (!zielFest() && b.treffer >= bremsen()) {  // gebremst: er kippt um wie ein Käfer
         for (auto& f : gf)
             if (f.von == nr) f.lebt = false;
         melde(EA::BossPrallt, g.pos, 1.5f);
@@ -130,6 +130,7 @@ bool Welt::anklopfer() {
         if (b.t == raus) melde(EA::AusHeu, tor);
         if (b.t < raus + 40) return false;
         b.offen = b.luft = false;
+        if (zielFest()) return bossKo(), true;
         bossTreffer(std::max(1, b.maxLeben * 7 / 100));
         if (b.z != BZ::Angriff) return true;  // das war die Hälfte
         b.wanken = 0, b.folge = -1;
@@ -139,7 +140,15 @@ bool Welt::anklopfer() {
     }
     if (b.t <= b.ansage) return false;
     float f = std::min(1.f, float(b.t - b.ansage) / b.dauer);
+    const float x = g.pos.x;
     g.pos = b.von + (b.nach - b.von) * f;
+    if (const int wer = fallensteller(); wer >= 0)
+        for (auto& d : dinge)
+            if (d.art == DA::Seil && d.nr && x > d.pos.x && g.pos.x <= d.pos.x) {  // stolpert über das Seil
+                d.prall = 0, d.t = 0;
+                melde(EA::BossPrallt, g.pos, 2.f);
+                return panzerAb(ZS::Falle, g.pos, wer), true;
+            }
     if (f < 1) return false;
     if (b.offen) {  // das Tor ist auf: er rast ins Leere
         for (auto& q : gf)
@@ -147,10 +156,12 @@ bool Welt::anklopfer() {
         b.luft = true, b.heu = true, b.t = 0;
         g.z = GZ::Entsteht;
         melde(EA::InsHeu, tor);
+        for (auto& d : dinge)
+            if (d.art == DA::Seil && !d.nr) panzerAb(ZS::Seil, tor, d.hilft);
         return false;
     }
     melde(EA::BossWirkt, g.pos, 2.f);
-    torSchaden(b.phase ? 6 : 5);
+    torSchaden(zielFest() ? 3 - b.phase : b.phase ? 6 : 5);  // mit Ziel rennt er viel öfter an
     if (b.phase && b.schritt < 3) {
         b.schritt++, b.t = 0;
         return false;
@@ -225,17 +236,19 @@ void Welt::wurzel(int i) {
             if (g.t > g.dauer) g.lebt = false;
     }
 }
-// Kreuzen sich zwei Wurzeln, verheddern sie sich. Wer sie geschickt lockt, bringt den Baumriesen ins Wanken
+// Kreuzen sich zwei Wurzeln, verheddern sie sich. Wer sie geschickt lockt, zieht den Baumriesen um
 void Welt::wurzelnKnoten() {
     for (int i = 0; i < MAX_GEGNER; i++)
         for (int k = i + 1; k < MAX_GEGNER; k++) {
             auto &x = ge[i], &y = ge[k];
             if (!x.lebt || !y.lebt || x.art != Art::Wurzel || y.art != Art::Wurzel || x.knoten >= 0 || y.knoten >= 0 ||
-                x.z != GZ::Laeuft || y.z != GZ::Laeuft || laenge(x.pos - y.pos) > 1.6f)
+                x.z != GZ::Laeuft || y.z != GZ::Laeuft || laenge(x.pos - y.pos) > (stufe == Stufe::Leicht ? 2.2f : 1.7f))
                 continue;
             x.lebt = y.lebt = false;
-            melde(EA::Knoten, (x.pos + y.pos) * .5f);
-            return bossAufgabe(.5f);
+            const V2 o = (x.pos + y.pos) * .5f;
+            melde(EA::Knoten, o);
+            panzerAb(ZS::Wurzel, o, -1);
+            return;
         }
 }
 void Welt::losreissen(int i, int freund) {
@@ -258,34 +271,42 @@ bool Welt::baumriese() {
         if (b.t == 50 && zugleich() < 2)  // immer mindestens zwei, sonst lässt sich nichts verknoten
             wurzelLos(g.pos + V2{1.7f, g.dick + 1.4f}, bossZiel(), -1);
         wurzelnKnoten();
-        if (b.t < 60) return false;
+        if (b.z != BZ::Angriff || b.t < 60) return b.z != BZ::Angriff;
         bool noch = false;
         for (auto& x : ge) noch |= x.lebt && x.art == Art::Wurzel;
-        return !noch || b.t > (stufe >= Stufe::Schwer ? 150 : 330);
+        return !noch || b.t > 330 || aufgabe() != ZS::Wurzel;  // geschafft: Gleich kommt die nächste Aufgabe
     }
-    if (b.angriff == 1) {  // der Arm zielt auf einen Helden, klatscht hin und bleibt liegen
-        const int arme = alle > 2 ? 2 : 1;
-        if (b.t == 1)
-            for (int k = 0; k < arme; k++) {
-                int z = k ? bossZiel() : b.ziel;
+    if (b.angriff == 1) {  // ein Ast haut auf den Boden, bleibt stecken und lässt sich abhauen. Zu mehreren kommen beide, solange nur noch Äste dran sind
+        auto& p = b.panzer;
+        constexpr int STECKT[STUFEN] = {330, 270, 230, 200};
+        if (b.t == 1) {
+            const bool beide = alle > 2 && p.ast[0] > 0 && p.ast[1] > 0 && b.phase == 0;
+            for (int k : {0, 1}) {
+                if (p.ast[k] <= 0 || (k && !beide && p.ast[0] > 0)) continue;
+                const int z = k && beide ? bossZiel() : b.ziel;
                 V2 d = z >= 0 ? sp[z].pos - g.pos : V2{0, 6};
-                if (d.z < .3f) d.z = .3f;
-                float weit = std::max(laenge(d), g.dick + 2.6f);
-                V2 hand = g.pos + norm(d) * weit;
-                imFeld(hand, .8f);
+                d.x = k ? std::max(d.x, -1.5f) : std::min(d.x, 1.5f);  // quer über den Bauch reicht der Ast nicht
+                d.z = std::max(d.z, 1.f);
+                V2 hand = g.pos + norm(d) * std::max(laenge(d), g.dick + 2.6f);
+                imFeld(hand, 1.4f);
                 (k ? b.nach : b.von) = hand;
                 V2 ende = hand + norm(d) * 1.2f;
                 imFeld(ende, .2f);
+                p.schlaegt |= 1 << k;
                 gefahr(GF::Bahn, g.pos + norm(d) * (g.dick * .5f), ende, 1, 1.25f, b.ansage, 1, schaden + 1, nr);
             }
+        }
         if (b.t == b.ansage)
-            for (int k = 0; k < arme; k++) {
-                V2 hand = k ? b.nach : b.von;
-                b.teil[k + 1] = teil(hand, .3f);
-                if (b.teil[k + 1] >= 0) ge[b.teil[k + 1]].z = GZ::Pause;
+            for (int k : {0, 1}) {
+                if (!(p.schlaegt >> k & 1)) continue;
+                const V2 hand = k ? b.nach : b.von;
+                b.teil[k + 1] = teil(hand, .5f);
+                if (b.teil[k + 1] >= 0) ge[b.teil[k + 1]].z = GZ::Pause, ge[b.teil[k + 1]].leben = p.ast[k], ge[b.teil[k + 1]].maxLeben = astHerzen();
                 melde(EA::BossWirkt, hand, 2.f);
             }
-        if (b.t < b.ansage + 8) return false;
+        if (b.t < b.ansage) return false;
+        p.schlaegt = 0;
+        if (b.t < b.ansage + STECKT[int(stufe)] && (b.teil[1] >= 0 || b.teil[2] >= 0)) return false;
         b.schritt = -1;
         return true;
     }
@@ -313,10 +334,20 @@ bool Welt::baumriese() {
         f->wechselt = stufe >= Stufe::Schwer && !k;
         if (int n = erzeuge(Art::Wurzel, g.pos + V2{0, 3}); n >= 0) ge[n].knoten = int(f - gf.data());
     }
+    if (aufgabe() == ZS::Wurzel) {  // zwischendurch jagen Wurzeln hinterher, die sich verknoten lassen
+        if (b.t % 200 == 100 && b.t < runde)
+            for (float x : {-1.7f, 1.7f}) wurzelLos(g.pos + V2{x, g.dick + 1.4f}, x < 0 ? b.ziel : bossZiel(), -1);
+        wurzelnKnoten();
+        if (b.z != BZ::Angriff) return true;
+    }
+    if (aufgabe() != ZS::Wurzel) {  // geschafft: Der Knoten hält ihn fest, das Karussell steht
+        for (auto& f : gf)
+            if (f.von == nr) f.lebt = false;
+        return true;
+    }
     bool noch = b.t <= 1 + (zeiger - 1) * ab;
     for (auto& f : gf) noch |= f.lebt && f.form == GF::Zeiger;
     if (noch) return false;
-    bossZustand(BZ::Wanken, w.br.luecke[int(stufe)]);  // außer Puste
     return true;
 }
 }  // namespace sim

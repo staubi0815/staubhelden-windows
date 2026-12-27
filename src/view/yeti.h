@@ -73,7 +73,16 @@ static YetiHaltung yetiSoll(const Welt& w) {
                 h.hoch = 1 - .12f * (1 - s), h.schritt = t * .13f;
             }
             break;
+        case BZ::Rappelt:
         case BZ::Wanken: {
+            if (w.zielFest()) {  // K.O.: plumpst auf den Rücken, die Füße zappeln. Danach strampelt er sich hoch
+                const float f = b.z == BZ::Wanken ? std::min(1.f, t / 16) : 1 - std::clamp((t - 14) / 16, 0.f, 1.f);
+                h.kipp = -1.2f * f * f, h.y = .3f * f + (b.z == BZ::Wanken && t > 16 ? .4f * expf(-(t - 16) * .12f) * fabsf(sinf((t - 16) * .22f)) : 0);
+                h.roll = b.z == BZ::Wanken ? .05f * sinf(T * .07f) : .14f * sinf(t * .9f) * f;
+                h.raus[0] = h.raus[1] = .3f + 1.1f * f, h.arm[0] = -.3f * f + .12f * sinf(T * .11f), h.arm[1] = -.3f * f - .12f * sinf(T * .11f);
+                h.schritt = T * (b.z == BZ::Wanken ? .12f : .5f) * std::min(1.f, f * 9);
+                break;
+            }
             const float f = std::min({1.f, t / 14, std::max(0.f, (b.dauer - t) / 20)});
             h.y = -.42f * f, h.hoch = 1 - .1f * f, h.roll = .17f * f * sinf(T * .09f),
             h.kipp = .12f * f * cosf(T * .09f);
@@ -179,7 +188,8 @@ static bool yetiDing(const Welt& w, const Ding& d) {
     }
     if (d.art != DA::Feuerschale) return false;
     if (!imBlick(d.pos, 30)) return true;
-    stelle(T_FEUERSCHALE, d.pos, 0, d.pos.x * 1.7f, 1.45f);
+    const SigTon gelb = zielTon(w, d.pos);
+    sigAn(stelle(T_FEUERSCHALE, d.pos, 0, d.pos.x * 1.7f, 1.45f + (gelb.s > 0 ? .07f * sigAtem(T) : 0)), gelb);
     const bool brennt = d.nr == 0;
     if (brennt) {
         for (int q = 0; q < 3; q++)
@@ -190,7 +200,27 @@ static bool yetiDing(const Welt& w, const Ding& d) {
         flammeBild(d.pos, 1.1f, .3f + .7f * d.auf, T);
     return true;
 }
+// Die Schneewolke der letzten Runde. Der Zapfen darunter ist gelb, solange man ihn noch über den Yeti führen kann, und blinkt rot, bevor er fällt
+static void yetiWolke(const Welt& w) {
+    if (!yetiDa(w)) return;
+    const float T = float(w.takt);
+    for (auto& q : w.yeti.wolke) {
+        if (!q.da()) continue;
+        const float da = std::min(1.f, float(q.t) / 20), g = w.spielerzahl() > 2 ? 1.2f : 1.05f, weg = q.bricht ? std::clamp((12 - float(q.bricht)) / 12, 0.f, 1.f) : 0, wo = 5.f + .12f * sinf(T * .07f);
+        for (int k = 0; k < 5; k++) {
+            const float a = float(k) * 1.26f + .4f;
+            auto& l = stelle(T_ROLLKUGEL, q.pos + V2{.78f * g * sinf(a), .42f * g * cosf(a)}, wo + .16f * float(k % 2), a, (.62f + .1f * float(k % 2)) * g * da, .3f * sinf(T * .03f + float(k)));
+            l.form[1] = .8f;
+        }
+        const bool gleich = q.bricht || q.t > 8 * TAKT;
+        auto& z = stelle(T_ZAPFEN, q.pos, (wo - 2.7f * g) * (1 - weg * weg) + 1.2f * weg, 0, 1.75f * g * da, gleich ? .1f * sinf(T * 1.3f) : .05f * sinf(T * .09f));
+        SigTon gelb = zielTon(w, q.pos);
+        gelb.s *= .55f;  // das Eis soll man noch erkennen
+        sigAn(z, gleich ? sigKnalltTon(q.bricht ? float(q.bricht) : float(9 * TAKT - q.t)) : gelb);
+    }
+}
 static void yetiGefahren(const Welt& w) {  // Eiszapfen und Lawine
+    yetiWolke(w);
     for (auto& f : w.gf) {
         if (!f.lebt) continue;
         if (f.zapfen && f.t <= f.ansage) {
@@ -221,8 +251,14 @@ static void yetiBoden(const Welt& w) {
                     o + e * (a + .8f) + q * breit, .05f, {255, 90, 70, (unsigned char)(170 * f * (1 - k / 9.f))});
         }
     }
+    if (w.aufgabe() == ZS::Zapfen)
+        for (auto& q : w.yeti.wolke)
+            if (q.da() && !q.bricht && q.t < 8 * TAKT) zielWinkel(q.pos, w.ge[size_t(b.teil[0])].pos, float(w.takt));
     if (w.yeti.rollt) {
         kreis(w.ge[b.teil[0]].pos, .05f, .7f + w.ge[b.teil[0]].dick, {255, 90, 70, 230}, .14f, .2f);
+        for (auto& o : w.zielOrte())
+            if (o.jetzt && w.aufgabe() == ZS::Feuer) zielWinkel(w.ge[size_t(b.teil[0])].pos, o.ort, float(w.takt));
+        if (w.hatZiel()) return;
         for (auto& d : w.dinge)  // dorthin will man ihn haben
             if (d.art == DA::Feuerschale && !d.nr)
                 kreis(d.pos, .05f, 1.5f + .12f * sinf(w.takt * .2f), GOLDGELB, .12f, .15f);
@@ -230,7 +266,7 @@ static void yetiBoden(const Welt& w) {
 }
 static int yetiTipp = 0;  // so oft ist er schon geschmolzen
 static void yetiZeichen(const Welt& w) {
-    if (!yetiDa(w) || w.wahlZeit || w.boss.z == BZ::Befreit || w.boss.z == BZ::Auftritt) return;
+    if (!yetiDa(w) || w.hatZiel() || w.wahlZeit || w.boss.z == BZ::Befreit || w.boss.z == BZ::Auftritt) return;
     int brennt = 0;
     for (auto& d : w.dinge) brennt += d.art == DA::Feuerschale && !d.nr;
     for (auto& d : w.dinge) {
@@ -249,7 +285,7 @@ static bool yetiEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::YetiRollt:
-            if (yetiTipp < 3 && !viewRat) sagt("Lockt ihn ins Feuer!", o, GOLDGELB);
+            if (yetiTipp < 3 && !viewRat && !w.hatZiel()) sagt("Lockt ihn ins Feuer!", o, GOLDGELB);
             break;
         case EA::YetiSchmilzt:
             yetiTipp++;
@@ -261,7 +297,7 @@ static bool yetiEreignis(const Welt& w, const Ereignis& e) {
                 const float a = k * .7f;
                 fliegt(T_SCHNEEBROCKEN, {o.x, 1 + zf(), o.z}, {.12f * sinf(a), .12f + .08f * zf(), .1f * cosf(a)}, .9f);
             }
-            sagt("Zisch! Aller Schnee ist weg!", o, GOLDGELB);
+            sagt(w.hatZiel() ? "Zisch!" : "Zisch! Aller Schnee ist weg!", o, GOLDGELB);
             break;
         case EA::YetiFeuer:
             ringsum(FA::Funke, o, 1.2f, 9, .45f, 34, GLUT, .06f, .08f);
@@ -281,6 +317,12 @@ static bool yetiEreignis(const Welt& w, const Ereignis& e) {
             sagt("BRUMMMM!", o, WHITE);
             break;
         }
+        case EA::YetiZapfen:
+            wackel = std::max(wackel, .9f);
+            plus(FA::Funke, o, 2.2f, 5, 18, WHITE);
+            for (int k = 0; k < 10; k++) fliegt(k % 2 ? T_ZAPFEN : T_SCHNEEBROCKEN, {o.x, 2.2f, o.z}, {.12f * sinf(k * .63f), .1f + .07f * zf(), .1f * cosf(k * .63f)}, k % 2 ? .4f : .8f);
+            ringsum(FA::Staub, o, 1.8f, 14, 1.3f, 40, SCHNEEWEISS, .1f, .03f);
+            break;
         case EA::YetiPatscht:
             wackel = std::max(wackel, e.wert == 2 ? .8f : .45f);
             ringsum(FA::Staub, o, .3f, e.wert == 2 ? 16 : 8, 1.2f, 30, SCHNEEWEISS, .12f, .03f);

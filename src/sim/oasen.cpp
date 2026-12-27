@@ -221,10 +221,10 @@ bool Welt::loeweComputer(int i, float koennen, Eingabe& e) const {
     const auto& g = ge[size_t(l)];
     const V2 zu = g.pos - p.pos;
     if (p.last >= 0) {  // hinein damit
-        if (nah > 6) return e.weg = norm(zu), true;
+        if (p.zielt > 0) return ringComputer(i, .5f + .5f * koennen, g.pos, e);  // er sitzt ja still
+        if (nah > wurfWeite(i) - .6f) return e.weg = norm(zu), true;
         if (nah < 2.8f) return e.weg = norm(zu) * -1.f, true;
-        e.weg = norm(zu) * .25f, e.angriff = p.lastT > 14 && takt % 12 < 3 && punkt(p.blick, norm(zu)) > .8f;
-        return true;
+        return p.lastT > 14 ? ringComputer(i, .5f + .5f * koennen, g.pos, e) : true;
     }
     int ball = -1;
     float weit = 1e9f;

@@ -106,6 +106,9 @@ void Welt::tauSpiel() {
         if (!sp[i].aktiv || sp[i].z != SZ::Frei) t.platz[i] = -1;
         if (t.platz[i] >= 0) haelt++, t.zuletzt[i] = t.runde;
     }
+    if (takt % 30 == 0)  // sein Gefolge staunt nur: Wer am Seil hängt, kann weder weichen noch zuschlagen
+        for (int g = 0; g < MAX_GEGNER; g++)
+            if (ge[size_t(g)].lebt && int(ge[size_t(g)].art) < ARTEN) betaeube(g, 60);
     auto weiter = [&](TZ z, int dauer) { t.z = z, t.t = 0, t.dauer = dauer; };
     auto stemmt = [&] {
         t.runde++;
@@ -149,10 +152,11 @@ void Welt::tauSpiel() {
     }
     melde(sieg ? EA::TauGewonnen : EA::TauVerloren, riese);
     if (sieg) {  // er plumpst um: lange Zeit zum Draufhauen
-        bossZustand(BZ::Wanken, w.br.wanken * 3 / 2);
-        boss.lohn = true;
-    } else
+        bossKo();
+    } else {  // das Seil ist weg: Die Aufgabe kommt noch einmal, aber ohne Tauziehen
+        boss.panzer.fertig = 0, boss.panzer.seit = boss.panzer.ohne = 0, boss.zahl = 0;
         bossZustand(BZ::Laeuft, 50);
+    }
 }
 bool Welt::tauComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];

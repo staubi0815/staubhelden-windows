@@ -47,7 +47,8 @@ static const WinkWort WINKWORT[WINKE] = {  // in der Reihenfolge von Wink in sim
     {'Y', "Hol dir einen Eimer!"}, {'X', "Der Topf ist noch nicht voll!"}, {'Y', "Hier liegt nichts!"}, {'A', "Das mag er nicht!"},
     {'B', "Zu schwer zum Springen!"}, {'A', "Geh ans Steuer, an die Kanone oder zum Leck!"}, {'A', "Erst Sand holen!"}, {'A', "Hier ist es schon fest!"},
     {'A', "Erst den Eimer ausleeren!"}, {'S', "Hoch und runter lenken!"}, {'A', "Bring die Kugel zur Kanone!"}, {'Y', "Geh zu einer Säule!"}, {'A', "Schütt ihn am Wall aus!"}, {'A', "Länger halten, dann loslassen!"},
-    {'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"}
+    {'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"},
+    {'A', "Pst! Nur schleichen!"}, {'B', "Pst! Nicht hüpfen!"}, {'A', "Nicht hauen, dagegenlaufen!"}, {'A', "Erst ganz hinauf!"}, {'A', "Beide Hände voll!"}
 };
 static void antwortEreignis(const Welt& w, const Ereignis& e) {
     if (!w.level || viewRuhig) return;
@@ -71,12 +72,18 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::Abprall:
             if (const int i = antwortNah(w, e.pos, 3.2f); i >= 0 && w.bossKampf() && w.sp[size_t(i)].z == SZ::Angriff) hart(i, "Prallt ab!");
             break;
-        case EA::SchildKling: hart(int(e.wert), "Schild! Kurz warten!"); break;
+        case EA::SchildKling: if (!w.zielFest()) hart(int(e.wert), "Schild! Kurz warten!"); break;
         case EA::GoldZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BaumTreffer: alle(e.wert > 0 ? TextFormat("Treffer! Noch %d", int(e.wert)) : "Treffer! Geschafft!"); break;
-        case EA::BaumKracht: alle("Er ist schwindlig: draufhauen!"); break;
-        case EA::Knoten: alle("Er hängt fest: draufhauen!"); break;
-        case EA::SeilZug: ja('Y', "Das Tor geht auf!"); break;
+        case EA::PanzerAb: {
+            const auto& z = ZIELWORTE[size_t(std::clamp(int(e.nach.x) / 10, 0, ZIELARTEN - 1))];
+            const int n = int(e.nach.x) % 10, soll = int(e.nach.z);
+            const auto t = std::string(z.ja) + (n < soll ? TextFormat(" Noch %d", soll - n) : "");
+            z.taste == 'A' && antwortMensch(w, wer) ? ja('A', t) : alle(t);
+            break;
+        }
+        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : ZIELWORTE[size_t(std::clamp(int(e.nach.x), 0, ZIELARTEN - 1))].nein); break;
+        case EA::SeilZug: ja('Y', e.nach.x > .5f ? "Das Seil ist stramm!" : "Das Tor geht auf!"); break;
         case EA::InsHeu: alle("Er steckt im Heu!"); break;
         case EA::Los: {
             const int freund = int(e.nach.x);
@@ -194,26 +201,19 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::KroneHat: ja('S', "Krone! Jetzt zwischen die beiden!"); break;
         case EA::KroneWeg: nein('S', "Die Krone ist weg!"); break;
         case EA::KroneBonk: alle(e.wert < 1 ? "Beide schwindlig: draufhauen!" : TextFormat("Bonk! Noch %d-mal", int(e.wert))); break;
-        case EA::YetiSchmilzt: alle("Sein Pelz schmilzt: draufhauen!"); break;
+        case EA::YetiSchmilzt:
+            if (!w.zielFest()) alle("Sein Pelz schmilzt: draufhauen!"); break;
         case EA::YetiFeuer:
             if (const int i = antwortNah(w, e.pos, 3); i >= 0) antworte(i, true, 'Y', "Das Feuer brennt!", w.sp[size_t(i)].pos);
             break;
         case EA::RiKopf: ja('A', "Kopf getroffen!"); break;
-        case EA::RiStolpert: alle("Er stolpert: draufhauen!"); break;
+        case EA::RiStolpert: if (!w.zielFest()) alle("Er stolpert: draufhauen!"); break;
         case EA::RiKling: hart(wer, "Harte Rüstung! Von hinten!"); break;
         case EA::GoZurueck: ja('A', "Zurückgeschlagen!"); break;
-        case EA::GoTrifft: alle("Volltreffer!"); break;
-        case EA::GoKling: hart(wer, "Zu hart! Von der Seite!"); break;
-        case EA::GoKippt: alle("Der Turm kippt: draufhauen!"); break;
-        case EA::EsKling: hart(wer, "Zu hart! Von vorn!"); break;
-        case EA::EsDach: ja('S', e.nach.x < e.nach.z ? TextFormat("Rums! Noch %d-mal", int(e.nach.z - e.nach.x)) : "Rums aufs Dach!"); break;
-        case EA::EsKippt: alle("Umgekippt: draufhauen!"); break;
-        case EA::DrKling: hart(wer, "Zu hart! Erst muss er liegen"); break;
-        case EA::DrPlumps: alle("Er liegt: auf die Nase hauen!"); break;
+        case EA::FassTrifft: ja('A', "Volltreffer!"); break;
         case EA::BumerangZurueck: ja('A', "Zurückgeschlagen!"); break;
         case EA::BumerangBonk: alle("Bonk! Draufhauen!"); break;
         case EA::KlPlatsch: e.nach.x > 0 ? ja('A', "Mitten ins Gesicht!") : nein('A', "Daneben!"); break;
-        case EA::KlMatt: alle("Sein Glanz ist weg: draufhauen!"); break;
         case EA::RuHapps: ja('A', TextFormat("Happs! %d von %d", int(e.nach.x), int(e.nach.z))); break;
         case EA::RuBaeh: nein('A', "Bäh! Er will Melonen"); break;
         case EA::RuSatt: alle("Satt und müde: draufhauen!"); break;
@@ -279,7 +279,7 @@ static void antwortTakt(const Welt& w) {
             const char c = r.taste[0];
             const bool traegt = w.boss.art != BA::Klunkerkoenig && w.boss.art != BA::Berta && w.boss.art != BA::Granit && w.boss.art != BA::Ruediger && ((w.boss.art != BA::Rasselina && w.boss.art != BA::Knarz && w.boss.art != BA::Grossmaul) || c == 'Y');  // Würfe melden sich selbst
             const bool gedrueckt = c == 'A' ? jetzt.angriff && !vor.angriff : c == 'Y' ? jetzt.sprung && !vor.sprung : false;
-            const bool schaut = (w.boss.art == BA::Rasselina && i == w.rassel.opfer) || (w.boss.art == BA::Grossmaul && w.gmTraegt(i) < 0);  // er soll ablenken, nicht hinlaufen
+            const bool schaut = (w.boss.art == BA::Rasselina && !w.rkDarf(i)) || (w.boss.art == BA::Grossmaul && w.gmTraegt(i) < 0);  // er soll ablenken, nicht hinlaufen
             if (gedrueckt && traegt && !schaut) antwortTaste[k] = c, antwortWartet[k] = c == 'Y' ? 70 : 36;
         }
         const float s = ratSprung(w, i);  // Ring oder Kette: Kommt er heil darüber?

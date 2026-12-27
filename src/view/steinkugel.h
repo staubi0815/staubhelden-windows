@@ -59,10 +59,13 @@ static void skBild(const Welt& w) {
                 if (d.weg || s.platzt || fabsf(dreht) > 1.6f) break;
                 const float qz = w.skLochOrt(d).z / s.r, quer = sqrtf(1 - qz * qz);
                 const Vector3 n{quer * sinf(dreht), quer * cosf(dreht), qz};
-                float blinkt = 0;
-                for (int i = 0; i < 4; i++)  // gleich tritt jemand hinein
-                    if (w.sp[i].aktiv && w.skRuft(i) && fabsf(s.reiter[size_t(i)].o.z - qz * s.r) < SK_LOCH && dreht < .3f) blinkt = .3f + .3f * sinf(T * .45f);
-                auto& l = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH, 0, {255, 120, 84, 255}, blinkt);
+                // Der Rand ist rot und blinkt, je näher es kommt, desto schneller. Ist es unter allen durch, wird er still
+                const float rest = std::max(0.f, ab / std::max(1.f, s.v.x) * 60);
+                const SigTon t = ab > -.6f ? sigKnalltTon(rest) : SigTon{SIG_ROT, .35f};
+                auto& u = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * (s.r - .05f), s.r + n.y * (s.r - .05f), 0, SK_LOCH * 1.24f, 0, SIG_ROT, 1);
+                sigAn(u, {t.s > .5f ? Color{255, 120, 96, 255} : SIG_ROT, 1}), gedreht(u, aufrecht(n));
+                auto& l = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH);
+                if (t.s > .5f) sigAn(l, {SIG_ROT, .55f});
                 gedreht(l, aufrecht(n));
                 break;
             }
@@ -150,7 +153,6 @@ static void skTakt(const Welt& w) {
     }
 }
 static void skHilfe(const Welt& w);
-static void antworte(int wer, bool gut, char taste, std::string folge, V2 ort, float hoch);  // antwort.h
 static void skZeichen(const Welt& w) {
     skHilfe(w);
     const auto& s = w.steinkugel;
@@ -168,66 +170,50 @@ static void skZeichen(const Welt& w) {
     DrawTexturePro(tWelt, wfeld(1), {X + B + 22, Y - 11, 42, 42}, {}, 0, WHITE);
     viewText(TextFormat("%d", s.noten), X + B + 70, Y - 8, 34, WHITE, 0);
 }
-// Der sichere Fleck oben auf der Kugel. Wird er verlassen, färbt er sich rot
-static float skSicher(const Welt& w) { return w.skRuhe() + .45f; }
+// Weit unten rudert er mit den Armen: 0 gar nicht, 1 gleich fällt er
+static float skRudert(const Welt& w, int i) {
+    const auto& s = w.steinkugel;
+    if (!s.da || s.fertig || s.alle || w.spiel.art != SA::Kugel || w.spiel.t <= 0 || s.reiter[size_t(i)].faellt || w.sp[i].z == SZ::Luft) return 0;
+    return std::clamp((w.skTief(i) - .55f) / .45f, 0.f, 1.f);
+}
+// Der goldene Ring: Oben ist es flach. Steht jemand weit unten, sieht man auch, wo Schluss ist
 static void skRing(const Welt& w) {
     const auto& s = w.steinkugel;
     if (!s.da || s.platzt || s.fertig || w.spiel.art != SA::Kugel || w.wellenPause > 0) return;
     float raus = 0;
     for (int i = 0; i < 4; i++)
-        if (w.sp[i].aktiv && !s.reiter[size_t(i)].faellt) raus = std::max(raus, std::clamp((fabsf(s.reiter[size_t(i)].o.z) - skSicher(w)) / .7f, 0.f, 1.f));
-    const float r = skSicher(w) + .35f;
-    kreis(s.pos, w.skHoehe({r, 0}) + .06f, r, {255, (unsigned char)(216 - 130 * raus), (unsigned char)(96 - 20 * raus), 235}, .15f);
+        if (w.sp[i].aktiv) raus = std::max(raus, skRudert(w, i));
+    const float r = w.skRuhe() + .5f;
+    kreis(s.pos, w.skHoehe({r, 0}) + .06f, r, {255, 216, 96, 235}, .15f);
+    if (raus > 0) kreis(s.pos, w.skHoehe({w.skKante(), 0}), w.skKante() + .3f, sigHell(SIG_ROT, .9f * raus), .16f, 0);  // dort unten ist Schluss
 }
-// Je Spieler: wann springen, und wohin gegenhalten. Der Balken über dem Kopf zeigt, wie weit er vom sicheren Fleck weg ist
+// Weit unten zeigt ein Pfeil über dem Kopf, wo es wieder hinaufgeht. Rot, wenn er gleich fällt
 static void skHilfe(const Welt& w) {
     const auto& s = w.steinkugel;
-    if (!s.da || s.fertig || s.alle || w.wellenPause > 0 || w.spiel.art != SA::Kugel || w.spiel.t <= 0) return;
     for (int i = 0; i < 4; i++) {
-        const auto& r = s.reiter[size_t(i)];
-        if (!w.sp[i].aktiv || !viewArt[i] || r.faellt) continue;
-        const Vector2 m = bildOrt({w.sp[i].pos.x, skDeck(w, i) + 2.7f + r.hoch, w.sp[i].pos.z}, kam);
-        if (w.skRuft(i) && !r.bereit && r.hoch <= 0) {
-            tastenRing({m.x, std::max(170.f, m.y - 34)}, 0, viewArt[i] == 2, w.spielerzahl() > 2 ? "" : "springen!", w.takt * 2, false, 2);
-            continue;
-        }
-        const float weg = std::clamp(r.o.z / w.skKante(), -1.f, 1.f), an = std::clamp((fabsf(r.o.z) / skSicher(w) - .95f) / .2f, 0.f, 1.f);
-        if (an <= 0) continue;
-        const float B = 64, y = m.y - 18, seite = weg > 0 ? -1.f : 1.f;
-        const Color rot = fabsf(r.o.z) > skSicher(w) ? Color{255, 96, 76, 255} : Color{255, 200, 80, 255};
-        DrawRectangleRounded({m.x - B - 5, y - 11, 2 * B + 10, 22}, 1, 8, {40, 30, 62, (unsigned char)(230 * an)});
-        DrawRectangleRounded({m.x - B * .42f, y - 6, B * .84f, 12}, 1, 8, {110, 220, 130, (unsigned char)(255 * an)});
-        DrawCircleV({m.x + B * weg, y}, 9, mitA(rot, an));
-        const float x = m.x + seite * (B + 24 + 6 * sinf(w.takt * .35f)), g = 22;  // dorthin den Stick
-        const Vector2 sp{x + seite * g, y}, o{x, y - g}, u{x, y + g};
-        for (float k : {1.35f, 1.f}) {
-            const Vector2 mi{x + seite * g * .35f, y};
-            auto ab = [&](Vector2 q) { return Vector2{mi.x + (q.x - mi.x) * k, mi.y + (q.y - mi.y) * k}; };
-            const Color c = k > 1 ? Color{40, 30, 62, (unsigned char)(235 * an)} : mitA(rot, an);
-            seite > 0 ? DrawTriangle(ab(o), ab(u), ab(sp), c) : DrawTriangle(ab(sp), ab(u), ab(o), c);
+        const float an = std::min(1.f, 3 * skRudert(w, i));
+        if (!w.sp[i].aktiv || !viewArt[i] || an <= 0) continue;
+        const V2 o = s.reiter[size_t(i)].o, hin = norm(o) * -1.f;
+        const float y3 = skDeck(w, i) + 2.7f;
+        const Vector2 m = bildOrt({w.sp[i].pos.x, y3, w.sp[i].pos.z}, kam), z = bildOrt({w.sp[i].pos.x + hin.x, y3 + .5f, w.sp[i].pos.z + hin.z}, kam);
+        const float lang = std::max(1.f, hypotf(z.x - m.x, z.y - m.y)), rx = (z.x - m.x) / lang, ry = (z.y - m.y) / lang, vor = 8 + 7 * sinf(w.takt * .35f);
+        const Vector2 mi{std::clamp(m.x + rx * (46 + vor), 40.f, 1240.f), std::clamp(m.y - 14 + ry * (46 + vor), 130.f, 640.f)};
+        for (float g : {24.f, 17.f}) {
+            const Vector2 sp{mi.x + rx * g * 1.3f, mi.y + ry * g * 1.3f}, li{mi.x + ry * g, mi.y - rx * g}, re{mi.x - ry * g, mi.y + rx * g};
+            const Color c = g > 20 ? Color{40, 30, 62, (unsigned char)(235 * an)} : mitA(s.reiter[size_t(i)].kippt ? SIG_ROT : WHITE, an);
+            DrawTriangle(sp, li, re, c), DrawLineEx({mi.x - rx * (g + 6), mi.y - ry * (g + 6)}, {mi.x + rx * 2, mi.y + ry * 2}, g * .8f, c);
         }
     }
 }
 static void skZeile(const Welt& w) {
     const auto& s = w.steinkugel;
-    int unten = 0;
-    bool loch = false, saeule = false;
-    for (int i = 0; i < 4; i++) unten += w.sp[i].aktiv && s.reiter[size_t(i)].faellt > 0;
-    for (auto& d : s.dinge) {
-        if (d.weg) continue;
-        const float ab = d.pos.x - s.pos.x;
-        loch |= d.art == SkArt::Loch && w.skDreht(d) > -1.3f && w.skDreht(d) < .1f;
-        saeule |= d.art == SkArt::Saeule && ab > 0 && ab < 17;
-    }
+    // Unterwegs steht hier nichts: Was kommt, sieht man an der Kugel selbst
     viewText(s.platzt      ? "Krümel! Nur noch Krümel!"
              : s.fertig    ? (s.kegel > 9 ? "Alle umgekegelt!" : s.kegel ? "Rumms!" : "Achtung, Kegel!")
              : s.alle      ? (w.spielerzahl() > 1 ? "Zu viele sind unten! Noch einmal von hier" : "Hoppla! Noch einmal von hier")
              : w.wellenPause > 0 ? "Alle hinauf auf die Kugel!"
-             : loch        ? "Löcher! Drüberspringen: B"
-             : fabsf(s.neigt) > .45f ? (s.neigt > 0 ? "Sie rollt nach links! Lauft nach rechts!" : "Sie rollt nach rechts! Lauft nach links!")
-             : saeule      ? "Achtung, Kurve! Haltet dagegen!"
-             : unten       ? "Die Blase bringt euch wieder hinauf!"
-                           : "Bleibt oben im goldenen Ring!",
+             : w.spiel.t < 240     ? "Bleibt oben!"
+                                   : "",
              640, 8, 30, WHITE, 1);
 }
 static bool skEreignis(const Welt& w, const Ereignis& e) {
@@ -244,14 +230,6 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
             if (w.spiel.art != SA::Kugel) return false;
             if (e.wert > 1.5f) melden(int(e.wert) < w.teile() ? "Wieder ein Tor geschafft!" : "Das letzte Stück! Dann kommen die Kegel", SK_GOLD, 170);
             break;
-        case EA::SkHuepft:
-            break;
-        case EA::SkBereit:
-            if (const int i = int(e.wert); viewArt[i]) antworte(i, true, 'B', "", o, oben + 2.6f);
-            break;
-        case EA::SkLandet:
-            ringsum(FA::Staub, o, oben, 5, .35f, 18, SK_STAUB, .04f, .01f);
-            break;
         case EA::SkFaellt:
             sagt("Huch!", o, {190, 230, 255, 255});
             break;
@@ -263,14 +241,14 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
             wackel = std::max(wackel, .3f);
             break;
         case EA::SkBalken:
-            break;  // über jedem Spieler steht die Taste
+            break;  // die Löcher blinken
         case EA::SkBumm:
             ringsum(FA::Stern, o, oben + 1, 6, .4f, 26, WHITE, .07f, .07f);
             sagt("Plumps, ein Loch!", o, {255, 206, 170, 255});
             wackel = std::max(wackel, .25f);
             break;
         case EA::SkAlleDrueber:
-            if (w.spielerzahl() > 1) sagt("Alle drüber!", s.pos, SK_GOLD);
+            if (w.spielerzahl() > 1) sagt("Alle drüber!", s.pos + V2{5, 0}, SK_GOLD);
             for (int i = 0; i < 4; i++)
                 if (w.sp[i].aktiv) ringsum(FA::Funke, w.sp[i].pos, oben + 1, 6, .4f, 26, SK_GOLD, .05f, .05f);
             break;

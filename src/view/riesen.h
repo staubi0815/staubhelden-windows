@@ -34,7 +34,12 @@ static void bossTon(const Welt& w, Rumpf& r) {  // Treffer blitzt weiß, kurz vo
         r.ton = {255, 90, 70, 255}, r.ts = .28f;
     else if (g.frost > 0)
         r.ton = {130, 200, 255, 255}, r.ts = .3f;
+    else if (w.hatZiel() && (w.panzerDa() || b.z == BZ::Wanken)) {
+        const SigTon s = w.panzerDa() ? sigPanzerTon(zielPrallt) : sigOffenTon(float(w.takt));
+        r.ton = s.c, r.ts = s.s;
+    }
 }
+static float riesenSeite = 1;  // dorthin ist der Baumriese umgefallen
 static float riesenDreh = 0;  // wohin Anklopfer und Baumriese schauen, weich nachgeführt
 // ---------- Burgtor ----------
 static float torAuf = 1, torRuck = 0, torZeigt = 1;  // 1 = offen. Ruck: gerade getroffen
@@ -201,12 +206,18 @@ static void klopferLage(const Welt& w) {
         h.roll = .07f * sinf(T * .16f), h.armR = h.stamm ? h.armR : -2.4f + .25f * sinf(T * .3f),
         h.spreiz = h.stamm ? h.spreiz : -.2f;
     else if (b.z == BZ::Wanken) {  // liegt wie ein Käfer auf dem Rücken und zappelt
-        float rein = std::min(1.f, t / 16), raus = std::min(1.f, (b.dauer - t) / 18),
+        float rein = std::min(1.f, t / 16), raus = w.zielFest() ? 1 : std::min(1.f, (b.dauer - t) / 18),
               f = std::max(0.f, std::min(rein, raus));
-        h.kipp = -1.36f * f, h.y = .78f * AK_GROSS * f + 1.2f * f * (1 - f), h.roll = .16f * f * sinf(T * .11f);
+        const bool bauch = w.zielFest() && b.phase == 1;  // über das Seil gestolpert
+        h.kipp = (bauch ? 1.4f : -1.36f) * f, h.y = .78f * AK_GROSS * f + 1.2f * f * (1 - f), h.roll = .16f * f * sinf(T * .11f);
         h.gang = .9f * f, h.schritt = T * .3f;
         h.armL = -1.2f + .6f * sinf(T * .29f), h.armR = -1.2f - .6f * sinf(T * .29f), h.spreiz = .7f;
         h.stamm = false;
+        if (bauch) h.armL = -2.7f + .4f * sinf(T * .29f), h.armR = -2.7f - .4f * sinf(T * .29f), h.spreiz = .5f;
+    } else if (b.z == BZ::Rappelt) {  // zappelt, dann springt er auf
+        const float f = 1 - std::clamp((t - 22) / 16, 0.f, 1.f);
+        h.kipp = (b.panzer.neu || b.phase == 0 ? -1.36f : 1.4f) * f, h.y = .78f * AK_GROSS * f + 5 * f * (1 - f), h.roll = .22f * f * sinf(T * .6f);
+        h.gang = f, h.schritt = T * .7f, h.armL = -1.2f + .8f * f * sinf(T * .6f), h.armR = -1.2f - .8f * f * sinf(T * .6f), h.spreiz = .7f * f, h.stamm = b.phase == 1 && !b.panzer.neu && f < .3f;
     } else if (b.z == BZ::Wandel) {  // ärgert sich, dann holt er den Baumstamm
         h.stamm = t > 84;
         if (t < 70)
@@ -235,6 +246,8 @@ struct Riese {
     int koerper = T_BR_WACH, krone = T_BR_KRONE;
     float y = 0, kipp = 0, roll = 0, hoch = 1, gross = 1, kroneRoll = 0;
     float dreh[2] = {-.55f, .55f}, heb[2] = {.62f, .62f}, lang[2] = {.62f, .62f};  // heb: 1.2 zum Boden, -1.2 nach oben
+    bool stumpf[2] = {false, false};  // dieser Ast ist abgehauen
+    SigTon farbe[2];                  // der steckt fest und lässt sich abhauen
 };
 static void rieseBild(Rumpf r, const Riese& h) {
     r.y = h.y, r.kipp = h.kipp, r.roll = h.roll;
@@ -243,8 +256,10 @@ static void rieseBild(Rumpf r, const Riese& h) {
     k.form[0] = k.form[1] = k.form[2] = h.gross;
     for (int i = 0; i < 2; i++) {
         auto o = r.punkt(i ? 1.15f : -1.15f, 2.5f * h.hoch, .35f);
-        auto& l = stelle(T_BR_ARM, {o.x, o.z}, o.y, r.dreh + h.dreh[i], r.s, h.heb[i], r.ton, r.ts);
-        l.form[2] = h.lang[i];
+        auto& l = stelle(h.stumpf[i] ? T_BR_STUMPF : T_BR_ARM, {o.x, o.z}, o.y, r.dreh + (h.stumpf[i] ? (i ? .7f : -.7f) : h.dreh[i]), r.s, h.stumpf[i] ? -.1f + h.kipp : h.heb[i], r.ton, r.ts);
+        if (!h.stumpf[i]) l.form[2] = h.lang[i];
+        l.form[3] = h.stumpf[i] ? h.roll : 0;
+        sigAn(l, h.farbe[i]);
     }
 }
 static void greifen(const Rumpf& r, Riese& h, int arm, V2 ziel, float hoehe) {  // Hand genau auf den Punkt
@@ -264,12 +279,8 @@ static void rieseLage(const Welt& w) {
     h.hoch = 1 + .012f * sinf(T * .06f), h.kroneRoll = .025f * sinf(T * .045f);
     for (int i = 0; i < 2; i++) h.heb[i] += .06f * sinf(T * .06f + i);
     const float v = std::min(1.f, t / std::max(1, b.ansage)), nach = t - b.ansage;
-    // Zu welchem Arm gehört welche Hand?
-    int arm[2] = {b.von.x < r.p.x ? 0 : 1, b.nach.x < r.p.x ? 0 : 1};
-    int arme = 0;
-    for (auto& p : w.sp) arme += p.aktiv;
-    arme = arme > 2 ? 2 : 1;
-    if (arme > 1 && arm[0] == arm[1]) arm[1] = 1 - arm[0];
+    if (b.z != BZ::Befreit && b.z != BZ::Auftritt)
+        for (int i = 0; i < 2; i++) h.stumpf[i] = b.panzer.ast[size_t(i)] <= 0;
     if (b.z == BZ::Auftritt) {  // blinzelt, gähnt und reckt sich
         h.koerper = t < 46 ? T_BR_SCHLAF : T_BR_WACH;
         float f = std::clamp((t - 40) / 30, 0.f, 1.f), z = std::clamp((110 - t) / 20, 0.f, 1.f);
@@ -279,10 +290,10 @@ static void rieseLage(const Welt& w) {
         for (int i = 0; i < 2; i++)
             h.dreh[i] = (i ? .32f : -.32f), h.heb[i] = .75f, h.lang[i] = .86f + .05f * sinf(T * .4f + i * 2);
         h.kipp = .1f, h.kroneRoll = .05f * sinf(T * .5f);
-    } else if (b.z == BZ::Angriff && b.angriff == 1 && nach < 8) {
-        for (int k = 0; k < arme; k++) {
-            int a = arm[k];
-            V2 hand = k ? b.nach : b.von;
+    } else if (b.z == BZ::Angriff && b.angriff == 1 && nach <= 0) {
+        for (int a : {0, 1}) {
+            if (!(b.panzer.schlaegt >> a & 1)) continue;
+            V2 hand = a ? b.nach : b.von;
             greifen(r, h, a, hand, .3f);
             float unten = h.heb[a], hebt = v < .3f ? v / .3f : 1, f = std::clamp((t - (b.ansage - 7)) / 7, 0.f, 1.f);
             h.heb[a] = (.62f + (-1.25f - .62f) * hebt) * (1 - f * f) + unten * f * f;
@@ -297,18 +308,13 @@ static void rieseLage(const Welt& w) {
         for (int i = 0; i < 2; i++)
             h.dreh[i] = (i ? .9f : -.9f) + .7f * sinf(T * .07f), h.heb[i] = -.75f + .15f * sinf(T * .14f + i * PI);
         h.kroneRoll = .1f * sinf(T * .07f), h.roll = .035f * sinf(T * .07f);
-    } else if (b.z == BZ::Wanken) {  // schnauft, die Augen fallen zu
-        h.koerper = T_BR_SCHLAF;
-        float s = sinf(T * .1f);
-        h.hoch = .97f + .035f * s, h.kipp = .09f, h.kroneRoll = .05f * sinf(T * .05f);
-        for (int i = 0; i < 2; i++) h.heb[i] = .98f + .04f * s, h.lang[i] = .66f, h.dreh[i] *= 1.2f;
-        if (b.lohn && w.tau.runde > 0 && t < 70) {  // nach dem Tauziehen: hoch, plumps, nachfedern
-            const float f = std::max(0.f, t - 14);
-            h.y = t < 14 ? 1.5f * sinf(t / 14 * PI) : 0,
-            h.kipp = t < 14 ? .3f - .7f * t / 14 : .09f - .49f * expf(-f * .09f);
-            if (t >= 14) h.hoch -= .22f * expf(-f * .1f) * cosf(f * .45f);
-            for (int i = 0; i < 2; i++) h.heb[i] -= 1.6f * expf(-f * .07f);
-        }
+    } else if (b.z == BZ::Wanken || b.z == BZ::Rappelt) {  // K.O.: fällt schräg nach vorn auf die Seite, das Gesicht schaut zu den Helden
+        if (b.teil[3] >= 0) riesenSeite = w.ge[size_t(b.teil[3])].pos.x < r.p.x ? -1.f : 1.f;
+        const float f = b.z == BZ::Wanken ? std::min(1.f, t / 22) : 1 - std::clamp((t - 10) / 26, 0.f, 1.f), fall = f * f, nach2 = std::max(0.f, t - 22);
+        h.koerper = b.z == BZ::Wanken || t < 12 ? T_BR_SCHLAF : T_BR_WILD;
+        h.roll = -riesenSeite * (1.3f * fall - (b.z == BZ::Wanken && t > 22 ? .22f * expf(-nach2 * .1f) * fabsf(sinf(nach2 * .2f)) : 0));
+        h.y = 1.2f * fall, h.kipp = -.6f * fall, r.dreh = r.dreh * (1 - fall) + riesenSeite * .4f * fall, r.p.z += 1.5f * fall;  // Krone nach hinten, Gesicht nach oben zur Kamera
+        h.hoch = 1 + .02f * sinf(T * .1f), h.kroneRoll = .04f * sinf(T * .06f);
     } else if (b.z == BZ::Wandel) {  // schüttelt sich, die Krone wird bunt
         h.koerper = T_BR_WILD, h.krone = t < 90 ? T_BR_KRONE : T_BR_KRONE_HERBST;
         float f = t < 90 ? t / 90 : expf(-(t - 90) * .05f);
@@ -332,9 +338,12 @@ static void rieseLage(const Welt& w) {
     if (b.z != BZ::Befreit)  // liegt eine Hand am Boden, bleibt sie dort
         for (int k : {1, 2})
             if (b.teil[k] >= 0 && w.ge[b.teil[k]].lebt) {
-                int a = arm[k - 1];
-                greifen(r, h, a, w.ge[b.teil[k]].pos, .3f);
+                const auto& hand = w.ge[size_t(b.teil[k])];
+                greifen(r, h, k - 1, hand.pos + V2{.12f * sigWackel(T) + .1f * sinf(float(hand.blitz) * 1.9f), 0}, .3f);  // er zerrt und kommt nicht los
+                h.farbe[k - 1] = hand.blitz > 6 ? SigTon{WHITE, .8f} : zielTon(w, hand.pos);
+                h.koerper = T_BR_WILD;
             }
+    if (w.panzerDa()) h.roll += .04f * zielPrallt * sinf(zielPrallt * 18) + .03f * sinf(float(zielSchaut) * .9f) * (zielSchaut > 16);
     rieseBild(r, h);
     if (b.z == BZ::Befreit && t > 50)  // Vögel kommen zu Besuch
         for (int i = 0; i < 3; i++) {
@@ -359,6 +368,7 @@ static void riesenTakt(const Welt& w) {
     V2 p = bossOrt(w), r = b.z == BZ::Befreit ? V2{.3f, 1} : w.ge[b.teil[0]].blick;
     float will = atan2f(r.x, r.z);
     if (b.art == BA::Anklopfer) will = b.z == BZ::Auftritt ? -.5f : will;
+    if (zielSchaut > 0) will = atan2f(zielSchautHin.x - p.x, std::max(.5f, zielSchautHin.z - p.z)) * 2;
     will = std::clamp(will, -1.15f, 1.15f);  // das Gesicht bleibt zu sehen
     riesenDreh += std::clamp(will - riesenDreh, -.08f, .08f);
     float weg = laenge(p - war);
@@ -398,6 +408,7 @@ static void wurzelBild(const Welt& w, int i) {
     }
     float f = g.z == GZ::Entsteht ? std::min(1.f, g.t / 26.f) : 1;
     if (g.z == GZ::Ansage) f = 1 + .22f * g.t / std::max(1, g.dauer);
+    if (const SigTon s2 = zielTon(w, g.pos); s2.s > 0 && ts == 0) ton = s2.c, ts = s2.s;
     huegelBild(g.pos, s * f, zeit, g.eis > 0 ? 0 : g.z == GZ::Ansage ? 1.2f : g.z == GZ::Laeuft ? .7f : .2f, ton, ts);
 }
 static bool riesenDing(const Welt& w, const Ding& d) {
@@ -605,10 +616,7 @@ static void riesenEffekte(const Welt& w) {
     }
     if (b.z != BZ::Befreit && b.z != BZ::Auftritt && w.takt % (b.phase ? 9 : 26) == 0)  // Blätter rieseln
         plus(FA::Funke, p + V2{zf() * 6 - 3, zf() * 2}, 5, .4f, 90, BLATT, {zf() * .03f - .015f, 0, .01f});
-    if (b.z == BZ::Wanken && b.t % 40 == 20)
-        for (int k = 0; k < 4; k++)
-            plus(FA::Staub, p + V2{k * .3f - .4f, 2}, 1.6f, .8f, 34, WEISS, {.02f * (k - 1.5f), .01f, .05f},
-                 zf() * 360);
+    if (b.z == BZ::Wanken && b.t == 22) wackel = 1, ringsum(FA::Staub, w.ge[size_t(b.teil[3] >= 0 ? b.teil[3] : b.teil[0])].pos, .3f, 18, 1.6f, 44, WEISS, .15f, .03f);
     if (b.z == BZ::Befreit && b.t < 600 && b.t % 6 == 0)
         plus(FA::Funke, p + V2{zf() * 7 - 3.5f, zf() * 3}, 5.5f, .4f, 100, {255, 196, 216, 255},
              {zf() * .03f - .015f, .01f, .01f});

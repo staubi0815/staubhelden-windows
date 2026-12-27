@@ -1,0 +1,36 @@
+Wohin der Ring zeigt, dorthin fliegt es: jeder Held, nah, mittel, ganz weit, mit Stick, Steuerkreuz und rechtem Stick
+  Held 0, Stick: höchstens 0.12 m daneben
+  Held 0, Steuerkreuz: höchstens 0.11 m daneben
+  Held 0, rechter Stick: höchstens 0.12 m daneben
+  Held 1, Stick: höchstens 0.12 m daneben
+  Held 1, Steuerkreuz: höchstens 0.11 m daneben
+  Held 1, rechter Stick: höchstens 0.12 m daneben
+  Held 2, Stick: höchstens 0.12 m daneben
+  Held 2, Steuerkreuz: höchstens 0.11 m daneben
+  Held 2, rechter Stick: höchstens 0.12 m daneben
+  Held 3, Stick: höchstens 0.12 m daneben
+  Held 3, Steuerkreuz: höchstens 0.11 m daneben
+  Held 3, rechter Stick: höchstens 0.12 m daneben
+  Held 4, Stick: höchstens 0.12 m daneben
+  Held 4, Steuerkreuz: höchstens 0.11 m daneben
+  Held 4, rechter Stick: höchstens 0.12 m daneben
+Eine größte Weite gibt es, für Schweres ist sie kleiner
+  0: 7.00 m
+  1: 6.51 m
+  2: 5.60 m
+Ohne Zielen trifft niemand jemanden, der schräg vorn steht (früher flog es von selbst hin)
+Kurz getippt fällt es ein Stück vor die Füße, auch im Laufen
+Anvisiert: trifft, wer steht. Wer schnell quer läuft, kommt davon. Mit L und quer mit SL
+Zu weit weg: Der Ring bleibt an der größten Weite stehen und zeigt aufs Ziel
+Weit geworfen geht es über den Vordersten hinweg, kurz getippt trifft es ihn
+B und R brechen ab, und er behält alles in der Hand. Quer rollt die linke Taste. Ein Treffer lässt es fallen
+Auf Leicht rutscht es höchstens 0,6 m zum Ziel, sonst gar nicht
+Finns Bombe und die Stinkbombe zielen genauso
+L nimmt den wunden Punkt zuerst, dann reihum die Gegner und wieder den Punkt. Geht er zu, bleibt der Boss
+Ein wunder Punkt ohne eigenen Körper: Rasselinas Rassel im Boden, einmal am Tier vorbei
+Torte beim Klunkerkönig: von Hand gezielt und anvisiert, sonst daneben
+Computerfreunde zielen selbst: starke fast immer, schwache oft, beide nicht unfehlbar
+  Können 0.25: 36 von 60 getroffen, im Mittel 1.39 m neben der Mitte
+  Können 0.55: 60 von 60 getroffen, im Mittel 0.94 m neben der Mitte
+  Können 0.90: 60 von 60 getroffen, im Mittel 0.46 m neben der Mitte
+Werfen: 839 Prüfungen, 0 Fehler

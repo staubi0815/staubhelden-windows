@@ -9,7 +9,7 @@ constexpr int VORBOTE = 45, LEER = 40, DICHT = 10, SPERRE_WEG = 40;  // so lange
 // So viel mehr oder weniger Zeit liegt zwischen den Schüben: im Abenteuer, im Wellenmodus
 constexpr float RUHIG[2][STUFEN] = {{.95f, .65f, .4f, .16f}, {1.3f, 1.f, .85f, .7f}};
 constexpr V2 RAUS[SEITEN] = {{1, 0}, {-1, 0}, {0, -1}, {0, 1}};      // rechts, links, hinten, vorn
-constexpr float STURMFLUT = 1.45f;  // Hardcore in Welt 1 bis 6: Seit sie nacheinander hereinlaufen, müssen es mehr sein. Später hat jedes Level seine eigene Härte
+constexpr float STURMFLUT = 1.45f;  // Hardcore in den Leveln ohne eigene Härte
 struct Akt {
     float teil;       // Anteil an allen Kleinen
     float nach;       // Sekunden nach dem vorigen Schub
@@ -29,6 +29,7 @@ V2 Welt::raus(int seite) const { return RAUS[seite & 3]; }
 std::vector<Art> Welt::schar(int n, float mal) {
     std::vector<Art> r;
     float f = w.mehrAnzahl[size_t(mitspieler() - 1)] * w.stufe[int(stufe)].anzahl * arenaAnzahl() * mal;
+    if (hart() && !arenaDa() && plan.haerte[size_t(stufe)] == 1) f *= STURMFLUT;  // seit sie nacheinander hereinlaufen, müssen es mehr sein
     if (regel() == Rg::Riesen) f = std::sqrt(f);  // wenige, dafür groß
     if (hart() && amTor()) f *= .7f;  // Tor und Helden zugleich schützen ist schon schwer genug
     const auto& s = wellen()[size_t(n)];
@@ -163,7 +164,7 @@ void Welt::schuebePlanen() {
     int bis = allein ? welle + 1 : int(wellen().size());
     if (!allein && plan.kampf[size_t(kampf)].parade > welle) bis = std::min(bis, plan.kampf[size_t(kampf)].parade);
     for (int n = welle; n < bis; n++) {
-        std::vector<Art> wer = schar(n, hart() && !allein && plan.nummer < "7" ? STURMFLUT : 1);
+        std::vector<Art> wer = schar(n, 1);
         for (int k = arena ? arenaWelle() < 3 ? 2 : 3 : 0; k > 0; k--) {  // im Wellenmodus ist jede Welle so lang wie drei bis vier Scharen
             const auto mehr = schar(n, .8f);
             wer.insert(wer.end(), mehr.begin(), mehr.end());

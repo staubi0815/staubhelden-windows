@@ -3,6 +3,7 @@
 #include "sim.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
@@ -281,9 +282,10 @@ bool Welt::bandeSagtAn(int i) {
     if (!kugelt(g.art)) return false;
     if (g.gekickt) {
         g.pos = g.pos + g.von * DT;
-        g.von = g.von * .965f;
+        const bool weit = aufgabe() == ZS::Pilz;  // zum Schleimkönig rollt er weiter, und kleine halten ihn nicht auf
+        g.von = g.von * (weit ? .985f : .965f);
         for (int k = 0; k < MAX_GEGNER; k++)  // rollt er in jemanden hinein, pufft es sofort
-            if (k != i && ge[k].lebt && !steht(ge[k].art) && !ge[k].flach && ge[k].z != GZ::Entsteht && g.t > 5 &&
+            if (k != i && ge[k].lebt && (!weit || ge[k].art == Art::Teil) && !steht(ge[k].art) && !ge[k].flach && ge[k].z != GZ::Entsteht && g.t > 5 &&
                 !ge[k].gekickt && abstand(ge[k], g.pos) < .95f)
                 g.t = g.dauer;
         imFeld(g.pos, .5f);
@@ -309,12 +311,12 @@ void Welt::kick(int i, V2 richtung, float stoss, int held) {
                 richtung = norm(ge[k].pos - g.pos);
                 break;
             }
-    g.von = richtung * std::min(13.f, 7.5f + stoss * .5f);
+    g.von = richtung * std::min(13.f, (aufgabe() == ZS::Pilz ? 10.f : 7.5f) + stoss * .5f);
     g.blick = norm(richtung) * -1.f;
     g.blitz = 8;
     melde(EA::Kick, g.pos, float(held));
     if (rollt) return;  // weitere Schläge lenken ihn nur um. Sonst pufft er nie, solange jemand draufhaut
-    g.z = GZ::Ansage, g.t = 0, g.dauer = 58;
+    g.z = GZ::Ansage, g.t = 0, g.dauer = aufgabe() == ZS::Pilz ? 74 : 58;
     for (auto& f : gf)
         if (f.von == i) f.lebt = false;
     if (auto* f = gefahr(GF::Kreis, g.pos, g.pos, g.art == Art::Lunte ? LUNTE_R : PUFF, 0, g.dauer, 1, 0, i)) f->freund = true;
@@ -331,6 +333,7 @@ void Welt::puff(int i) {
     if (bombe) melde(EA::Explosion, p, weite, El::Bombe);
     else melde(EA::Puff, p, weite);
     int n = 0;
+    const bool pilz = aufgabe() == ZS::Pilz;
     bool boss1 = false;  // trifft er beide Schleimkönige, zählt das nur einmal
     for (int k = 0; k < MAX_GEGNER; k++) {
         auto& o = ge[k];
@@ -341,6 +344,10 @@ void Welt::puff(int i) {
             continue;
         }
         const bool echt = int(o.art) < ARTEN;
+        if (!echt && pilz) {
+            if (g.gekickt && !std::exchange(boss1, true)) panzerAb(ZS::Pilz, p, held);
+            continue;
+        }
         schadeGegner(k, echt ? 2 + o.maxLeben * (hart() ? 7 : bombe ? 14 : 11) / 20 : bombe ? 12 : 4, o.pos - p, 8, still(held), Ha::Knall);
         if (echt && ge[k].lebt) betaeube(k, 70);
         if (!echt && g.gekickt && o.art == Art::Teil && !boss1) boss1 = true, bossAufgabe(.34f);

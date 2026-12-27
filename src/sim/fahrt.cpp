@@ -114,10 +114,12 @@ void Welt::fahrtRumst() {
     auto& r = fahrt;
     auto& k = karren;
     const float mitte = feldMitte().z;
-    r.wackelt = 80, r.schwung = 0, r.tempo *= .55f;
+    const bool wieder = stufe >= Stufe::Mittel && r.seit < 5 * TAKT;  // schon wieder: Da fallen gleich zwei Kuchen herunter
+    r.wackelt = 80, r.schwung = 0, r.seit = 0, r.tempo *= stufe == Stufe::Leicht ? .55f : .2f;
     melde(EA::KarrenRumst, k.pos + V2{1.4f, 0}, float(k.kuchen));
     if (k.kuchen > 0) {  // ein Kuchen fliegt voraus. Wer unter ihm durchfährt, fängt ihn wieder
         k.kuchen--;
+        if (wieder && k.kuchen > 0) k.kuchen--, melde(EA::KuchenWeg, k.pos - k.blick * 1.6f);
         V2 hin{k.pos.x + fahrtTempo(spiel.runde - 1) * 1.3f, mitte};
         float best = 1e9f;
         const bool rampe = hin.x > feldMitte().x - feldHalb().x + rampeAb(teile()) - 16;  // dort hält er sich in der Mitte
@@ -150,10 +152,11 @@ bool Welt::talfahrt() {
     }
     if (s.runde <= haltepunkt) s.runde = haltepunkt + 1, melde(EA::SpielRunde, k.pos, float(s.runde));
     if (r.wackelt > 0) r.wackelt--;
+    r.seit++;
     if (r.ruhe > 0) r.ruhe--;
     r.schwung = std::max(0.f, r.schwung - .012f);
     // Tempo und Lenkung
-    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? .6f : 1.f), lenk = 0;
+    float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? stufe == Stufe::Leicht ? .6f : .35f : 1.f), lenk = 0;
     if (r.bereit >= 0) {
         float dx = 1e9f;
         for (auto& h : r.strecke)

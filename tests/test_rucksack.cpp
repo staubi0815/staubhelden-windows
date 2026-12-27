@@ -36,7 +36,8 @@ int main() {
         x.tick(e);
         bool gut = false;
         for (auto& q : x.ereignisse) gut |= q.art == EA::Item;
-        x.tick(nix);
+        x.tick(nix);  // die Stinkbombe fliegt erst beim Loslassen
+        for (auto& q : x.ereignisse) gut |= q.art == EA::Item;
         return gut;
     };
     auto gib = [&](Welt& x, int i, It it, int n = 1) { x.sp[i].tasche[int(it)] = n, x.sp[i].item = int(it); };

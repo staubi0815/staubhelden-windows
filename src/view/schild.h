@@ -82,7 +82,7 @@ static bool sdEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Stern, o, 1.2f, 5, .26f, 20, SDGOLD, .08f, .05f);
             sdBlitz = 1;
             if (sdWort <= 0 && worte.size() < 6) worte.push_back({"Kling!", o, 0, SDGOLD}), sdWort = 34;
-            if (!sdErklaert && e.wert >= 0) sdErklaert = true, melden("Goldener Schild! Kurz warten, danach ist er außer Puste", SDGOLD, 200);
+            if (!sdErklaert && e.wert >= 0 && !w.zielFest()) sdErklaert = true, melden("Goldener Schild! Kurz warten, danach ist er außer Puste", SDGOLD, 200);
             return true;
         }
         case EA::SchildWeg:

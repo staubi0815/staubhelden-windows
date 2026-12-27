@@ -57,13 +57,15 @@ static void ruLiegt(V2 p, float dreh, float T, int blick, Toenung t, float auf, 
     ruKopf(p + e * .1f, .42f + .04f * sinf(T * .07f), dreh, .05f, auf, blick, RU_GROSS, t, 1 - .06f * seite);
 }
 static bool ruDa(const Welt& w) { return bossDa(w) && w.boss.art == BA::Ruediger; }
+static Toenung zielHaut(const Welt& w, Toenung t);  // ziel.h
 static void ruBild(const Welt& w) {
     const auto& b = w.boss;
     const auto& r = w.ruediger;
     const float T = w.takt;
     if (b.z == BZ::Befreit) return ruLiegt(b.von, .5f, T, 1, {WHITE, 0}, .1f + .08f * sinf(T * .04f), 1);  // schläft auf der Seite, und kein Laut
     const auto& g = w.ge[size_t(b.teil[0])];
-    const auto ton = toenung(g);
+    auto ton = zielHaut(w, toenung(g));
+    if (const SigTon s = w.ruOffen() && g.blitz <= 0 ? zielTon(w, g.pos) : SigTon{}; s.s > 0) ton = {s.c, .55f * s.s};  // das Maul ist offen: hinein damit
     const float dreh = atan2f(g.blick.x, g.blick.z);
     if (b.z == BZ::Wanken) return ruLiegt(g.pos, dreh, T, 2, ton, .3f + .1f * sinf(T * .2f), 0);
     // Wellen: Kopf voran, der Leib taucht auf und ab
@@ -196,8 +198,6 @@ static void stBoden(const Welt& w) {
             const V2 a = l.pos + V2{-1, 0}, b = l.pos + V2{-5.5f, 0};
             viereck({a.x, a.z - .5f}, {a.x, a.z + .5f}, {b.x, b.z + .1f}, {b.x, b.z - .1f}, .05f, mitA(ROT, .35f));
         }
-    if (ruDa(w) && w.boss.z == BZ::Laeuft && w.ruediger.ruhe <= 0)  // spitzt die Ohren
-        kreis(w.ge[size_t(w.boss.teil[0])].pos, .06f, 1.7f + .25f * sinf(T * .2f), GOLDGELB, .1f, .1f);
     for (auto& k : ruKerne)
         if (!k.melone) kreis(k.nach, .06f, .2f + .8f * float(k.t) / float(std::max(1, k.lang)), mitA({52, 40, 66, 255}, .5f), .08f, .5f);
 }
@@ -274,14 +274,6 @@ static void stZeichen(const Welt& w) {
         } else if (const int s = w.plan.sturm && w.kampf < 0 ? w.seilBei(p.pos) : -1; s >= 0 && w.pfostenBei(s, p.pos, 1.6f) >= 0 && w.sturm.haelt[size_t(i)] < 0)
             tastenRing(o, 0, viewArt[i] == 2, "festhalten!", w.takt, false, 0);
     }
-    if (!ruDa(w) || w.boss.z == BZ::Befreit || w.boss.z == BZ::Auftritt) return;
-    const int soll = w.ruSoll();  // so satt ist er schon
-    for (int k = 0; k < soll; k++) {
-        const float x = 938 + float(k) * 32;  // neben der Bossleiste
-        DrawCircleV({x, 57}, 13, {40, 30, 62, 235});
-        DrawCircleV({x, 57}, 10, k < w.ruediger.satt || w.boss.z == BZ::Wanken ? Color{120, 214, 120, 255} : Color{96, 84, 124, 255});
-        if (k < w.ruediger.satt || w.boss.z == BZ::Wanken) DrawCircleV({x, 57}, 6, {250, 100, 110, 255});
-    }
 }
 static bool stDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
     if (wer == "ruediger") return ruLiegt(p, dreh + .5f, zeit * 60, 1, {WHITE, 0}, .12f + .08f * sinf(zeit * 2.4f), 1), true;
@@ -325,7 +317,7 @@ static bool stEreignis(const Welt& w, const Ereignis& e) {
         case EA::RuPatsch: ringsum(FA::Staub, o, .2f, 20, 1.1f, 34, WSSAND, .13f, .05f), plus(FA::Ring, o, .08f, 3.2f, 16, SANDHELL), wackel = std::max(wackel, .55f); return true;
         case EA::RuSchaut:
             sagtEinmal("Ooooh!", o, ROSA), ringsum(FA::Staub, o, .2f, 16, 1, 34, WSSAND, .1f, .1f), ruAus = std::max(ruAus, .5f);
-            if (w.spielerzahl() > 1 && !viewRat) melden(e.wert > 3.5f ? "Trudi hüpft! Werft ihm eine Melone ins Maul" : "Weiterhüpfen! Ein anderer wirft die Melone", GOLDGELB, 150);
+            if (w.spielerzahl() > 1 && !viewRat && w.eigenRatlos() > 25 * TAKT) melden(e.wert > 3.5f ? "Trudi hüpft! Werft ihm eine Melone ins Maul" : "Weiterhüpfen! Ein anderer wirft die Melone", GOLDGELB, 150);
             return true;
         case EA::RuGelangweilt: sagtEinmal("Gähn…", o, {190, 210, 240, 255}); return true;
         case EA::RuHapps:

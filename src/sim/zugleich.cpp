@@ -101,7 +101,10 @@ void Welt::zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH) {
         p.z = SZ::Frei, p.y = p.vy = 0, p.laeuft = p.rennt = false, p.schub = {};
         const V2 mitte = ZG_ORT[ZG_SCHLEIM] + V2{.55f * sinus(1.6f * float(i)), .55f * kosinus(1.6f * float(i))};
         p.pos = p.pos + (lavaOrt(mitte) - p.pos) * .3f;
-        if (neuH || neuA) s.druck[n] = s.auf[n];
+        if (neuH || neuA) {
+            if (!s.druck[n] || s.auf[n] > ZG_HUPF - 13) melde(EA::ZgDruckt, p.pos, float(i), El::Kein, {s.auf[n] > ZG_HUPF - 13 ? 1.f : 0.f, 0});  // man sieht sofort, dass es zählt
+            s.druck[n] = s.auf[n];
+        }
         if (laenge(e.weg) > .6f) p.blick = norm(e.weg), s.will[n]++;
         else s.will[n] = 0;
         if (s.will[n] > 14 || !zgWill(ZG_SCHLEIM)) {

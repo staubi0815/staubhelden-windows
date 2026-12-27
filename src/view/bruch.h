@@ -1,13 +1,15 @@
 // Krüge, Kisten, Fässer und Sträucher zum Kaputthauen. Wird nur von view.cpp eingebunden.
 static bool bruchDing(const Welt& w, const Ding& d) {
     if (d.art != DA::Bruch) return false;
-    if (d.fertig || !imBlick(d.pos, 36)) return true;
+    if (d.fertig || !imBlick(d.pos, 36) || fassLiegt(w, d)) return true;
     static const float GROSS[6] = {1.12f, 1.05f, 1.08f, 1.12f, 1.2f, 1.1f};
     const bool schnee = d.pos.x > bPlan.schneeAb;
     const float z = d.pos.x * 1.7f + d.pos.z * 2.3f;  // jeder steht ein bisschen anders
     const bool eckig = d.nr == int(BR::Kiste);
     auto& l = stelle(d.nr == int(BR::Melone) ? T_ST_MELONE : d.nr == int(BR::Sandball) ? T_OA_BALL : T_KRUG + d.nr + (schnee ? 4 : 0), d.pos, 0, eckig ? .35f * sinf(z) : .6f * sinf(z),
                      GROSS[d.nr] * (1 + .08f * sinf(z * 3)));
+    if (const auto ton = nutzenTon(w, int(&d - w.dinge.data())); ton.s > 0) sigAn(l, ton), l.kipp = .1f * sigWackel(float(w.takt));  // wird gerade gebraucht
+    else if (const SigTon s = d.nr == int(BR::Melone) ? zielTon(w, d.pos) : SigTon{}; s.s > 0) sigAn(l, s), l.form[3] = .12f * sigWackel(float(w.takt));
     if (d.nr == int(BR::Strauch)) {  // raschelt, wenn jemand vorbeiläuft
         float nah = 9;
         for (auto& p : w.sp)

@@ -91,6 +91,7 @@ bool Welt::grHeld(int i, const Eingabe& e, bool neuA, bool neuH) {
         p.pos = laenge(hin) > .25f ? p.pos + hin * std::max(.25f, .25f / laenge(hin)) : soll;
         p.laeuft = um != 0, p.rennt = false, p.blick = z.auf[n] >= 1 ? V2{0, -1} : um < 0 && !z.stolpert[n] ? a * -1.f : a;
         if (z.haut[n]) z.haut[n]--;
+        if (neuA && z.auf[n] < 1) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_OBEN), 0});
         if (z.auf[n] >= 1 && (neuA || (e.angriff && z.haut[n] == 0)) && z.haut[n] <= 3) {  // auf den Staubpfropf
             z.haut[n] = HAUT, z.ohr = true;
             schadeGegner(boss.teil[0], 11, {0, -1}, 0, i, Ha::Nah);
