@@ -85,6 +85,25 @@ static void geschwader() {
         }
         PRUEFE(schuss >= 4 && schuss <= 5, "%d Schüsse in zwei Sekunden", schuss);
     }
+    {  // Wer läuft und schießt, schaut dabei nach oben. Wer steht, bekommt ab Mittel gezielt Staub ab
+        Welt x = neu(1, Stufe::Mittel);
+        std::array<Eingabe, 4> e{};
+        e[0].angriff = true, e[0].weg = {1, 0};
+        for (int t = 0; t < 30; t++) x.tick(e);
+        PRUEFE(x.sp[0].blick.z < -.9f, "schaut beim Schießen zur Seite: %.1f/%.1f", x.sp[0].blick.x, x.sp[0].blick.z);
+        int nase[2]{};
+        for (int st = 0; st < 2; st++) {
+            x = neu(1, Stufe(st));
+            hin(x, 0, {3.3f, 1.5f});
+            for (int t = 0; t < 25 * TAKT; t++) x.tick(NIX), nase[st] += war(x, EA::GwHatschi);
+        }
+        PRUEFE(nase[1] >= 5 && nase[0] < nase[1], "im Stehen geniest: Leicht %d, Mittel %d", nase[0], nase[1]);
+        for (int st = 0; st < 3; st++) {  // stehen bleiben und nur drücken reicht ab Mittel nicht
+            x = neu(1, Stufe(st));
+            for (int t = 0; t < 150 * TAKT && !x.gewonnen; t++) x.sp[0].regt = x.takt, e = {}, e[0].angriff = t % 16 < 4, x.tick(e);
+            PRUEFE(st == 0 || !x.gewonnen, "Stufe %d: im Stehen gewonnen", st);
+        }
+    }
     for (int k = 0; k < 4; k++) {  // Staub: trifft, wird übersprungen, vom Schild oder vom Heu gehalten
         Welt x = neu(1, Stufe::Mittel);
         for (int t = 0; t < 90; t++) x.tick(NIX);
@@ -185,6 +204,15 @@ static void loecher() {
         }
         PRUEFE(traf == 1 && x.loecher.hat == 1, "Held %d trifft %d mal", held, traf);
     }
+    {  // Ein Hieb ins leere Loch bleibt nicht ohne Antwort
+        Welt x = neu(1, Stufe::Mittel);
+        einer(x, 0, 0), x.loecher.loch[0] = Loch{};
+        hin(x, 0, {0, 1.6f}), x.sp[0].blick = {0, -1};
+        std::array<Eingabe, 4> e{};
+        int leer = 0;
+        for (int t = 0; t < 60; t++) e[0].angriff = t < 3, x.loecher.kommt = 100000, x.tick(e), leer += war(x, EA::LoLeer);
+        PRUEFE(leer == 1, "leeres Loch: %d-mal gemeldet", leer);
+    }
     for (int k = 0; k < 2; k++) {  // Der Dicke: allein drei Hiebe, zu zweit zwei
         Welt x = neu(2, Stufe::Mittel);
         einer(x, 4, 2);
@@ -209,7 +237,7 @@ static void loecher() {
         hin(x, 0, {0, 8});
         const int z = x.loZeit();
         int noch = 0;
-        for (int t = 0; t < 60 * TAKT; t++) x.tick(NIX), noch += war(x, EA::LoNochmal);
+        for (int t = 0; t < 60 * TAKT; t++) x.sp[0].regt = x.takt, x.tick(NIX), noch += war(x, EA::LoNochmal);  // er spielt mit, nur zu langsam
         PRUEFE(noch == (st == Stufe::Leicht ? 0 : 1) && !x.gewonnen && (z == 0 || x.loZeit() > z), "Stufe %d: %d mal neu", int(st), noch);
     }
 }

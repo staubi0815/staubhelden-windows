@@ -117,6 +117,41 @@ int main() {
         }
         PRUEFE(zurueck >= 1 && x.sp[0].verloren == 0);
     }
+    puts("Tennis ab Mittel: Etwas zu früh zählt, viel zu früh nicht. Wer nur hämmert, gewinnt nicht");
+    for (int st = 1; st < 3; st++)
+        for (int held = 0; held < 4; held++)
+            for (int frueh : {0, 12, 32}) {
+                auto x = platz(p13, tn, {held, -1, -1, -1}, Stufe(st));
+                bool zurueck = false, falsch = false, druck = false;
+                for (int t = 0; t < 900 && !gab(x, EA::Schmerz) && !zurueck; t++) {
+                    E4 e{};
+                    for (auto& g : x.ge)
+                        if (g.lebt && g.art == Art::Ball && g.z == GZ::Ansage) {
+                            if (laenge(g.nach - x.sp[0].pos) > .4f) e[0].weg = norm(g.nach - x.sp[0].pos);
+                            const int rest = g.dauer - g.t;
+                            if (laenge(g.nach - x.sp[0].pos) < 2.4f && rest <= x.apfelHaengt() + 8 + frueh && rest > x.apfelHaengt() + 4 + frueh) e[0].angriff = druck = true;
+                        }
+                    x.tick(e);
+                    zurueck |= gab(x, EA::BallSchuss), falsch |= gab(x, EA::WinkNein);
+                }
+                if (!druck || zurueck != (frueh < 20) || falsch != (frueh > 20)) printf("  Stufe %d Held %d, %d zu früh: zurück %d, falsch %d\n", st, held, frueh, zurueck, falsch);
+                PRUEFE(druck && zurueck == (frueh < 20) && falsch == (frueh > 20));
+            }
+    for (int alle : {16, 30}) {
+        int gewonnen = 0;
+        for (uint32_t s = 1; s <= 4; s++) {
+            auto x = platz(p13, tn, {int(s) % 4, -1, -1, -1}, Stufe::Mittel, s);
+            x.sp[0].computer = false;
+            for (int t = 0; t < 60 * 120 && x.kampf == tn; t++) {
+                E4 e{};
+                e[0].angriff = t % alle < 4;
+                x.tick(e);
+            }
+            gewonnen += x.kampf != tn;
+        }
+        printf("  A alle %d Takte: %d von 4 gewonnen\n", alle, gewonnen);
+        PRUEFE(gewonnen <= 1);
+    }
     puts("Billard: Zielhilfe, Bande, der dicke zerspringt");
     {
         auto x = platz(p15, bl, {0, -1, -1, -1}, Stufe::Mittel);

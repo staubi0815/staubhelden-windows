@@ -144,6 +144,11 @@ int main() {
         };
         x.sp[0].stein = true;
         x.sp[0].pos = {a - 11, m}, x.sp[1].pos = {a - 11.5f, m + 3};
+        E4 druck{};
+        druck[0].angriff = true;
+        x.tick(druck);
+        PRUEFE(gab(x, EA::WinkNein) && x.sp[0].stein);  // zu weit weg: Das sagt ihm ein rotes X
+        x.tick({});
         wirf(0);
         PRUEFE(x.sp[0].stein);
         x.sp[1].pos = {a - 2, m + 1};

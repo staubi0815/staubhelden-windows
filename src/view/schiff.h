@@ -228,8 +228,12 @@ static void sfZeichen(const Welt& w) {
         } else if (k == 0 && sfTat[i][0] < 60) {
             const Vector2 q = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
             stickBild(q.x, std::max(200.f, q.y - 20), 26, float(w.takt) / 60), viewText("hoch und runter", q.x, std::max(200.f, q.y - 20) - 58, 24, WHITE, 1);
-        } else if ((k == 1 || k == 2) && s.laed[size_t(k - 1)] && sfTat[i][1] < 4)
-            hilfe(p.pos, 2.6f, "Feuer!", 1, i);
+        } else if ((k == 1 || k == 2) && s.laed[size_t(k - 1)]) {  // nur wenn auf dieser Seite etwas zum Treffen ist, und je Kanone einmal
+            bool ziel = false;
+            for (auto& d : s.dinge) ziel |= !d.weg && (d.art == SF_TURM || d.art == SF_FESTUNG) && (d.o.z > 0) == (k == 2) && fabsf(d.o.x - s.fahrt) < 12;
+            for (int j = 0; j < i; j++) ziel &= !(w.sp[size_t(j)].aktiv && !w.sp[size_t(j)].computer && w.sfPlatz(j) == k);
+            if (ziel && sfTat[i][1] < 4) hilfe(p.pos, 2.6f, "Feuer!", 1, i);
+        }
         else if ((k == 1 || k == 2) && !s.laed[size_t(k - 1)] && !s.traegt[size_t(i)])
             hinPfeil(m + SF_PLATZ[3], 2, GOLDGELB, float(w.takt));
         else if (s.traegt[size_t(i)])

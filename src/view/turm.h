@@ -204,6 +204,7 @@ static bool turmEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SpDreht:
             tuGedreht[i]++, plus(FA::Ring, o, 1.2f, 1.2f, 14, e.nach.z > 0 ? LICHTGELB : WHITE);
+            if (e.nach.z > 0) ringsum(FA::Stern, o, 1.4f, 5, .3f, 22, LICHTGELB, .05f, .05f);
             return true;
         case EA::SpSchiebt: ringsum(FA::Staub, o, .2f, 6, .45f, 22, SANDSTAUB, .05f, .03f), wackel = std::max(wackel, .08f); return true;
         case EA::SpPutzt: ringsum(FA::Stern, o, 1.3f, 8, .4f, 28, WHITE, .06f, .07f), zerfaellt(1.4f, 8, .5f), sagtEinmal("Blitzblank!", o, LUFTBLAU); return true;
@@ -259,14 +260,17 @@ static bool turmZeile(const Welt& w) {
     }
     if (w.spiel.art != SA::Feuer) return false;
     const auto& s = w.feuer;
+    const bool nah = std::any_of(s.schiff.begin(), s.schiff.end(), [](auto& q) { return q.z == 1 && !q.boot && laenge(q.o) < 10; });
     const bool boot = std::any_of(s.schiff.begin(), s.schiff.end(), [](auto& q) { return q.z == 1 && q.boot; });
     viewText(s.fertig            ? "Alle Boote sind daheim!"
              : w.wellenPause > 0 ? "Leuchtfeuer"
              : s.pause           ? "Geschafft! Gleich kommen noch mehr Boote"
              : s.staub           ? viele ? "Wischt die Linse mit A blank!" : "Wisch die Linse mit A blank!"
              : s.glut < .25f     ? viele ? "Die Lampe hat Hunger! Holt eine Glühmuschel" : "Die Lampe hat Hunger! Hol eine Glühmuschel"
+             : nah               ? viele ? "Ein Staubschiff kommt! Leuchtet es an!" : "Ein Staubschiff kommt! Leuchte es an!"
              : boot              ? viele ? "Lauft am Kranz entlang: Leuchtet dem Boot den Weg!" : "Lauf am Kranz entlang: Leuchte dem Boot den Weg!"
-                                 : "Leuchtet auf die Staubschiffe, dann zerfallen sie!",
+             : viele             ? "Leuchtet auf die Staubschiffe, dann zerfallen sie!"
+                                 : "Leuchte auf die Staubschiffe, dann zerfallen sie!",
              640, 8, 30, WHITE, 1);
     return true;
 }

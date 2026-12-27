@@ -8,7 +8,8 @@ namespace sim {
 namespace {
 constexpr int SAGT[STUFEN] = {84, 70, 58, 50}, HAELT[STUFEN] = {150, 160, 170, 180}, RUHE = 62, FORT = 130, HILFE = 9;
 constexpr int SOLL_WACKLER[3] = {3, 4, 4};
-constexpr float RUECKT[STUFEN] = {.12f, .25f, .38f, .42f}, STARK[STUFEN] = {.79f, .86f, .98f, 1.1f}, RUTSCHT = 2.5f, ZAEH = .982f, KLEBT = .13f, GEWICHT = 1.02f;
+constexpr float RUECKT[STUFEN] = {.12f, .25f, .38f, .42f}, STARK[STUFEN] = {.79f, .86f, .98f, 1.1f}, RUTSCHT = 2.5f, ZAEH = .982f, KLEBT = .13f, GEWICHT = 1.02f, GEGEN[STUFEN] = {.15f, .25f, .35f, .4f};
+constexpr int STEMMT[STUFEN] = {10, 45, 55, 60};  // so viele Takte muss ihr Gewicht wirklich dagegenhalten
 bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 float kante(V2 d) { return std::sqrt(d.x * d.x / (DN_RX * DN_RX) + d.z * d.z / (DN_RZ * DN_RZ)); }  // 1: genau an der Kante
 }  // namespace
@@ -45,7 +46,7 @@ bool Welt::dnSpiel() {
     if (++s.t >= s.dauer) {
         s.t = 0;
         if (s.z == DN_RUHE) {
-            s.z = DN_SAGT, s.dauer = SAGT[st], s.fiel = false;
+            s.z = DN_SAGT, s.dauer = SAGT[st], s.fiel = false, s.gegen = 0;
             const V2 vorher = s.dort;
             for (int k = 0; k < 6; k++) {  // nie zweimal dieselbe Seite. Ab der zweiten Runde auch nach vorn und hinten
                 const int a = int(zufall.n() % (r > 1 ? 4u : 2u));
@@ -64,8 +65,9 @@ bool Welt::dnSpiel() {
         } else {
             s.z = DN_RUHE, s.dauer = RUHE, s.versuche++;
             const bool hilft = s.versuche - s.geschafft > HILFE;  // so lange lässt er niemanden zappeln
-            if (!s.fiel || hilft) s.geschafft++;
-            melde(!s.fiel || hilft ? EA::DnHaelt : EA::DnWeiter, o, float(s.geschafft));
+            const bool stemmt = s.gegen >= STEMMT[st], hielt = stemmt && (!s.fiel || hilft);  // Bleibt alles von selbst stehen, zählt es nicht
+            if (hielt) s.geschafft++;
+            melde(hielt ? EA::DnHaelt : EA::DnWeiter, o, float(s.geschafft), El::Kein, {stemmt ? 1.f : 0.f, 0});
             if (s.geschafft >= dnSoll()) {
                 for (auto& p : sp)
                     if (p.aktiv) p.leben = std::min(p.maxLeben, p.leben + 2);
@@ -88,6 +90,7 @@ bool Welt::dnSpiel() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (const auto& p = sp[size_t(i)]; da(p) && !hopser.fliegt[size_t(i)]) zug = zug + V2{(p.pos.x - o.x) / DN_RX, (p.pos.z - o.z) / DN_RZ} * (takt - p.regt < 8 * TAKT ? 1.f : .15f);
     s.neigt = lehnt;
+    s.gegen += s.z == DN_KIPPT && -punkt(zug, s.dort) > GEGEN[st] * munter;
     V2 soll = lehnt + zug * (GEWICHT / munter);
     if (laenge(soll) > 1.2f) soll = norm(soll) * 1.2f;
     s.kipp = s.kipp + (soll - s.kipp) * .05f;
@@ -155,7 +158,7 @@ bool Welt::dnComputer(int i, float koennen, Eingabe& e) const {
     const uint32_t h = (uint32_t(s.takt - s.t) * 2654435761u + uint32_t(i) * 40503u) >> 16;
     const int merkt = int(6 + float(h % 40) * (1.4f - koennen));
     const bool los = s.z == DN_KIPPT || (s.z == DN_SAGT && s.t > merkt);
-    const float weit = los ? .55f + .4f * koennen : 0, breit = (float(i) - 1.5f) * .3f;
+    const float weit = los ? .55f + .4f * koennen : 0, breit = (float(i) - 1.5f) * .38f;
     // Er schaut auch auf die Neigung: Ist es schon gerade, geht er nicht weiter hinaus
     const float gegen = std::clamp(weit - (s.z == DN_KIPPT ? std::max(0.f, -punkt(s.kipp, s.dort)) * 1.5f : 0.f), 0.f, 1.f);
     const V2 q{s.dort.z, s.dort.x}, hin = feldMitte() + V2{(-s.dort.x * gegen + q.x * breit) * DN_RX, (-s.dort.z * gegen + q.z * breit) * DN_RZ}, d = hin - p.pos;

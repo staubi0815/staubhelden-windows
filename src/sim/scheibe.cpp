@@ -182,7 +182,7 @@ bool Welt::dsSpiel() {
     if (const int z = dsZeit(); z > 0) {
         if (s.uhr == z - 10 * TAKT) melde(EA::DsKnapp, feldMitte());
         if (s.uhr >= z) {  // die Feder ist abgelaufen: aufziehen, die Runde beginnt noch einmal, etwas ruhiger
-            s.uhr = 0, s.versuch++, s.toeneAlle -= s.ton, s.ton = 0, s.pause = 100, s.voll = 0;
+            s.uhr = 0, s.versuch += mitgemacht(), s.toeneAlle -= s.ton, s.ton = 0, s.pause = 100, s.voll = 0;
             melde(EA::DsNochmal, feldMitte(), float(s.versuch));
         }
     }

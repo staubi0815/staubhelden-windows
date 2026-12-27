@@ -194,7 +194,7 @@ bool Welt::brueckeSpiel() {
     if (s.runde == 0) {
         if (s.t < 30) return true;
         s.runde = b.nr + 1;
-        const int zeit[STUFEN][3] = {{100, 130, 170}, {62, 84, 110}, {46, 60, 80}, {36, 44, 60}};
+        const int zeit[STUFEN][3] = {{100, 130, 170}, {42, 56, 74}, {33, 44, 58}, {30, 40, 54}};
         b.zeit = b.frist = zeit[st][b.nr] * TAKT *
                            (n > 1    ? (st > 1 ? 26 : 21)
                             : st > 1 ? 16

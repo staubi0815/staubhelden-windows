@@ -22,7 +22,7 @@ static LzPferd lzPony(const Welt& w, int i) {
     p.o = w.feldMitte() + V2{s.x + lzVersatz(i), r.z};
     const float lauf = std::min(1.f, s.tempo / 9);
     p.dreh = float(s.richtung) * PI / 2 - float(s.richtung) * lzWendet(w) - .06f * r.v * float(s.richtung);
-    p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(lzGang[i])) : 0);
+    p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(lzGang[i])) : 0) - (r.hops < 0 && r.merkt && !r.wackelt ? .16f : 0);  // duckt sich zum Sprung
     p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / LZ_HOPS) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : .07f * lauf * cosf(lzGang[i]);
     return p;
 }
@@ -233,7 +233,7 @@ static void lzZeichen(const Welt& w) {
     const auto& s = w.lanze;
     const V2 m = w.feldMitte();
     if ((bannerZeit <= 0 || !bannerOben) && !s.fertig) {
-        viewText(TextFormat("Anritt %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
+        viewText(TextFormat("Anritt %d von %d", w.rundeNr(), w.teile() + LZ_RUNDEN - 3), 150, 18, 26, GOLDGELB, 1);
         viewText("Schwung", 150, 48, 24, WHITE, 1);
         kuStand(s.schwung, s.schwung > .7f ? Color{160, 255, 170, 255} : GOLDGELB, 150, 82, 200);
     }
@@ -257,7 +257,7 @@ static void lzZeichen(const Welt& w) {
             tastenRing(ort, 1 - std::max(0, bis) / 50.f, viewArt[i] == 2, dran > 1 ? "" : jetzt ? "jetzt!" : "gleich", int(w.takt), bis > w.lzFenster(false), 1);
             continue;
         }
-        if (lzSprang[i] > 3 || r.hops >= 0 || r.wackelt) continue;
+        if (lzSprang[i] > 3 || r.hops >= 0 || r.wackelt || r.merkt) continue;
         for (auto& e : s.dinge)
             if (const float dx = (e.pos.x - s.x) * float(s.richtung); e.art == 1 && !e.weg && dx > 0 && dx < s.tempo * .75f && fabsf(e.pos.z - r.z) < LZ_HUERDE + .3f) {
                 tastenRing(o, 0, viewArt[i] == 2, "springen!", int(w.takt) * 2, false, 2);
@@ -289,6 +289,8 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
     const int i = std::clamp(int(e.wert), 0, 3);
     const Color sand{238, 206, 156, 255}, stahl{214, 224, 244, 255};
     switch (e.art) {
+        case EA::SpielRunde:
+            return w.spiel.art == SA::Lanze;
         case EA::LzLos:
             lzJubel = std::max(lzJubel, .6f);
             if (e.wert < 2 && !w.lanze.versuch)
@@ -301,9 +303,11 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LzLandet:
             ringsum(FA::Staub, o, .2f, 6, .7f, 26, sand, .07f, .02f);
+            if (e.nach.x > .5f) tasteJa(w, i, 'B', "Drüber!");
             return true;
         case EA::LzSenkt:
             lzStiess[i]++;
+            if (e.nach.x > .5f) tasteNein(w, i, 'A', "Zu früh!");
             return true;
         case EA::LzRing:
             ringsum(FA::Stern, o, 1.9f, 4, .34f, 24, GOLDGELB, .05f, .06f), plus(FA::Ring, o, 1.9f, 1.5f, 14, SPF[i]);
@@ -313,7 +317,9 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LzRumpelt:
             wackel = std::max(wackel, .25f);
-            ringsum(FA::Staub, o, .5f, 7, .8f, 28, sand, .08f, .04f), sagtEinmal("Hoppla!", o, WHITE);
+            ringsum(FA::Staub, o, .5f, 7, .8f, 28, sand, .08f, .04f);
+            if (antwortMensch(w, i)) tasteNein(w, i, 'B', e.nach.x > .5f ? "Zu spät gesprungen!" : "Nicht gesprungen!");
+            else sagtEinmal("Hoppla!", o, WHITE);
             return true;
         case EA::LzPlumps:
             wackel = std::max(wackel, .5f);
@@ -322,7 +328,10 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LzTrifft:
             if (e.nach.x > 1.5f) ringsum(FA::Stern, o, 2.6f, 8, .45f, 34, GOLDGELB, .08f, .08f);
-            if (e.nach.x > .5f) sagtEinmal(e.nach.x > 1.5f ? "Genau!" : "Treffer!", o, e.nach.x > 1.5f ? GOLDGELB : WHITE);
+            if (antwortMensch(w, i)) {
+                if (e.nach.x > .5f) tasteJa(w, i, 'A', e.nach.x > 1.5f ? "Genau!" : "Treffer!");
+                else tasteNein(w, i, 'A', e.nach.z > 1.5f ? "Gestolpert!" : e.nach.z > .5f ? "Nicht gestoßen!" : "Zu früh!");
+            } else if (e.nach.x > .5f) sagtEinmal(e.nach.x > 1.5f ? "Genau!" : "Treffer!", o, e.nach.x > 1.5f ? GOLDGELB : WHITE);
             else sagtEinmal("Daneben!", o, {200, 210, 236, 255});
             return true;
         case EA::LzKracht: {

@@ -34,7 +34,7 @@ void Welt::fahrtStarten() {
     karren.blick = {1, 0};
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && laenge(sp[i].pos - karren.pos) > 6) sp[i].pos = fahrtSitz(i);
-    const float takt[STUFEN] = {1.8f, 1.42f, 1.12f, .92f};  // Sekunden zwischen zwei Aufgaben
+    const float takt[STUFEN] = {1.8f, 1.42f, 1.04f, .92f};  // Sekunden zwischen zwei Aufgaben
     auto lege = [&](FD a, float x, float z) { fahrt.strecke.push_back({a, {x, z}}); };
     auto spur = [&](int n) { return mitte + (n - 1) * SPUR; };
     float x = f.a.x + FAHRT_AB + haltepunkt * FAHRT_RUNDE + 15;
@@ -54,6 +54,7 @@ void Welt::fahrtStarten() {
             if (r == ende && x + (was == 4 ? je : was == 1 ? je * .6f : was == 3 ? 3.2f : 0) > bis) was = 2;
             letzte = was;
             int frei = int(zufall.n() % 3);
+            if (stufe != Stufe::Leicht && frei == 1 && zuletzt == 1) frei = int(zufall.n() % 2) * 2;  // nur geradeaus reicht nicht
             if (r == ende && std::abs(frei - zuletzt) == 2) frei = 1;  // mit drei Rädern nicht ganz hinüber
             zuletzt = frei;
             const int neben = (frei + 1 + int(zufall.n() % 2)) % 3, rest = 3 - frei - neben;
@@ -78,7 +79,7 @@ void Welt::fahrtStarten() {
     }
 }
 float Welt::fahrtTempo(int runde) const {
-    const float basis[3] = {7.6f, 9.f, 9.8f}, mal[STUFEN] = {.82f, 1.06f, 1.3f, 1.5f};
+    const float basis[3] = {7.6f, 9.f, 9.8f}, mal[STUFEN] = {.82f, 1.06f, 1.38f, 1.5f};
     return basis[std::clamp(runde, 0, 2)] * mal[int(stufe)];
 }
 // Lehnen mit dem Stick, hüpfen mit A oder Y. Mehr gibt es unterwegs nicht zu tun
@@ -131,8 +132,8 @@ void Welt::fahrtRumst() {
         r.strecke.push_back({FD::Kuchen, hin, false, -KUCHEN_LUFT, k.pos});
         return;
     }
-    const int puffer[STUFEN] = {99, 2, 1, 0};
-    if (++r.patzer > puffer[int(stufe)] + pech) {
+    const int puffer[STUFEN] = {6, 0, 0, 0};
+    if (++r.patzer > (gelenkt() ? puffer[int(stufe)] + pech : 0)) {
         r.umgekippt = 1, r.tempo = 0, r.hops = -1;
         melde(EA::KarrenKippt, k.pos);
     }
@@ -194,7 +195,8 @@ bool Welt::talfahrt() {
     }
     // Abschnitt geschafft: Von hier geht es nach einem Unfall weiter
     if (s.runde < teile() && k.pos.x > f.a.x + FAHRT_AB + s.runde * FAHRT_RUNDE) {
-        haltepunkt = s.runde++;
+        if (gelenkt()) haltepunkt = s.runde;
+        s.runde++;
         k.vorher = std::max(k.kuchen, std::min(k.vorher, 1));
         melde(EA::SpielRunde, k.pos, float(s.runde));
     }
@@ -211,13 +213,20 @@ bool Welt::talfahrt() {
         }
         switch (h.art) {
             case FD::Fels:
-                if (r.wackelt > 0 || r.aus || std::fabs(dx) > 2.f || dz > 1.75f) break;
+                if (r.aus || std::fabs(dx) > 2.f || dz > 1.75f) break;
                 h.weg = true;
                 melde(EA::Splittern, h.pos);
+                if (r.wackelt > 0) {  // tut nicht noch einmal weh, aber durch nichts fährt man einfach hindurch
+                    r.quer = k.pos.z < h.pos.z ? -3.f : 3.f;
+                    melde(EA::KarrenKratzt, h.pos);
+                    break;
+                }
                 fahrtRumst();
                 return true;
             case FD::Stamm:
-                if (r.wackelt > 0 || r.aus || std::fabs(dx) > 1.2f || hoch > .35f) break;
+                if (r.wackelt > 0 && !r.aus && r.hops < 0 && dx > 0 && dx < 1.6f)  // er holpert darüber
+                    h.t = -300, r.hops = 0, melde(EA::KarrenKratzt, h.pos);
+                if (r.wackelt > 0 || h.t < 0 || r.aus || std::fabs(dx) > 1.2f || hoch > .35f) break;
                 h.weg = true;
                 fahrtRumst();
                 return true;

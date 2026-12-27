@@ -350,8 +350,11 @@ static void fdZeichen(const Welt& w, bool frei) {
             if (voll) viewText("X: Goldregen!", 150, 102, 24, GOLDGELB, 1);
         }
         if (!s.steht && !s.dunkel && !s.funken.empty())
-            for (int i = 0; i < 4; i++)
-                if (w.sp[size_t(i)].aktiv && !w.sp[size_t(i)].computer && viewArt[i] && fwSchuesse[i] < 3) hilfe(w.lavaOrt(s.ziel[size_t(i)]), 1.4f, "schießen!", 1, i);
+            for (int i = 0; i < 4; i++) {
+                bool schon = false;  // liegen zwei Kreise übereinander, reicht ein Ring
+                for (int j = 0; j < i; j++) schon |= w.sp[size_t(j)].aktiv && !w.sp[size_t(j)].computer && fwSchuesse[j] < 3 && laenge(s.ziel[size_t(j)] - s.ziel[size_t(i)]) < 2.2f;
+                if (!schon && w.sp[size_t(i)].aktiv && !w.sp[size_t(i)].computer && viewArt[i] && fwSchuesse[i] < 3) hilfe(w.lavaOrt(s.ziel[size_t(i)]), 1.4f, "schießen!", 1, i);
+            }
     }
     if (!w.zgLaeuft() || w.zg.fertig || w.zg.tat) return;
     const auto& s = w.zg;
@@ -451,8 +454,7 @@ static bool fdEreignis(const Welt& w, const Ereignis& e) {
             fwSchuesse[i]++, plus(FA::Staub, o + V2{0, -.8f}, 1.6f, .9f, 26, ASCHE, {0, .04f, -.02f}, zf() * 360), plus(FA::Funke, o + V2{0, -.8f}, 1.7f, 1.1f, 8, LAVAHELL);
             return true;
         case EA::FwLeer:
-            sagtEinmal("Lädt nach…", o, WHITE);
-            return true;
+            return true;  // das rote X sagt es
         case EA::FwGoldLos:
             fwSchuesse[i]++, plus(FA::Funke, o + V2{0, -.8f}, 1.7f, 2, 12, GOLDGELB), melden("Goldregen!", GOLDGELB, 80);
             return true;

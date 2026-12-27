@@ -6,7 +6,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int REIHEN[STUFEN] = {11, 13, 15, 17}, BRAUCHT[STUFEN] = {6, 8, 10, 12}, GRAEBT = 14, WACKELT = 48, SCHRITT = 7, PLATT[STUFEN] = {50, 65, 80, 95}, STAMPFT[STUFEN] = {110, 75, 60, 45}, HOLT = 130, STEIN_HAELT = 3, EINSAM = 900;
+constexpr int REIHEN[STUFEN] = {11, 13, 15, 17}, BRAUCHT[STUFEN] = {6, 8, 10, 12}, GRAEBT = 14, WACKELT = 48, SCHRITT = 7, PLATT[STUFEN] = {50, 65, 80, 95}, STAMPFT[STUFEN] = {110, 75, 60, 45}, HOLT = 130, STEIN_HAELT = 3, EINSAM = 900, VORAB = 17;
 constexpr float LAEUFT = 3.7f, FAELLT = 26, SPRUNG = 9.4f, HALB = .24f, MAX_FALL = 11, KOPF = .82f;
 }  // namespace
 bool Welt::buLaeuft() const { return spiel.art == SA::Buddeln && kampf >= 0 && !gewonnen; }
@@ -165,6 +165,7 @@ bool Welt::buHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
         return true;
     };
     b.stampft = std::max(0, b.stampft - 1);
+    b.hopp = neuB ? VORAB : std::max(0, b.hopp - 1), b.nochmal = neuA ? VORAB : std::max(0, b.nochmal - 1);  // kurz zu früh gedrückt gilt trotzdem
     if (b.platt) return b.platt--, stellen();
     const int reihe = int(std::floor(b.y - .05f));
     auto steht = [&](float y) { return buFest(int(std::floor(b.x - HALB)), int(std::floor(y + .02f))) || buFest(int(std::floor(b.x + HALB)), int(std::floor(y + .02f))); };
@@ -195,16 +196,16 @@ bool Welt::buHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
             buWeg(b.zx, b.zy, i);
         return stellen();
     }
-    if ((neuA || (e.angriff && takt % 4 == 0)) && b.vy >= 0) {
+    if ((b.nochmal > 0 || (e.angriff && takt % 4 == 0)) && b.vy >= 0) {
         b.zx = int(std::floor(b.x)) + (b.richt == 0 ? -1 : b.richt == 1 ? 1 : 0), b.zy = reihe + (b.richt == 2 ? 1 : b.richt == 3 ? -1 : 0);
         if (b.richt == 2 && !buFest(b.zx, b.zy)) b.zx += b.x - std::floor(b.x) > .5f ? 1 : -1;  // steht auf der Kante
         const int a = buFeld(b.zx, b.zy);
         if (a != BU_LUFT && a != BU_WAND && b.zy >= 0) {
-            b.graebt = GRAEBT, melde(EA::BuGraebt, p.pos, float(i), El::Kein, {p.y, float(b.richt)});
+            b.graebt = GRAEBT, b.nochmal = 0, melde(EA::BuGraebt, p.pos, float(i), El::Kein, {p.y, float(b.richt)});
             return stellen();
         }
     }
-    if (neuB && unten) b.vy = -SPRUNG / BU_Z, melde(EA::BuHopp, p.pos, float(i), El::Kein, {p.y, 0});
+    if (b.hopp > 0 && unten) b.hopp = 0, b.vy = -SPRUNG / BU_Z, melde(EA::BuHopp, p.pos, float(i), El::Kein, {p.y, 0});
     // Seitwärts: fest ist, was auf Höhe des Körpers liegt
     if (const float vx = std::fabs(e.weg.x) > .25f ? e.weg.x * LAEUFT / BU_Z * DT : 0; vx != 0) {
         const float x = b.x + vx, rand = x + (vx > 0 ? HALB : -HALB);
@@ -299,7 +300,7 @@ bool Welt::buComputer(int i, float k, Eingabe& e) const {
         }
         return false;
     };
-    auto graben = [&](int wohin) { e.weg = wohin == 0 ? V2{-1, 0} : wohin == 1 ? V2{1, 0} : V2{0, 1}, e.angriff = takt % 6 < 3; };
+    auto graben = [&](int wohin) { e.weg = wohin == 0 ? V2{-1, 0} : wohin == 1 ? V2{1, 0} : V2{0, 1}, e.angriff = b.richt == wohin && takt % 6 < 3; };  // erst hinschauen, dann graben
     const float mitte = float(x) + .5f;
     if (droht(x)) {  // zur Seite
         const int seite = !buFest(x + 1, y) && !droht(x + 1) ? 1 : !buFest(x - 1, y) && !droht(x - 1) ? 0 : x < BU_W / 2 ? 1 : 0;
@@ -319,7 +320,7 @@ bool Welt::buComputer(int i, float k, Eingabe& e) const {
     if (!s.schluss && s.hier < s.brauch) {  // der nächste Edelstein, um den sich noch keiner kümmert
         int gx = -1, gy = 0;
         float nah = 1e9f;
-        for (int q = std::max(0, y - 5); q < std::min(s.platte, y + 9); q++)
+        for (int q = std::max(0, y - 2); q < std::min(s.platte, y + 9); q++)  // höher kommt er im Sprung nicht
             for (int o = 0; o < BU_W; o++) {
                 if (!s.reihen[size_t(q)][size_t(o)].gem) continue;
                 float l = float(std::abs(o - x)) + (q >= y ? float(q - y) : 3.f * float(y - q));

@@ -308,11 +308,15 @@ static void froschmaul() {
     Welt x = vorSpiel(2, 1, 3, false);
     PRUEFE(x.fmLaeuft(), "Froschmaul fängt nicht an: Platz %d", x.kampf);
     for (int t = 0; t < 4 * TAKT; t++) x.tick(E4{});
+    PRUEFE(x.sp[0].blick.z < -.9f && x.sp[1].blick.z < -.9f, "am Anfang schaut der Frosch nicht zu den Fliegen");
     PRUEFE(x.frosch.f.size() >= 3 && laenge(x.sp[0].pos - x.fmSitz(0)) < .1f, "%d Fliegen", int(x.frosch.f.size()));
     E4 e{};
     e[0].weg = {1, 0};
     for (int t = 0; t < 60; t++) x.tick(e);
     PRUEFE(x.sp[0].blick.x > .95f, "Zielt nicht nach rechts: %.2f", x.sp[0].blick.x);
+    int herum = 0;
+    for (e[0].weg = {-1, 0}; herum < 60 && x.sp[0].blick.x > -.9f; herum++) x.tick(e);
+    PRUEFE(herum < 18, "von rechts nach links dreht er sich erst nach %d Takten", herum);
     e[0].weg = {0, 1};
     for (int t = 0; t < 60; t++) x.tick(e);
     PRUEFE(x.sp[0].blick.z < .2f, "Schaut vom Teich weg");
@@ -323,6 +327,18 @@ static void froschmaul() {
     int raus = 0, daneben = 0;
     for (int t = 0; t < 90; t++) x.frosch.f.clear(), x.tick(e), raus += zaehl(x, EA::FmSchnappt), daneben += zaehl(x, EA::FmDaneben);
     PRUEFE(raus == 1 && daneben == 1, "Halten schnappt %d-mal, daneben %d", raus, daneben);
+    e[0].angriff = false, x.frosch.f.clear(), x.tick(e);
+    x.frosch.z[0] = FmZunge{}, x.frosch.z[0].ruht = 15;  // 15 Takte zu früh gedrückt
+    raus = 0;
+    for (int t = 0; t < 30; t++) e[0].angriff = t < 4, x.frosch.f.clear(), x.tick(e), raus += zaehl(x, EA::FmSchnappt);
+    PRUEFE(raus == 1, "zu früh gedrückt: %d-mal geschnappt", raus);
+    for (uint32_t r = 1; r < 4; r++) {  // auf Mittel gewinnt nicht, wer nur A drückt und nie zielt
+        Welt y = vorSpiel(2, 1, r, false);
+        E4 a{};
+        int t = 0;
+        for (; t < 150 * TAKT && y.fmLaeuft() && !y.frosch.fertig; t++) a[0].angriff = a[1].angriff = t % 16 < 4, y.tick(a);
+        PRUEFE(t == 150 * TAKT, "nur A gedrückt, und nach %d s ist es geschafft", t / TAKT);
+    }
     for (int st = 0; st < STUFEN; st++)
         for (int n = 2; n <= 4; n++) {
             const FmLauf l = fmLauf(n, st, .6f, uint32_t(st * 7 + n));

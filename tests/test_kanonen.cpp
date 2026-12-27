@@ -150,6 +150,15 @@ static void fahren() {
             vor = &d;
         }
     }
+    {  // A abseits der Plätze: rotes X
+        Welt x = neu(1, Stufe::Mittel);
+        ruhig(x);
+        E4 e{};
+        x.sp[0].pos = x.sfOrt({3.2f, 0}), x.tick(NIX), e[0].angriff = true;
+        PRUEFE(x.sfPlatz(0) != 1 && x.sfPlatz(0) != 2, "steht an der Kanone");
+        x.tick(e);
+        PRUEFE(war(x, EA::WinkNein) == 1, "A abseits bleibt stumm");
+    }
 }
 // ---------- Golems ----------
 static Welt platz(std::array<int, 4> h, Stufe st, uint32_t saat) {

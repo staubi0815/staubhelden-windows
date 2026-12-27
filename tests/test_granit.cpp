@@ -226,14 +226,14 @@ static void dorfMessen(int runden, int nur) {
         }
 }
 static void dorf() {
-    for (int st = 0; st < STUFEN; st++) {  // Wer nichts tut, dem fallen die Häuser herunter, und trotzdem geht es irgendwann weiter
+    for (int st = 0; st < STUFEN; st++) {  // Wer nichts tut, dem fallen die Häuser herunter, und er gewinnt auch nicht von selbst
         int summe = 0;
         for (uint32_t r = 1; r <= 8; r++) {
             Welt x = aufDemKopf(2, Stufe(st), r);
             for (auto& p : x.sp) p.computer = false;
             int t = 0;
-            for (; t < 60 * 700 && x.dnLaeuft(); t++) x.tick(E4{}), summe += zaehl(x, EA::DnFaellt);
-            PRUEFE(!x.dnLaeuft(), "Stufe %d, Runde %u: keiner tut etwas, nach %d s nicht vorbei", st, r, t / 60);
+            for (; t < 60 * 200 && x.dnLaeuft(); t++) x.tick(E4{}), summe += zaehl(x, EA::DnFaellt);
+            PRUEFE(x.dnLaeuft(), "Stufe %d, Runde %u: keiner tut etwas, und nach %d s ist es geschafft", st, r, t / 60);
             PRUEFE(x.sp[0].z != SZ::Blase && x.sp[0].leben > 0, "das tut nicht weh");
         }
         printf("Dorf Stufe %d, keiner tut etwas: gefallen %.1f\n", st, summe / 8.);

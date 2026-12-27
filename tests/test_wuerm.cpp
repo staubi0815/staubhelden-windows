@@ -45,6 +45,24 @@ int main(int argc, char** argv) {
     for (size_t k = 0; k < plan.kampf.size(); k++)
         if (plan.kampf[k].spiel == SA::Wuermchen) nr = int(k);
     PRUEFE(nr >= 0, "keine Glühwürmchen in 1-2");
+    {  // Schweif voll: A sagt, warum es nicht klappt. Ohne Stick schnappt er auch nach einem hinter sich
+        for (int voll = 0; voll < 2; voll++) {
+            Welt x = platz({0, -1, -1, -1}, Stufe::Mittel, 5);
+            for (auto& q : x.wuerm.w) q.da = false;
+            for (auto& f : x.wuerm.f) f.z = 0;
+            for (int k = 0; k < (voll ? WU_SCHWEIF : 0); k++) x.wuerm.w[size_t(k)].da = true, x.wuerm.w[size_t(k)].wer = 0, x.wuerm.w[size_t(k)].nr = k;
+            auto& q = x.wuerm.w[20];
+            q = Wurm{}, q.da = true, q.pos = x.sp[0].pos + V2{-1.4f, 0};
+            x.sp[0].blick = {1, 0};
+            bool nein = false, fang = false;
+            for (int t = 0; t < 20; t++) {
+                E4 e{};
+                e[0].angriff = t < 3;
+                x.tick(e), nein |= gab(x, EA::WinkNein), fang |= gab(x, EA::WuFang);
+            }
+            PRUEFE(nein == (voll > 0) && fang == !voll, "Voll %d: X %d, gefangen %d", voll, int(nein), int(fang));
+        }
+    }
     for (int h = 0; h < HELDEN; h++) {  // jeder Held fängt mit A eins, das vor ihm schwirrt
         Welt x = platz({h, -1, -1, -1}, Stufe::Mittel, 5);
         for (auto& q : x.wuerm.w) q.da = false;

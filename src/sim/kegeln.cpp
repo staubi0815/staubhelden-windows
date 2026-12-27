@@ -62,7 +62,8 @@ bool Welt::keHeld(int i, const Eingabe& e, bool neu, bool los) {
     auto& p = sp[size_t(i)];
     const size_t n = size_t(i);
     if (p.fest > 0 || s.fertig || s.pause || p.z != SZ::Frei) return s.laed[n] = 0, false;
-    if (neu && !s.ruht[n]) s.laed[n] = 1;
+    if (neu && s.ruht[n]) s.vor[n] = s.ruht[n] <= 18;  // knapp zu früh getippt: Er rollt, sobald die neue Kugel da ist
+    if (!s.laed[n] && !s.ruht[n] && (neu || e.angriff || s.vor[n])) s.laed[n] = 1, s.vor[n] = 0;  // wer A schon hält, holt gleich aus
     if (!s.laed[n]) return false;
     // Beim Ausholen steht er fest, der Stick zielt
     p.laeuft = p.rennt = false, p.schub = p.gleit = {}, p.ladung = 0;
@@ -74,7 +75,9 @@ bool Welt::keHeld(int i, const Eingabe& e, bool neu, bool los) {
     if (k == s.k.end()) return true;
     V2 d = p.blick;
     if (d.x < .8f) d = norm(V2{.8f, std::clamp(d.z, -.45f, .45f)});
-    *k = KeKugel{true, p.pos + d * .8f, d * (9.5f + 6.5f * voll), i, 0, 0, 0};
+    const bool matt = voll < .2f && stufe >= Stufe::Mittel;  // nur angetippt: Sie kullert aus, bevor sie hinten ist
+    *k = KeKugel{true, p.pos + d * .8f, d * (matt ? 5.f : 9.5f + 6.5f * voll), i, matt ? 140 : 0, 0, 0};
+    if (matt) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_HALTEN), 0});
     s.ruht[n] = NEUE + int(float(LAEDT) * (1 - voll)), s.warf[n] = s.t, s.wurf++;  // Drauflosdrücken bringt nicht mehr Kugeln als Ausholen
     melde(EA::KeRollt, k->pos, float(i), El::Kein, {voll, 0});
     return true;
@@ -107,6 +110,13 @@ bool Welt::keSpiel() {
         if (q.z == KM_DRUECKT) {
             if (q.t < DRUECKT) continue;
             q.z = KM_STEHT, q.pos.x = o.x + 9, q.wen = -1;  // tapst zufrieden wieder nach hinten
+            if (stufe >= Stufe::Mittel && !s.pause)  // und weckt dabei eine, die schon lag
+                for (auto& a : s.m)
+                    if (a.z == KM_WEG) {
+                        a.z = KM_STEHT, a.t = a.wackelt = 0, a.pos = a.heim, a.v = {}, a.dreh = 0, a.wer = -1;
+                        melde(EA::KeAuf, a.pos);
+                        break;
+                    }
             continue;
         }
         if (s.pause) continue;
@@ -190,7 +200,7 @@ bool Welt::keComputer(int i, float koennen, Eingabe& e) const {
     const uint32_t h = (uint32_t(s.wurf * 31 + i * 977 + spiel.runde * 71) * 2654435761u) >> 16;
     z += (float(h % 200) / 100 - 1) * (1.3f - koennen) * 1.1f;  // zielt mal besser, mal schlechter
     z = std::clamp(z, o.z - KE_QUER / 2 + .7f, o.z + KE_QUER / 2 - .7f);
-    const V2 d = V2{o.x + KE_LINIE - 1.6f - .5f * float(i % 2), z} - p.pos;
+    const V2 d = V2{o.x + KE_LINIE - 1.6f - .8f * float(i), z} - p.pos;
     if (laenge(d) > .35f) return e.weg = norm(d) * std::min(1.f, .3f + laenge(d)), true;
     if (q && !s.pause && !s.ruht[size_t(i)] && takt % 6 < 2) e.angriff = true;
     return true;

@@ -307,8 +307,12 @@ bool Welt::krakeComputer(int i, float koennen, Eingabe& e) const {
     auto geh = [&](V2 o) {  // um den Tümpel herum
         V2 d = norm(o - p.pos);
         const V2 weg = p.pos - k.ort, quer{weg.z, -weg.x};
-        if (imMoor(p.pos + d * 1.2f, .7f))
-            d = norm(norm(quer) * (punkt(quer, o - p.pos) > 0 ? 1.f : -1.f) + norm(weg) * .4f);
+        if (const bool nass = imMoor(p.pos + d * 1.2f, .7f); nass || imMoor(p.pos + d * 1.7f, .9f)) {  // schon vorher sanft abbiegen
+            float seite = punkt(norm(quer), d);
+            if (std::fabs(seite) < .35f && laenge(p.gleit) > .5f) seite = punkt(quer, p.gleit);  // einmal entschieden, dabei bleiben
+            const V2 herum = norm(norm(quer) * (seite > 0 ? 1.f : -1.f) + norm(weg) * .4f);
+            d = nass ? herum : norm(d + herum);
+        }
         e.weg = d;
         return true;
     };

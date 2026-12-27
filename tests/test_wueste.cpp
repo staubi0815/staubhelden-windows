@@ -232,6 +232,21 @@ static void teppich() {
         x.teppich.sicher = 7, x.teppich.kristalle = 40, x.teppich.faden = 0, x.tick(NIX);
         PRUEFE(los == 1 && x.teppich.kristalle == 7, "abgehoben %d, Kristalle %d", los, x.teppich.kristalle);
     }
+    for (int st = 0; st < 3; st++)  // Wer gar nichts drückt, kommt nie zur Oase
+        for (int n : {1, 2, 4}) {
+            Welt x = neu(TEPPICH, n, Stufe(st));
+            for (int t = 0; t < 300 * TAKT && x.tpLaeuft(); t++) x.tick(NIX);
+            PRUEFE(x.tpLaeuft() && x.spiel.runde < 3, "Stufe %d, %d Helden: Nichtstun kommt bis Strecke %d", st, n, x.spiel.runde);
+        }
+    {  // Der Sand kostet ab Mittel einen Faden, auf Leicht keinen
+        for (int st : {0, 1}) {
+            Welt x = neu(TEPPICH, 1, Stufe(st));
+            while (x.teppich.ein) x.tick(NIX);
+            const int vor = x.teppich.faden;
+            for (int t = 0; t < 4 * TAKT && !war(x, EA::TpStreift); t++) x.teppich.dinge.clear(), x.tick(NIX);
+            PRUEFE(x.teppich.faden == vor - st, "Stufe %d: %d von %d Fäden", st, x.teppich.faden, vor);
+        }
+    }
     {  // Wer vorn sitzt und drückt, hebt die Nase, wer hinten sitzt, das Heck
         for (int wer : {0, 3}) {
             Welt x = neu(TEPPICH, 4, Stufe::Mittel);

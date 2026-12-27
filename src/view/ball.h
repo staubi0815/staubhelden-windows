@@ -116,7 +116,7 @@ static bool ballDing(const Welt& w, const Ding& d) {
 }
 // Landeplatz eines Apfels. Der weite Ring zieht sich zu: Berührt er den Kreis, ist der Augenblick zum Schlagen da
 static void apfelKreis(const Welt& w, const Gefahr& f) {
-    const int haengt[STUFEN] = {40, 26, 18, 12}, vor = std::max(1, f.ansage - haengt[int(w.stufe)]);
+    const int vor = std::max(1, f.ansage - w.apfelHaengt());
     const float v = std::min(1.f, float(f.t) / vor), a = std::min(1.f, f.t / 8.f);
     const bool jetzt = f.t >= vor;
     kreis(f.pos, .052f, f.r, mitA(jetzt ? Color{255, 246, 190, 255} : GOLDGELB, .8f * a), .12f, jetzt ? .45f : .16f);

@@ -62,6 +62,22 @@ int main(int argc, char** argv) {
         PRUEFE(tritt && drin && x.fuss.tore == 1, "Held %d: Tritt %d, Tor %d", h, int(tritt), int(drin));
         PRUEFE(x.sp[0].leben == x.sp[0].maxLeben, "Fußball tut weh");
     }
+    for (int h = 0; h < HELDEN; h++)  // am Ball A halten: Feuerschuss. Auch ein Ball neben oder hinter ihm fliegt dorthin, wo er hinschaut
+        for (int wie = 0; wie < 3; wie++) {
+            Welt x = platz({h, -1, -1, -1}, Stufe::Mittel, 4);
+            for (int i = 0; i < x.fuss.n; i++) x.fuss.k[size_t(i)].pos = tor + V2{-15, 7}, x.fuss.k[size_t(i)].purzel = 999;
+            x.sp[0].pos = tor + V2{-9, 2}, x.sp[0].blick = {1, 0};
+            x.fuss.ort = x.sp[0].pos + (wie == 0 ? V2{1.2f, 0} : wie == 1 ? V2{0, 1.2f} : V2{-1.2f, 0}), x.fuss.v = {}, x.fuss.y = 0;
+            bool feuer = false, schuss = false;
+            for (int t = 0; t < 110 && !schuss; t++) {
+                E4 e{};
+                e[0].angriff = wie == 0 ? t < 100 : t < 4;
+                x.tick(e);
+                for (auto& q : x.ereignisse)
+                    if (q.art == EA::FussTritt) schuss = true, feuer = q.nach.z > .5f;
+            }
+            PRUEFE(schuss && feuer == (wie == 0) && x.fuss.v.x > 4, "Held %d, Fall %d: Schuss %d, Feuer %d, nach vorn %.1f", h, wie, int(schuss), int(feuer), x.fuss.v.x);
+        }
     {  // Hüter hält einen lahmen Ball, ein Feuerschuss nimmt ihn mit
         for (int feuer = 0; feuer < 2; feuer++) {
             Welt x = platz({0, -1, -1, -1}, Stufe::Schwer, 6);

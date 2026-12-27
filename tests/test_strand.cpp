@@ -150,6 +150,28 @@ static void planken() {
         }
         PRUEFE(runde == 1, "wartet ewig");
     }
+    for (int n : {1, 2})  // Nur den Stick nach rechts halten: Es trägt niemanden hinüber
+        for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer}) {
+            Welt x = neu(n, st, 1);
+            E4 e{};
+            for (int i = 0; i < n; i++) e[size_t(i)].weg = {1, 0};
+            int runde = 0;
+            for (int t = 0; t < 60 * TAKT; t++) x.tick(e), runde += war(x, EA::PlRunde);
+            PRUEFE(!runde, "Stufe %d zu %d: ohne Sprung weitergekommen", int(st), n);
+        }
+    {  // Oft springend hineingefallen: eine Reihe weiter, aber nicht hinüber. A springt auch
+        Welt x = neu(1, Stufe::Leicht, 1);
+        int nass = 0, hilfe = 0;
+        for (int t = 0; t < 20 * TAKT && !hilfe; t++) {
+            E4 e{};
+            if (!x.planken.faellt[0] && x.sp[0].z != SZ::Luft) x.sp[0].pos = x.plOrt({PL_UFER - .3f, 7.4f});
+            e[0].weg = {1, 0}, e[0].angriff = t % 2;
+            x.tick(e);
+            for (auto& q : x.ereignisse) nass += q.art == EA::PlPlatsch, hilfe += q.art == EA::PlPlatsch && q.nach.x > .5f;
+        }
+        for (int t = 0; t < 90; t++) x.tick(NIX);
+        PRUEFE(hilfe == 1 && nass == 2 && x.plO(0).x > PL_UFER && x.plO(0).x < PL_UFER + 5, "nass %d, Hilfe %d, steht bei %.1f", nass, hilfe, x.plO(0).x);
+    }
 }
 static void floss() {
     for (int seite : {-1, 0, 1}) {  // treibt dorthin, wo die meisten stehen
@@ -197,10 +219,28 @@ static void floss() {
         int nochmal = 0;
         for (int t = 0; t < 120 * TAKT && nochmal < 2; t++) {
             x.sp[0].pos.z = x.flOrt(x.floss.o).z;
-            x.tick(NIX), nochmal += war(x, EA::FlNochmal);
+            x.sp[0].regt = x.takt, x.tick(NIX), nochmal += war(x, EA::FlNochmal);
         }
         PRUEFE(nochmal == 2 && x.floss.versuch == 2 && x.spiel.runde == 1, "%d-mal, Versuch %d, Runde %d", nochmal, x.floss.versuch, x.spiel.runde);
     }
+    for (int n : {2, 4}) {  // Ein Computerfreund bringt es an Land, auch wenn die Menschen nichts tun
+        Welt x = neu(n, Stufe::Mittel, 3);
+        x.sp[0].computer = true;
+        int da = 0;
+        for (int t = 0; t < 300 * TAKT && !da; t++) {
+            E4 e{};
+            e[0] = computerspieler(x, 0, .6f);
+            x.tick(e), da += war(x, EA::FlWelle);
+        }
+        PRUEFE(da, "%d Helden: Der Computerfreund allein bringt das Floß nicht an Land", n);
+    }
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer})  // Nichtstun bringt das Floß nicht an Land
+        for (uint32_t saat : {1u, 2u, 3u}) {
+            Welt x = neu(1, st, 3, saat);
+            int gelandet = 0;
+            for (int t = 0; t < 180 * TAKT; t++) x.tick(NIX), gelandet += war(x, EA::FlWelle);
+            PRUEFE(!gelandet, "Stufe %d, Saat %u: von selbst angekommen", int(st), saat);
+        }
 }
 int main(int c, char** v) {
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 3;

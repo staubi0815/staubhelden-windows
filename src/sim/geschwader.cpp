@@ -9,12 +9,16 @@ namespace sim {
 constexpr float FLUG = .3f, TEMPO[STUFEN] = {.75f, 1.05f, 1.3f, 1.55f}, FAELLT[STUFEN] = {.045f, .06f, .072f, .085f}, SINKT[STUFEN] = {.45f, .75f, .92f, 1.1f}, HOCH[STUFEN] = {.18f, .24f, .3f, .36f};
 constexpr float HILFT[STUFEN] = {1.f, .7f, .4f, .1f};  // so weit daneben lenkt der Schuss noch nach
 constexpr int RUHT[STUFEN] = {24, 28, 30, 31}, NIEST[STUFEN] = {40, 65, 80, 95}, WIRFT[STUFEN] = {130, 74, 52, 40};
-constexpr int KOMMT = 80, PAUSE = 110, ZUSAMMEN = 40, FERTIG = 170, GOLDZEIT = 13 * TAKT;
+constexpr int KOMMT = 80, PAUSE = 110, ZUSAMMEN = 40, FERTIG = 170, GOLDZEIT = 13 * TAKT, STEHT = 3 * TAKT, DRAUF[STUFEN] = {0, 50, 42, 36};
 constexpr float GROSS[3] = {.62f, 1.05f, 1.6f};
 bool Welt::gwLaeuft() const { return spiel.art == SA::Geschwader && kampf >= 0 && !gewonnen; }
 V2 Welt::gwHeu(int k) const { return {(float(k) - float(GW_HEUBALLEN - 1) / 2) * 6.6f, GW_HEU}; }
 void Welt::gwStarten() {
     geschwader = Geschwader{};
+    hopser.fliegt.fill(0);
+    int nr = 0;
+    for (int i = 0; i < MAX_SPIELER; i++)  // jeder an seinem Platz zwischen den Heuballen
+        if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) hopsen(i, feldMitte() + V2{std::min(9.4f, std::max(-9.4f, float(nr - spielerzahl() / 2) * 6.6f + 3.3f)), .4f}, 40), nr++;
     spiel.runde = haltepunkt + 1;
     gwRunde();
 }
@@ -106,7 +110,7 @@ bool Welt::gwSpiel() {
     const int st = int(stufe), n = spielerzahl();
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[i];
-        s.ruht[size_t(i)] = std::max(0, s.ruht[size_t(i)] - 1), s.niest[size_t(i)] = std::max(0, s.niest[size_t(i)] - 1);
+        s.ruht[size_t(i)] = std::max(0, s.ruht[size_t(i)] - 1), s.niest[size_t(i)] = std::max(st > 0 && s.steht[size_t(i)] > STEHT ? std::min(1, s.niest[size_t(i)]) : 0, s.niest[size_t(i)] - 1);  // wer im Staub stehen bleibt, niest weiter
         if (const float d = feldMitte().z + GW_VORN - p.pos.z; p.aktiv && d > 0) p.pos.z += std::min(d, .14f);  // sanft hinter die Heuballen
     }
     if (s.dreier > 0) s.dreier--;
@@ -114,7 +118,7 @@ bool Welt::gwSpiel() {
         if (f.z == 2) f.t++;
     // Bolzen. Fast getroffen zählt auf den leichten Stufen auch: Sie biegen ein wenig ab
     for (auto& b : s.bolzen) {
-        float nah = HILFT[st], quer = b.quer;
+        float nah = st > 0 && s.steht[size_t(b.wer)] > STEHT ? 0 : HILFT[st], quer = b.quer;
         for (auto& f : s.flieger)
             if (f.z == 1 && f.o.z < b.o.z && b.o.z - f.o.z < 4)
                 if (const float d = f.o.x - b.o.x; std::fabs(d) < nah) nah = std::fabs(d), quer = std::clamp(d, -.05f, .05f);
@@ -131,7 +135,7 @@ bool Welt::gwSpiel() {
         for (int i = 0; i < MAX_SPIELER && q.z < 90; i++) {
             auto& p = sp[i];
             if (!p.aktiv || p.z == SZ::Blase || p.y > HOCH[st] || laenge(p.pos - feldMitte() - q) > .52f) continue;
-            melde(EA::GwHatschi, p.pos, float(i), El::Kein, {s.niest[size_t(i)] ? 0.f : 1.f, 0});
+            melde(EA::GwHatschi, p.pos, float(i), El::Kein, {s.niest[size_t(i)] && s.steht[size_t(i)] <= STEHT ? 0.f : 1.f, 0});
             s.niest[size_t(i)] = NIEST[st], q.z = 99;
         }
     }
@@ -181,7 +185,7 @@ bool Welt::gwSpiel() {
     }
     if (!s.nah && tiefst > GW_WALL - 1.6f) s.nah = true, melde(EA::GwNah, feldMitte());
     if (tiefst > GW_WALL - .3f) {  // an der Mauer: Sie drehen ab, und die Runde beginnt noch einmal
-        s.versuch++, spiel.t = 0;
+        s.versuch += mitgemacht(), spiel.t = 0;
         melde(EA::GwDurch, feldMitte(), float(s.versuch));
         gwRunde();
         s.pause = 90, s.flieger.clear();
@@ -199,6 +203,19 @@ bool Welt::gwSpiel() {
             break;
         }
     }
+    if (st > 0)  // ab Mittel: Wer wie angewurzelt steht, bekommt den Staub gezielt auf die Nase und muss ausweichen
+        for (int i = 0; i < MAX_SPIELER; i++) {
+            const auto& p = sp[size_t(i)];
+            auto &steht = s.steht[size_t(i)], &drauf = s.drauf[size_t(i)];
+            steht = !p.aktiv || laenge(p.vorher.weg) > .2f ? 0 : steht + 1, drauf = std::max(0, drauf - 1);
+            if (steht < STEHT || drauf) continue;
+            const float x = p.pos.x - feldMitte().x - s.richtung * TEMPO[st] * .43f;
+            for (auto& f : s.flieger) {
+                if (f.z != 1 || f.wirft || std::fabs(f.o.x - x) > .45f) continue;
+                f.wirft = 26, drauf = DRAUF[st];
+                break;
+            }
+        }
     for (auto& f : s.flieger) {
         if (f.z != 1 || !f.wirft || --f.wirft) continue;
         for (int k = f.art == 2 ? -1 : 0; k <= (f.art == 2 ? 1 : 0); k++) s.staub.push_back(f.o + V2{float(k) * 1.3f, .6f});
@@ -230,7 +247,7 @@ bool Welt::gwComputer(int i, float koennen, Eingabe& e) const {
     for (auto& f : s.flieger) {
         if (f.z != 1) continue;
         const float lauf = (ich.z - f.o.z) / FLUG, x = f.o.x + (spiel.runde < 3 || f.art ? s.richtung * TEMPO[int(stufe)] * DT * lauf * 1.2f : 0.f);
-        const float wert = std::fabs(x - ich.x) + .5f * std::fabs(x - heim) - .5f * f.o.z - (f.art == 1 ? 2.f : 0.f);
+        const float wert = std::fabs(x - ich.x) + (n > 2 ? 1.f : .5f) * std::fabs(x - heim) - .5f * f.o.z - (f.art == 1 ? 2.f : 0.f);
         if (wert < best) best = wert, hin = x, da = true;
     }
     if (s.goldDa && std::fabs(s.gold - ich.x) < 6) hin = s.gold + s.goldAb * 4.2f * DT * (ich.z - GW_AB) / FLUG, da = true;

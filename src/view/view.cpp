@@ -472,8 +472,7 @@ enum {
     T_MAUL,
     T_ROLLSTEIN,
     T_SK_KUGEL,
-    T_SK_BALKEN,
-    T_SK_PFOSTEN,
+    T_SK_LOCH,
     T_SK_SAEULE,
     T_SK_NOTE,
     T_KR_SOCKEL,
@@ -1345,8 +1344,7 @@ static void ladeDinge() {
                              "steinmaul",
                              "rollstein",
                              "sk_kugel",
-                             "sk_balken",
-                             "sk_pfosten",
+                             "sk_loch",
                              "sk_saeule",
                              "sk_note",
                              "kr_sockel",
@@ -2655,7 +2653,7 @@ void viewEreignisse(const Welt& w) {
                              : baut ? (w.spielerzahl() > 1 ? "Stellt Türme auf und beschützt die Torte!" : "Stell Türme auf und beschütze die Torte!")
                              : lichter ? (w.spielerzahl() > 1 ? "Merkt euch, wie sie leuchten. Dann haut sie an!" : "Merk dir, wie sie leuchten. Dann hau sie an!")
                              : orgelt ? "Jede Taste pustet eine Bahn frei. Der Schritt ist der Ton!"
-                             : stein_ ? "Bleibt oben im Ring! Kommt ein Balken: B"
+                             : stein_ ? "Bleibt oben im Ring! Kommt ein Loch: B"
                              : dreht ? (w.spielerzahl() > 1 ? "Stellt euch alle zugleich in die Lichter!" : "Bleib im Licht, auch wenn der Boden sich dreht!")
                              : wurm  ? "Fangt sie ein und füllt damit die Laternen!"
                              : kickt ? "Drei Tore, dann lassen euch die Knochlinge durch!"
@@ -3642,7 +3640,10 @@ static void effekte(const Welt* w) {
             if (schlLaeuft(*w) || w->roll.klebt[i] > 0 || vonVorn(*w)) continue;
             const float fuss = w->unter(p.pos, p.y),
                         deck = fahrtDeck(*w) + skDeck(*w, i) + fuss;  // auf Karren und Podest liegt der Ring oben auf
-            kreis(p.pos, .05f + deck, (deck > fuss ? .55f : .82f) * p.gross, mitA(SPF[i], .95f), deck > fuss ? .1f : .13f);
+            if (skDeck(*w, i) > 1)  // auf der Steinkugel steht jeder auf einem satten Fleck in seiner Farbe
+                kreis(p.pos, .09f + deck, .86f, SPF[i], .17f, .5f);
+            else
+                kreis(p.pos, .05f + deck, (deck > fuss ? .55f : .82f) * p.gross, mitA(SPF[i], .95f), deck > fuss ? .1f : .13f);
             if (p.y > fuss + .1f) {  // hier landet er: dunkle Scheibe, wird mit der Höhe kleiner
                 const float h = std::min(1.f, (p.y - fuss) / 2.4f);
                 kreis(p.pos, .055f + fuss, .62f - .2f * h, {40, 30, 62, (unsigned char)(150 - 50 * h)}, .3f, .8f);
@@ -4791,7 +4792,7 @@ static void totemZeichen(const Welt& w) {
         if (p.held == Held::Schnitzer) {
             if (totemRufe[i] >= 4 && !wechselTipp && !meldungZeit && !bossImBild(w))
                 wechselTipp = true, melden(viewArt[i] == 2 ? "Tamo: SL holt ein anderes Totem!" : "Tamo: Steuerkreuz hoch, runter holt ein anderes Totem!", SPF[i], 260);
-            if (totemRufe[i] >= 5 || p.last >= 0) continue;
+            if (totemRufe[i] >= 5 || p.last >= 0 || w.spiel.art != SA::Keins) continue;  // im Minispiel zählt nur dessen Regel
             bool nah = false;
             for (auto& g : w.ge)
                 nah |= g.lebt && g.z != GZ::Schlaeft && g.z != GZ::Entsteht && !steht(g.art) && laenge(g.pos - p.pos) < w.w.k.pfahl_weit;
@@ -5376,17 +5377,26 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         rucksackZeichen(w);
         pfahlZeichen(w);
         wgZahlenBild(w);
+        const float meldungY = w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten || w.spiel.art == SA::Loecher || w.spiel.art == SA::Mauer || w.spiel.art == SA::Scheibe ? 122 : w.spiel.art == SA::Pst ? 160 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84;
+        std::vector<Rectangle> voll;  // hier steht schon Text, das nächste Wort rückt darunter
+        if (meldungZeit > 0 && bannerZeit <= 0)
+            if (const float b = MeasureTextEx(schrift, meldung, 38, 0).x; b > 0) voll.push_back({640 - b / 2, meldungY, b, 38});
         for (auto& t : worte) {
             Vector2 m = vonVorn(w) ? bildOrt({t.p.x, t.p.z, kMitte.z}, kam) : bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
             if (antwortDeckt(m)) continue;
             float auf = std::min(1.f, .6f + t.zeit * .08f);
-            viewText(t.t, std::clamp(m.x, 110.f, 1170.f), std::clamp(m.y - 20, 80.f, 580.f), 38 * auf,
-                     mitA(t.f, (60 - t.zeit) / 14.f), 1);
+            const float br = MeasureTextEx(schrift, t.t, 38, 0).x, x = std::clamp(m.x, std::max(110.f, br / 2 + 10), std::min(1170.f, 1270 - br / 2));
+            Rectangle platz{x - br / 2, std::clamp(m.y - 20, 80.f, 580.f), br, 36};
+            for (int k = 0; k < 4; k++)
+                for (auto& q : voll)
+                    if (CheckCollisionRecs(platz, q)) platz.y = q.y + q.height + 1;
+            voll.push_back(platz);
+            viewText(t.t, x, platz.y, 38 * auf, mitA(t.f, (60 - t.zeit) / 14.f), 1);
         }
         ratBand(w);
         antwortBild(w);
         if (meldungZeit > 0 && bannerZeit <= 0)
-            viewText(meldung, 640, w.plan.wolke ? 114 : w.steinkugel.da || w.spiel.art == SA::Garten ? 122 : w.suLaeuft() ? 212 : ratZeigt ? 148 : w.spiel.art == SA::Katapult ? 118 : 84, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
+            viewText(meldung, 640, meldungY, 38, mitA(meldungFarbe, meldungZeit / 16.f), 1);
     }
     if (w.wahlZeit > 0) wgKarten(w);
     if (w.gewonnen && w.level) {

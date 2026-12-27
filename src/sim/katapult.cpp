@@ -44,6 +44,7 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
                 d.nr = 0, d.t = 0, d.hilfT = 0, d.hilft = -1;
                 melde(EA::KatapultSchuss, d.pos, float(i), El::Kein, z);
             }
+            else if (!weg && p.tippt) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_YLANG), 0});
             if (d.wer == i) d.wer = -1;
             d.spannt = 0;
             p.schuetze = -1;
@@ -70,6 +71,7 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
         e.renn = e.spezial = e.abwehr = neuB = neuS = false;  // beide Hände voll
         if (neuA) {                                           // zur Not wirft man ihn eben
             if (spiel.art == SA::Bruecke && (brueckeWurf(i) || zielFuer(p.pos, p.blick, 6.f, .3f) < 0)) {
+                if (p.stein) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_BACH), 0});
                 neuA = e.angriff = false;  // ohne Ziel und ohne Frosch vor der Nase behält er ihn lieber
                 return false;
             }
@@ -104,7 +106,7 @@ bool Welt::katapultHeld(int i, Eingabe& e, bool& neuA, bool& neuB, bool& neuS) {
     for (size_t k = 0; k < dinge.size(); k++) {  // geladen und frei: spannen. Wer Y nach dem Laden hält, zielt gleich
         auto& d = dinge[k];
         if (d.art != DA::Katapult || !d.nr || d.wer >= 0 || !katapultHier(d) || laenge(d.pos - p.pos) > KAT_R) continue;
-        d.wer = i, d.spannt = 0, p.schuetze = int(k);
+        d.wer = i, d.spannt = 0, p.schuetze = int(k), p.tippt = p.yFrisch >= 29;
         melde(EA::KatapultSpannt, d.pos, float(i));
         return true;
     }
@@ -174,6 +176,9 @@ void Welt::katapultTakt() {
                 schadeGegner(g, riesig ? 14 : gross ? 9 : 5, q.pos - s.nach, 11, still(s.wer), Ha::Knall), voll++;
         }
         if (s.wer >= 0 && voll) gutschrift(s.wer, 4 * voll);
+        // Steht da nichts mehr, weil gerade eben ein anderer getroffen hat, war es trotzdem kein Fehlwurf
+        if (voll) steinTraf = s.nach, steinWann = takt;
+        else if (takt >= steinWann && takt - steinWann < 60 && laenge(s.nach - steinTraf) < s.r + 1) voll = 1;
         melde(EA::SteinTrifft, s.nach, float(voll), El::Kein, {s.r, float(s.wer)});
     }
 }
