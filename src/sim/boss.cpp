@@ -46,7 +46,7 @@ bool Gefahr::trifft(V2 p) const {
     float laengs;
     if (form == GF::Bahn && dauer > 1)  // der Läufer ist gerade hier
         return imStreifen(pos, nach, p, breit, 0, laengs) &&
-               std::fabs(laengs - laenge(nach - pos) * std::min(1.f, float(t - ansage) / dauer)) < breit + .25f;
+               std::fabs(laengs - laenge(nach - pos) * std::min(1.f, float(t - ansage) / dauer)) < (lang > 0 ? lang : breit + .25f);
     return drin(p);
 }
 int Welt::ansagezeit(int grund) const {
@@ -237,6 +237,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Ruediger) ruedigerStarten();
     if (a == BA::Rasselina) rkStarten();
     if (a == BA::Knarz) kzStarten();
+    if (a == BA::Grossmaul) gmStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -258,6 +259,7 @@ void Welt::bossZustand(BZ z, int dauer) {
         if (g >= 0) ge[g].z = z == BZ::Wanken ? GZ::Betaeubt : GZ::Pause, ge[g].t = 0, ge[g].dauer = std::max(1, dauer);
 }
 void Welt::bossWanken(float um) {
+    if (boss.art == BA::Grossmaul) return;  // ihn hält nur der Balken auf
     if (boss.art == BA::Knarz && !knarz.innen) return;  // ein Haus setzt sich nur, wenn zwei ziehen
     if (boss.wankRuhe > 0 || boss.luft || boss.z == BZ::Auftritt || boss.z == BZ::Wanken || boss.z == BZ::Wandel ||
         boss.z == BZ::Zieht || boss.z == BZ::Klau || boss.z == BZ::Befreit)
@@ -367,6 +369,11 @@ void Welt::bossTakt() {
         kzTakt();
         if (b.z != vorher) return;  // es sitzt, oder ein Fuß ist aufgewacht
     }
+    if (b.art == BA::Grossmaul) {
+        const auto vorher = b.z;
+        gmTakt();
+        if (b.z != vorher) return;
+    }
     if (b.art == BA::Drache) {
         const auto vorher = b.z;
         dracheTakt();
@@ -391,7 +398,12 @@ void Welt::bossTakt() {
             break;
         case BZ::Laeuft: {
             if (b.ziel < 0 || !sp[b.ziel].aktiv || sp[b.ziel].z == SZ::Blase) bossZiel();
+            if (b.art == BA::Grossmaul) gmLauert();
             if (b.ziel < 0) break;
+            if (b.art == BA::Grossmaul) {  // er liegt fest im Moor
+                if (b.t >= b.dauer) bossZiel(), bossWeg();
+                break;
+            }
             V2 d = sp[b.ziel].pos - g.pos;
             g.blick = norm(g.blick + norm(d) * (b.art == BA::Knochenritter ? .045f : .12f));  // der Ritter ist steif
             if (laenge(d) > b.phase + 2.6f + g.dick && !(b.art == BA::Staubkoenig && b.phase))
@@ -442,6 +454,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Knarz:
                     fertig = kzAngriff();
+                    break;
+                case BA::Grossmaul:
+                    fertig = gmAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -542,7 +557,8 @@ static const Repertoire& repertoire(BA a) {
                                         {{{6, 0, 1, 2}, {7, 4, 6, 5}}, 2, 6, 0},  // Klunkerkönig: siehe bossZieht
                                         {{{0, 1, 2}, {3, 4, 0, 1, 2}}, 0, 0, 2},
                                         {{{0, 2, 1}, {4, 0, 3, 2, 1}}, 2, 1, 2},  // Rasselina: siehe bossWeg
-                                        {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3}};     // Knarz: siehe bossWeg
+                                        {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3},      // Knarz: siehe bossWeg
+                                        {{{0, 2, 1}, {3, 0, 4, 1, 2}}, -1, 3, 0}};  // Großmaul: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.
@@ -588,6 +604,11 @@ void Welt::bossWeg() {
     }
     if (b.art == BA::Knarz && !knarz.innen) {  // spätestens jeder zweite Angriff ist ein Stampfer
         if (b.zuletzt != 0 && b.zahl) a = 0;
+    }
+    if (b.art == BA::Grossmaul) {  // spätestens jeder dritte Angriff ist Haaaps, trägt schon jemand einen Balken, jeder zweite
+        const bool bereit = std::any_of(gross.balken.begin(), gross.balken.end(), [](auto& q) { return q.wer >= 0; });
+        if (gross.seit >= (bereit ? 1 : 2)) a = 0;
+        gross.seit = a ? gross.seit + 1 : 0;
     }
     b.folge = -1;
     b.kette = zweiter;

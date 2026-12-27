@@ -395,24 +395,7 @@ bool Welt::kzComputer(int i, float k, Eingabe& e) const {
     const auto& z = knarz;
     if (boss.art != BA::Knarz || !bossKampf() || !da(p) || p.z == SZ::Luft || wellenPause > 0 || hopser.fliegt[size_t(i)]) return false;
     const int wurf = int((uint32_t(takt / 70) * 73856093u ^ uint32_t(i + 1) * 83492791u) >> 9) % 100;
-    if (z.innen) {  // über Zeiger und Sessel hüpfen
-        for (auto& f : gf) {
-            if (!f.lebt || (f.getroffen >> i & 1) || float(((f.nr * 2654435761u + uint32_t(i) * 40503u) >> 16) % 100) >= 25 + 70 * k) continue;
-            const V2 d = p.pos - f.pos;
-            if (f.form == GF::Zeiger && f.t > f.ansage - 6 && laenge(d) > 1.3f) {
-                const float dreh = (f.nach.z - f.nach.x) / float(f.dauer), hier = std::atan2(d.x, d.z);
-                float weg = std::remainder(hier - f.winkel(f.t), 6.2832f);
-                if (dreh < 0) weg = -weg;
-                const float bald = weg / std::fabs(dreh);
-                if (weg > 0 && bald < 13 && bald > 3) return e = Eingabe{}, e.hoch = true, true;
-            }
-            if (f.sessel && f.wirkt() && std::fabs(d.z) < f.breit + .5f) {
-                const float sagt = (f.nach.x - f.pos.x) * float(f.t - f.ansage) / float(f.dauer), vor = (p.pos.x - f.pos.x - sagt) * (f.nach.x > f.pos.x ? 1.f : -1.f);
-                if (vor > .5f && vor < 4.2f) return e = Eingabe{}, e.hoch = true, true;
-            }
-        }
-        return false;
-    }
+    if (z.innen) return huepftWeg(i, k, e);
     if (einerInBlase()) return false;
     if (kzWackelt()) {
         std::array<int, 2> wem{-1, -1};

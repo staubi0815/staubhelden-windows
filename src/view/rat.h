@@ -52,7 +52,7 @@ static Rat bossRat(const Welt& w) {
         for (int z : {3, 2})
             for (auto& t : w.meister.torte)
                 if (t.z == z) return z == 3 ? rTrick("Torte in sein Gesicht werfen!", "A") : rBei(rTrick("Torte holen!"), t.o, 1.6f);
-    if (b.z == BZ::Wanken) return rBei(rDrauf("Jetzt draufhauen!"), o, b.art == BA::Baumriese || b.art == BA::Staubkoenig ? 3.f : kopf);
+    if (b.z == BZ::Wanken) return rBei(rDrauf(b.art == BA::Grossmaul ? (w.gross.klemmt >= 0 ? "Einer hält, alle anderen hauen!" : "Auf den wehen Zahn hauen!") : "Jetzt draufhauen!"), o, b.art == BA::Baumriese || b.art == BA::Staubkoenig ? 3.f : kopf);
     if (b.art == BA::Baumriese) {
         for (auto& p : w.sp)
             if (p.aktiv && p.fest > 0) return w.spielerzahl() > 1 ? rBei(rTrick("Freund freihauen!", "A"), p.pos, 2.6f) : rTrick("Schnell drücken!", "A");
@@ -184,6 +184,15 @@ static Rat bossRat(const Welt& w) {
             if (a == 0) return rWeg("Raus aus dem Kreis!");
             if (a == 1) return rWeg("Dachziegel! Weg von den Kreisen!");
             if (a == 2) return rWeg("Tapp, tapp! Weg von den Kreisen!");
+            return Rat{};
+        }
+        case BA::Grossmaul: {
+            const auto& z = w.gross;
+            if (a == 0) return z.maul == GM_AUF || b.t < 14 ? rTrick("Haaaa! Balken ins Maul!", "Y") : rWeg("Haps! Weg vom Maul!");
+            if (a == 1) return rWeg("Er rollt: drüberspringen!", "B");
+            if (a == 2) return rWeg("Auf die andere Hälfte!");
+            if (a == 3) return rWeg("Hicks! Raus aus den Kreisen!");
+            if (a == 4) return rWeg("Über den Strahl springen!", "B");
             return Rat{};
         }
         case BA::Rasselina: {

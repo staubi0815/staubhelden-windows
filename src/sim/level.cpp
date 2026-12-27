@@ -429,6 +429,10 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("das Mumienkegeln braucht 27 mal 14 m");
             if (k.spiel == SA::Froschmaul && (std::fabs(k.f.b.x - k.f.a.x - FM_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FM_QUER) > .1f))
                 throw std::runtime_error("das Froschmaul braucht 26 mal 16 m");
+            if (k.boss == BA::Grossmaul && (std::fabs(k.f.b.x - k.f.a.x - GM_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - GM_QUER) > .1f))
+                throw std::runtime_error("König Großmaul braucht 26 mal 17 m");
+            if (k.spiel == SA::Zaehne && (std::fabs(k.f.b.x - k.f.a.x - ZP_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - ZP_QUER) > .1f))
+                throw std::runtime_error("das Zähneputzen braucht 22 mal 13 m");
             if (k.spiel == SA::Sumo && (std::fabs(k.f.b.x - k.f.a.x - BS_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - BS_QUER) > .1f))
                 throw std::runtime_error("das Blattsumo braucht 26 mal 18 m");
             if (k.spiel == SA::Laterne && (std::fabs(k.f.b.x - k.f.a.x - NB_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - NB_QUER) > .1f))
@@ -695,7 +699,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         imFeld(karren.pos, 1);
     }
     zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
-    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {};
+    blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {}, gross = {}, zaehne = {};
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
@@ -707,7 +711,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {

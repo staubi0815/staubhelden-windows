@@ -5,7 +5,7 @@ den Staub aus den Kleidern. Niemand stirbt: Besiegte Gegner zerfallen zu Staub, 
 
 ![Staubhelden](bilder/titel.jpg)
 
-- **Abenteuer:** 39 Level mit Geschichte, Bossen und einem Dorf. Hinter dem Sterntor warten Diamanten und Kraftsteine
+- **Abenteuer:** 40 Level mit Geschichte, Bossen und einem Dorf. Hinter dem Sterntor warten Diamanten und Kraftsteine
 - **Minispiele:** über 40, alle gemeinsam statt gegeneinander, jedes auf vier Stufen mit eigenen Zielen und Sternen
 - **Arena:** 31 Wellen am Stück mit einem großen Endboss, dazwischen Spaß-Level mit Torten und Hüpfburg. Wie weit kommt ihr?
 - **Vier Stufen** von Leicht bis Hardcore, Schutzengel für die Jüngsten

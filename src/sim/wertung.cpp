@@ -42,7 +42,7 @@ WertRegel wertRegel(SA a) {
         case SA::Krake: return zeit(0, 1, 2, 2);
         case SA::Sphinx: return zeit(0, 1, 1, 2);
         case SA::Laterne: return zeit(0, 0, 1, 2);
-        case SA::Sumo: return zeit(0, 1, 1, 2);
+        case SA::Sumo: case SA::Zaehne: return zeit(0, 1, 1, 2);
         default: return zeit();
     }
 }
@@ -185,6 +185,8 @@ int wertFehler(SA a, const Ereignis& e) {
         case EA::FmRutscht: return 1;
         case EA::NbBuh: return int(x);
         case EA::TeichPlumps: return a == SA::Sumo;
+        case EA::ZpKlebt: case EA::ZpNass: return 1;
+        case EA::ZpKneift: return 2;
         case EA::SxFast: return 5;  // geraten statt geschaut
         case EA::SxVerdreht: return 1;
         default: return 0;

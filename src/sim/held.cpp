@@ -218,7 +218,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         if (el == El::Eis) element(i, el, held);
         return;
     }
-    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f);
+    if (ganz) golemTreffer(i, held, richtung, art, f), einsiedlerTreffer(i, held, richtung, art, f), dracheTreffer(i, held, art, f), koenigTreffer(i, f), ruedigerTreffer(i, f), rkTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f);
     if (ganz && boss.art == BA::Klunkerkoenig && meister.panzer) {  // alles perlt an seinem Glanz ab
         f *= .12f;
         if (g.blitz <= 0) melde(EA::Abprall, g.pos);
@@ -745,10 +745,11 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty()) && (spiel.art == SA::Keins || bsLaeuft()) && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
-    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e)) return;
+    if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e) || gmHeld(i, e, neuY) || (zpLaeuft() && zpHeld(i, e))) return;
+    if (gmTraegt(i) >= 0) neuA = losA = neuS = neuB = neuR = neuY = e.angriff = e.spezial = e.abwehr = e.renn = e.sprung = false, p.ladung = 0;  // beide Hände voll
     if (fmHeld(i, e, neuA)) return;
     if (plan.sturm && seilBei(p.pos) >= 0) {  // gegen diesen Wind rennt niemand
         neuR = e.renn = false;
@@ -943,7 +944,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix, neuN);
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
-    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
+    float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? w.k.mut_tempo : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo

@@ -183,7 +183,7 @@ static LevelPlan dorfJetzt(const stand::Stand& s) {
 static DorfBild dorfStand(const stand::Stand& s) {
     DorfBild d;
     d.noten = std::min(s.noten(), ton::LIEDTEILE * ton::UHRLIEDER);
-    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5");
+    d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5") + s.geschafft("8-5");
     for (int k = 0; k <= KOSTUEME; k++) d.frei[k] = s.kleidFrei(k);
     return d;
 }
@@ -358,7 +358,7 @@ static int kartenBilder() {
     s.tor[1] = true, torAuf = 1.4f, mach("k17-tor2-auf", 34, 70), torAuf = 99;
     mach("k18-karte-moor", 35, 60);
     s.merke("8-1", {true, true, false}, 1), mach("k19-karte-nebel", 36, 60);
-    s.merke("8-2", {true, true, false}, 1), s.merke("8-3", {true, true, false}, 1), mach("k20-karte-quaken", 38, 60);
+    s.merke("8-2", {true, true, false}, 1), s.merke("8-3", {true, true, false}, 1), s.merke("8-4", {true, true, false}, 1), mach("k20-karte-grossmaul", 39, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -412,7 +412,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1650> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1720> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1028,6 +1028,19 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             if (w.bsLaeuft()) mach(1568, "qk18-anfang", w.spiel.runde == 1 && w.sumo.t == 90), mach(1569, "qk19-zwei", w.spiel.runde == 2 && w.sumo.t == 330), mach(1570, "qk20-fertig", w.sumo.fertig == 80), mach(1571, "qk21-kippt", laenge(w.sumo.kipp) > .5f);
             mach(1572, "qk22-ziel", w.sp[0].pos.x > w.plan.ziel.x - 5 && w.kampf < 0), mach(1573, "qk23-bruecke", nach(4, 170));
             for (int k = 0; k < 10; k++) mach(1580 + k, TextFormat("qk%d-weg", k + 30), w.kampf < 0 && w.sp[0].pos.x > 6 + 32.f * float(k));
+        }
+        if (w.plan.nummer == "8-5" || w.zpLaeuft()) {
+            static std::array<int, 26> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::GmAuf), merk(1, q.art == EA::GmKlemmt), merk(2, q.art == EA::GmSchnapp), merk(3, q.art == EA::GmHaps), merk(4, q.art == EA::GmKaut), merk(5, q.art == EA::GmRollt), merk(6, q.art == EA::GmHebt), merk(7, q.art == EA::GmFegt), merk(8, q.art == EA::GmHicks), merk(9, q.art == EA::GmSpritzt);
+                merk(10, q.art == EA::GmTaucht), merk(11, q.art == EA::GmNimmt), merk(12, q.art == EA::ZpBlank), merk(13, q.art == EA::ZpKlebt), merk(14, q.art == EA::ZpSpuelt), merk(15, q.art == EA::ZpAaa), merk(16, q.art == EA::ZpMmm), merk(17, q.art == EA::ZpKneift), merk(18, q.art == EA::ZpPlopp), merk(19, q.art == EA::BossFrei), merk(20, q.art == EA::GmBlubbert), merk(21, q.art == EA::GmKnackt);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1600, "gm0-auf", nach(0, 40)), mach(1601, "gm1-klemmt", nach(1, 60)), mach(1602, "gm2-schnapp", nach(2, 6)), mach(1603, "gm3-haps", nach(3, 3)), mach(1604, "gm4-kaut", nach(4, 16)), mach(1605, "gm5-rollt", nach(5, 80)), mach(1606, "gm6-hebt", nach(6, 34)), mach(1607, "gm7-fegt", nach(7, 0)), mach(1608, "gm8-hicks", nach(8, 24)), mach(1609, "gm9-strahl", nach(9, 60));
+            mach(1610, "gm10-taucht", nach(20, 30)), mach(1611, "gm11-traegt", nach(11, 60)), mach(1612, "gm12-blank", nach(12, 6)), mach(1613, "gm13-klebt", nach(13, 4)), mach(1614, "gm14-spuelt", nach(14, 34)), mach(1615, "gm15-welle", nach(14, 95)), mach(1616, "gm16-aaa", nach(15, 50)), mach(1617, "gm17-mmm", nach(16, 30)), mach(1618, "gm18-kneift", nach(17, 10)), mach(1619, "gm19-plopp", nach(18, 24)), mach(1620, "gm20-tuba", nach(18, 120));
+            mach(1621, "gm21-frei", nach(19, 100)), mach(1622, "gm22-knackt", nach(21, 20)), mach(1623, "gm23-putzen", w.zpLaeuft() && w.spiel.runde == 1 && w.zaehne.t == 60), mach(1624, "gm24-schleime", w.zpLaeuft() && w.spiel.runde == 2 && w.zaehne.t == 420), mach(1625, "gm25-auftritt", w.boss.art == BA::Grossmaul && w.boss.z == BZ::Auftritt && w.boss.t == 60), mach(1626, "gm26-hicks2", nach(8, 58)), mach(1627, "gm27-rollt2", nach(5, 130));
+            for (int k = 0; k < 9; k++) mach(1630 + k, TextFormat("gm%d-weg", k + 30), w.kampf < 0 && w.sp[0].pos.x > 6 + 24.5f * float(k));
         }
         if (!w.plan.stapf.empty()) {
             static std::array<int, 20> am{};
@@ -2192,7 +2205,7 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Zaehne ? 420 : m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {

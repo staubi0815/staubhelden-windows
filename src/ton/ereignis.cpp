@@ -1538,6 +1538,96 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
             // ----- 8-2: Irrlichter, Knotenschlange, Laterne
+            // ----- 8-5: König Großmaul und das Zähneputzen
+            case EA::GmBlubbert:
+                s(K::Platsch, .5f, .6f * z), s(K::Brummen, .4f, .7f);
+                break;
+            case EA::GmTaucht:
+                s(K::Platsch, .8f, .6f * z), s(K::Rums, .4f, .7f);
+                break;
+            case EA::GmNimmt:
+                s(K::Klonk, .5f, .9f * z);
+                break;
+            case EA::GmLegt:
+                s(K::Klonk, .4f, .7f * z);
+                break;
+            case EA::GmBalkenDa:
+                s(K::Platsch, .4f, 1.2f), s(K::Klonk, .4f, .8f);
+                break;
+            case EA::GmAuf:
+                s(K::Brummen, .8f, 1.3f * z), s(K::Knarren, .4f, .7f);
+                break;
+            case EA::GmFrueh:
+                s(K::Klonk, .5f, .6f);
+                break;
+            case EA::GmKlemmt:
+                s(K::Klonk, .8f, .7f), s(K::Richtig, .6f), s(K::Brummen, .5f, 1.6f);
+                break;
+            case EA::GmKnackt:
+                s(K::Knarren, .7f, 1.2f);
+                break;
+            case EA::GmSchnapp:
+            case EA::GmHaps:
+                s(K::Klonk, .8f, .5f * z), s(K::Rums, .6f, 1.f * z);
+                break;
+            case EA::GmHilft:
+                s(K::Sternchen, .7f, 1.1f);
+                break;
+            case EA::GmKaut:
+                s(K::Mampf, .9f, .7f), s(K::Pfft, .5f, .8f);
+                break;
+            case EA::GmRollt:
+                ton::spiel(K::Rolle, .8f, 0, .7f);
+                break;
+            case EA::GmRumpelt:
+                s(K::Rums, .8f, .7f * z), s(K::Platsch, .7f, .7f);
+                break;
+            case EA::GmHebt:
+                s(K::Schwung, .6f, .5f * z);
+                break;
+            case EA::GmFegt:
+                s(K::Schwung, .9f, .7f * z), s(K::Platsch, .6f, .8f);
+                break;
+            case EA::GmHicks:
+                s(K::Quak, .7f, .7f * z), s(K::Plopp, .6f, .7f * z);
+                break;
+            case EA::GmGurgelt:
+            case EA::ZpSpuelt:
+                ton::spiel(K::Brummen, .6f, 0, 1.5f), ton::spiel(K::Platsch, .4f, 0, 1.4f);
+                break;
+            case EA::GmSpritzt:
+                s(K::Pfft, .9f, .7f), s(K::Platsch, .5f, 1.1f);
+                break;
+            case EA::ZpRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.1f);
+                break;
+            case EA::ZpPutzt:
+                s(K::Pfft, .22f, 1.7f * z);
+                break;
+            case EA::ZpBlank:
+                s(K::Sternchen, .7f, 1.f + .05f * e.nach.x), s(K::Klangstab, .5f, 1.f + .08f * e.nach.x);
+                break;
+            case EA::ZpKlebt:
+                s(K::Plopp, .6f, .6f * z), s(K::Pfft, .4f, .8f);
+                break;
+            case EA::ZpNass:
+                s(K::Platsch, .7f, 1.1f * z);
+                break;
+            case EA::ZpAaa:
+                ton::spiel(K::Brummen, .8f, 0, 1.7f), ton::spiel(K::Bereit, .5f, 0, 1.2f);
+                break;
+            case EA::ZpMmm:
+                ton::spiel(K::Brummen, .6f, 0, .9f);
+                break;
+            case EA::ZpZieht:
+                s(K::Knarren, .5f, 1.4f * z), s(K::Troete, .3f, .5f + .3f * e.wert);
+                break;
+            case EA::ZpKneift:
+                s(K::Klonk, .6f, .6f), s(K::Kichern, .5f, 1.2f);
+                break;
+            case EA::ZpPlopp:
+                ton::spiel(K::Plopp, .9f, 0, .5f), ton::spiel(K::Troete, .9f, 0, .5f), ton::spiel(K::Kombi, .8f);
+                break;
             // ----- 8-4: Quak-Echo, Zungenkröte, Blattsumo
             case EA::EchoBeginnt:
                 s(K::Klonk, .4f, 1.6f), ton::spiel(K::Klonk, .4f, 0, 1.6f);

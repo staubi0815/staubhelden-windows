@@ -118,6 +118,7 @@
     "ruediger": {"name": "Rüdiger, der Riesenwurm", "leben": 560, "schaden": 1, "punkte": 28, "tempo": 2.6, "dick": 0.75},
     "rasselina": {"name": "Königin Rasselina", "leben": 840, "schaden": 1, "punkte": 34, "tempo": 2.3, "dick": 1.2},
     "knarz": {"name": "Das Haus Knarz", "leben": 600, "schaden": 1, "punkte": 34, "tempo": 1.7, "dick": 1.9},
+    "grossmaul": {"name": "König Großmaul", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 1.0, "dick": 1.9},
     "_meister": "Die Meister der Arena, siehe docs/ARENA.md",
     "kettenkarl":    {"name": "Kettenkarl", "leben": 230, "schaden": 1, "punkte": 10, "tempo": 2.0, "dick": 0.35},
     "hammerhans":    {"name": "Hammerhans", "leben": 240, "schaden": 1, "punkte": 10, "tempo": 1.7, "dick": 0.45},

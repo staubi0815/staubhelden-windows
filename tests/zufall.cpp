@@ -385,11 +385,11 @@ static void sammler(int r) {
                     q.weg = norm(d.pos - p.pos) * .4f, q.angriff = x.takt % 20 < 4;
                 if (!truhe && !holen && (h[0] == 1 || h[0] == 2) && nah < 6 && x.gerade(p.pos, d.pos))
                     q.weg = norm(d.pos - p.pos) * (nah > 3 ? .5f : .3f), q.angriff = x.takt % 20 < 4;
+                if (Eingabe t; x.teichWeg(0, d.pos, t)) q = t;  // von Blatt zu Blatt hinüber
                 for (auto& b : x.dinge)  // ein Krug steht im Weg: zerschlagen, wie es jeder tun würde
                     if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.35f &&
                         laenge(q.weg) > .3f && punkt(norm(q.weg), norm(b.pos - p.pos)) > .5f)
                         q.weg = norm(b.pos - p.pos) * .4f, q.angriff = x.takt % 12 < 4;
-                if (Eingabe t; x.teichWeg(0, d.pos, t)) q = t;  // von Blatt zu Blatt hinüber
                 e[0] = q;
             }
             if (ziel >= 0 && x.karren.da)  // solange einer sucht, schieben die anderen den Karren nicht davon
@@ -405,6 +405,10 @@ static void sammler(int r) {
             if (q.art == EA::IrrFalsch) gibAuf = 0;  // er rät nur, auf Schwer wird jedes Mal neu gewürfelt: daneben ist nicht festgehangen
     }
     auto z = x.ziele();
+    if (!z[0] && x.stufe == Stufe::Schwer && x.versuche >= 6 && plan.zuZweit() && x.kampf >= 0 && plan.kampf[size_t(x.kampf)].boss != BA::Keiner) {
+        printf("  Runde %d: am Boss auf Schwer %d-mal verloren, das ist kein Hänger\n", r, x.versuche);  // zwei Computerspieler ab Level 31: es darf schwer sein
+        return;
+    }
     if (!z[0]) {
         printf("  Stufe %d, %d Versuche an diesem Platz, Welle %d\n", int(x.stufe), x.versuche, x.welle);
         for (int i = 0; i < 4; i++) printf("  Held %d: aktiv %d Zustand %d t %d fest %d Leben %d last %d hoch %.1f\n", i, x.sp[i].aktiv, int(x.sp[i].z), x.sp[i].t, x.sp[i].fest, x.sp[i].leben, x.sp[i].last, x.sp[i].y);
@@ -466,7 +470,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

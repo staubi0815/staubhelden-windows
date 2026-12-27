@@ -336,6 +336,22 @@ void takt(const Welt& w) {
             case EA::KzTick: alle(.04f, .1f, 3); break;
             case EA::KzKippt: alle(.3f, .05f, 24); break;
             case EA::KzRuht: alle(.4f, .1f, 22); break;
+            case EA::GmTaucht: rings(e.pos, 9, .25f, .05f, 14); break;
+            case EA::GmKlemmt: nur(e.wert, .5f, .3f, 14), rings(e.pos, 7, .2f, .15f, 8); break;
+            case EA::GmKnackt: nur(e.wert, .15f, .5f, 10); break;
+            case EA::GmSchnapp:
+            case EA::GmHaps: rings(e.pos, 7, .5f, .15f, 10); break;
+            case EA::GmKaut: nur(e.wert, .5f, .4f, 26); break;
+            case EA::GmRumpelt: alle(.4f, .1f, 26); break;
+            case EA::GmFegt: alle(.35f, .15f, 12); break;
+            case EA::GmHicks: rings(e.pos, 9, .1f, .3f, 6); break;
+            case EA::ZpPutzt: nur(e.wert, .03f, .14f, 5); break;
+            case EA::ZpBlank: nur(e.wert, .1f, .4f, 8); break;
+            case EA::ZpNass: nur(e.wert, .35f, .2f, 12); break;
+            case EA::ZpAaa: alle(.08f, .2f, 10); break;
+            case EA::ZpZieht: alle(.25f, .12f, 8); break;
+            case EA::ZpKneift: nur(e.wert, .5f, .2f, 14); break;
+            case EA::ZpPlopp: alle(.6f, .4f, 26); break;
             case EA::EchoVor: rings(e.pos, 14, .04f, e.wert < .5f ? .16f : .06f, 5); break;
             case EA::EchoJa: nur(e.wert, .06f, .3f, 7); break;
             case EA::EchoNein: nur(e.wert, .35f, .05f, 14); break;

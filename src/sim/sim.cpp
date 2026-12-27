@@ -228,6 +228,7 @@ void Welt::gegner(int i) {
     if (riesig(g.art) && starkTakt(i)) return;
     const bool eis = !plan.eis.empty() && aufEis(g.pos);
     if (eis && laenge(g.schub) > 3 && g.z == GZ::Laeuft) starr = true;  // rutscht gerade weg
+    if (zpLaeuft() && g.art == Art::Schleim && g.z == GZ::Laeuft && !starr) zpSchleim(i), starr = true;  // hat nur Zähne im Sinn
     int ziel = -1;
     float weit = 1e9f;
     bool nebel = false;

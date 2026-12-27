@@ -381,7 +381,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"S", "Sie sticht nach einem: ausweichen, dann steckt die Rassel fest"}, {"Y", "Ein anderer hält Y und rüttelt, solange sie wegschaut"}, {"B", "Tschk, tschk: über jeden Ring springen!"}}},
         {"Knarz, das Haus auf Beinen!",
          "Bringt Knarz endlich ins Bett!",
-         {{"A", "Ein Fuß steckt fest: draufhauen, bis er einschläft"}, {"Y", "Knarz wackelt: Zwei halten an beiden Kordeln gleichzeitig Y"}, {"B", "In der Stube: über Zeiger und Sessel springen"}}}};
+         {{"A", "Ein Fuß steckt fest: draufhauen, bis er einschläft"}, {"Y", "Knarz wackelt: Zwei halten an beiden Kordeln gleichzeitig Y"}, {"B", "In der Stube: über Zeiger und Sessel springen"}}},
+        {"König Großmaul!",
+         "Er hat Zahnweh und lässt keinen ran!",
+         {{"Y", "Einen Balken nehmen und vor dem Maul warten"}, {"Y", "Haaaa! Balken hinein und Y festhalten"}, {"A", "Die anderen hauen auf den wehen Zahn"}}}};
     static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
         {"Tauziehen!",
          "Zieht den Baumriesen um!",
@@ -474,6 +477,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                        {"", "Duckt sich eine, springt sie gleich: zur Seite!"},
                                        {"S", "Das Blatt kippt dorthin, wo du stehst. Bergab rutscht jeder!"}}}};
     if (nr == int(SA::Sumo)) return &SUMO[allein];
+    static const Anleitung ZAEHNE[] = {{"Zähneputzen!",
+                                        "Putzt König Großmaul die Zähne!",
+                                        {{"Y", "Am staubigen Zahn halten und schrubben, bis er blitzt"},
+                                         {"B", "Er spült: über die Welle springen"},
+                                         {"Y", "Zuletzt die Tuba: Zieht nur, solange er Aaaa macht!"}}},
+                                       {"Zähneputzen!",
+                                        "Putz König Großmaul die Zähne!",
+                                        {{"Y", "Am staubigen Zahn halten und schrubben, bis er blitzt"},
+                                         {"B", "Er spült: über die Welle springen"},
+                                         {"Y", "Zuletzt die Tuba: Zieh nur, solange er Aaaa macht!"}}}};
+    if (nr == int(SA::Zaehne)) return &ZAEHNE[allein];
     static const Anleitung MAUL[] = {{"Froschmaul!",
                                       "Macht die Frösche satt!",
                                       {{"A", "Die Zunge schnellt heraus, dorthin, wo der Frosch schaut"},

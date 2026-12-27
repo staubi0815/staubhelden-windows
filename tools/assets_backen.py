@@ -4098,10 +4098,143 @@ def quaken():
     bau('qk_riese', L)
 
 
+def grossmaul():
+    """8-5: König Großmaul mit klappbarem Maul, Balken, Schwanz und Baumstamm-Rolle, was er verschluckt hat, dazu das Maul von innen fürs Zähneputzen"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def rot(L, w, a, b): c, s_ = math.cos(w), math.sin(w); q = lambda p: np.array([p[a] * c - p[b] * s_ if k == a else p[a] * s_ + p[b] * c if k == b else p[k] for k in range(3)]); return [([q(p) for p in P], [q(n) for n in N], C) for P, N, C in L]
+    rx = lambda L, w: rot(L, w, 1, 2); ry = lambda L, w: rot(L, w, 2, 0); rz = lambda L, w: rot(L, w, 0, 1)
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    K1, K2, K3, K4 = (66, 158, 112), (98, 192, 132), (44, 118, 92), (232, 224, 150)   # Haut, hell, dunkel, Bauch
+    MO, MD, G4 = (120, 176, 78), (84, 138, 70), (190, 238, 142)
+    B1, B2, B3, B4 = (146, 104, 72), (114, 78, 60), (182, 138, 96), (212, 176, 128)
+    R1, R2, R3, ZA, ZB, STB = (255, 132, 148), (236, 100, 126), (176, 58, 92), (255, 250, 232), (232, 218, 184), (150, 128, 104)
+    WE, DU, GO, GD, RO, BL = (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58), (236, 96, 92), (120, 196, 240)
+    z = np.random.default_rng(85)
+    zahn = lambda x, y, q, h, r, f=ZA: glatt((x, y, q), (x, y + h, q), r, r * .3, f, 7)
+    # ---- Kopf, Blick nach z. Das Gelenk liegt im Nullpunkt der Kiefer (im Spiel auf Höhe .95 und .9 m hinter der Mitte). Schnauze bei z = 3.7
+    U = [ei((0, -.42, .3), (1.62, .56, 1.1), K1, 20), ei((0, -.45, 1.9), (1.34, .42, 1.75), K1, 20), ei((0, -.62, 1.6), (1.2, .4, 1.9), K4, 16), ei((0, -.2, 1.75), (1.1, .2, 1.6), R3, 16), ei((0, -.13, 1.7), (.74, .2, 1.35), R1, 16), ei((0, -.02, 1.6), (.1, .1, 1.1), R2, 8)]
+    for v in (-1, 1):
+        U += [zahn(v * (1.16 - .3 * (k / 5) ** 2), -.2, .75 + k * .46, .42 - .04 * (k % 2), .17) for k in range(6)]
+        U += [ei((v * 1.16, -.16, 1.5), (.2, .14, 1.4), K2, 10)]
+    U += [zahn(x, -.18, 3.36 - .5 * abs(x), .34, .14) for x in (-.36, 0, .36)]
+    U += [ei((1.5, -.1, .55), (.42, .44, .5), (255, 150, 140), 13), ei((1.62, 0, .62), (.24, .24, .3), (255, 178, 164), 9)]  # die dicke Backe mit Pflaster
+    U += an(ry([kasten((0, 0, 0), (.24, .085, .03), WE), kasten((0, 0, .004), (.085, .24, .03), WE)], 1.2), (1.9, .06, .72))
+    bau('gm_unter', U)
+    O = [ei((0, .22, .25), (1.6, .68, 1.0), K1, 20), ei((0, .16, 1.7), (1.26, .5, 1.7), K1, 20), ei((0, .2, 3.05), (.86, .42, .62), K1, 16), ei((0, .42, 1.3), (.8, .4, 1.7), K2, 15), ei((0, -.02, 1.75), (1.1, .16, 1.62), R2, 16)]
+    O += [glatt((v * .1 - .9 * (v == 0), -.16, .7 + k * .42), (v * .85, -.12, .8 + k * .42), .05, .04, R1, 5) for v in (-1, 1) for k in range(5)]  # Rillen am Gaumen
+    for v in (-1, 1):
+        O += [zahn(v * (1.12 - .32 * (k / 5) ** 2), -.02, .98 + k * .44, -.42 + .05 * (k % 2), .17) for k in range(5)]
+        O += [ei((v * 1.1, .06, 1.5), (.2, .15, 1.45), K2, 10), ei((v * .66, .84, .1), (.5, .46, .5), K1, 14), ei((v * .7, .96, -.12), (.4, .4, .4), K3, 11)]
+        O += [ei((v * .36, .58, 3.16), (.25, .18, .25), K3, 9), ei((v * .36, .63, 3.34), (.12, .1, .08), DU, 7)]
+    O += [zahn(x, -.04, 3.4 - .4 * abs(x), -.34, .14) for x in (-.4, .4)]
+    for x, q, g in ((-.62, 1.55, 1.), (.5, 1.95, .8), (.12, 1.25, .7), (-.2, 2.3, .6)): O.append(ei((x, .62 + .02 * g, q), (.24 * g, .1, .26 * g), (K3, MO)[g < .9], 9))
+    # Krone, ein wenig schief
+    kr = [scheibe(0, .26, .52, .56, GO, GD, 20)] + [glatt((math.sin(w) * .54, .22, math.cos(w) * .54), (math.sin(w) * .62, .62, math.cos(w) * .62), .13, .04, GO, 6) for w in (k * math.tau / 7 for k in range(7))]
+    kr += [kugel((math.sin(w) * .63, .68, math.cos(w) * .63), .08, (RO, BL)[k % 2], 1, 7) for k, w in ((k, k * math.tau / 7) for k in range(7))] + [ei((math.sin(w) * .56, .12, math.cos(w) * .56), (.09, .07, .09), (BL, WE)[k % 2], 7) for k, w in ((k, (k + .5) * math.tau / 7) for k in range(7))]
+    O += an(rz(rx(kr, .1), -.13), (.06, .9, -.32))
+    bau('gm_ober', O)
+    for n, art, g in (('wach', '', .3), ('boese', 'böse', .3), ('zu', 'froh', .38), ('weh', 'schwindlig', .33), ('muede', 'müde', .31)): bau('gm_' + n, augen(.66, .98, .46 + .14 * (n == 'zu'), g, art) + [ei((v * .66, 1.0, .4), (.36, .37, .27), K2, 11) for v in (-1, 1) if n == 'zu'])
+    # ---- Leib: ein Hügel mit Gras, Pilzen und einem Bäumchen, dahinter im Wasser. Und zwei Pranken
+    L = [ei((0, .1, -1.6), (2.0, 1.25, 1.9), K1, 22), ei((0, .55, -1.9), (1.55, 1.05, 1.5), MD, 18), ei((0, .72, -1.8), (1.25, .98, 1.2), MO, 16), ei((0, -.1, -.4), (1.75, .8, 1.1), K1, 18)]
+    L += [glatt((x, .9 + .55 * (1 - abs(x) / 1.4), q), (x * 1.02, 1.5 + .62 * (1 - abs(x) / 1.4), q - .16), .24, .04, (K3, K2)[k % 2], 6) for k, (x, q) in enumerate(((-.95, -1.1), (.95, -1.1), (-1.05, -1.9), (1.05, -1.9), (-.8, -2.6), (.8, -2.6)))]
+    L += [glatt((-.15, 1.5, -1.75), (-.02, 2.35, -1.85), .1, .06, B1, 6), ei((0, 2.55, -1.85), (.46, .42, .46), (96, 190, 92), 11), ei((.24, 2.78, -1.7), (.3, .27, .3), G4, 9), kugel((-.26, 2.5, -1.5), .08, RO, 1, 6), kugel((.3, 2.5, -1.42), .08, RO, 1, 6)]
+    for x, q, g in ((.55, -1.4, 1.), (.72, -1.62, .7)): L += [glatt((x, 1.45, q), (x, 1.75, q), .07 * g, .06 * g, WE, 6), ei((x, 1.75 + .02 * g, q), (.2 * g, .14 * g, .2 * g), RO, 9)]
+    for _ in range(26): w, r = z.uniform(0, 6.28), z.uniform(.2, 1.15); x, q = math.sin(w) * r, -1.8 + math.cos(w) * r; y = .72 + .95 * math.sqrt(max(0, 1 - (r / 1.27) ** 2)); L.append(glatt((x, y, q), (x + z.uniform(-.1, .1), y + .24, q), .04, .01, G4, 4))
+    bau('gm_leib', L)
+    L = [ast((0, .05, -.5), (0, .02, .1), .34, .3, K1, 9), ei((0, 0, .25), (.46, .22, .42), K2, 12)] + [glatt((x, .04, .5), (x * 1.15, .0, .84), .11, .03, ZA, 6) for x in (-.26, 0, .26)]
+    bau('gm_pranke', L)
+    # ---- der wehe Zahn: braunstaubig, mit Loch, pocht
+    bau('gm_zahn', [ei((0, .24, 0), (.36, .34, .34), ZB, 12)] + [ei((x, .52, q), (.17, .15, .17), ZB, 8) for x in (-.15, .15) for q in (-.14, .14)] + [ei((.12, .5, .16), (.15, .15, .14), STB, 8), ei((.13, .54, .24), (.09, .1, .06), DU, 7), ei((-.2, .28, .24), (.12, .1, .07), STB, 7)] + [ei((0, .02, 0), (.46, .12, .44), RO, 12)])
+    # ---- Balken (liegt entlang x, Mitte im Nullpunkt)
+    L = rz([scheibe(-1.0, 2.0, .17, .15, B1, B4, 9)], math.pi / 2) + [glatt((a, .15 * math.cos(w), .15 * math.sin(w)), (b, .155 * math.cos(w), .155 * math.sin(w)), .024, .02, (B2, B3)[k % 2], 4) for k, (a, b, w) in enumerate(((-.8, .3, .3), (-.2, .85, 1.5), (-.9, .1, 2.7), (-.4, .7, 4.), (-.7, .2, 5.2)))]
+    L += [ast((.3, .1, .05), (.44, .34, .08), .05, .035, B2, 5), ei((.48, .4, .08), (.13, .05, .08), MO, 7)]
+    bau('gm_balken', L)
+    # ---- Schwanz, 6 lang nach z, Ansatz im Nullpunkt. Zacken obenauf
+    L = []
+    for k in range(13):
+        t = k / 13; r = .62 * (1 - .82 * t); L += [ei((0, 0, 6.1 * t), (r * 1.05, r, .42), (K1, K2)[k % 2], 12), ei((0, -r * .3, 6.1 * t), (r * .8, r * .78, .36), K4, 9)]
+        L.append(glatt((0, r * .8, 6.1 * t), (0, r * 1.25 + .16, 6.1 * t - .14), .15 * (1 - .5 * t), .03, (K3, MO)[k % 2], 5))
+    bau('gm_schwanz', L)
+    # ---- Die Rolle: der ganze König als Baumstamm, 2 lang entlang z, das Spiel zieht ihn in die Länge
+    L = rx([scheibe(-.86, 1.6, .86, .9, K1, K2, 20)], math.pi / 2)
+    L += [([np.array((p[0] * .97, p[1] * .97 - .1, p[2] * .92)) for p in P], N, C) for P, N, C in rx([scheibe(-.86, 1.6, .84, .86, K4, K4, 18)], math.pi / 2)]
+    for k in range(9): v = -1.4 + k * .35; L += [glatt((math.sin(v) * .86, math.cos(v) * .86, q), (math.sin(v) * 1.02, math.cos(v) * 1.02, q), .1, .04, (K3, MO)[(k + j) % 2], 5) for j, q in enumerate((-.7, -.42, -.14, .14, .42))]
+    L += [ei((0, 0, -.9), (.62, .62, .14), K3, 14), ei((.3, .72, -.3), (.34, .22, .16), MO, 9), ei((-.4, .66, .2), (.36, .22, .14), MD, 9)]
+    bau('gm_stamm', L)
+    L = [ei((0, 0, .2), (.92, .84, .5), K1, 16), ei((0, -.1, .85), (.72, .5, .9), K1, 15), ei((0, -.3, .8), (.62, .36, .8), K4, 13), ei((0, .2, 1.5), (.46, .3, .3), K2, 11)] + [ei((v * .22, .42, 1.62), (.1, .09, .06), DU, 6) for v in (-1, 1)] + augen(.4, .62, .5, .24, 'schwindlig')
+    L += [zahn(v * (.62 - .06 * k), -.04, .7 + k * .28, -.2, .08) for v in (-1, 1) for k in range(4)]
+    bau('gm_rollkopf', L)
+    # ---- Was er verschluckt hat: Stiefel, Badewanne, Wecker (jeder etwa 1 m)
+    bau('gm_stiefel', [ast((0, .3, -.18), (0, .95, -.2), .24, .27, (206, 132, 78), 10), ei((0, .2, .1), (.27, .22, .46), (206, 132, 78), 12), ei((0, .05, .08), (.3, .08, .52), B2, 11), ei((0, 1.02, -.2), (.31, .1, .31), WE, 11), ei((0, .06, -.32), (.2, .1, .14), B2, 8)] + [glatt((-.16, .5 + .16 * k, .06 - .03 * k), (.16, .56 + .16 * k, .06 - .03 * k), .03, .03, GO, 4) for k in range(3)])
+    bau('gm_wanne', [scheibe(.16, .5, .42, .56, WE, WE, 20), scheibe(.62, .07, .6, .62, (226, 222, 236), (226, 222, 236), 20), scheibe(.68, .02, .5, .5, BL, (166, 224, 250), 18), glatt((0, .6, -.5), (0, 1.0, -.44), .05, .05, GO, 6), glatt((0, 1.0, -.44), (0, .96, -.2), .05, .04, GO, 6)] + [ei((x * .34, .08, q * .34), (.12, .12, .12), GO, 7) for x in (-1, 1) for q in (-1, 1)] + [kugel((x, .76, q), r, (240, 250, 255), 1, 7) for x, q, r in ((.2, .1, .17), (-.14, .22, .13), (-.2, -.14, .16), (.06, -.06, .12))] + [ei((.22, .86, -.2), (.13, .11, .16), GO, 8), kugel((.22, 1.0, -.09), .09, GO, 1, 7), ei((.22, .99, .02), (.05, .03, .06), (240, 130, 60), 5)])
+    L = rx([scheibe(-.18, .36, .5, .5, (240, 120, 110), WE, 20)], math.pi / 2); L = an(L, (0, .62, 0)) + [ei((v * .3, 1.16, 0), (.2, .14, .18), GO, 9) for v in (-1, 1)] + [glatt((v * .28, .2, 0), (v * .42, 0, 0), .07, .05, GD, 6) for v in (-1, 1)] + [glatt((0, .62, .2), (0, .94, .2), .035, .02, DU, 4), glatt((0, .62, .2), (.22, .54, .2), .035, .02, DU, 4), kugel((0, 1.22, 0), .08, GD, 1, 6)]
+    bau('gm_wecker', L)
+    # ---- Wasserstrahl, 1 lang nach z; das Spiel zieht ihn
+    bau('gm_strahl', rx([([np.array(p) for p in P], N, C) for P, N, C in [scheibe(0, 1, .34, .46, (150, 214, 250), (214, 242, 255), 14)]], math.pi / 2) + [glatt((math.cos(w) * .3, math.sin(w) * .3, 0), (math.cos(w + .8) * .46, math.sin(w + .8) * .46, 1), .07, .1, WE, 5) for w in (.3, 2.4, 4.5)])
+    # ---- Das Maul von innen (Platz 22 mal 13, Mitte im Nullpunkt). Rechts der Schlund, links die Lippe mit den Schneidezähnen
+    HX, HZ = 11., 6.5
+    P, N, C = [], [], []
+    def eck(e, f, n):
+        for q in (0, 1, 2), (0, 2, 3):
+            v = np.cross(np.array(e[q[1]], float) - e[q[0]], np.array(e[q[2]], float) - e[q[0]])
+            if np.dot(v, n) < 0: q = q[::-1]
+            for i in q: P.append(np.array(e[i], float)); N.append(np.array(n, float) / np.linalg.norm(n)); C.append(tuple(int(c) for c in f[i]) + (255,))
+    mix = lambda a, b, t: tuple(x + (y - x) * t for x, y in zip(a, b))
+    NX, NZ = 34, 20
+    def far(x, q): return mix(R3, (92, 30, 66), max(0, (x - 6) / 6) * .7)  # der Boden, dunkler nach hinten
+    for i in range(NX):
+        for k in range(NZ):
+            x0, x1, q0, q1 = (-HX - 1 + (2 * HX + 2) * (i + d) / NX for d in (0, 1)), None, None, None
+            x0, x1 = x0; q0, q1 = -HZ - .6 + (2 * HZ + 1.2) * k / NZ, -HZ - .6 + (2 * HZ + 1.2) * (k + 1) / NZ
+            eck([(x0, .03, q0), (x1, .03, q0), (x1, .03, q1), (x0, .03, q1)], [far(x0, q0), far(x1, q0), far(x1, q1), far(x0, q1)], (0, 1, 0))
+    def oval(mx, rx_, rq, y, ringe, n=72):  # glatte Zunge: Ringe eines runden Rechtecks, (Anteil, Farbe) von innen nach außen
+        rund = lambda t, w: (mx + rx_ * t * math.copysign(abs(math.cos(w)) ** .5, math.cos(w)), y, rq * t * math.copysign(abs(math.sin(w)) ** .5, math.sin(w)))
+        tief = lambda c, x: mix(c, (120, 40, 76), max(0, (x - 6) / 6) * .7)
+        for (t0, c0), (t1, c1) in zip(ringe, ringe[1:]):
+            for i in range(n):
+                w0, w1 = math.tau * i / n, math.tau * (i + 1) / n
+                e = [rund(t0, w0), rund(t1, w0), rund(t1, w1), rund(t0, w1)]
+                eck(e, [tief(c, p[0]) for c, p in zip((c0, c1, c1, c0), e)], (0, 1, 0))
+    oval(.6, 9.4, 3.9, .05, [(0, R1), (.5, R1), (.86, R1), (.95, mix(R1, R3, .35)), (1, R3)])
+    oval(.2, 7.4, .34, .07, [(0, mix(R1, R2, .8)), (.4, mix(R1, R2, .7)), (1, R1)], 40)
+    L = [(P, N, C)]
+    for _ in range(46): x, q = z.uniform(-7.6, 6.5), z.uniform(-3, 3); L.append(ei((x, .02, q), (.16, .05, .13), (255, 164, 176), 6))  # Geschmacksknospen
+    for v in (-1, 1):
+        L += [ei((-9.6 + k * 1.62, .1, v * (HZ + .45)), (1.05, .5 + .06 * (k % 2), .62), (R1, (255, 150, 164))[k % 2], 11) for k in range(13)]  # Zahnfleisch
+        L += [ei((-10.6 + k * 1.9, .05, v * (HZ + 1.75)), (1.4, .95, .95), (K1, K2)[k % 2], 12) for k in range(13)]                            # Lippe
+        L += [glatt((-9.8 + k * 1.9, .8, v * (HZ + 1.9)), (-9.8 + k * 1.9, 1.35, v * (HZ + 2.1)), .22, .05, K3, 5) for k in range(12)]
+    L += [ei((-HX - 1.0 - .7 * math.cos(w), .05, math.sin(w) * 7.2), (.95, .85, 1.3), (K1, K2)[k % 2], 12) for k, w in ((k, -1.35 + k * .3) for k in range(10))]
+    L += [zahn(-HX - .45 - .5 * math.cos(q * .22), 0, q, .72, .34) for q in (-3.6, -1.2, 1.2, 3.6)]
+    # der Schlund: ein hoher Bogen, innen dunkel, darüber der Oberkiefer
+    for r, f, x, h, vor in ((7.6, K1, 1.7, 5.4, 0), (6.6, R1, 1.2, 4.7, .75), (5.6, R2, .9, 4.1, 1.15), (4.2, R3, .6, 3.3, 1.55), (3.0, (92, 30, 66), .4, 2.5, 1.85)): L.append(([p if p[1] > 0 else np.array((p[0], 0, p[2])) for p in ei((HX + 2.3 - vor, 0, 0), (x, h, r), f, 22)[0]], *ei((0, 0, 0), (x, h, r), f, 22)[1:]))
+    bau('gm_maul', L)
+    bau('gm_zapf', [ei((0, -.5, 0), (.2, .6, .2), R1, 9), kugel((0, -1.05, 0), .3, R1, 1, 9), ei((-.1, -.98, .1), (.1, .1, .1), (255, 190, 200), 6)])
+    # Backenzahn zum Putzen, 1,5 breit; und was darauf klebt
+    bau('gm_backzahn', [ei((0, .45, 0), (.78, .62, .5), ZA, 16)] + [ei((x, .92, q), (.36, .24, .25), ZA, 10) for x in (-.36, .36) for q in (-.2, .2)] + [ei((-.34, .72, .36), (.13, .2, .08), WE, 7)])
+    bau('gm_dreck', [ei((x, y, q), (a, b, c), f, 9) for x, y, q, a, b, c, f in ((-.32, .98, .1, .42, .22, .34, STB), (.36, .9, -.05, .4, .26, .38, (170, 146, 116)), (0, .5, .38, .56, .34, .18, (170, 146, 116)), (0, .5, -.38, .56, .34, .18, STB), (.6, .46, .08, .24, .34, .32, STB), (-.6, .4, -.06, .24, .32, .34, (170, 146, 116)))] + [kugel(q, .11, f, 1, 6) for q, f in (((.1, 1.14, .1), (255, 150, 190)), ((-.4, 1.16, -.1), BL), ((.46, 1.12, .12), GO), ((.2, .6, .56), (190, 238, 142)), ((-.3, .52, .56), RO))])
+    bau('gm_buerste', [glatt((0, 0, -.9), (0, .1, .1), .06, .07, BL, 7), kasten((0, .1, .34), (.12, .06, .3), BL)] + [kasten((x, .24, .12 + k * .11), (.045, .1, .04), WE if k % 2 else (190, 238, 142)) for x in (-.06, .06) for k in range(5)])
+    # Tuba, 2 m hoch: Trichter nach oben, Windungen, Staub in den Rohren
+    L = [scheibe(1.35, .7, .34, .95, GO, GD, 20), scheibe(2.03, .05, .97, .97, (255, 226, 140), (255, 226, 140), 28)] + [scheibe(2.08 + k * .004, .003, r, r, f, f, 24) for k, (r, f) in enumerate(((.84, (226, 164, 54)), (.66, (188, 122, 44)), (.46, (140, 84, 38)), (.27, (84, 50, 34))))] + [glatt((0, .3, 0), (0, 1.4, 0), .3, .33, GO, 12)]
+    for r, y, q, d in ((.62, .75, .1, .15), (.44, .7, .28, .11)):
+        for k in range(16): a, b = k * math.tau / 16, (k + 1) * math.tau / 16; L.append(glatt((math.sin(a) * r, y + math.cos(a) * r, q), (math.sin(b) * r, y + math.cos(b) * r, q), d, d, (GO, (255, 218, 120))[k % 2], 7))
+    L += [glatt((x, .7, .5), (x, 1.15, .5), .08, .08, GD, 7) for x in (-.18, 0, .18)] + [kugel((x, 1.2, .5), .09, WE, 1, 6) for x in (-.18, 0, .18)] + [glatt((-.6, 1.0, .1), (-.95, 1.25, .35), .06, .05, GO, 6), ei((-1.0, 1.28, .38), (.12, .1, .12), GD, 7)]
+    bau('gm_tuba', L)
+    # Der Putzvogel vom Nil, wippt am Rand und zeigt auf den nächsten Zahn (Blick und Schnabel nach z)
+    bau('gm_vogel', [ei((0, .42, 0), (.24, .24, .34), WE, 11), ei((0, .5, -.1), (.26, .18, .32), (90, 110, 150), 10), kugel((0, .74, .24), .19, WE, 1, 9), ei((0, .84, .2), (.18, .09, .2), DU, 8), glatt((0, .72, .4), (0, .7, .78), .05, .015, (240, 130, 60), 5), ei((0, .5, -.45), (.12, .04, .2), DU, 7)] + [glatt((v * .09, .2, 0), (v * .1, 0, .04), .025, .025, (240, 130, 60), 4) for v in (-1, 1)] + [kugel((v * .15, .77, .33), .045, DU, 1, 6) for v in (-1, 1)])
+    # Spülwelle, 13 lang entlang z, läuft nach -x
+    P, N, C = [], [], []
+    W = [(1.6, 0, (70, 150, 220)), (.9, .55, (96, 180, 236)), (.25, 1.0, (150, 214, 250)), (-.2, 1.12, (250, 254, 255)), (-.5, .92, (250, 254, 255)), (-.32, .6, (120, 200, 244)), (-.45, 0, (84, 164, 226))]
+    for k in range(26):
+        q0, q1 = -6.6 + k * 13.2 / 26, -6.6 + (k + 1) * 13.2 / 26; h0, h1 = (1 + .12 * math.sin(q * 2.1) for q in (q0, q1))
+        for (xa, ya, fa), (xb, yb, fb) in zip(W, W[1:]): eck([(xa, ya * h0, q0), (xa, ya * h1, q1), (xb, yb * h1, q1), (xb, yb * h0, q0)], [fa, fa, fb, fb], (yb - ya, -(xb - xa), 0))
+    bau('gm_welle', [(P, N, C)] + [ei((-.42 + z.uniform(-.1, .1), 1.02 + .1 * math.sin(q * 2.1), q), (.2, .16, .26), WE, 7) for q in np.arange(-6.4, 6.5, .52)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); sturm()

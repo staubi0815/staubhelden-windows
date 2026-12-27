@@ -183,8 +183,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 52;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 53;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1283,8 +1283,8 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 19;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 20;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Arena: Diese Regel gilt nur für eine Welle
@@ -1630,6 +1630,34 @@ struct Knarz {
     bool wurm = false;
     bool innen = false, ruecken = false;          // in der Stube, der Wecker liegt auf dem Rücken
     float kipp = 0, seite = 1;                    // so schief ist die Stube, 1 = alles rutscht nach rechts
+};
+// 8-5, grossmaul.cpp und zaehne.cpp
+enum { GM_ZU, GM_AUF, GM_KLEMMT, GM_GURGELT };
+constexpr float GM_LANG = 26, GM_QUER = 17, GM_GREIFT = 2.1f, GM_NIMMT = 1.6f, ZP_LANG = 22, ZP_QUER = 13, ZP_GREIFT = 1.9f, ZP_ZIEHT = 3.4f;
+constexpr int ZP_ZAEHNE = 10;
+struct GmBalken {
+    V2 pos;
+    int wer = -1, neu = 0;  // wer ihn trägt. neu: so lange dauert es, bis der nächste angeschwemmt wird
+};
+struct Grossmaul {
+    int maul = GM_ZU, klemmt = -1, lose = 0, holz = 0, holzLang = 1;  // klemmt: wer den Balken hält, -1 das Glühwürmchen
+    bool hielt = false;
+    std::array<GmBalken, 2> balken;
+    int platz = 0, naechster = 0, taucht = 0;                         // 0 rechts, 1 hinten, 2 links
+    float tief = 0;                                                   // 1: ganz unter Wasser
+    int geduld = 0, male = 0, seit = 0, biss = 0, hicks = 0;          // seit: Angriffe ohne offenes Maul
+    float seite = 1, fegt = 1, schwenkt = 1;
+    int fegtT = 0, fegtAb = 1;
+    V2 zielt;
+};
+struct Zahnputz {
+    std::array<bool, 4> nass{};  // von dieser Welle schon erwischt
+    std::array<float, ZP_ZAEHNE> schmutz{};                           // 1 ganz staubig, 0 blank. 0 bis 4 oben, 5 bis 9 unten
+    std::array<int, 4> putzt{-1, -1, -1, -1};
+    std::array<bool, 4> zieht{};
+    int t = 0, soll = 0, da = 0, neu = 0, welle = 0, takt = 0, lang = 1, fertig = 0, gesehen = 0;
+    float zug = 0;                                                    // 1: die Tuba ist heraus
+    bool offen = false;                                               // er macht „Aaaa"
 };
 struct Sturm {
     SW z = SW::Ruhe;
@@ -2108,6 +2136,10 @@ struct Gefahr {
     bool zeigt = false;           // nur die Fläche am Boden, den Schaden macht etwas anderes
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
     bool sessel = false;          // 8-3: ein Sessel rutscht vorbei, drüberspringen geht
+    bool stamm = false;           // 8-5: König Großmaul rollt wie ein Baumstamm, ebenso
+    bool hicks = false;           // 8-5: etwas Verschlucktes fliegt aus seinem Maul
+    bool strahl = false;          // 8-5: Zeiger, aber aus Wasser
+    float lang = 0;               // Bahn mit Läufer: halbe Länge in Laufrichtung, 0 = so lang wie breit
     float luecke = 0;             // Ring: halber Winkel der Lücke, ihre Mitte zeigt nach nach
     float loch = 0;               // Zeiger: so weit außen ist die Lücke
     bool wechselt = false;        // Zeiger: geht zwischendurch ein Stück zurück
@@ -2752,6 +2784,8 @@ enum class EA : uint16_t {
     StapfKommt, StapfTritt, StapfPlatt, StapfGaehnt,  // wert: Tritt 0 links 1 rechts, Platt: -1 ein Gegner, sonst Held
     KzHebt, KzStampft, KzSteckt, KzMuede, KzSchlaeft, KzLos, KzWackelt, KzFasst, KzBeide, KzZieht, KzHilft, KzWach, KzSitzt, KzWecker, KzSchuettelt, KzGeht, KzTapp,  // wert = Fuß, Fasst: Held, Schläft: nach = so viele von wie vielen
     KzHinein, KzHuepft, KzPlumps, KzRuecken, KzHoch, KzZeiger, KzTick, KzKippt, KzSessel, KzRuht,  // wert = der wievielte, Kippt: Richtung
+    GmBlubbert, GmTaucht, GmNimmt, GmLegt, GmBalkenDa, GmAuf, GmFrueh, GmKlemmt, GmKnackt, GmSchnapp, GmHilft, GmHaps, GmKaut, GmRollt, GmRumpelt, GmHebt, GmFegt, GmHicks, GmGurgelt, GmSpritzt,  // wert = Held. Schnapp: 1 = der Balken ist durch
+    ZpRunde, ZpPutzt, ZpBlank, ZpKlebt, ZpSpuelt, ZpNass, ZpAaa, ZpMmm, ZpZieht, ZpKneift, ZpPlopp,  // Zähneputzen. wert = Held, Blank: nach.x = Zahn, Klebt: wert = Zahn
     EchoBeginnt, EchoVor, EchoIhr, EchoJa, EchoNein, EchoHoer, EchoRunde, EchoHilft,  // Ort = Stein. Vor: wert = Stein, nach = der wievielte von wie vielen. Ja und Nein: wert = Held oder -1, nach = Stein, der wievielte
     KroeteBlaeht, KroeteZunge, KroeteSchluckt, KroeteZieht, KroeteKegelt, KroeteRuelpst,  // wert = Kröte, Zunge: nach = Spitze. Zieht und Kegelt: wert = Held, nach.x = Kröte
     BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
@@ -2933,6 +2967,16 @@ struct Welt {
     std::vector<Irr> irr;
     std::array<KnLeib, 4> leib{};
     Nebellampe nb;
+    // grossmaul.cpp und zaehne.cpp
+    Grossmaul gross;
+    Zahnputz zaehne;
+    V2 gmOrt(int platz) const, gmSchaut(int platz) const, gmMund() const, gmLiegt(int k) const;
+    int gmTraegt(int i) const, gmBalkenBei(int i) const;
+    bool gmGlaenzt() const, gmComputer(int i, float koennen, Eingabe& e) const, huepftWeg(int i, float k, Eingabe& e) const;
+    bool zpLaeuft() const, zpTubaRunde() const, zpComputer(int i, float koennen, Eingabe& e) const;
+    V2 zpZahn(int k) const, zpTuba() const;
+    float zpWelle() const;
+    int zpStaubig() const;
     // quaken.cpp
     std::vector<Quaktor> quak;  // so viele wie zwei
     Sumoblatt sumo;
@@ -3931,6 +3975,9 @@ private:
     void mumie(int i, int ziel, float weit), mumieSagtAn(int i), mumienTakt();  // pyramide.cpp
     void teichTakt(), wippeTakt(int k), kroko(int i, int ziel, float weit), krokoSagtAn(int i), krokoTakt();  // moor.cpp
     bool teichHeld(int i), krokoHeld(int i, const Eingabe& e, bool neuY);
+    void gmStarten(), gmLegt(int i, bool faellt), gmKlemmt(int i), gmSchnapp(bool bricht), gmTakt(), gmLauert(), gmDreht(V2 zu, float wie), gmTreffer(float& f);  // grossmaul.cpp
+    bool gmHeld(int i, const Eingabe& e, bool neuY), gmAngriff(), zpHeld(int i, const Eingabe& e), zpSpiel();
+    void zpStarten(), zpRunde(), zpSchleim(int i);  // zaehne.cpp
     void echoWuerfeln(int k), echoTakt(int k), echoDrueckt(int k, int s, int held);  // quaken.cpp
     bool echoHeld(int i, bool neuY), kroeteTreffer(int i, int held, V2 richtung, Ha art), bsTreffer(int i, int schaden, V2 richtung, int held, Ha art), bsSpiel();
     void kroete(int i, int ziel, float weit), kroeteSagtAn(int i), kroeteRollt(int i), bsStarten(), bsRunde(), bsKroete(int i, int ziel, float weit), bsSprung(int i);
