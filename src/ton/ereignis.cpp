@@ -187,11 +187,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 if (e.nach.x > 0) s(K::FellGross, .9f, .8f);
                 break;
             case EA::PfahlWelle:
-                s(e.nach.x == DONNER   ? K::Donner
-                  : e.nach.x == WIRBEL ? K::Sog
-                  : e.nach.x == MUT    ? K::Mut
-                                       : K::FellGross,
-                  .75f, z);
+                s(e.nach.x == DONNER ? K::Donner
+                  : e.nach.x == HERZ ? K::Heilung : K::Mut,
+                  e.nach.x == HERZ ? .4f : .75f, z);
                 break;
             case EA::Kuppel:
                 s(K::Kuppel, .8f);

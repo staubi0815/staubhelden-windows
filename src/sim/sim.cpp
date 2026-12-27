@@ -35,6 +35,7 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
             auto& p = sp[i];
             p.aktiv = true;
             p.held = Held(helden[i]);
+            if (p.held == Held::Schnitzer) p.gelernt = true, p.herzVorrat = int(w.k.herz_vorrat);
             p.maxLeben = p.leben = w.held[helden[i]].leben;
             p.pos = {-3.f + i * 2.f, 4.f};
             p.blick = {0, -1};
@@ -611,7 +612,7 @@ void Welt::neuerVersuch() {
         if (sp[i].aktiv) {
             sp[i].z = SZ::Frei, sp[i].voll = false, sp[i].ladung = 0, sp[i].wiederAuf = 0;
             sp[i].rettung = 0, sp[i].rettet = sp[i].oeffnet = -1;
-            sp[i].leben = sp[i].maxLeben;
+            sp[i].leben = sp[i].maxLeben, sp[i].herzVorrat = int(w.k.herz_vorrat), sp[i].herzUhr = 0;
             sp[i].schutz = 120, sp[i].gleit = {};
             sp[i].pos = feldMitte() + V2{-3.f + i * 2.f, 4.f};
         }
@@ -829,7 +830,7 @@ void Welt::auswahlStarten() {
             p.angebot = {0, 1, 2}, p.gewaehlt = pfadRat(int(&p - sp.data())) < 0, p.zeiger = 0;
             while (p.zeiger < PFADE - 1 && p.pfad[size_t(p.zeiger)] >= PFAD_STUFEN) p.zeiger++;
         } else {
-            p.gewaehlt = false, p.zeiger = 0;
+            p.gewaehlt = false, p.zeiger = 0, p.neuWeg = !p.gelernt;
             p.angebot = {int(Vb::Laden), int(Vb::Abwehr), int(spielerzahl() > 1 ? Vb::Team : Vb::Herz)};
         }
         p.laeuft = p.halten = p.rennt = p.voll = false;

@@ -24,7 +24,7 @@ struct Platz {
 };
 constexpr int WEGE = HELDEN * RICHTUNGEN;
 static const char* WN[WEGE] = {"Klinge", "Hammer", "Waechterin", "Feuer",  "Eis",    "Licht",
-                               "Scharf", "Netze",  "Bomben",     "Donner", "Wirbel", "Mut", "Werfer", "Schelm", "Kegler"};
+                               "Scharf", "Netze",  "Bomben",     "Donner", "Herz", "Kraft", "Werfer", "Schelm", "Kegler"};
 static Platz variante(int v) { return {v / 3, v % 3}; }
 
 static Summe spiele(int st, float k, int runden, const std::function<std::array<Platz, 4>(int)>& wer, int vb = -1) {

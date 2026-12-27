@@ -223,7 +223,7 @@ static void bildSpeichern(const char* name) {
     UnloadImage(im);
 }
 static void richte(Welt& w, std::array<int, 4> wahl) {  // Richtungen vorgeben, für Bilder und Messung
-    for (int i = 0; i < 4; i++) w.sp[i].gelernt = wahl[i] >= 0, w.sp[i].wahl = std::max(0, wahl[i]);
+    for (int i = 0; i < 4; i++) w.sp[i].gelernt = wahl[i] >= 0 || w.sp[i].held == Held::Schnitzer, w.sp[i].wahl = std::max(0, wahl[i]);
 }
 static void rechne(Welt& w, int takte, float k = .6f) {
     for (int t = 0; t < takte; t++) {
@@ -2122,7 +2122,7 @@ static int bilder() {
         for (int n = 0; n < 12; n++) w.erzeuge(Art(n % 5 == 4), {-3.5f + n % 6 * 1.4f, -2.f + n / 6 * 3.f});
         rechne(w, 60);
         for (int t = 0; t < 900 && !(w.pf[0].lebt && w.pf[1].lebt && w.pf[0].schlag == 9); t++) rechne(w, 1, .9f);
-        zeige(w, art == 0 ? "11-tamo-donner" : art == 1 ? "12-tamo-wirbel" : "13-tamo-mut");
+        zeige(w, art == 0 ? "11-tamo-donner" : art == 1 ? "12-tamo-herz" : "13-tamo-kraft");
     }
     {  // Riesentotem mitten im Kampf, alle vier stehen darin
         w.starte(werte, Stufe::Mittel, {3, 0, 1, 2}, 11);
@@ -2454,6 +2454,48 @@ static int wegeBilder() {
                 for (int wann : {3, 12, 24, 44}) if (seit == wann) zeige("wege-sturz" + std::to_string(wahl) + "-" + std::to_string(wann));
                 seit++;
             } else if (t == 42) zeige("wege-sturz" + std::to_string(wahl) + "-0");
+        }
+    }
+    return 0;
+}
+// Tamos drei Totems: klein nebeneinander, dann jedes in groß, dazu der Wechsel mitten im Kampf
+static int totemBilder() {
+    Einstellung e;
+    static Welt w;
+    auto zeige = [&](const std::string& n) {
+        viewKamera(w, true);
+        zweimal(n.c_str(), [&] { viewZeichne(w, e, true); });
+        printf("%s: %d Dreiecke, %d Aufrufe\n", n.c_str(), viewDreiecke, viewAufrufe);
+    };
+    waehle("1-1");
+    viewBuehne(&plan);
+    for (int i = 0; i < 4; i++) viewArt[i] = 1;
+    for (int s = 0; s < 4; s++) {
+        w.starteLevel(werte, plan, Stufe::Mittel, {3, 0, 1, 2}, 5);
+        const V2 m = plan.kampf[0].f.mitte(), ORT[4] = {{0, 1.6f}, {-2.4f, .4f}, {2.4f, .6f}, {.4f, 3.4f}};
+        for (int t = 0; t < 900 && (w.kampf < 0 || w.wellenPause > 0); t++) {
+            for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = m + ORT[i];
+            w.tick({});
+        }
+        w.warteschlange.clear();
+        for (auto& g : w.ge) g.lebt = false;
+        for (int n = 0; n < 6; n++)
+            if (const int g = w.erzeuge(n == 2 ? Art::Krieger : Art::Knochling, m + V2{-4.f + 1.6f * n, -2.4f - .7f * (n % 2)}); g >= 0) w.ge[size_t(g)].leben = w.ge[size_t(g)].maxLeben = 400;
+        for (auto& p : w.sp) p.leben = p.maxLeben / 2, p.energie = 100;
+        w.sp[0].wahl = s < 3 ? s : 0;
+        viewEreignisse(w), viewKamera(w, true);
+        for (int t = 0; t < 190; t++) {
+            std::array<Eingabe, 4> in{};
+            for (int i = 0; i < 4; i++) {
+                auto& p = w.sp[size_t(i)];
+                p.pos = m + ORT[i], p.schutz = 9;
+                in[size_t(i)].angriff = i ? t % 40 < 3 && s < 3 : s < 3 ? t % 34 < 3 && t > 70 : t % 30 < 3;
+            }
+            if (s < 3) in[0].spezial = t < 3;
+            else in[0].kreuz = t == 60 || t == 130 ? 2 : -1;
+            w.tick(in), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+            for (int wann : {24, 68, 84, 110, 138, 170})
+                if (t == wann) zeige(std::string("totem-") + (s == 0 ? "donner-" : s == 1 ? "herz-" : s == 2 ? "kraft-" : "wechsel-") + std::to_string(wann));
         }
     }
     return 0;
@@ -2840,7 +2882,7 @@ static int titelBilder() {
 int main(int c, char** v) {
     if (const char* pr = getenv("STAUB_PROBEN")) viewProben = atoi(pr);
     bool willBilder = false, willMessung = false, willAblauf = false, amZiel = false, willKarte = false,
-         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTitel = false;
+         willWesen = false, willDorf = false, willSpiele = false, willLauf = false, willWege = false, willTotem = false, willTitel = false;
     int abPlatz = 0, willArena = 0, willBoss = -1, willWert = -1;
     std::string willLevel, nurAblauf;
     for (int i = 1; i < c; i++) {
@@ -2851,6 +2893,7 @@ int main(int c, char** v) {
         willSpiele |= !strcmp(v[i], "--spielbilder");
         willLauf |= !strcmp(v[i], "--kraftlauf");
         willWege |= !strcmp(v[i], "--wege");
+        willTotem |= !strcmp(v[i], "--totem");
         if (!strcmp(v[i], "--arena")) willArena = i + 1 < c ? std::max(1, atoi(v[i + 1])) : 1;
         if (!strcmp(v[i], "--wertung")) willWert = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
         if (!strcmp(v[i], "--bosse")) willBoss = i + 1 < c ? std::max(0, atoi(v[i + 1])) : 0;
@@ -2917,6 +2960,7 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWege) return wegeBilder();
+    if (willTotem) return totemBilder();
     if (willArena) return arenaBilder(willArena);
     if (willBoss >= 0) return bossBilder(willBoss);
     if (willWert >= 0) return wertBilder(willWert);

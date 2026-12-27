@@ -562,6 +562,14 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         }
     }
     bool ritter = p.held == Held::Ritter, magier = p.held == Held::Magier, tamo = p.held == Held::Schnitzer, klapper = p.held == Held::Klapper;
+    if (tamo && k > .25f && !w.ruhig()) {  // erst Donner, dann Kraft daneben. Ist jemand angeschlagen, das Herz
+        bool weh = false, da[3] = {};
+        for (auto& q : w.sp) weh |= q.aktiv && q.z != SZ::Blase && q.leben * 10 <= q.maxLeben * 6 && laenge(q.pos - p.pos) < 8;
+        for (auto& q : w.pf)
+            if (q.lebt && q.besitzer == i && laenge(q.pos - p.pos) < w.w.k.pfahl_weit) da[q.sorte] = true;
+        const int will = weh && p.herzVorrat > 1 ? HERZ : !da[DONNER] || w.spielerzahl() < 2 ? DONNER : !da[KRAFT] ? KRAFT : p.wahl == HERZ ? DONNER : p.wahl;
+        if (p.wahl != will && w.takt % 12 < 3) e.kreuz = 2;
+    }
     // Ziel: das nächste, wer besser spielt, nimmt vorbereitete Gegner zuerst
     int z = -1;
     float best = 1e9f, weit = 0;

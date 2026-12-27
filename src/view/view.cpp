@@ -754,6 +754,7 @@ static Texture2D lade(const char* n, bool kachel = false) {
 // Baut die Kulisse aus den begehbaren Flächen: Weg, Büsche am Rand, Bäume dahinter. Ohne Plan entsteht die Arena.
 static void leeren();
 static bool pfahlTipp = false;  // einmal je Spiel sagen, was man mit Tamos Totems macht
+static bool wechselTipp = false;  // und einmal, dass Tamo sie mitten im Kampf wechselt
 static std::array<int, 4> totemRufe{}, totemHiebe{};  // wie oft schon getrommelt oder draufgehauen: Dann wissen sie es
 static bool seilTipp = false, steinTipp = false, ballTipp = false,
             pfefferTipp = false;  // ebenso Seil, Stein und Billard
@@ -1616,7 +1617,7 @@ static void leeren() {  // nichts aus dem letzten Spiel bleibt stehen
     kfLeeren(), wgLeeren();
     meldungZeit = kreisZeit = 0;
     bannerZeit = 0;
-    torBrach = pfahlTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
+    torBrach = pfahlTipp = wechselTipp = seilTipp = ballTipp = steinTipp = pfefferTipp = false;
     for (bool& b : staubWeg) b = false;
 }
 static float zf() { return float(GetRandomValue(0, 1000)) / 1000.f; }
@@ -1634,7 +1635,7 @@ static Color tief(El e) {  // satte Farbe, die auch auf heller Wiese auffällt
 }
 static struct Knall { V2 o; El el = El::Kein; float r = 0; int t = 99; } knalls[8];  // Explosionen als feste, schnell wachsende Kugel
 static int symbolWahl(const Spieler& p) {
-    static const int M[HELDEN][3] = {{0, 1, 2}, {3, 4, 5}, {11, 7, 6}, {25, 26, 27}, {37, 38, 39}}, ANFANG[HELDEN] = {0, 23, 22, 24, 37};
+    static const int M[HELDEN][3] = {{0, 1, 2}, {3, 4, 5}, {11, 7, 6}, {25, 21, 27}, {37, 38, 39}}, ANFANG[HELDEN] = {0, 23, 22, 24, 37};
     return p.gelernt ? M[int(p.held)][p.wahl] : ANFANG[int(p.held)];
 }
 static int symbolAngriff(const Spieler& p) {  // Netz und Bombe liegen auf B, mit A schießt Finn weiter mit dem Bogen
@@ -1991,8 +1992,17 @@ void viewEreignisse(const Welt& w) {
                 plus(FA::Stern, e.pos, .9f, .5f, 50, {255, 240, 150, 255}, {0, .05f, 0});
                 break;
             case EA::Wechsel:
+                if (w.sp[size_t(e.wert)].held == Held::Schnitzer) {
+                    if (w.sp[size_t(e.wert)].computer) break;  // der schaltet oft um, das würde nur flackern
+                    wechselTipp = true;
+                }
                 wechselZeit[int(e.wert)] = 45;
                 ringZeit[int(e.wert)] = 50;
+                if (const auto& p = w.sp[size_t(e.wert)]; p.held == Held::Schnitzer) {
+                    static const char* N[3] = {"Donner!", "Herz!", "Kraft!"};
+                    std::erase_if(worte, [&](auto& t) { return t.t == N[0] || t.t == N[1] || t.t == N[2]; });
+                    worte.push_back({N[p.wahl], p.pos, 0, pfahlFarbe(p.wahl)});
+                }
                 break;
             case EA::Sprung: {
                 const int k = std::clamp(int(e.wert), 0, 3);
@@ -2163,16 +2173,19 @@ void viewEreignisse(const Welt& w) {
                     pfahlTipp = true, melden("Haut alle auf das Totem!", {255, 238, 170, 255}, 200);
                 wackel = std::max(wackel, e.nach.x > 0 ? .5f : .15f);
                 if (e.nach.x > 0) {  // das Riesentotem wächst aus dem Boden
-                    plus(FA::Ring, e.pos, .07f, w.w.k.pfahl_radius * w.w.k.totem_gross, 24, {150, 255, 170, 255});
+                    plus(FA::Ring, e.pos, .07f, w.w.k.pfahl_radius * w.w.k.totem_gross, 24, pfahlFarbe(int(e.nach.z)));
                     plus(FA::Funke, e.pos, 1.2f, 3.4f, 14, {255, 246, 200, 255});
-                    ringsum(FA::Stern, e.pos, .4f, 14, .7f, 40, {190, 255, 190, 255}, .09f, .07f);
+                    ringsum(FA::Stern, e.pos, .4f, 14, .7f, 40, pfahlFarbe(int(e.nach.z)), .09f, .07f);
                 }
                 plus(FA::Ring, e.pos, .07f, 1.2f, 14, SPF[int(e.wert)]);
                 ringsum(FA::Staub, e.pos, .15f, 8, .55f, 22, {240, 222, 196, 255}, .06f, .015f);
                 break;
             case EA::PfahlRuf: {  // vom Trommler zum Totem: Man sieht, was der Schlag geweckt hat
                 const int i = int(e.wert);
-                plus(FA::Kette, e.pos, .9f, .13f, 14, pfahlFarbe(w.pfahlArt(i)), {e.nach.x, 1.5f, e.nach.z}, zf() * 99);
+                int art = w.pfahlArt(i);
+                for (auto& q : w.pf)
+                    if (q.lebt && laenge(q.pos - e.nach) < .1f) art = q.sorte;
+                plus(FA::Kette, e.pos, .9f, .13f, 14, pfahlFarbe(art), {e.nach.x, 1.5f, e.nach.z}, zf() * 99);
                 totemRufe[i]++;
                 break;
             }
@@ -2181,25 +2194,31 @@ void viewEreignisse(const Welt& w) {
                 if (const int von = int(e.nach.z); von >= 0) totemHiebe[von]++;
                 const Color c = pfahlFarbe(art);
                 wackel = std::max(wackel, art == DONNER ? .35f : .15f);
-                if (art == WIRBEL) {  // Staubfäden laufen nach innen
-                    plus(FA::Ring, e.pos, .3f, 1.f, 16, WHITE);
-                    float s = zf() * 6.28f;
-                    for (int i = 0; i < 16; i++) {
-                        float a = s + i * .3927f;
-                        V2 o{sinf(a), cosf(a)};
-                        plus(FA::Funke, e.pos + o * e.wert, .4f, .8f, 20, c,
-                             {(-o.x + o.z * .5f) * e.wert * .075f, .01f, (-o.z - o.x * .5f) * e.wert * .075f});
+                bool gross = false;
+                for (auto& q : w.pf) gross |= q.lebt && q.riese && laenge(q.pos - e.pos) < .1f;
+                if (art == HERZ) {  // sanft: grüne Funken steigen überall im Kreis auf
+                    plus(FA::Ring, e.pos, .07f, e.wert * 1.05f, 22, c);
+                    for (int i = 0; i < (gross ? 16 : 9); i++) {
+                        const float a = zf() * 6.28f, l = e.wert * sqrtf(zf());
+                        plus(FA::Funke, e.pos + V2{sinf(a), cosf(a)} * l, .15f, .55f, 34, i % 3 ? c : WHITE, {0, .035f, 0});
                     }
                 } else {
                     plus(FA::Ring, e.pos, .07f, e.wert * 1.08f, 18, c);
                     plus(FA::Ring, e.pos, .9f, e.wert * .7f, 14, WHITE);
-                    ringsum(FA::Funke, e.pos, .4f, 12, .7f, 20, c, e.wert * .05f, art == MUT ? .07f : .02f);
+                    ringsum(FA::Funke, e.pos, .4f, 12, .7f, 20, c, e.wert * .05f, art == KRAFT ? .07f : .02f);
                 }
                 if (art == DONNER) plus(FA::Funke, e.pos, 1.7f, 2.6f, 9, {255, 250, 200, 255});
+                if (art == DONNER && gross)  // Gewitter: Blitze zucken vom Himmel in den Kreis
+                    for (int i = 0; i < 5; i++) {
+                        const float a = i * 1.257f + zf(), l = e.wert * (.35f + .6f * zf());
+                        V2 o = e.pos + V2{sinf(a), cosf(a)} * l;
+                        for (int k = 0; k < 6; k++) plus(FA::Funke, o + V2{(k % 2 ? .16f : -.16f), 0}, .25f + k * .55f, 1.05f - .07f * k, 9 + i % 3, k % 2 ? WHITE : c);
+                        plus(FA::Ring, o, .06f, .9f, 12, c), plus(FA::Funke, o, .3f, 1.5f, 10, WHITE);
+                    }
                 break;
             }
             case EA::Mut:
-                ringsum(FA::Stern, e.pos, .6f, 6, .4f, 28, pfahlFarbe(MUT), .03f, .09f);
+                ringsum(FA::Stern, e.pos, .6f, 6, .4f, 28, pfahlFarbe(KRAFT), .03f, .09f);
                 break;
             case EA::Netz:
                 plus(FA::Ring, e.pos, .07f, e.wert * 1.1f, 18, {240, 214, 160, 255});
@@ -2763,7 +2782,7 @@ void viewTakt(const Welt& w) {
         if (leerZeit[i] > 0) leerZeit[i]--;
         if (wechselZeit[i] > 0) wechselZeit[i]--;
         if (ringZeit[i] > 0) ringZeit[i]--;
-        if (w.sp[i].aktiv && w.sp[i].vorher.kreuz >= 0 && w.sp[i].vorher.kreuz % 2 == 0 && w.sp[i].gelernt && w.ruhig() && !w.wahlZeit)
+        if (w.sp[i].aktiv && w.sp[i].vorher.kreuz >= 0 && w.sp[i].vorher.kreuz % 2 == 0 && w.sp[i].gelernt && (w.ruhig() || w.sp[i].held == Held::Schnitzer) && !w.wahlZeit)
             ringZeit[i] = std::max(ringZeit[i], 44);
         if (w.sp[i].aktiv && w.sp[i].z == SZ::Rolle && !w.sp[i].graebt && !w.sp[i].kraftlauf && w.sp[i].t % 5 == 2)
             plus(FA::Staub, w.sp[i].pos, .15f, .5f + zf() * .2f, 18, {255, 250, 232, 255}, {0, .008f, 0}, zf() * 360);
@@ -3434,18 +3453,18 @@ static Color kraftFarbe(Kr k);
 
 // Trommelpfähle: Farbe je Richtung. Ein Pfahl, der wieder antwortet, leuchtet am Boden
 static Color pfahlFarbe(int art) {
-    static const Color F[4] = {{255, 240, 180, 255}, {255, 222, 84, 255}, {110, 200, 255, 255}, {255, 156, 70, 255}};
+    static const Color F[4] = {{255, 240, 180, 255}, {255, 222, 84, 255}, {120, 255, 150, 255}, {255, 122, 72, 255}};
     return F[art + 1];
 }
 static void pfahlBoden(const Welt& w) {
     for (auto& q : w.pf) {
         if (!q.lebt) continue;
-        Color c = pfahlFarbe(w.pfahlArt(q.besitzer));
+        Color c = pfahlFarbe(q.sorte);
         const float r = w.totemRadius(q), da = std::min(1.f, q.t / 12.f);
         const bool bereit = q.ruhe <= 0;
         kreis(q.pos, .045f, r * da, mitA(c, bereit ? .55f : .2f), .09f, bereit ? .1f : .03f);
-        if (q.riese) {  // Heilkreis: grüne Fläche, darüber läuft der Takt bis zur nächsten Welle nach außen
-            const Color gruen{130, 255, 150, 255};
+        if (q.riese) {  // farbige Fläche, darüber läuft der Takt bis zur nächsten Welle nach außen
+            const Color gruen = c;
             const float a = std::min(1.f, q.riese / 30.f), n = q.still / (w.w.k.totem_takt * (w.stufe == Stufe::Hardcore ? w.w.k.hart_ruhe : 1.f));
             kreis(q.pos, .04f, r * da, mitA(gruen, .8f * a), .14f, .2f * a);
             kreis(q.pos, .06f, r * std::min(1.f, n), mitA(gruen, .5f * a), .1f, 0);
@@ -3456,9 +3475,28 @@ static void pfahlBoden(const Welt& w) {
     for (auto& p : w.sp)  // Mut: der Held steht in einem warmen Kreis, der langsam vergeht
         if (p.aktiv && p.mut > 0 && p.z != SZ::Blase) {
             const float a = std::min(1.f, p.mut / 50.f);
-            flach(zei(6), p.pos, .055f, 1.35f + .1f * sinf(w.takt * .25f), 0, mitA(pfahlFarbe(MUT), .8f * a));
-            kreis(p.pos, .06f, 1.f, mitA(pfahlFarbe(MUT), a), .12f, .05f);
+            flach(zei(6), p.pos, .055f, 1.35f + .1f * sinf(w.takt * .25f), 0, mitA(pfahlFarbe(KRAFT), .8f * a));
+            kreis(p.pos, .06f, 1.f, mitA(pfahlFarbe(KRAFT), a), .12f, .05f);
         }
+}
+// Über jedem Totem schwebt sein Zeichen, neben jedem Gestärkten der Pfeil nach oben. Ein leeres Herz ist grau, bis es sich wieder füllt
+static void pfahlZeichen(const Welt& w) {
+    for (auto& q : w.pf) {
+        if (!q.lebt || q.t < 6) continue;
+        const Vector2 m = bildOrt({q.pos.x, q.riese ? 4.35f : 2.45f, q.pos.z}, kam);
+        const bool leer = q.sorte == HERZ && !q.riese && w.sp[size_t(q.besitzer)].herzVorrat <= 0;
+        const float r = (q.riese ? 25.f : 17.f) * (1 + .25f * q.schlag / 14.f), y = m.y + 2.5f * sinf(w.takt * .07f + q.pos.x);
+        DrawCircleV({m.x, y}, r + 3, {40, 30, 62, 235}), DrawCircleV({m.x, y}, r, leer ? Color{96, 90, 116, 255} : mitA(SPF[q.besitzer], .8f));
+        static const int S[3] = {25, 21, 27};
+        DrawTexturePro(tSymbol, sym(S[q.sorte]), {m.x - r * .85f, y - r * .85f, r * 1.7f, r * 1.7f}, {}, 0, leer ? Color{150, 150, 160, 200} : WHITE);
+    }
+    for (int i = 0; i < MAX_SPIELER; i++) {
+        const auto& p = w.sp[size_t(i)];
+        if (!p.aktiv || p.mut <= 0 || p.z == SZ::Blase || !viewArt[i]) continue;
+        const Vector2 m = bildOrt({p.pos.x + .72f * p.gross, p.y + 1.5f, p.pos.z}, kam);
+        const float g = (p.mutMal > 1.4f ? 40.f : p.mutMal < 1.2f ? 24.f : 31.f), hopp = 4 * fabsf(sinf(w.takt * .1f));
+        DrawTexturePro(tSymbol, sym(27), {m.x - g / 2, m.y - g / 2 - hopp, g, g}, {}, 0, mitA(WHITE, std::min(1.f, p.mut / 40.f)));
+    }
 }
 static void pfahlBild(const Welt& w) {
     for (auto& q : w.pf) {
@@ -3468,12 +3506,12 @@ static void pfahlBild(const Welt& w) {
         if (q.riese) {  // wächst aus dem Boden und sinkt am Ende wieder hinein
             const float hoch = std::min({1.f, q.t / 14.f, q.riese / 24.f});
             auto& l = stelle(T_PFAHL, q.pos, -3.2f * (1 - hoch), sinf(q.pos.x * 3) * .3f, 1.95f, wipp * .08f,
-                             pfahlFarbe(w.pfahlArt(q.besitzer)), q.schlag > 7 ? .55f : .12f);
+                             pfahlFarbe(q.sorte), q.schlag > 7 ? .55f : .12f);
             l.form[0] = l.form[2] = 1 + .12f * wipp, l.form[1] = 1 - .15f * wipp;
             continue;
         }
         auto& l = stelle(T_PFAHL, q.pos, fall - 1.7f * weg, sinf(q.pos.x * 3) * .3f, 1.05f, wipp * .1f,
-                         pfahlFarbe(w.pfahlArt(q.besitzer)), q.schlag > 7 ? .55f : 0);
+                         pfahlFarbe(q.sorte), q.schlag > 7 ? .55f : 0);
         l.form[0] = l.form[2] = 1 + .16f * wipp, l.form[1] = 1 - .2f * wipp;
     }
 }
@@ -4620,8 +4658,8 @@ static const Tafel WEG[HELDEN][3] = {{{"Klinge", "Voller Schlag wirbelt\nrund um
                                       {"Netzwerfer", "Netze halten Gegner\nfest, auch als Falle"},
                                       {"Bombenwerfer", "Große Bomben, die\nin drei zerspringen"}},
                                      {{"Donner", "Trommeln: Totems betäuben\nalle Gegner um sie herum"},
-                                      {"Wirbel", "Totems ziehen Gegner\nauf einen Haufen"},
-                                      {"Mut", "Totems machen Freunde\nstärker und schneller"}},
+                                      {"Herz", "Totems heilen Freunde\nmitten im Kampf"},
+                                      {"Kraft", "Totems machen Freunde\nstärker und schneller"}},
                                      {{"Werfer", "Voll geladen fliegen\nbeide Arme weit"},
                                       {"Schelm", "Der Haufen lockt weiter,\ndann ruft er: Buh!"},
                                       {"Kegler", "Voll geladen kegelt\nder Kopf geradeaus"}}};
@@ -4645,20 +4683,22 @@ static int symbolVb(int v) {
     return S[v];
 }
 static void auswahlBild(const Welt& w) {
-    bool weg = w.offen >= w.teamStufe - 1;  // erste Wahl: die Richtung
+    bool alle = false;  // erste Wahl: die Richtung. Wer schon eine hat (Tamo immer), verbessert sich
+    for (auto& p : w.sp) alle |= p.aktiv && p.neuWeg;
     DrawRectangle(0, 0, 1280, 632, {30, 22, 50, 105});
     viewText(TextFormat("Stufe %d!", w.teamStufe - std::max(0, w.offen - 1)), 640, 62, 88, {255, 238, 170, 255}, 1);
-    viewText(weg ? "Wähle deinen Weg" : w.offen > 1 ? TextFormat("Jeder sucht sich etwas aus (noch %d)", w.offen) : "Jeder sucht sich etwas aus", 640, 154, 40, WHITE, 1);
+    viewText(alle ? "Wähle deinen Weg" : w.offen > 1 ? TextFormat("Jeder sucht sich etwas aus (noch %d)", w.offen) : "Jeder sucht sich etwas aus", 640, 154, 40, WHITE, 1);
     viewTasten("Hoch und runter: aussuchen      A nehmen", 640, 204, 27, {225, 220, 240, 255}, 1);
     bool tamo = false;
     for (auto& p : w.sp) tamo |= p.aktiv && p.held == Held::Schnitzer;
-    if (weg && w.spielerzahl() > 1)
+    if (alle && w.spielerzahl() > 1)
         viewText(tamo ? "Zusammen stark:  Haut alle auf Tamos Totems!      Eis + Schlag      Feuer + Bombe"
                       : "Zusammen stark:  Eis + Schlag      Feuer + Bombe      Netz + Pfeil",
                  640, 244, 27, {255, 226, 130, 255}, 1);
     for (int i = 0; i < 4; i++) {
         auto& p = w.sp[i];
         if (!p.aktiv) continue;
+        const bool weg = p.neuWeg;
         float x = 16 + i * 312.f, y = 296;
         DrawRectangleRounded({x, y, 292, 326}, .1f, 8, {40, 30, 62, 235});
         DrawRectangleRounded({x, y, 292, 10}, 1, 6, SPF[i]);
@@ -4762,14 +4802,19 @@ static void totemZeichen(const Welt& w) {
         const auto& p = w.sp[i];
         if (!p.aktiv || p.computer || !viewArt[i] || p.z != SZ::Frei) continue;
         if (p.held == Held::Schnitzer) {
+            if (totemRufe[i] >= 4 && !wechselTipp && !meldungZeit && !bossImBild(w))
+                wechselTipp = true, melden(viewArt[i] == 2 ? "Tamo: SL holt ein anderes Totem!" : "Tamo: Steuerkreuz hoch, runter holt ein anderes Totem!", SPF[i], 260);
             if (totemRufe[i] >= 5 || p.last >= 0) continue;
             bool nah = false;
             for (auto& g : w.ge)
                 nah |= g.lebt && g.z != GZ::Schlaeft && g.z != GZ::Entsteht && !steht(g.art) && laenge(g.pos - p.pos) < w.w.k.pfahl_weit;
             if (!nah) continue;
             const int k = w.totemNah(i);
-            if (k < 0 && !p.abwehrPause) ring(p.pos, 2.7f, i, "Totem bauen", int(w.takt));
-            if (k >= 0 && w.pf[size_t(k)].ruhe <= 0) ring(p.pos, 2.7f, i, "trommeln!", int(w.takt));
+            bool fehlt = true;  // das gewählte steht noch nicht: A baut es
+            for (auto& q : w.pf) fehlt &= !(q.lebt && q.besitzer == i && q.sorte == w.pfahlArt(i) && laenge(q.pos - p.pos) < w.w.k.pfahl_weit);
+            const bool baut = fehlt && !p.abwehrPause;
+            if (baut) ring(p.pos, 2.7f, i, "Totem bauen", int(w.takt));
+            if (!baut && k >= 0 && w.pf[size_t(k)].ruhe <= 0) ring(p.pos, 2.7f, i, "trommeln!", int(w.takt));
         } else if (totemHiebe[i] < 3)
             for (auto& q : w.pf)
                 if (q.lebt && q.ruhe <= 0 && laenge(q.pos - p.pos) < 2.6f) {
@@ -5344,6 +5389,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     blasenBild(w);
         kraftMarken(w);
         rucksackZeichen(w);
+        pfahlZeichen(w);
         wgZahlenBild(w);
         for (auto& t : worte) {
             Vector2 m = vonVorn(w) ? bildOrt({t.p.x, t.p.z, kMitte.z}, kam) : bildOrt({t.p.x, 2.2f + (w.steinkugel.da && !w.steinkugel.platzt ? w.steinkugel.r * 2 : 0.f) + t.zeit * .025f, t.p.z}, kam);
@@ -5380,7 +5426,7 @@ void viewHilfe(const Welt& w) {
                               "Rolle, halten: rennen", "graben, halten: weiter"};
     const char* luft[HELDEN] = {"springen, +A: Sturzhieb", "springen, lang: schweben", "springen, +A: Pfeilhagel", "springen, +A: Stampfer", "springen, +A: Hüpfkopf"};
     const char* kf[HELDEN] = {"geladen: Wirbelwind", "geladen: Zauberspur", "geladen: Pfeilrolle", "geladen: rollendes Totem", "geladen: Knochengraben"};
-    const char* sp[HELDEN] = {"Wirbel (Stern)", "Zauberkreis (Stern)", "Pfeilregen (Stern)", "Riesentotem (Stern)", "Kopf-Kegeln (Stern)"};
+    const char* sp[HELDEN] = {"Wirbel (Stern)", "Zauberkreis (Stern)", "Pfeilregen (Stern)", "großes Totem (Stern)", "Kopf-Kegeln (Stern)"};
     for (int i = 0; i < 4; i++) {
         if (!w.sp[i].aktiv || !viewArt[i]) continue;
         int h = int(w.sp[i].held);
@@ -5388,10 +5434,11 @@ void viewHilfe(const Welt& w) {
         const int zeilen = w.taschen ? 9 : 8;  // ohne Rucksack ist ZR frei
         float x = 24 + i * 312.f, y = 620 - 28.f * zeilen;
         DrawRectangleRounded({x - 8, y - 10, 292, 14 + 28.f * zeilen}, .14f, 8, {40, 30, 62, 225});
-        const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", "L", "ZR"};
+        const bool tamo = w.sp[i].held == Held::Schnitzer;
+        const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", tamo ? "Kreuz" : "L", "ZR"};
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
         const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "Totem bauen, trommeln" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
-                              ab[h], "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
+                              ab[h], tamo ? "anderes Totem" : "Gegner anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         int bilder = 0;  // schon ausgesuchte Verbesserungen
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);
@@ -5400,7 +5447,7 @@ void viewHilfe(const Welt& w) {
                 DrawTexturePro(tSymbol, sym(symbolVb(v)), {x + bilder * 44.f, y - 58, 42, 42}, {}, 0, WHITE);
         for (int n = 0; n < zeilen; n++) {
             viewText(e ? quer[n] : voll[n], x + 6, y + n * 28.f, 25, {255, 220, 110, 255});
-            viewText(was[n], x + (e ? 76 : n == 1 ? 56 : 44), y + n * 28.f + (e ? 3 : 1), e ? 20 : 23, WHITE);
+            viewText(was[n], x + (e ? 76 : n == 1 ? 56 : n == 7 && tamo ? 84 : 44), y + n * 28.f + (e ? 3 : 1), e ? 20 : 23, WHITE);
         }
     }
 }

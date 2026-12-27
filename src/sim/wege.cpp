@@ -94,9 +94,9 @@ void Welt::nachSpezial(int i, V2 ort) {
     if (kann(i, Kann::Rueckenwind)) {
         melde(EA::Pfad, p.pos, float(i), El::Kein, {float(Kann::Rueckenwind), 7});
         for (auto& q : sp)
-            if (q.aktiv && q.z != SZ::Blase && laenge(q.pos - p.pos) < 7) q.wind = WIND, q.mut = std::max(q.mut, WIND);
+            if (q.aktiv && q.z != SZ::Blase && laenge(q.pos - p.pos) < 7) q.wind = WIND, staerken(int(&q - sp.data()), WIND, w.k.mut_kraft);
     }
-    if (kann(i, Kann::Echo)) p.echo = ECHO, p.echoOrt = ort;
+    if (kann(i, Kann::Echo)) p.echo = ECHO, p.echoOrt = ort, p.echoArt = pfahlArt(i);
 }
 void Welt::dornen(int i, int angreifer) {
     if (angreifer < 0 || !kann(i, Kann::Dornen) || !ge[size_t(angreifer)].lebt || abstand(ge[size_t(angreifer)], sp[size_t(i)].pos) > 2.6f) return;
@@ -114,14 +114,20 @@ void Welt::wegeTakt() {
             const V2 m = fern ? p.echoOrt : p.pos;
             const float r = std::max(2.2f, xRadius(i) * .85f);
             melde(EA::Pfad, m, float(i), elementVon(p), {float(Kann::Echo), r});
+            const bool tamo = p.held == Held::Schnitzer;  // seins klingt nach wie das Totem, das er gebaut hat
             ksQuelle = Quelle::X;
             for (int g = 0; g < MAX_GEGNER; g++)
-                if (ge[size_t(g)].lebt && ge[size_t(g)].z != GZ::Entsteht && abstand(ge[size_t(g)], m) < r)
+                if (auto& o = ge[size_t(g)]; o.lebt && o.z != GZ::Entsteht && abstand(o, m) < r) {
                     schadeGegner(g, std::max(3, w.held[int(p.held)].spezialSchaden * 2), ge[size_t(g)].pos - m, 6, still(i), p.held == Held::Magier ? Ha::Zauber : Ha::Nah, elementVon(p));
+                    if (tamo && p.echoArt == DONNER && o.lebt && !steht(o.art) && o.donnerRuhe <= 0)
+                        betaeube(g, int(w.k.donner_betaeubt * (schwer(o.art) ? .6f : 1.f))), o.haltVon = i, o.donnerRuhe = int(w.k.donner_ruhe);
+                }
             ksQuelle = Quelle::Raten;
-            if (elementVon(p) == El::Licht || p.held == Held::Schnitzer)
-                for (int k = 0; k < MAX_SPIELER; k++)
-                    if (sp[size_t(k)].aktiv && laenge(sp[size_t(k)].pos - m) < r) heile(k, 1, i);
+            for (int k = 0; k < MAX_SPIELER; k++) {
+                if (!sp[size_t(k)].aktiv || sp[size_t(k)].z == SZ::Blase || laenge(sp[size_t(k)].pos - m) >= r) continue;
+                if (elementVon(p) == El::Licht || (tamo && p.echoArt == HERZ)) heile(k, 1, i);
+                if (tamo && p.echoArt == KRAFT) staerken(k, int(w.k.mut_dauer), 1 + (w.k.mut_kraft - 1) * (k == i ? .5f : 1.f));
+            }
         }
         if (kampf < 0) continue;
         if (kann(i, Kann::Huelle) && !p.huelle && p.z != SZ::Blase && ++p.huelleZeit >= int(w.k.huelle_zeit))

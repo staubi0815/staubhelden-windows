@@ -230,7 +230,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     }
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
-    if (taumel && held >= 0 && sp[held].mut > 0) f *= w.k.mut_kraft;
+    if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);
     if (art != Ha::Neben || von < 0) melde(EA::Zahl, g.pos, float(schaden), el, {float(i), ksGross ? 1.f : art == Ha::Neben ? 2.f : 0.f});
@@ -974,20 +974,21 @@ void Welt::spieler(int i, const Eingabe& roh) {
     else
         p.kombo = 0;
     if (takt % 30 == 0 && p.energie < 100) sterneDazu(i, 1);
-    if (p.gelernt && ruhig() && p.z == SZ::Frei) {  // umlernen, solange kein Gegner da ist
+    const bool tamo = p.held == Held::Schnitzer;  // seine Totems wechselt er jederzeit, auch mitten im Kampf
+    if (p.gelernt && (tamo ? p.z != SZ::Blase : ruhig() && p.z == SZ::Frei)) {  // umlernen, solange kein Gegner da ist
         int neu = neuN || (e.kreuz == 2 && v.kreuz != 2)  ? (p.wahl + 1) % RICHTUNGEN
                   : e.kreuz == 0 && v.kreuz != 0 ? (p.wahl + RICHTUNGEN - 1) % RICHTUNGEN
                                                  : p.wahl;
         if (neu != p.wahl) {
             p.wahl = neu;
-            p.kombo = p.ladung = p.wut = 0;
+            if (!tamo) p.kombo = p.ladung = p.wut = 0;
             melde(EA::Wechsel, p.pos, float(i), elementVon(p));
         }
     }
-    if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix, neuN);
+    if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix && !(tamo && neuN), neuN && !tamo);  // quer gehalten wechselt dieselbe Taste sein Totem
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
     float tempo = h.tempo * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
-                  (p.mut > 0 ? w.k.mut_tempo : 1.f) *  // mit Fahne geht es langsamer
+                  (p.mut > 0 ? 1 + (w.k.mut_tempo - 1) * std::min(1.35f, (p.mutMal - 1) / (w.k.mut_kraft - 1)) : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo
                                           : 1.f);

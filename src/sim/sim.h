@@ -96,7 +96,7 @@ enum class Ha : uint8_t { Nah, Pfeil, Zauber, Knall, Neben };  // womit getroffe
 enum { KLINGE, HAMMER, WAECHTER };
 enum { FEUER, EIS, LICHT };
 enum { SCHARF, NETZ, BOMBE };
-enum { DONNER, WIRBEL, MUT };
+enum { DONNER, HERZ, KRAFT };  // Tamos Totems, er hat immer alle drei dabei
 enum { WERFER, SCHELM, KEGLER };
 // Kombis: ein Held bereitet vor, ein anderer löst aus
 enum class Ko : uint8_t { Splittern, Dampf, Volltreffer, Feuerball, Funkenflug };
@@ -137,11 +137,11 @@ struct WaffeWerte {
                                 X(kombi_feuerball) X(kombi_funkenflug) X(kombi_pause) X(retten) X(retten_weite)        \
                                     X(retten_magier) X(besser_retten) X(besser_laden) X(besser_kraft) X(besser_abwehr) \
                                         X(besser_haut) X(besser_team) X(saft_radius) X(saft_heilt) \
-    X(pfahl_radius) X(pfahl_schaden) X(pfahl_ruhe) X(pfahl_pause) X(donner_schaden) X(donner_betaeubt) X(donner_ruhe)  \
+    X(pfahl_radius) X(pfahl_ruhe) X(pfahl_pause) X(donner_schaden) X(donner_betaeubt) X(donner_ruhe)  \
     X(pfahl_selbst) X(pfahl_halb) X(pfahl_freund) X(pfahl_weit) X(totem_zeit) X(totem_takt) X(totem_gross) X(totem_heilt) X(hart_pfahl) X(hart_ruhe)                                                                                        \
         X(riese_zeit) X(riese_gross) X(riese_tempo) X(riese_radius) X(riese_schaden) X(riese_tritt) X(riese_wankt)     \
         X(stern_zeit) X(stern_tempo) X(stern_schaden) X(stern_leihen) X(stern_wankt)                                   \
-        X(wirbel_schaden) X(mut_schaden) X(mut_dauer) X(mut_kraft) X(mut_tempo) X(trommel_radius) X(trommel_schaden)
+        X(herz_schaden) X(herz_vorrat) X(herz_nach) X(donner_gross) X(mut_schaden) X(mut_gross) X(mut_dauer) X(mut_kraft) X(mut_tempo) X(trommel_radius) X(trommel_schaden)
 struct KampfWerte {
 #define X(n) float n = 0;
     KAMPF_LISTE(X)
@@ -2114,7 +2114,10 @@ struct Spieler {
     V2 rolle;                                          // Richtung von Rolle und Ansturm
     int wahl = 0;                                      // Richtung im Baum, gilt erst mit „gelernt"
     bool gelernt = false;
-    int mut = 0;             // so lange schlägt er noch stärker zu, geweckt von Tamos Pfahl
+    int mut = 0;             // so lange schlägt er noch stärker zu, geweckt von Tamos Kraft-Totem
+    float mutMal = 1;        // und so viel stärker
+    int herzVorrat = 0, herzUhr = 0;  // Tamo: so viele halbe Herzen haben seine kleinen Herz-Totems noch, füllt sich langsam auf
+    bool neuWeg = false;     // bei dieser Wahl sucht er sich seine Waffe aus
     Kr kraft = Kr::Keine;    // Superkraft, noch so lange
     int kraftZeit = 0, kraftVoll = 1;
     std::array<int, ITEMS> tasche{};  // so viele von jedem Item
@@ -2143,6 +2146,7 @@ struct Spieler {
     int schlagNr = 0, xNr = 0;                // so viele gewöhnliche Schläge und Spezialattacken schon, für jeden dritten und jede zweite
     int echo = 0, wind = 0;                   // Takte, bis die Spezialattacke nachklingt, und so lange läuft er schneller
     V2 echoOrt;
+    int echoArt = 0;                          // Tamo: welches Totem da nachklingt
     bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
     int huelleZeit = 0, freundZeit = 0;
     std::array<int, 3> angebot{};
@@ -2300,6 +2304,7 @@ struct Pfahl {  // Totem von Tamo. ruhe: bis es wieder antwortet. schlag: fürs 
     bool lebt = false;
     V2 pos;
     int t = 0, besitzer = 0, ruhe = 0, schlag = 0, riese = 0, still = 0, welle = 0;
+    int sorte = DONNER;  // bleibt, was es ist, auch wenn Tamo inzwischen ein anderes gewählt hat
 };
 constexpr int PFAEHLE_JE = 2, MAX_PFAEHLE = (PFAEHLE_JE + 1) * MAX_SPIELER, PFAHL_STEHT = 60 * 40;
 struct Wurf {  // fliegende Bombe oder Netz
@@ -3584,7 +3589,8 @@ struct Welt {
     void hochwerfen(int g, V2 von);
     V2 wurfZiel(int i) const;     // wo Bombe oder Netz gerade landen würden
     float pfahlRadius(int i) const;
-    int pfahlArt(int i) const;    // Richtung seines Schnitzers, -1 = noch keine
+    int pfahlArt(int i) const { return sp[size_t(i)].wahl; }  // das baut Tamo als Nächstes
+    void staerken(int i, int dauer, float mal);
     void schlagPfahl(int k, int von);  // löst die Welle aus. von -1: das Totem schlägt von selbst, schwächer
     int lastBei(int i) const;          // was er gerade hochheben kann, -1 = nichts
     V2 lastZiel(int i) const;

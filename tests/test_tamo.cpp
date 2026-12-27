@@ -58,7 +58,7 @@ static Zaehler hau(Welt& x, int i, int takte = 30) {
     return lauf(x, takte, [&](int t, auto& e) { e[i].angriff = t == 0, e[i].fix = true; });
 }
 
-static void pfahl(Welt& x, int k, int wem, V2 p) { x.pf[k] = Pfahl{true, p, 0, wem, 0, 0}; }
+static void pfahl(Welt& x, int k, int wem, V2 p) { x.pf[k] = Pfahl{true, p, 0, wem, 0, 0}, x.pf[k].sorte = x.sp[wem].wahl; }
 static void lerne(Welt& x, int i, int wahl) { x.sp[i].gelernt = true, x.sp[i].wahl = wahl; }
 static int steif(Welt& x, V2 p, int leben = 60) {  // Knochling, der nur dasteht
     int g = setze(x, Art::Knochling, p);
@@ -200,7 +200,7 @@ int main() {
         });
         PRUEFE(z[EA::PfahlWelle] >= 9 && z[EA::PfahlWelle] <= 600 / int(w.k.pfahl_ruhe) + 1);
     }
-    puts("Donner betäubt, Wirbel zieht heran, Mut macht Freunde stärker");
+    puts("Donner betäubt, Kraft macht Freunde stärker und Tamo selbst halb so viel");
     {
         auto x = neu({3, -1, -1, -1});
         lerne(x, 0, DONNER);
@@ -212,17 +212,8 @@ int main() {
         PRUEFE(x.ge[g].z == GZ::Betaeubt && x.ge[g].leben == 60 - int(w.k.donner_schaden));
     }
     {
-        auto x = neu({3, -1, -1, -1});
-        lerne(x, 0, WIRBEL);
-        stelle(x, 0, {0, 0}, {0, 1});
-        pfahl(x, 0, 0, {0, -1.8f});
-        int a = steif(x, {2.6f, -2.6f}), b = steif(x, {-2.4f, -3.2f});
-        hau(x, 0, 45);
-        PRUEFE(laenge(x.ge[a].pos - x.pf[0].pos) < 1.7f && laenge(x.ge[b].pos - x.pf[0].pos) < 1.7f);
-    }
-    {
         auto x = neu({0, 3, 2, -1});
-        lerne(x, 1, MUT);
+        lerne(x, 1, KRAFT);
         stelle(x, 0, {0, 0}, {0, -1}), stelle(x, 1, {9, 7}, {0, 1}), stelle(x, 2, {1.5f, 0}, {0, 1});
         pfahl(x, 0, 1, {0, -1.4f});
         auto z = hau(x, 0, 25);
@@ -244,36 +235,122 @@ int main() {
         auto z = lauf(x, 130, [](int t, auto& e) { e[0].angriff = t > 2 && t < 90; });
         PRUEFE(z[EA::PfahlWelle] == 2 && x.pf[2].ruhe == 0);
     }
-    puts("X: Das Riesentotem kommt zu den anderen dazu, schlägt von selbst, heilt Freunde und macht sie stark");
-    for (Stufe st : {Stufe::Mittel, Stufe::Hardcore}) {
-        auto x = neu({3, 0, 2, -1}, st);
-        stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1.5f, 2}, {0, 1}), stelle(x, 2, {9, 6}, {0, 1});
-        pfahl(x, 0, 0, {-3, 0}), pfahl(x, 1, 0, {3, 0});
-        for (int i = 0; i < 3; i++) x.sp[i].leben = 50;
-        x.sp[0].energie = 100;
-        auto z = lauf(x, 20, [](int t, auto& e) { e[0].spezial = t == 0; });
-        int da = 0, riesen = 0;
-        for (auto& q : x.pf) da += q.lebt, riesen += q.lebt && q.riese > 0;
-        PRUEFE(z[EA::PfahlSteht] == 1 && da == 3 && riesen == 1 && x.sp[0].energie < 60);
-        z = ruhig(x, int(w.k.totem_zeit) + 20);
-        const int wellen = z[EA::PfahlWelle];
-        PRUEFE(wellen >= (st == Stufe::Hardcore ? 3 : 6) && wellen <= int(w.k.totem_zeit / w.k.totem_takt));
-        PRUEFE(x.sp[1].leben == 50 + wellen * int(w.k.totem_heilt));       // Freund: jede Welle
-        PRUEFE(x.sp[0].leben == 50 + wellen / 2 * int(w.k.totem_heilt));  // Tamo selbst: jede zweite
-        PRUEFE(x.sp[2].leben == 50 && x.sp[1].mut > 0 && !x.sp[0].mut && !x.sp[2].mut);
-        da = 0;
-        for (auto& q : x.pf) da += q.lebt;
-        PRUEFE(da == 2 && x.sp[0].z == SZ::Frei);
+    puts("X: Das große Totem kommt zu den anderen dazu und schlägt von selbst: Herz heilt, Kraft macht stark, Donner betäubt");
+    for (int art : {DONNER, HERZ, KRAFT})
+        for (Stufe st : {Stufe::Mittel, Stufe::Hardcore}) {
+            auto x = neu({3, 0, 2, -1}, st);
+            lerne(x, 0, art);
+            stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1.5f, 2}, {0, 1}), stelle(x, 2, {9, 6}, {0, 1});
+            const int g = steif(x, {-9, -7}, 9000), nah = setze(x, Art::Krieger, {-1.5f, 2.5f});
+            x.ge[nah].leben = x.ge[nah].maxLeben = 9000, x.ge[nah].netz = 0;
+            pfahl(x, 0, 0, {-3, -6}), pfahl(x, 1, 0, {3, -6});
+            for (int i = 0; i < 3; i++) x.sp[i].leben = 50;
+            x.sp[0].energie = 100, x.sp[0].herzVorrat = 0, x.sp[0].herzUhr = -99999;
+            int wellen = 0, da = 0, riesen = 0, lahm = 0;
+            auto schritt = [&](bool druck) {
+                std::array<Eingabe, 4> e{};
+                e[0].spezial = druck;
+                for (int i = 0; i < 3; i++) x.sp[i].schutz = 9;
+                x.ge[nah].pos = {-1.5f, 2.5f}, x.ge[g].pos = {-9, -7};
+                x.tick(e);
+                for (auto& q : x.ereignisse) wellen += q.art == EA::PfahlWelle;
+                lahm += x.ge[nah].z == GZ::Betaeubt;
+            };
+            for (int t = 0; t < 20; t++) schritt(t == 0);
+            for (auto& q : x.pf) da += q.lebt, riesen += q.lebt && q.riese > 0 && q.sorte == art;
+            PRUEFE(da == 3 && riesen == 1 && x.sp[0].energie < 60);
+            for (int t = 0; t < 300; t++) schritt(false);
+            PRUEFE(wellen >= (st == Stufe::Hardcore ? 2 : 4));
+            PRUEFE(x.sp[1].leben == 50 + (art == HERZ ? wellen * int(w.k.totem_heilt) : 0));       // Freund: jede Welle
+            PRUEFE(x.sp[0].leben == 50 + (art == HERZ ? wellen / 2 * int(w.k.totem_heilt) : 0));  // Tamo selbst: jede zweite
+            PRUEFE(x.sp[2].leben == 50 && !x.sp[2].mut);
+            PRUEFE((x.sp[1].mut > 0) == (art == KRAFT) && (x.sp[0].mut > 0) == (art == KRAFT));
+            if (art == KRAFT) PRUEFE(std::fabs(x.sp[1].mutMal - w.k.mut_gross) < .01f && x.sp[0].mutMal < x.sp[1].mutMal && x.sp[0].mutMal > 1.1f);
+            PRUEFE((lahm > 0) == (art == DONNER));
+            printf("  Sorte %d, Stufe %d: %d Wellen, betäubt %d Takte, Schaden %d\n", art, int(st), wellen, lahm, 9000 - x.ge[nah].leben);
+            for (int t = 0; t < 140; t++) schritt(false);
+            da = 0;
+            for (auto& q : x.pf) da += q.lebt;
+            PRUEFE(da == 2 && x.sp[0].z == SZ::Frei);
+        }
+    puts("Wechsel mitten im Kampf: Jedes Totem bleibt, was es ist, und A baut das gewählte dazu");
+    {
+        auto x = neu({3, 0, -1, -1});
+        PRUEFE(x.sp[0].gelernt && x.sp[0].wahl == DONNER);
+        stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1, 1}, {0, 1});
+        steif(x, {0, 4}, 9000);
+        hau(x, 0);
+        auto z = lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].angriff = t == 60; });
+        PRUEFE(z[EA::Wechsel] == 1 && x.sp[0].wahl == HERZ);
+        int art[3] = {};
+        for (auto& q : x.pf)
+            if (q.lebt) art[q.sorte]++;
+        PRUEFE(art[DONNER] == 1 && art[HERZ] == 1 && !art[KRAFT]);
+        lauf(x, 150, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1, e[0].angriff = t == 60; });
+        art[0] = art[1] = art[2] = 0;
+        for (auto& q : x.pf)
+            if (q.lebt) art[q.sorte]++;
+        PRUEFE(!art[DONNER] && art[HERZ] == 1 && art[KRAFT] == 1);  // das älteste geht
+        lauf(x, 90, [](int t, auto& e) { e[0].abwehr = t < 3; });
+        art[0] = art[1] = art[2] = 0;
+        for (auto& q : x.pf)
+            if (q.lebt) art[q.sorte]++;
+        PRUEFE(art[HERZ] == 1 && art[KRAFT] == 1);  // ein zweites derselben Sorte zieht nur um
+        lauf(x, 10, [](int t, auto& e) { e[0].naechster = e[0].fix = t < 3; });  // halber Controller, quer
+        PRUEFE(x.sp[0].wahl == DONNER && x.sp[0].anvisiert < 0);
+    }
+    puts("Runa darf mitten im Kampf nicht wechseln");
+    {
+        auto x = neu({0, -1, -1, -1});
+        lerne(x, 0, 0), steif(x, {0, 4});
+        lauf(x, 20, [](int t, auto& e) { e[0].kreuz = t == 5 ? 2 : -1; });
+        PRUEFE(x.sp[0].wahl == 0);
+    }
+    puts("Kleine Herz-Totems teilen sich einen Vorrat und heilen nur im Kampf");
+    {
+        auto x = neu({3, 0, 2, -1});
+        lerne(x, 0, HERZ);
+        stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1, 1}, {0, 1}), stelle(x, 2, {-1, 1}, {0, 1});
+        pfahl(x, 0, 0, {0, 1}), pfahl(x, 1, 0, {0, -1});
+        x.sp[1].leben = x.sp[2].leben = 50;
+        ruhig(x, 600);
+        PRUEFE(x.sp[1].leben == 50 && x.sp[2].leben == 50);  // kein Gegner da
+        steif(x, {-9, -7}, 9000);
+        const int takte = 1200;
+        lauf(x, takte, [&](int, auto&) { x.pf[0].t = x.pf[1].t = 20; });
+        const int bekam = x.sp[1].leben + x.sp[2].leben - 100;
+        printf("  zwei Totems, 20 Sekunden: %d halbe Herzen\n", bekam);
+        PRUEFE(bekam >= int(w.k.herz_vorrat) && bekam <= int(w.k.herz_vorrat + takte / w.k.herz_nach) + 1);
+    }
+    puts("Mut: Zwei gleiche wirken nicht doppelt, die stärkere zählt");
+    {
+        auto x = neu({0, -1, -1, -1});
+        x.staerken(0, 100, 1.5f), x.staerken(0, 200, 1.3f);
+        PRUEFE(x.sp[0].mut == 100 && x.sp[0].mutMal == 1.5f);
+        x.staerken(0, 60, 1.5f);
+        PRUEFE(x.sp[0].mut == 100);
+        x.staerken(0, 60, 1.6f);
+        PRUEFE(x.sp[0].mut == 60);
     }
     puts("Trommeln am Riesentotem bremst seine Heilung nicht");
     {
         auto x = neu({3, 0, -1, -1});
         stelle(x, 0, {0, 0}, {0, 1}), stelle(x, 1, {1.5f, 2}, {0, 1});
+        lerne(x, 0, HERZ), steif(x, {-9, -7}, 9000);
         x.sp[1].leben = 50, x.sp[0].energie = 100;
         lauf(x, 440, [](int t, auto& e) { e[0].spezial = t == 0, e[0].angriff = t > 40 && t % 14 < 4; });
         PRUEFE(x.sp[1].leben >= 50 + 5 * int(w.k.totem_heilt));
+        for (int alle = 24; alle < 34; alle++) {  // sich selbst heilt er nur bei jeder zweiten eigenen Welle, egal wie er trommelt
+            auto y = neu({3, 0, -1, -1});
+            stelle(y, 0, {0, 0}, {0, 1}), stelle(y, 1, {1.5f, 2}, {0, 1});
+            lerne(y, 0, HERZ), steif(y, {-9, -7}, 9000);
+            y.sp[0].maxLeben = 40, y.sp[0].leben = 10, y.sp[0].energie = 100;
+            int trommelt = 0;
+            lauf(y, 440, [&](int t, auto& e) { e[0].spezial = t == 0, e[0].angriff = t > 40 && t % alle < 4, trommelt += e[0].angriff; });
+            PRUEFE(trommelt > 20 && y.sp[0].leben > 10 && y.sp[0].leben <= 10 + 4 * int(w.k.totem_heilt));
+        }
     }
-    puts("Donner wirft den Topfling um, Wirbel holt den Pustepilz, liegende Socken bleiben liegen");
+    puts("Donner wirft den Topfling um, liegende Socken bleiben liegen");
     {
         auto x = neu({3, -1, -1, -1});
         lerne(x, 0, DONNER);
@@ -335,28 +412,16 @@ int main() {
         auto z = lauf(y, 160, [&](int t, auto& e) { e[1].angriff = t < 70, e[1].fix = true; });
         PRUEFE(z[EA::Explosion] >= 1 && z[EA::PfahlWelle] >= 1);
     }
-    puts("Mut in der Pause gibt Kraft, aber keine Punkte. Der Topfling ist von vorn auch im Wirbel gedeckt");
+    puts("Mut in der Pause gibt Kraft, aber keine Punkte.");
     {
         auto x = neu({3, 0, -1, -1});
-        lerne(x, 0, MUT);
+        lerne(x, 0, KRAFT);
         pfahl(x, 0, 0, {0, 0});
         stelle(x, 0, {1, 0}, {-1, 0}), stelle(x, 1, {-1, 0}, {1, 0});
         x.kampf = 0;
         int war = x.punkte(0);
         x.schlagPfahl(0, 0);
         PRUEFE(x.sp[1].mut > 0 && x.punkte(0) == war);
-        for (float b : {-1.f, 1.f}) {  // schaut zum Pfahl, schaut weg
-            auto y = neu({3, -1, -1, -1});
-            lerne(y, 0, WIRBEL);
-            pfahl(y, 0, 0, {0, 0});
-            stelle(y, 0, {-8, 5}, {0, 1});
-            int g = setze(y, Art::Topfling, {2.4f, 0});
-            y.ge[g].blick = {b, 0};
-            int vor = y.ge[g].leben;
-            y.schlagPfahl(0, 0);
-            PRUEFE((y.ge[g].leben < vor) == (b > 0));
-            PRUEFE(y.ge[g].schub.x < -1);
-        }
     }
     puts("Pfähle am Weg bleiben zurück, wenn der Kampf beginnt. Computer lassen Schläfer schlafen");
     {
