@@ -1246,7 +1246,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Bimm, .6f, 1.5f), s(K::Kichern, .4f, 1.4f);
                 break;
             case EA::ZweiOffen:
-                if (e.nach.x > 2.5f) {  // die Schlange schläft ein, pssst
+                if (e.nach.x > 2.5f && e.nach.x < 3.5f) {  // die Schlange schläft ein, pssst
                     s(K::Pfft, .5f, .7f), s(K::Bimm, .5f, .9f);
                     break;
                 }
@@ -1538,6 +1538,83 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             // ----- 7-4: Wickelmumien, der Freundeswurf, Kegeln und das Gedächtnis der Sphinx
             // ----- 8-2: Irrlichter, Knotenschlange, Laterne
+            // ----- 8-4: Quak-Echo, Zungenkröte, Blattsumo
+            case EA::EchoBeginnt:
+                s(K::Klonk, .4f, 1.6f), ton::spiel(K::Klonk, .4f, 0, 1.6f);
+                break;
+            case EA::EchoVor:
+                s(K::Quak, .95f, e.wert < .5f ? 1.5f : .78f), s(K::Klangstab, .55f, e.wert < .5f ? 1.5f : .75f);
+                break;
+            case EA::EchoIhr:
+                s(K::Glocke, .35f, 1.3f);
+                break;
+            case EA::EchoJa:
+                s(K::Quak, .8f, e.nach.x < .5f ? 1.5f : .78f), s(K::Klangstab, .7f, e.nach.x < .5f ? 1.5f : .75f);
+                break;
+            case EA::EchoNein:
+                s(K::Troete, .5f, .7f), s(K::Kichern, .6f, 1.4f);
+                break;
+            case EA::EchoHoer:
+                s(K::Pfft, .5f, 1.4f);
+                break;
+            case EA::EchoRunde:
+                s(K::Richtig, .7f), s(K::Kichern, .3f, 1.2f);
+                break;
+            case EA::EchoHilft:
+                s(K::Quak, .7f, 1.1f), s(K::Platsch, .4f, 1.3f);
+                break;
+            case EA::KroeteBlaeht:
+                s(K::Quak, .45f, .6f * z), s(K::Bereit, .35f, .7f);
+                break;
+            case EA::KroeteZunge:
+                s(K::Schwung, .6f, 1.5f * z), s(K::Plopp, .5f, 1.4f * z);
+                break;
+            case EA::KroeteSchluckt:
+                s(K::Mampf, .8f, .8f), s(K::Richtig, .5f);
+                break;
+            case EA::KroeteZieht:
+                s(K::Netz, .6f, .9f * z);
+                break;
+            case EA::KroeteKegelt:
+                s(K::Stoss, .8f, .9f), s(K::Rolle, .7f, 1.1f * z);
+                break;
+            case EA::KroeteRuelpst:
+                s(K::Brummen, .8f, 1.1f * z), s(K::Quak, .5f, .5f);
+                break;
+            case EA::BsRunde:
+                ton::spiel(K::Glocke, .6f, 0, 1.f);
+                break;
+            case EA::BsKommt:
+                s(K::Platsch, .35f, e.wert > 2.5f ? .6f : 1.3f * z), s(K::Quak, .4f, e.wert > 2.5f ? .5f : e.wert > 1.5f ? .75f : 1.1f * z);
+                break;
+            case EA::BsSchubst:
+                s(K::Plopp, .45f, (e.nach.z > 1.5f ? .7f : 1.1f) * z);
+                break;
+            case EA::BsDuckt:
+                s(K::Knarren, .3f, 1.4f * z);
+                break;
+            case EA::BsHuepft:
+                s(K::Schwung, .5f, .7f * z);
+                break;
+            case EA::BsLandet:
+                s(K::Rums, e.nach.x > 2.5f ? .7f : .3f, (e.nach.x > 2.5f ? .8f : 1.3f) * z);
+                break;
+            case EA::BsRums:
+                e.nach.x > .5f ? s(K::Block, .7f) : s(K::Stoss, .7f, 1.1f * z);
+                break;
+            case EA::BsKippt:
+                s(K::Knarren, .6f, .7f);
+                break;
+            case EA::BsRutscht:
+                s(K::Knirsch, .4f, .8f * z);
+                break;
+            case EA::BsPlatsch:
+                s(K::Platsch, .9f, e.nach.x > 2.5f ? .6f : 1.1f * z), s(K::Blubber, .4f);
+                if (e.nach.x > 2.5f) ton::spiel(K::Kombi, .7f);
+                break;
+            case EA::BsFertig:
+                ton::spiel(K::Kombi, .8f), ton::spiel(K::Quak, .6f, 0, .9f);
+                break;
             case EA::IrrNah:
                 s(K::Klangstab, .5f, 1.3f), s(K::Kichern, .4f, 1.6f);
                 break;

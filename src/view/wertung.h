@@ -3,7 +3,7 @@
 struct WertText {
     const char *zaehlt, *schwerer;
 };
-static const WertText WERTTEXT[SPIELE] = {
+static constexpr WertText WERTTEXT[SPIELE] = {
     {"", ""},
     {"Jeder Apfel an den Baum bringt drei Kristalle. Ein Apfel auf den Kopf kostet einen.", "mehr Zeit, mehr Äpfel auf einmal"},
     {"Jeder Schleim im Brunnen zählt, mehrere kurz hintereinander noch mehr.", "mehr Zeit, dazu Knochlinge"},
@@ -54,7 +54,9 @@ static const WertText WERTTEXT[SPIELE] = {
     {"Jede Mumie zählt, die Dicken drei. Liegen alle auf einmal, gibt es drei dazu.", "mehr Zeit, schnellere und mehr dicke Mumien"},
     {"Je schneller sich die Sphinx erinnert, desto besser. Falsch geraten kostet Zeit.", "mehr Runden, mehr Säulen, die Tafel geht öfter zu"},
     {"Fliegen zählen eins, goldene drei, der Brummer fünf. Daneben kostet einen.", "mehr Zeit, schnellere Fliegen, zähere Brummer"},
-    {"Je schneller der Nebel leer ist, desto besser. Wer sich erschrecken lässt, verliert Zeit.", "mehr Geister, schmaleres Licht, der Blitz lädt länger"}};
+    {"Je schneller der Nebel leer ist, desto besser. Wer sich erschrecken lässt, verliert Zeit.", "mehr Geister, schmaleres Licht, der Blitz lädt länger"},
+    {"Je schneller alle Kröten im Wasser sind, desto besser. Jeder eigene Plumps kostet Zeit.", "mehr Kröten, kräftigere Bauchklatscher, das Blatt wird rutschiger"}};
+static_assert(WERTTEXT[SPIELE - 1].zaehlt, "je Minispiel eine Zeile");
 static const Color KRISTALL_LILA{190, 140, 255, 255}, KRISTALL_GOLD{255, 214, 96, 255};
 static void kristall2d(float x, float y, float g, bool gold) {  // geschliffener Stein mit vier Flächen
     const Color c[4] = {gold ? Color{255, 240, 170, 255} : Color{232, 206, 255, 255}, gold ? KRISTALL_GOLD : KRISTALL_LILA, gold ? Color{232, 160, 50, 255} : Color{140, 92, 220, 255},

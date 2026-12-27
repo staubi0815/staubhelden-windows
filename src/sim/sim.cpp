@@ -56,7 +56,7 @@ void Welt::welleStarten(int n) {
         int m = wl[n][a] ? std::max(1, int(std::lround(wl[n][a] * f))) : 0;
         if (Art(a) == Art::Trommelmaus) m = std::min(m, 2);  // mehr hört man nicht heraus
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
-        if (Art(a) == Art::Kroko) m = std::min(m, 4);
+        if (Art(a) == Art::Kroko || Art(a) == Art::Kroete) m = std::min(m, 4);
         if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
         if (Art(a) == Art::Mumie) m = std::min(m, 4);        // sonst sieht man die Bänder nicht mehr auseinander
         warteschlange.insert(warteschlange.end(), m, Art(a));

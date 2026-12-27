@@ -232,11 +232,12 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if (!frei(z.griff[0]) || !frei(z.griff[1]) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
             if (z.art == 3 && (!frei(z.ort) || laenge(z.griff[0] - z.ort) < KORB_R + 1.5f || laenge(z.griff[1] - z.ort) < KORB_R + 1.5f || laenge(z.griff[0] - z.griff[1]) > 13)) throw std::runtime_error("korb: Die Flöten liegen zu nah oder zu weit weg " + x.dump());
+            if (z.art == 5 && laenge(z.griff[0] - z.griff[1]) > 7) throw std::runtime_error("echo: Die Steine liegen zu weit auseinander " + x.dump());
             if (z.art == 4 && !frei(z.wippe())) throw std::runtime_error("wippe: Das hohe Ende liegt neben dem Boden " + x.dump());
             p.zwei.push_back(z);
         }
@@ -428,6 +429,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("das Mumienkegeln braucht 27 mal 14 m");
             if (k.spiel == SA::Froschmaul && (std::fabs(k.f.b.x - k.f.a.x - FM_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - FM_QUER) > .1f))
                 throw std::runtime_error("das Froschmaul braucht 26 mal 16 m");
+            if (k.spiel == SA::Sumo && (std::fabs(k.f.b.x - k.f.a.x - BS_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - BS_QUER) > .1f))
+                throw std::runtime_error("das Blattsumo braucht 26 mal 18 m");
             if (k.spiel == SA::Laterne && (std::fabs(k.f.b.x - k.f.a.x - NB_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - NB_QUER) > .1f))
                 throw std::runtime_error("die Laterne im Nebel braucht 26 mal 18 m");
             if (k.spiel == SA::Sphinx && (k.f.b.x - k.f.a.x < 26 || k.f.b.z - k.f.a.z < 17)) throw std::runtime_error("das Gedächtnis der Sphinx braucht 26 mal 17 m");
@@ -691,7 +694,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         karren.pos = plan.start + V2{0, -2.4f};
         imFeld(karren.pos, 1);
     }
-    zwei.assign(plan.zwei.size(), {}), sturm = {};
+    zwei.assign(plan.zwei.size(), {}), quak.assign(plan.zwei.size(), {}), sumo = {}, sturm = {};
     blatt.assign(plan.blatt.size(), {}), nass = nassKante = {}, frosch = {}, nb = {}, leib = {}, knarz = {}, stapf = {};
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
@@ -704,7 +707,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {

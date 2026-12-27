@@ -34,12 +34,13 @@ V2 Welt::wurfZiel(int i) const { return sp[i].ziel; }
 // ---------- Treffer und Zustände ----------
 void Welt::betaeube(int i, int dauer) {
     auto& g = ge[i];
-    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g)) return;
+    if (!g.lebt || g.art == Art::Ball || g.z == GZ::Entsteht || dauer <= 0 || g.flach || g.gekickt || unten(g) || loeweSitzt(g) || (krokoFest(g) && g.zahl == 4) || knotenFest(g) || kroeteRund(g)) return;
     if (g.art == Art::Teil) {
         boss.treffer += 2;
         return bossWanken(dauer * w.br.wankBetaeubt);
     }
     if (g.z == GZ::Betaeubt && g.dauer - g.t > dauer) return;
+    if (g.art == Art::Kroete && g.zahl >= 5) g.zahl = 0;  // mitten im Bauchklatscher
     g.z = GZ::Betaeubt;
     g.t = 0;
     g.dauer = dauer;
@@ -47,7 +48,7 @@ void Welt::betaeube(int i, int dauer) {
 
 void Welt::einfrieren(int i, int von) {
     auto& g = ge[i];
-    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g) || dahin(g) || loeweSitzt(g)) return;
+    if (!g.lebt || g.eis > 0 || steht(g.art) || g.flach || g.gekickt || unten(g) || dahin(g) || loeweSitzt(g) || kroeteRund(g)) return;
     if (g.art == Art::Teil) {  // friert nicht ein, wankt aber und glitzert
         g.kaelte = 0;
         g.frost = 90;
@@ -169,6 +170,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
         melde(EA::BaumFrei, g.pos);
         return;
     }
+    if (g.art == Art::Kroete && (bsTreffer(i, schaden, richtung, held, art) || kroeteTreffer(i, held, richtung, art))) return;
     if (g.art == Art::Ball) return ballGetroffen(i, richtung, stoss, held, art);
     if (g.art == Art::Wagen) return wagenGetroffen(i, schaden, held, art);
     if (g.art == Art::Wurzel) {  // auch hier zählt jeder Schlag gleich
@@ -743,7 +745,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuY || neuH);
     if (esFliegt(i)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty()) && spiel.art == SA::Keins && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty()) && (spiel.art == SA::Keins || bsLaeuft()) && hopsHeld(i)) return;
+    if (!zwei.empty() && echoHeld(i, neuY)) neuY = e.sprung = false;
     if (!zwei.empty() && wurfHeld(i, e, neuY, neuH)) return;
     if (sturmHeld(i, e) || zweiHeld(i, e) || mumieHeld(i, e) || krokoHeld(i, e, neuY) || rkHeld(i, e, neuY) || kzHeld(i, e)) return;
     if (fmHeld(i, e, neuA)) return;

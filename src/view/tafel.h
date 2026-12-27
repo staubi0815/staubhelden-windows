@@ -463,6 +463,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                         {"A", "Blitz! Alle Geister im Licht bleiben kurz starr stehen"},
                                         {"", "Dann hau drauf, solange es hell ist!"}}}};
     if (nr == int(SA::Laterne)) return &LAMPE[allein];
+    static const Anleitung SUMO[] = {{"Blattsumo!",
+                                      "Schubst die Kröten ins Wasser!",
+                                      {{"A", "Hauen schubst. Am Rand platschen sie hinein"},
+                                       {"", "Duckt sich eine, springt sie gleich: zur Seite!"},
+                                       {"S", "Das Blatt kippt dorthin, wo ihr steht. Bergab rutscht jeder!"}}},
+                                     {"Blattsumo!",
+                                      "Schubs die Kröten ins Wasser!",
+                                      {{"A", "Hauen schubst. Am Rand platschen sie hinein"},
+                                       {"", "Duckt sich eine, springt sie gleich: zur Seite!"},
+                                       {"S", "Das Blatt kippt dorthin, wo du stehst. Bergab rutscht jeder!"}}}};
+    if (nr == int(SA::Sumo)) return &SUMO[allein];
     static const Anleitung MAUL[] = {{"Froschmaul!",
                                       "Macht die Frösche satt!",
                                       {{"A", "Die Zunge schnellt heraus, dorthin, wo der Frosch schaut"},

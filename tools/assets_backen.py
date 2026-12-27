@@ -4018,10 +4018,90 @@ def haus():
     bau('rp_spitze', [ei((0, .3, .25), (.34, .09, .4), DU, 12), ei((0, .32, .75), (.13, .07, .42), DU, 9), ei((0, .38, .25), (.18, .05, .22), GO, 9)])
 
 
+def quaken():
+    """8-4: Zungenkröte, Oma Unk, Frau Unke, Quaksteine, Schilftor und das Riesenblatt"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    glatt = lambda *q: tuple(x[:36] for x in ast(*q))
+    def an(L, m, g=1.): return [([np.array(p) * g + np.array(m, float) for p in P], N, C) for P, N, C in L]
+    G1, G2, G3, G4 = (96, 190, 92), (134, 218, 112), (62, 146, 82), (190, 238, 142)
+    B1, B2, B3, B4 = (146, 104, 72), (114, 78, 60), (182, 138, 96), (212, 176, 128)
+    V1, V2, V3, OR, OH = (226, 132, 84), (255, 226, 178), (176, 92, 66), (150, 62, 92), (255, 214, 120)
+    RO, PI1, WE, DU, GO, GD, MO = (236, 96, 92), (255, 150, 190), (255, 250, 238), (52, 40, 66), (255, 206, 92), (226, 160, 58), (120, 176, 78)
+    # ---- Zungenkröte: breit, lila, voller Warzen. Blick nach z, etwa 1,1 m breit
+    warz = [(.24, .74, -.1, 1.2), (-.26, .72, -.2, 1.), (.02, .78, -.32, .9), (.42, .56, -.3, .9), (-.46, .52, -.08, 1.), (.16, .62, -.56, .8), (-.2, .56, -.6, .9), (.5, .5, .08, .7), (-.06, .8, .02, .7)]
+    def kroete(rund):
+        if rund:  # kugelrund: die Beinchen stehen ab
+            L = [ei((0, .86, 0), (.95, .86, .95), V1, 20), ei((0, .74, .16), (.84, .72, .85), V2, 16)]
+            for k, (x, y, q, g) in enumerate(warz): v = np.array((x * 1.5, y - .2, q * 1.5)); v = v / np.linalg.norm(v); L.append(ei(v * .93 * np.array((1, .9, 1)) + (0, .86, 0), (.12 * g, .1 * g, .12 * g), OR if k % 2 else OH, 7))
+            for v in (-1, 1): L += [ei((v * .92, .5, .3), (.2, .1, .13), V3, 8), ei((v * .55, .06, .3), (.24, .09, .28), V3, 9), ei((v * .3, 1.62, .3), (.2, .19, .2), V1, 10)]
+            return L
+        L = [ei((0, .42, -.08), (.66, .4, .62), V1, 17), ei((0, .3, .1), (.58, .3, .55), V2, 13), ei((0, .52, .28), (.6, .27, .38), V1, 14)]
+        for k, (x, y, q, g) in enumerate(warz): L.append(ei((x, y, q), (.09 * g, .07 * g, .09 * g), OR if k % 2 else OH, 7))
+        for v in (-1, 1): L += [ei((v * .54, .3, -.3), (.26, .3, .36), V1, 11), ei((v * .66, .07, -.08), (.19, .08, .34), V3, 9), ast((v * .42, .32, .34), (v * .56, .08, .56), .12, .09, V1, 7), ei((v * .58, .06, .64), (.17, .06, .16), V3, 8), ei((v * .32, .78, .32), (.21, .2, .2), V1, 10)]
+        return L
+    M = [ast((a * .5, .44 - .05 * abs(a), .64 - .17 * abs(a)), (b * .5, .44 - .05 * abs(b), .64 - .17 * abs(b)), .028, .028, V3, 5) for a, b in ((-1, -.5), (-.5, 0), (0, .5), (.5, 1))]
+    bau('qk_leib', kroete(False) + M); bau('qk_rund', kroete(True) + [ei((0, .98, .92), (.3, .1, .1), PI1, 10)] + [ast((a, 1.06, .92), (b, 1.06, .92), .03, .03, V3, 5) for a, b in ((-.3, 0), (0, .3))])
+    bau('qk_wach', augen(.32, .82, .43, .15)); bau('qk_boese', augen(.32, .82, .43, .15, 'böse')); bau('qk_zu', augen(.32, .8, .46, .15, 'froh')); bau('qk_wirr', augen(.32, .82, .43, .15, 'schwindlig')); bau('qk_gross', augen(.3, 1.66, .42, .19))
+    bau('qk_maul', [ei((0, .42, .52), (.42, .22, .2), (150, 52, 74), 12), ei((0, .34, .6), (.3, .09, .14), (255, 130, 150), 9), ei((0, .6, .52), (.48, .1, .24), V1, 11), ei((0, .24, .54), (.44, .1, .22), V2, 11)])
+    bau('qk_backe', [ei((0, 0, 0), (.24, .22, .22), (255, 190, 150), 11), ei((.02, .06, .12), (.1, .07, .06), WE, 6)])
+    # ---- Oma Unk: Lockenwickler, Brille und Schultertuch, sitzt auf derselben Kröte
+    L = [ei((0, .56, -.2), (.68, .3, .56), (112, 104, 196), 15), ei((0, .6, -.2), (.6, .3, .48), (140, 134, 222), 13)] + [kugel((math.cos(w) * .5, .72 + .1 * math.sin(w * 3), -.24 + math.sin(w) * .4), .05, WE, 1, 6) for w in (k * math.tau / 9 for k in range(9))]
+    L += [glatt((v * .2 - .11, 1.02 + .04 * h, -.02 - .22 * h), (v * .2 + .11, 1.02 + .04 * h, -.02 - .22 * h), .1, .1, (PI1, (255, 190, 214))[(v + h) % 2], 9) for v in (-1, 0, 1) for h in (0, 1)] + [ei((0, .94, -.12), (.42, .14, .34), (226, 222, 236), 12)]
+    for v in (-1, 1):
+        for k in range(12): a, b = k * math.tau / 12, (k + 1) * math.tau / 12; L.append(glatt((v * .32 + math.sin(a) * .2, .82 + math.cos(a) * .2, .58), (v * .32 + math.sin(b) * .2, .82 + math.cos(b) * .2, .58), .022, .022, GO, 4))
+    L += [glatt((-.12, .84, .58), (.12, .84, .58), .022, .022, GO, 4), ei((0, .36, .66), (.12, .1, .07), RO, 8)]
+    bau('qk_oma', L)
+    # ---- Frau Unke, die Dirigentin: steht auf zwei Beinen, gelber Bauch, Frack und Fliege. Der Arm dreht sich in der Schulter
+    U1, U2, FR = (108, 128, 96), (255, 206, 92), (66, 56, 92)
+    L = [ei((0, .72, 0), (.42, .5, .36), FR, 14), ei((0, .7, .12), (.33, .44, .28), U2, 12), ei((0, 1.3, .04), (.48, .34, .42), U1, 15), ei((0, 1.2, .14), (.42, .22, .36), U2, 12)]
+    L += [ei((x, y, q), (.07, .05, .04), RO, 6) for x, y, q in ((.12, .82, .38), (-.14, .66, .39), (.08, .52, .38), (-.1, .92, .36))]
+    for v in (-1, 1): L += [ei((v * .22, .1, .12), (.2, .08, .3), U1, 8), ast((v * .2, .3, 0), (v * .22, .12, 0), .1, .08, U1, 6), ei((v * .24, .4, -.3), (.13, .34, .08), FR, 8), ei((v * .26, 1.58, .16), (.17, .17, .16), U1, 9), ei((v * .13, 1.0, .36), (.13, .09, .05), RO, 7)]
+    L += [ei((0, 1.0, .4), (.05, .06, .05), GO, 6), ast((-.38, .92, .04), (-.58, .66, .26), .1, .08, FR, 7), ei((-.6, .64, .3), (.1, .09, .1), U1, 7)] + augen(.26, 1.62, .27, .12, 'müde') + mund(1.2, .52, .16, 'froh')
+    L += [ei((0, 1.72, -.12), (.2, .12, .18), (226, 222, 236), 9), ei((0, 1.86, -.16), (.13, .12, .13), (226, 222, 236), 8)]
+    bau('qk_unke', L)
+    bau('qk_arm', [ast((0, 0, 0), (.24, .2, .2), .1, .08, FR, 7), ei((.27, .24, .23), (.1, .09, .1), U1, 7), glatt((.27, .24, .23), (.42, .82, .42), .028, .014, WE, 5), kugel((.26, .2, .22), .045, B3, 1, 6)])
+    bau('qk_pult', [scheibe(0, .06, .3, .26, B2, B1, 10), glatt((0, 0, 0), (0, .95, 0), .045, .04, B2, 6)] + [([np.array((p[0], .98 + p[1] * .8 + p[2] * .5, p[2] * .8 - p[1] * .4)) for p in P], N, C) for P, N, C in (kasten((0, 0, 0), (.42, .02, .28), B1), kasten((0, .03, 0), (.36, .012, .24), WE))] + [ei((-.2 + .13 * k, 1.03 + .05 * (k % 2), .04 * (k % 2)), (.04, .02, .03), DU, 5) for k in range(4)])
+    # ---- Quakstein: runder Trittstein mit Moosrand, darauf eine helle Scheibe mit Froschfuß (die färbt das Spiel ein)
+    L = [scheibe(0, .16, 1.12, 1.02, (138, 146, 140), (166, 172, 166), 24)] + [ei((math.cos(w) * 1.06, .05, math.sin(w) * 1.06), (.2, .1 + .03 * (k % 3), .2), (MO, G1, (104, 156, 74))[k % 3], 7) for k, w in ((k, k * math.tau / 13 + .1 * (k % 2)) for k in range(13))]
+    bau('qk_stein', L)
+    fuss = [ei((0, .2, -.3), (.2, .035, .2), (150, 150, 150), 9)] + [q for v in (-.55, 0, .55) for q in (glatt((0, .2, -.26), (math.sin(v) * .62, .2, math.cos(v) * .62 - .26), .05, .045, (150, 150, 150), 5), ei((math.sin(v) * .64, .2, math.cos(v) * .64 - .26), (.11, .04, .11), (150, 150, 150), 8))]
+    bau('qk_ton', [scheibe(.14, .05, .84, .8, (226, 226, 226), (255, 255, 255), 24)] + fuss)
+    # ---- Schilftor: ein Büschel, 1,1 m breit; oben zusammengebunden. Dazu das Schild mit dem Froschkopf
+    z = np.random.default_rng(84); L = []
+    for k in range(24):
+        x, q = z.uniform(-.55, .55), z.uniform(-.28, .28); h = z.uniform(2.1, 3.1)
+        L.append(glatt((x, 0, q), (x * .82 + z.uniform(-.08, .08), h, q), .075, .03, (G1, G3, MO, B3)[k % 4], 4))
+        if k % 3 == 0: L += [ast((x * .84, h * .84, q), (x * .8, h * 1.02, q), .1, .1, B2, 7), glatt((x * .8, h * 1.02, q), (x * .8, h * 1.12, q), .022, .01, B4, 4)]
+    L += [ei((0, y, 0), (.6, .1, .36), f, 12) for y, f in ((1.55, B4), (1.66, (236, 206, 150)), (.5, B4))]
+    bau('qk_halm', L)
+    L = [scheibe(-.09, .18, .74, .74, B2, B2, 20), scheibe(-.12, .24, .62, .62, B4, B4, 20)]
+    L = [([np.array((p[0], p[2], p[1])) for p in P], [np.array((n[0], n[2], n[1])) for n in N], C) for P, N, C in L]; L = [([q for k in range(0, len(P), 3) for q in (P[k], P[k + 2], P[k + 1])], [q for k in range(0, len(N), 3) for q in (N[k], N[k + 2], N[k + 1])], C) for P, N, C in L]
+    L += [ei((0, -.04, .16), (.42, .3, .12), G1, 13), ei((0, -.14, .2), (.34, .16, .11), G4, 11)] + augen(.24, .22, .18, .13) + mund(-.1, .3, .2) + [ei((v * .24, .2, .1), (.17, .17, .1), G1, 9) for v in (-1, 1)]
+    bau('qk_schild', L)
+    # ---- Das Riesenblatt in echter Größe (Halbmesser 7,6): hochgebogener Rand, dicke Adern wie Radspeichen
+    P, N, C = [], [], []; n = 60; R = 7.6
+    o = lambda k, r, y: (math.sin(k * math.tau / n) * r, y, math.cos(k * math.tau / n) * r)
+    def rein(e, f, nn):
+        for q in (0, 1, 2), (0, 2, 3):
+            v = np.cross(np.array(e[q[1]]) - e[q[0]], np.array(e[q[2]]) - e[q[0]])
+            if np.dot(v, nn) < 0: q = q[::-1]
+            for i in q: P.append(np.array(e[i], float)); N.append(np.array(nn, float) / np.linalg.norm(nn)); C.append(tuple(f[i]) + (255,))
+    ringe = [(.02, G4), (1.5, (150, 226, 124)), (3.6, G2), (5.6, (112, 204, 100)), (6.9, G1), (7.35, G2)]
+    for k in range(n):
+        h = lambda f: tuple(int(c * (1.05 if k % 6 < 3 else .95)) if c * 1.05 < 255 else 255 for c in f)
+        for (r1, f1), (r2, f2) in zip(ringe, ringe[1:]): rein([o(k, r1, 0), o(k + 1, r1, 0), o(k + 1, r2, 0), o(k, r2, 0)], [h(f1), h(f1), h(f2), h(f2)], (0, 1, 0))
+        a = (k + .5) * math.tau / n; s_, c_ = math.sin(a), math.cos(a)
+        rein([o(k, 7.35, 0), o(k + 1, 7.35, 0), o(k + 1, 7.62, .3), o(k, 7.62, .3)], [h(G2), h(G2), G4, G4], (-s_, .8, -c_))
+        rein([o(k, 7.62, .3), o(k + 1, 7.62, .3), o(k + 1, 7.4, -.5), o(k, 7.4, -.5)], [(255, 178, 190), (255, 178, 190), (196, 92, 120), (196, 92, 120)], (s_, .1, c_))
+    L = [(P, N, C)] + [glatt((math.sin(w) * .3, -.05, math.cos(w) * .3), (math.sin(w) * 7.2, -.01, math.cos(w) * 7.2), .08, .045, (196, 240, 150), 6) for w in (k * math.tau / 12 for k in range(12))]
+    L += [glatt((math.sin(w) * 3.6, -.02, math.cos(w) * 3.6), (math.sin(w + v) * 7.1, .0, math.cos(w + v) * 7.1), .06, .03, (186, 234, 142), 5) for w in (k * math.tau / 12 for k in range(12)) for v in (-.17, .17)] + [ei((0, -.02, 0), (.5, .06, .5), (206, 244, 160), 12)]
+    bau('qk_riese', L)
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); geisterbaer(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); sturm()

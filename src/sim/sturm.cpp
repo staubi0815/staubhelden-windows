@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[5] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[6] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
@@ -27,7 +27,7 @@ bool Welt::zweiHeld(int i, const Eingabe& e) {  // Y halten: Er stemmt und steht
     int g = 0;
     if (zwei.empty() || kampf >= 0 || p.z != SZ::Frei || !(e.sprung || e.hilf) || p.last >= 0) return false;
     const int k = zweiBei(p.pos, g);
-    if (k < 0 || plan.zwei[size_t(k)].art == 1 || ((plan.zwei[size_t(k)].art == 2 || plan.zwei[size_t(k)].art == 4) && !g) || blaseBei(i) >= 0) return false;
+    if (k < 0 || plan.zwei[size_t(k)].art == 1 || plan.zwei[size_t(k)].art == 5 || ((plan.zwei[size_t(k)].art == 2 || plan.zwei[size_t(k)].art == 4) && !g) || blaseBei(i) >= 0) return false;
     p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1;
     const auto& q = plan.zwei[size_t(k)];
     p.blick = q.art == 3 ? norm(q.ort - p.pos) : V2{1, 0}, p.stemmt = 2;
@@ -51,6 +51,10 @@ void Welt::zweiTakt() {
         }
         if (q.art == 3) {
             korbTakt(int(k));
+            continue;
+        }
+        if (q.art == 5) {
+            echoTakt(int(k));
             continue;
         }
         const int vorher = (z.wer[0] >= 0) + (z.wer[1] >= 0);
@@ -109,6 +113,7 @@ bool Welt::zweiComputer(int i, Eingabe& e) const {
                 e = Eingabe{};
                 if (laenge(d) > .5f) e.weg = norm(d) * std::min(1.f, laenge(d));
                 if (laenge(d) < .9f && !q.art) e.weg = {}, e.hilf = true;
+                if (laenge(d) < ECHO_R && q.art == 5) e.sprung = echoTon(i, int(k), g);
                 return true;
             }
         e = Eingabe{};  // die anderen warten daneben

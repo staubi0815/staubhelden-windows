@@ -85,6 +85,10 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (const int i = int(e.nach.x); antwortMensch(w, i)) antworte(i, false, 'S', "Geflunkert!", w.sp[size_t(i)].pos);
             break;
         case EA::KnKnoten: ja('S', "Verknotet! Draufhauen!"); break;
+        case EA::EchoJa: ja('Y', "Richtig!"); break;
+        case EA::EchoNein: nein('Y', "Der war nicht dran!"); break;
+        case EA::KroeteKegelt: ja('A', "Weggekegelt!"); break;
+        case EA::BsPlatsch: ja('A', e.nach.x > 2.5f ? "Oma Unk ist baden!" : "Platsch!"); break;
         case EA::NbHat: ja('Y', "Du leuchtest! Dreh dich zu den Geistern"); break;
         case EA::NbBlitz: e.nach.x > 0 ? ja('A', TextFormat("%d geblendet!", int(e.nach.x))) : nein('A', "Kein Geist im Licht"); break;
         case EA::NbLeer: nein('A', "Sie glimmt noch!"); break;

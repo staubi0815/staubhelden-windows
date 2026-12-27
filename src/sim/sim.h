@@ -68,6 +68,7 @@ enum class Art : uint8_t {
     Kroko,     // Stammkrokodil, rollt quer heran. Nach dem Schnapper hält ihm einer das Maul zu
     Knoten,    // Knotenschlange, ihr Leib versperrt den Weg. Kreuzt ihr Kopf ihn, ist sie verknotet
     Nebelgeist,  // nur im Licht zu fassen
+    Kroete,      // Zungenkröte. Verschluckt sie einen Freund, ist sie kugelrund
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -76,7 +77,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 32;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 33;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -182,8 +183,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 51;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 52;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -1488,6 +1489,7 @@ struct Nebellampe {
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 5 Quak-Echo: griffe die beiden Steine, ort das Schilftor
     // 4 Blattwippe: griff[0] tiefes Ende vor dem Schilf, griff[1] Seil dahinter, ort Mitte der Brücke. Das hohe Ende liegt hinter dem tiefen
     V2 wippe() const { return griff[0] - norm(ort - griff[0]) * WIPPE_LANG; }
 };
@@ -1501,6 +1503,19 @@ struct Zweier {
     std::array<int, 4> seite{-1, -1, -1, -1}, rein{};
     std::array<float, 4> eben{};
     int schnapp = 0, wen = -1;
+};
+// 8-4, quaken.cpp
+constexpr float ECHO_R = 1.05f, BS_LANG = 26, BS_QUER = 18, BS_R = 7.6f, BS_STEIL = .34f;  // ab BS_STEIL rutscht auch Oma Unk
+enum { EZ_WARTET, EZ_VOR, EZ_NACH, EZ_PAUSE };
+struct Quaktor {
+    int z = EZ_WARTET, t = 0, runde = 0, an = 0, lang = 0, fehler = 0;
+    std::array<int8_t, 8> folge{};
+    std::array<int, 2> hell{};  // so lange leuchtet der Stein noch
+};
+struct Sumoblatt {
+    V2 kipp;  // Neigung, Länge höchstens 1
+    int t = 0, soll = 0, da = 0, neu = 0, oma = -1, fertig = 0, plumps = 0, gesehen = 0;
+    bool steil = false;
 };
 constexpr float KORB_R = 2.6f;  // so weit reicht die Schlange, längs im Gang
 constexpr int WURF_HAELT = 150, WURF_LUFT = 46;  // so lange darf man jemanden halten, so lange fliegt er
@@ -2013,6 +2028,8 @@ V2 mumieEnde(const Gegner& g);         // hier schleift ihr loses Band
 bool mumieZiehbar(const Gegner& g);
 float mumieHaelt(const Gegner& g, V2 richtung);
 V2 krokoMaul(const Gegner& g);
+bool kroeteRund(const Gegner& g);  // hat sich verschluckt, der nächste Schlag kegelt sie davon
+V2 kroeteMaul(const Gegner& g);
 bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
 bool knotenFest(const Gegner& g);
@@ -2735,6 +2752,9 @@ enum class EA : uint16_t {
     StapfKommt, StapfTritt, StapfPlatt, StapfGaehnt,  // wert: Tritt 0 links 1 rechts, Platt: -1 ein Gegner, sonst Held
     KzHebt, KzStampft, KzSteckt, KzMuede, KzSchlaeft, KzLos, KzWackelt, KzFasst, KzBeide, KzZieht, KzHilft, KzWach, KzSitzt, KzWecker, KzSchuettelt, KzGeht, KzTapp,  // wert = Fuß, Fasst: Held, Schläft: nach = so viele von wie vielen
     KzHinein, KzHuepft, KzPlumps, KzRuecken, KzHoch, KzZeiger, KzTick, KzKippt, KzSessel, KzRuht,  // wert = der wievielte, Kippt: Richtung
+    EchoBeginnt, EchoVor, EchoIhr, EchoJa, EchoNein, EchoHoer, EchoRunde, EchoHilft,  // Ort = Stein. Vor: wert = Stein, nach = der wievielte von wie vielen. Ja und Nein: wert = Held oder -1, nach = Stein, der wievielte
+    KroeteBlaeht, KroeteZunge, KroeteSchluckt, KroeteZieht, KroeteKegelt, KroeteRuelpst,  // wert = Kröte, Zunge: nach = Spitze. Zieht und Kegelt: wert = Held, nach.x = Kröte
+    BsRunde, BsKommt, BsSchubst, BsDuckt, BsHuepft, BsLandet, BsRums, BsKippt, BsRutscht, BsPlatsch, BsFertig,  // Blattsumo. Schubst und Platsch: wert = Held, Rums: nach.x = am Schild
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
     TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
     TpRunde, TpNochmal, TpSprung, TpFertig,
@@ -2913,6 +2933,12 @@ struct Welt {
     std::vector<Irr> irr;
     std::array<KnLeib, 4> leib{};
     Nebellampe nb;
+    // quaken.cpp
+    std::vector<Quaktor> quak;  // so viele wie zwei
+    Sumoblatt sumo;
+    int echoSoll(int k) const;
+    bool echoTon(int i, int k, int s) const, bsLaeuft() const, bsComputer(int i, float koennen, Eingabe& e) const;
+    float bsMasse(const Gegner& g) const;
     int irrVor() const, irrGasse(size_t k, V2 p) const, nbBereit() const, nbMunter() const;
     bool irrWeg(int i, V2 nach, Eingabe& e) const, knotenComputer(int i, float koennen, Eingabe& e) const, nbComputer(int i, float koennen, Eingabe& e) const;
     void knotenHopp(int i, Eingabe& e) const;
@@ -3905,6 +3931,10 @@ private:
     void mumie(int i, int ziel, float weit), mumieSagtAn(int i), mumienTakt();  // pyramide.cpp
     void teichTakt(), wippeTakt(int k), kroko(int i, int ziel, float weit), krokoSagtAn(int i), krokoTakt();  // moor.cpp
     bool teichHeld(int i), krokoHeld(int i, const Eingabe& e, bool neuY);
+    void echoWuerfeln(int k), echoTakt(int k), echoDrueckt(int k, int s, int held);  // quaken.cpp
+    bool echoHeld(int i, bool neuY), kroeteTreffer(int i, int held, V2 richtung, Ha art), bsTreffer(int i, int schaden, V2 richtung, int held, Ha art), bsSpiel();
+    void kroete(int i, int ziel, float weit), kroeteSagtAn(int i), kroeteRollt(int i), bsStarten(), bsRunde(), bsKroete(int i, int ziel, float weit), bsSprung(int i);
+    int bsNeu(int groesse);
     void fmStarten(), fmRunde(), fmFliege(int art);  // froschmaul.cpp
     void stapfTakt(), kzStarten(), kzTakt(), kzHinein(), kzZiehen(), kzFussFrei(), kzTreffer(int i, int schaden, float& f);  // haus.cpp
     bool kzAngriff(), kzHeld(int i, const Eingabe& e);

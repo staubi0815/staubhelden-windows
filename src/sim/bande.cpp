@@ -6,7 +6,7 @@
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
-                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist"};
+                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete"};
 
 float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
@@ -169,6 +169,8 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             return knoten(i, ziel, weit), true;
         case Art::Nebelgeist:
             return nebelgeist(i, ziel, weit), true;
+        case Art::Kroete:
+            return kroete(i, ziel, weit), true;
         case Art::Lunte:
             return lunte(i, ziel, weit), true;
         case Art::Kipp:
@@ -220,6 +222,7 @@ bool Welt::bandeSagtAn(int i) {
     if (g.art == Art::Kroko) return krokoSagtAn(i), true;
     if (g.art == Art::Knoten) return knotenSagtAn(i), true;
     if (g.art == Art::Nebelgeist) return nebelSagtAn(i), true;
+    if (g.art == Art::Kroete) return kroeteSagtAn(i), true;
     if (g.art == Art::Murmel) {  // springt mit den letzten Takten auf den Kreis
         const int flug = std::min(18, g.dauer - 6);
         if (g.t >= g.dauer - flug) g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(g.t - g.dauer + flug) / flug), imFeld(g.pos, .5f);

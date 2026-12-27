@@ -200,6 +200,10 @@ static void rechne(Welt& w, int takte, float k = .6f) {
     for (int t = 0; t < takte; t++) {
         std::array<Eingabe, 4> e;
         for (int i = 0; i < 4; i++) e[i] = computerspieler(w, i, k);
+        if (!w.quak.empty() && w.quak[0].z == EZ_NACH && w.quak[0].runde == 1 && !w.quak[0].fehler) {  // einmal falsch quaken, sonst gäbe es davon kein Bild
+            const int falsch = w.zwei[0].wer[size_t(1 - w.quak[0].folge[0])];
+            for (int i = 0; i < 4; i++) e[i].sprung = i == falsch && w.takt % 2;
+        }
         w.tick(e);
         viewEreignisse(w);
         viewTakt(w);
@@ -354,6 +358,7 @@ static int kartenBilder() {
     s.tor[1] = true, torAuf = 1.4f, mach("k17-tor2-auf", 34, 70), torAuf = 99;
     mach("k18-karte-moor", 35, 60);
     s.merke("8-1", {true, true, false}, 1), mach("k19-karte-nebel", 36, 60);
+    s.merke("8-2", {true, true, false}, 1), s.merke("8-3", {true, true, false}, 1), mach("k20-karte-quaken", 38, 60);
     waehle("1-2");
     Welt w;
     w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, -1}, 3);
@@ -407,7 +412,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1600> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 1650> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1009,6 +1014,20 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(1456, "mo6-schnapp", nach(6, 6)), mach(1457, "mo7-haelt", nach(7, 20)), mach(1458, "mo8-zunge", nach(8, 7)), mach(1459, "mo9-klebt", nach(9, 20)), mach(1460, "mo10-plumps", nach(10, 10)), mach(1461, "mo11-steht", nach(11, 12)), mach(1462, "mo12-seil", nach(12, 20)), mach(1463, "mo13-bruecke", nach(13, 60));
             if (w.kampf >= 0 && w.spiel.art == SA::Froschmaul) mach(1464, "mo14-maul", w.wellenPause == 40), mach(1465, "mo15-schwarm", w.spiel.runde == 2 && w.frosch.t == 200), mach(1466, "mo16-brummer", w.spiel.runde == 3 && w.frosch.t == 160), mach(1467, "mo17-fertig", w.frosch.fertig == 80);
             for (int k = 0; k < 12; k++) mach(1468 + k, TextFormat("mo%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > 6 + 25.f * float(k));
+        }
+        if (!w.quak.empty() && w.plan.zwei[0].art == 5) {
+            static std::array<int, 20> am{};
+            const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
+            for (auto& q : w.ereignisse) {
+                merk(0, q.art == EA::EchoVor), merk(1, q.art == EA::EchoIhr), merk(2, q.art == EA::EchoJa), merk(3, q.art == EA::EchoNein), merk(4, q.art == EA::ZweiOffen), merk(5, q.art == EA::KroeteBlaeht), merk(6, q.art == EA::KroeteZunge), merk(7, q.art == EA::KroeteSchluckt);
+                merk(8, q.art == EA::KroeteKegelt), merk(9, q.art == EA::KroeteRuelpst), merk(10, q.art == EA::BsDuckt), merk(11, q.art == EA::BsHuepft), merk(12, q.art == EA::BsRutscht), merk(13, q.art == EA::BsPlatsch), merk(14, q.art == EA::BsPlatsch && q.nach.x > 2.5f), merk(15, q.art == EA::BsKommt && q.wert > 2.5f), merk(16, q.art == EA::TeichPlumps);
+            }
+            const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            mach(1550, "qk0-vor", nach(0, 10)), mach(1551, "qk1-ihr", nach(1, 12)), mach(1552, "qk2-ja", nach(2, 8)), mach(1553, "qk3-nein", nach(3, 14)), mach(1554, "qk4-offen", nach(4, 40)), mach(1555, "qk5-blaeht", nach(5, 34)), mach(1556, "qk6-zunge", nach(6, 3)), mach(1557, "qk7-schluckt", nach(7, 6));
+            mach(1558, "qk8-rund", nach(7, 60)), mach(1559, "qk9-kegelt", nach(8, 14)), mach(1560, "qk10-ruelpst", nach(9, 10)), mach(1561, "qk11-duckt", nach(10, 28)), mach(1562, "qk12-huepft", nach(11, 7)), mach(1563, "qk13-rutscht", nach(12, 12)), mach(1564, "qk14-platsch", nach(13, 8)), mach(1565, "qk15-omaweg", nach(14, 12)), mach(1566, "qk16-oma", nach(15, 120)), mach(1567, "qk17-nass", nach(16, 20));
+            if (w.bsLaeuft()) mach(1568, "qk18-anfang", w.spiel.runde == 1 && w.sumo.t == 90), mach(1569, "qk19-zwei", w.spiel.runde == 2 && w.sumo.t == 330), mach(1570, "qk20-fertig", w.sumo.fertig == 80), mach(1571, "qk21-kippt", laenge(w.sumo.kipp) > .5f);
+            mach(1572, "qk22-ziel", w.sp[0].pos.x > w.plan.ziel.x - 5 && w.kampf < 0), mach(1573, "qk23-bruecke", nach(4, 170));
+            for (int k = 0; k < 10; k++) mach(1580 + k, TextFormat("qk%d-weg", k + 30), w.kampf < 0 && w.sp[0].pos.x > 6 + 32.f * float(k));
         }
         if (!w.plan.stapf.empty()) {
             static std::array<int, 20> am{};
@@ -2173,11 +2192,12 @@ static int spielBilder() {
         Welt w;
         w.starteLevel(werte, plan, Stufe::Mittel, {0, 1, 2, 3}, 9);
         w.nurSpielen(m.platz);
-        const int wann = m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
+        const int wann = m.art == SA::Sumo ? 1300 : m.art == SA::Laterne ? 900 : m.art == SA::Froschmaul ? 700 : m.art == SA::Kegeln ? 200 : m.art == SA::Sphinx ? 330 : m.art == SA::Fussball ? 700 : m.art == SA::Wuermchen ? 900 : m.art == SA::Tennis ? 500 : m.art == SA::Scheibe ? 230 : m.art == SA::Krake ? 620 : m.art == SA::Hof ? 1400 : m.art == SA::Geschwader ? 260 : m.art == SA::Mauer ? 330 : m.art == SA::Frost ? 1050 : m.art == SA::Feuerwerk ? 900 : m.art == SA::Zugleich ? 500 : m.art == SA::Drachenflug ? 700 : 800;
         viewKamera(w, true);
         while (w.spielTakte < wann && !w.gewonnen) rechne(w, 1, .7f);
         auto passt = [&] {
             if (m.art == SA::Sphinx) return w.sphinx.offen == 30;
+            if (m.art == SA::Sumo) return laenge(w.sumo.kipp) > .25f && std::count_if(w.ge.begin(), w.ge.end(), [](auto& g) { return g.lebt && g.art == Art::Kroete; }) > 2;
             if (m.art == SA::Laterne) return w.nb.wer >= 0 && std::count_if(w.ge.begin(), w.ge.end(), [](auto& g) { return g.lebt && g.art == Art::Nebelgeist && nebelFest(g); }) > 1;
             if (m.art == SA::Froschmaul) return std::count_if(w.frosch.z.begin(), w.frosch.z.end(), [](auto& q) { return q.z == 1 || q.z == 2; }) > 1;
             if (m.art != SA::Kegeln) return true;

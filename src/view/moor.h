@@ -18,10 +18,14 @@ static bool moReitet(const Welt& w) { return w.fmLaeuft() && w.spiel.t > 0; }
 static float moDeck(const Welt& w, int i) {
     if (!w.plan.moor) return 0;
     if (moReitet(w)) return .98f + .05f * fabsf(sinf(w.takt * .06f + i));
-    if (w.hopser.fliegt[size_t(i)]) return w.wurfHoch(i);
+    if (const int t = w.hopser.fliegt[size_t(i)]; t) {
+        const int b = w.blattBei(w.sp[size_t(i)].pos);
+        const float u = float(t) / float(std::max(1, w.hopser.dauer[size_t(i)]));
+        return w.wurfHoch(i) + (b >= 0 && w.plan.blatt[size_t(b)].r > 5 ? u * qkHoch(w, w.sp[size_t(i)].pos) : 0);
+    }
     if (w.nass[size_t(i)]) return -2.4f * moZug(w, i);
     const auto& p = w.sp[size_t(i)];
-    if (const int b = p.z == SZ::Luft ? -1 : w.blattBei(p.pos); b >= 0) return .1f - .9f * moTief[size_t(b) % moTief.size()];
+    if (const int b = p.z == SZ::Luft ? -1 : w.blattBei(p.pos); b >= 0) return w.plan.blatt[size_t(b)].r > 5 ? qkHoch(w, p.pos) : .1f - .9f * moTief[size_t(b) % moTief.size()];
     return 0;
 }
 static const char* moPose(const Welt& w, int i) {
@@ -102,7 +106,7 @@ static void moTeich(const Welt& w) {
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size() && k < w.blatt.size() && k < moTief.size(); k++) {
         const auto& b = w.plan.blatt[k];
-        if (!imBlick(b.pos, 34)) continue;
+        if (!imBlick(b.pos, 34) || b.r > 5) continue;  // das Riesenblatt: quaken.h
         const float voll = b.bluete ? 0 : float(w.blatt[k].last) / float(w.blattTraegt()), zit = voll > .33f ? (voll - .33f) * 1.5f : 0, tief = moTief[k];
         const float y = -.03f + .025f * sinf(T * .05f + k * 1.7f) - .1f * voll - 1.2f * tief;
         auto& l = stelle(b.bluete ? T_MO_BBLATT : T_MO_BLATT, b.pos, y, float(k) * 2.1f + .05f * sinf(T * .013f + k), b.r * 1.04f, .13f * zit * sinf(T * .55f), voll > .6f && w.takt / 6 % 2 ? Color{255, 226, 120, 255} : WHITE, voll > .6f ? .3f : 0);
@@ -249,9 +253,10 @@ static void moTakt(const Welt& w) {
     for (size_t k = 0; k < w.zwei.size() && k < moBrett.size(); k++) {
         const float ziel = w.zwei[k].schnapp > 18 ? -1.f : 1.f;
         moBrett[k] += (ziel - moBrett[k]) * (ziel < 0 ? .45f : .08f);
+        if (w.plan.zwei[k].art != 4) continue;  // hinter dem Schilftor ist gewöhnlicher Boden
         moSteg[k] = w.takt < 8 ? float(w.zwei[k].offen) : std::clamp(moSteg[k] + (w.zwei[k].offen ? .016f : -.05f), 0.f, 1.f);
         if (moSteg[k] > 0 && moSteg[k] < 1 && w.takt % 3 == 0 && imBlick(w.plan.zwei[k].ort, 30)) plus(FA::Staub, w.plan.zwei[k].ort + V2{(zf() - .5f) * 9, (zf() - .5f) * 7}, .1f, .5f, 26, MOWASSER, {0, .07f, 0}, zf() * 360);
-        if (w.plan.zwei[k].art == 4 && w.zwei[k].wurm && !w.zwei[k].offen && w.takt % 4 == 0) plus(FA::Funke, w.plan.zwei[k].griff[1] + V2{.5f * sinf(w.takt * .1f), -.4f}, 1.7f + .3f * cosf(w.takt * .13f), .55f, 20, {220, 255, 140, 255});
+        if (w.zwei[k].wurm && !w.zwei[k].offen && w.takt % 4 == 0) plus(FA::Funke, w.plan.zwei[k].griff[1] + V2{.5f * sinf(w.takt * .1f), -.4f}, 1.7f + .3f * cosf(w.takt * .13f), .55f, 20, {220, 255, 140, 255});
     }
     for (int i = 0; i < MAX_SPIELER; i++)
         if (const auto& p = w.sp[size_t(i)]; p.aktiv && w.nass[size_t(i)] && w.takt % 5 == 0) plus(FA::Ring, p.pos, .06f, .7f + .8f * zf(), 24, MOWASSER);

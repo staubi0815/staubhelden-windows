@@ -25,7 +25,7 @@ static std::string lies(const std::string& p) {
 static const char* SN[] = {"Kampf",    "Tennis", "Billard",   "Katapult", "Talfahrt", "Ritt",     "Krake",
                            "Busch",    "Bruecke", "Schlitten", "Licht",    "Rollen",   "Schlacht", "Glocken",
                            "Fussball", "Wuermchen", "Scheibe", "Kugel",
-                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne"};
+                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne", "Sumo"};
 static std::string name(int k) {
     auto& q = plan.kampf[k];
     std::string s = q.boss != BA::Keiner ? "Boss " + std::to_string(int(q.boss)) : SN[int(q.spiel)];
@@ -88,7 +88,7 @@ int main(int c, char** v) {
     const int runden = c > 3 ? atoi(v[3]) : 2;
     int schlimm = 0;
     for (std::string nr :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "A"}) {
         if (!nur.empty() && nur.find(nr) == std::string::npos) continue;
         plan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
         plan.haerte.fill(1);  // hier geht es ums Feststecken, wie schwer es ist, misst balance

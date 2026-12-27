@@ -336,6 +336,17 @@ void takt(const Welt& w) {
             case EA::KzTick: alle(.04f, .1f, 3); break;
             case EA::KzKippt: alle(.3f, .05f, 24); break;
             case EA::KzRuht: alle(.4f, .1f, 22); break;
+            case EA::EchoVor: rings(e.pos, 14, .04f, e.wert < .5f ? .16f : .06f, 5); break;
+            case EA::EchoJa: nur(e.wert, .06f, .3f, 7); break;
+            case EA::EchoNein: nur(e.wert, .35f, .05f, 14); break;
+            case EA::KroeteZieht: nur(e.wert, .4f, .2f, 14); break;
+            case EA::KroeteKegelt: nur(e.wert, .3f, .35f, 9); break;
+            case EA::KroeteRuelpst: rings(e.pos, 6, .3f, .05f, 16); break;
+            case EA::BsLandet: rings(e.pos, e.nach.x > 2.5f ? 9.f : 2.5f, e.nach.x > 2.5f ? .35f : .15f, .05f, 8); break;
+            case EA::BsRums: nur(e.wert, .4f, .25f, 12); break;
+            case EA::BsKippt: alle(.1f, .15f, 10); break;
+            case EA::BsPlatsch: nur(e.wert, .15f, .35f, 9); break;
+            case EA::BsFertig: alle(.3f, .12f, 18); break;
             case EA::IrrFalsch: nur(e.nach.x, .25f, .1f, 16); break;
             case EA::IrrRichtig: alle(.2f, .3f, 14); break;
             case EA::KnBeisst: rings(e.pos, 2.4f, .3f, .1f, 7); break;
