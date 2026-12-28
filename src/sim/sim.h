@@ -137,7 +137,7 @@ struct WaffeWerte {
     X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(roll_schaden) X(roll_weit) X(roll_betaeubt) \
         X(feuer_brand) X(feuer_radius) X(feuer_schaden) X(eis_langsam) X(eis_treffer) X(eis_dauer) X(eis_radius)       \
             X(eis_schaden) X(licht_treffer) X(licht_radius) X(licht_heilt) X(kuppel_radius) X(kuppel_dauer)            \
-                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(wolken_wucht) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
+                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_fall) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(wolken_wucht) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
                     X(markiert_dauer) X(markiert_mehr) X(wurf_weite) X(wurf_pause) X(bombe_radius) X(bombe_schaden)    \
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
@@ -722,15 +722,15 @@ struct PlPlanke {
     int runde = 0, reihe = 0;
     V2 o, halb;
     float mitte = 0, v = 0, last = 0, kippt = 0;  // last: 1 geht unter. v: so schnell treibt sie quer
-    bool fass = false, weg = false;               // weg: unter Wasser
+    bool treibt = false, sinkt = false, weg = false;  // weg: unter Wasser
+    float rollt = 0;  // Walzen: So schnell tragen sie nach hinten
     int muschel = 0;                              // 1 liegt da, 2 eingesammelt
 };
 struct Planken {
     std::vector<PlPlanke> p;
-    std::array<int, 4> faellt{}, nass{}, letzte{-1, -1, -1, -1}, nachP{-1, -1, -1, -1}, still{};  // faellt: Takte in der Blase. nass: so oft schon
+    std::array<int, 4> faellt{}, nass{}, letzte{-1, -1, -1, -1}, nachP{-1, -1, -1, -1}, still{}, oben{};  // faellt: Takte in der Blase. nass: so oft schon. oben: Takte seit dem Landen
     std::array<V2, 4> von{}, nach{};
-    std::array<bool, 4> huepft{};  // seit dem letzten Platscher gesprungen
-    int fisch = 0, fischP = 0, seite = 1, kommt = 0;  // fisch: Takte, seit es blubbert
+    std::array<bool, 4> huepft{}, steht{true, true, true, true};  // huepft: seit dem letzten Platscher gesprungen. steht: auf letzte, -1 ist Sand
     int hat = 0, alle = 0, t = 0, uhr = 0, versuch = 0, fertig = 0;
 };
 // 5-1 Floßfahrt. Orte wie oben, die Krabben von der Mitte des Floßes aus
@@ -746,12 +746,13 @@ struct FlDing {
     float rel = 0;  // so weit neben dem Felsen
 };
 struct FlKrabbe {
-    int z = 0, t = 0;  // z: 0 fort, 1 klettert, 2 sitzt und wiegt, 3 plumpst
+    int z = 0, t = 0;  // z: 0 fort, 1 klettert, 2 sitzt und schaut auf die Glocken, 3 plumpst
+    bool klaut = false;  // hat eine Glocke dabei
     V2 o;
 };
 struct Floss {
     V2 o;
-    float tempo = 0, quer = 0, neigt = 0, hoch = 0, endeAb = 0;  // neigt: -1 bis 1, dorthin hängt es
+    float tempo = 0, quer = 0, neigt = 0, hoch = 0, endeAb = 0;  // neigt: -1 bis 1, dorthin lenken sie
     std::vector<FlDing> dinge;
     std::array<FlKrabbe, FL_KRABBEN> krabbe{};
     int krabbeIn = 0, rumst = 0, stoesse = 0, sinkt = 0, versuch = 0, glocken = 0, t = 0, fertig = 0;
@@ -2476,6 +2477,7 @@ struct Spieler {
     bool wunder() const { return wund && anvisiert >= 0; }
     int zielt = 0;                                                 // hält A mit etwas in der Hand: so viele Takte schon. -1: abgebrochen, bis er loslässt
     bool itemZielt = false;                                        // zielt gerade mit der Stinkbombe
+    bool eilt = false;  // aus dem Rennen abgesprungen: Das Tempo bleibt in der Luft
     bool voll = false, rennt = false, halten = false;  // voll: aufgeladener Schlag. halten: Blick folgt nicht dem Weg
     V2 ziel;                                           // wohin die Spezialattacke geht
     V2 rolle;                                          // Richtung von Rolle und Ansturm
@@ -3359,12 +3361,12 @@ enum class EA : uint16_t {
     PlDa,            // wert = Held, wieder da
     PlMuschel,       // wert = Held, nach = wie viele von wie vielen
     PlSinkt, PlAuf, PlKnarrt,
-    PlBlubbert, PlFisch, PlFischTrifft,  // gleich springt hier einer, er springt, wert = Held
     PlRunde, PlKnapp, PlNochmal, PlFertig,
     FlRumst,         // wert = wie oft schon
     FlGlocke,        // wert = wie viele
     FlStrudel,
     FlKrabbe, FlKrabbeWeg,  // wert = Held
+    FlKrabbeKlaut,  // wert = 1: sie hat eine erwischt
     FlSinkt, FlNochmal, FlRunde, FlWelle, FlLandet,
     SgNimmt, SgWirft, SgLegt, SgFaengt,    // wert = Held, nach.x = Art
     SgDrin,                                // dazu nach.y = so viele fehlen noch
@@ -3926,12 +3928,14 @@ struct Welt {
     bool plLaeuft() const;                          // Plankenhüpfen
     V2 plOrt(V2 o) const, plO(int i) const;         // vom Platz in die Welt, Ort eines Helden auf dem Platz
     int plAuf(V2 o, float rand = 0) const;
-    float plFischWeg() const;                       // 0 bis 1 im Sprung, sonst unter 0
     bool plComputer(int i, float koennen, Eingabe& e) const;
     bool flLaeuft() const;                          // Floßfahrt
+    bool vomMeer() const;  // hinter diesem Kampfplatz liegt das Meer
     int flNoch() const;  // so viele Rumser hält das Floß noch aus
     V2 flOrt(V2 o) const;
-    float flTempo() const;
+    float flTempo() const, flStick() const;
+    V2 flWeg(float sek) const;  // dort ist es gleich
+    bool flMensch() const, flFels(V2 o) const;
     bool flComputer(int i, float koennen, Eingabe& e) const;
     bool sgLaeuft() const;                          // Strandgut
     V2 sgOrt(V2 o) const;
@@ -4368,7 +4372,6 @@ struct Welt {
     bool teComputer(int i, float koennen, Eingabe& e) const;
     bool ritterComputer(int i, float koennen, Eingabe& e) const, leuchterComputer(int i, Eingabe& e) const;
     int leuchterNah(V2 p) const, ritterWahl() const;
-    void ritterKerzen(int ansage);
     int leuchterUeber(V2 p) const;    // dieser Leuchter hängt über der Stelle, sonst -1
     bool leuchterReif(int k) const;   // der Ritter steht gerade darunter
     bool golemWach(int k) const, golemComputer(int i, float koennen, Eingabe& e) const;
@@ -4682,7 +4685,7 @@ private:
     bool ritterTreffer(int i, int held, V2 richtung, Ha art, float& f);
     bool knochenritter();
     void leuchterStarten(), leuchterWeg(), leuchterTakt();
-    bool leuchterHieb(int i, int held, V2 richtung), leuchterPose(), ritterKopfHieb(int i, int held, V2 richtung, Ha art);
+    bool leuchterHieb(int i, int held, V2 richtung), leuchterZug(int i), leuchterPose(), ritterKopfHieb(int i, int held, V2 richtung, Ha art);
     // golem.cpp
     void einsiedlerStarten(), einsiedlerTakt(), esBereit(), esWeg(), esAnker();
     bool einsiedler(), esHieb(int i, int held, V2 richtung);
@@ -4880,8 +4883,8 @@ private:
     bool sockeFaellt(int i, int held);
     // Muschelbucht
     void flutTakt();
-    void plBauen(), plStarten(), plPlatsch(int i), plFisch();
-    bool plSpiel(), plHeld(int i);
+    void plBauen(), plStarten(), plPlatsch(int i);
+    bool plSpiel(), plHeld(int i), plKante(int i);
     void flStarten(), flStrecke(), flRumst(FlDing& d), flKrabben(), flRand(V2& p, float r) const;
     bool flSpiel();
     void sgStarten(), sgRunde(), sgAblegen(int i, bool wirft), sgRand(V2& p, float r) const;
