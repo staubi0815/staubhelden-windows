@@ -163,7 +163,8 @@ static void tauchen() {
             x.tick(NIX), knapp += war(x, EA::TaKnapp), schlapp += war(x, EA::TaSchlapp), auf += war(x, EA::TaGerettet), faellt += war(x, EA::TaFaellt);
         }
         PRUEFE(knapp == 1 && schlapp == 1 && auf == 1 && faellt == 1 && x.sp[0].leben == voll, "knapp %d, schlapp %d, wieder da %d, fallen gelassen %d", knapp, schlapp, auf, faellt);
-        PRUEFE(laenge(x.sp[0].pos - x.feldMitte()) < 4.5f, "nicht beim Korb");
+        for (int k = 0; k < WEG_DAUER; k++) s.blasen.clear(), x.tick(NIX);
+        PRUEFE(laenge(x.sp[0].pos - x.feldMitte()) < 4.5f && x.sp[0].schutz > 0 && !x.fort(0), "taucht nicht blinkend beim Korb auf");
     }
     {  // Wer nah beieinander ist, teilt. Allein nicht
         for (bool nah : {false, true}) {

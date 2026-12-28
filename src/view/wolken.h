@@ -2,8 +2,6 @@
 static const Color WOWIND{214, 244, 255, 255}, WOGOLD{255, 224, 130, 255}, WOSCHATTEN{120, 140, 200, 255};
 static std::array<int, 4> woGelernt{};  // so lange hat dieser Held schon im Aufwind gehangen. Dann braucht er den Hinweis nicht mehr
 static int woFederUhr = 0, woFederArt = 0;  // die Anzeige hüpft: 1 eine weg, 2 eine dazu
-constexpr int WO_FALL = 16, WO_HOLT = 40;  // so lange fällt einer, dann hat ihn Flitz, danach wirft er ihn hoch
-static float woFallHoch(int n) { return n < WO_FALL ? -4.6f * float(n * n) / float(WO_FALL * WO_FALL) : -4.6f + 5.f * stGlatt(std::min(1.f, float(n - WO_FALL) / float(WO_HOLT - WO_FALL))); }
 static int woWaage(const Welt& w, float weit = 26) {  // welche Waage gerade im Bild ist
     for (size_t k = 0; k < w.plan.zwei.size(); k++)
         if (w.plan.zwei[k].art == 9 && imBlick(w.waOrt(int(k), 1), weit)) return int(k);
@@ -15,7 +13,6 @@ static float woDeck(const Welt& w, int i) {
     if (const int k = woWaage(w); k >= 0 && !w.zwei[size_t(k)].offen)
         for (int g = 0; g < 3; g++)
             if (w.waage.wer[size_t(g)] == i) return .16f + w.waHoch(g);
-    if (const int n = w.nass[size_t(i)]) return woFallHoch(n);
     return w.hopser.fliegt[size_t(i)] ? w.wurfHoch(i) : 0;
 }
 static const char *doPose(const Welt& w, int i), *hgPose(const Welt& w, int i), *vzPose(const Welt& w, int i);
@@ -24,7 +21,7 @@ static const char* woPose(const Welt& w, int i) {
     if (const char* n = vzPose(w, i)) return n;
     if (const char* n = hgPose(w, i)) return n;
     if (const char* n = doPose(w, i)) return n;
-    if (w.nass[size_t(i)]) return w.nass[size_t(i)] < WO_FALL ? "Cheer" : "Sit_Floor_Idle";
+    if (w.nass[size_t(i)]) return "Cheer";
     return w.hopser.fliegt[size_t(i)] || (p.traegt && p.z == SZ::Luft && w.windBei(p.pos, .2f) >= 0) ? "Cheer" : nullptr;
 }
 static void woFlitz(V2 p, float y, float dreh, float gr, float schlag, float neigt = 0) {
@@ -57,21 +54,6 @@ static void woBild(const Welt& w) {
             const float u = fmodf(T * .011f + n * .25f + k * .13f, 1.f), a = T * .045f + n * 1.7f + k, r = b.r * (.55f + .25f * sinf(n * 2.f));
             stelle(T_WO_FEDER, b.pos + V2{cosf(a) * r, sinf(a) * r * .8f}, -1.2f + 5.4f * u, a, .62f * std::min({1.f, u * 7, (1 - u) * 5}), .5f * sinf(T * .06f + n));
         }
-    }
-    for (int i = 0; i < MAX_SPIELER; i++) {  // Flitz fängt den, der fällt
-        const auto& p = w.sp[size_t(i)];
-        const int n = w.nass[size_t(i)];
-        if (!p.aktiv) continue;
-        const V2 hin = (n ? w.sicher[size_t(i)] : moSpuck[size_t(i)].pos) - p.pos;
-        const float dreh = laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0;
-        if (n >= 4) {
-            const float da = stGlatt(std::clamp(float(n - 4) / float(WO_FALL - 4), 0.f, 1.f));
-            woFlitz(p.pos - norm(laenge(hin) > .3f ? hin : V2{1, 0}) * (6 * (1 - da)), woFallHoch(std::max(n, WO_FALL)) - .35f, dreh, 1.5f, .75f * sinf(T * .55f));
-        }
-        const int seit = w.takt - moSpuck[size_t(i)].seit;  // danach dreht er ab
-        if (seit < 0 || seit > 50 || n) continue;
-        const V2 v = vorn(moSpuck[size_t(i)].dreh), q{v.z, -v.x};
-        woFlitz(moSpuck[size_t(i)].pos + v * (seit * .05f) + q * (seit * seit * .005f), -.2f + seit * seit * .0032f, moSpuck[size_t(i)].dreh + seit * .02f, 1.5f, .6f * sinf(T * .5f), -.012f * seit);
     }
 }
 // ---------- Ballonspinne ----------
@@ -282,12 +264,6 @@ static bool woEreignis(const Welt& w, const Ereignis& e) {
         case EA::SpinneZuHoch: sagtEinmal("Zu hoch! Springen!", o, WHITE); return true;
         case EA::WindTraegt: ringsum(FA::Funke, o, .3f, 12, .4f, 30, WOWIND, .05f, .13f), plus(FA::Ring, o, .3f, 3.2f, 24, WHITE); return true;
         case EA::TeichPlumps: ringsum(FA::Staub, o, .1f, 10, .7f, 26, WHITE, .07f, .03f), sagtEinmal("Huch!", o, SPF[i]); return true;
-        case EA::TeichSpuckt: {
-            const V2 hin = e.nach - o;
-            moSpuck[size_t(i)] = {w.takt, laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0, o};
-            ringsum(FA::Funke, o, .8f, 8, .4f, 24, WHITE, .07f, .08f), sagtEinmal("Hab dich!", o, WOGOLD);
-            return true;
-        }
         case EA::FederWeg:
             woFederUhr = 80, woFederArt = 1;
             if (const int n = int(e.nach.x); n > 0) melden(n == 1 ? "Nur noch eine Feder!" : TextFormat("Noch %d Federn", n), n == 1 ? Color{255, 150, 130, 255} : Color{230, 240, 255, 255}, 100);

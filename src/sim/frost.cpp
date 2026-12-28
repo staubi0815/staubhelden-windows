@@ -69,7 +69,7 @@ void Welt::frHeiss(int i, EA warum) {
     melde(warum, sp[size_t(i)].pos, float(i));
     frSpurWeg(i);
     s.warm[size_t(i)] = 0, s.weg[size_t(i)].clear();
-    if (!s.kr.fest(lavaO(i))) hopsen(i, lavaOrt(s.kr.naechster(lavaO(i), FR_LANG)), 44);
+    if (!s.kr.fest(lavaO(i))) auftauchen(i, lavaOrt(s.kr.naechster(lavaO(i), FR_LANG)), true);
 }
 // Alles, was kein Geist mehr erreicht, kühlt ab
 void Welt::frSchliessen(int i, bool aufStein) {
@@ -208,7 +208,7 @@ bool Welt::frSpiel() {
         spiel.runde++;
         frRunde();
         for (int i = 0; i < MAX_SPIELER; i++)
-            if (sp[size_t(i)].aktiv && !hopser.fliegt[size_t(i)] && !s.kr.fest(lavaO(i))) hopsen(i, lavaOrt(s.kr.naechster(lavaO(i), FR_LANG)), 50);
+            if (sp[size_t(i)].aktiv && !hopser.fliegt[size_t(i)] && !s.kr.fest(lavaO(i))) auftauchen(i, lavaOrt(s.kr.naechster(lavaO(i), FR_LANG)), true);
         melde(EA::FrRunde, lavaOrt({FR_LANG / 2, 0}), float(spiel.runde));
         return true;
     }

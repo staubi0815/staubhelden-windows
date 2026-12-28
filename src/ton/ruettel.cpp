@@ -127,6 +127,9 @@ void takt(const Welt& w) {
             case EA::TeFaengt: nur(e.wert, .26f, .16f, 7); break;
             case EA::TeHeiss: rings(e.pos, 2.2f, .35f, .3f, 12); break;
             case EA::PjLandet: nur(e.wert, .16f, .05f, 5); break;
+            case EA::PjVoll: nur(e.wert, .15f, .4f, 14); break;
+            case EA::PjDurch: nur(e.wert, .5f, .3f, 9); break;
+            case EA::PjZurueck: nur(e.wert, .45f, .35f, 9); break;
             case EA::PjRumpelt: nur(e.wert, .36f, .15f, 9); break;
             case EA::PjPlumps: nur(e.wert, .5f, .25f, 16); break;
             case EA::PjTrifft: nur(e.wert, .3f, .3f, 9); break;
@@ -219,7 +222,7 @@ void takt(const Welt& w) {
             case EA::FuBricht: nur(e.wert, .42f, .2f, 11); break;
             case EA::FuFaellt:
             case EA::FuHeiss: nur(e.wert, .4f, .3f, 14); break;
-            case EA::FuLandet: nur(e.wert, .3f, .08f, 7); break;
+            case EA::WiederDa: nur(e.wert, .3f, .08f, 7); break;
             case EA::FuTrifft: rings(e.pos, 3, .3f, .12f, 8); break;
             case EA::KrHeiss: nur(e.wert, .4f, .3f, 14); break;
             case EA::KrLandet: nur(e.wert, .3f, .08f, 7); break;
@@ -520,7 +523,6 @@ void takt(const Welt& w) {
             case EA::LukeZu: alle(.2f, .1f, 9); break;
             case EA::SpinnePlumpst: rings(e.pos, 3.5f, .3f, .15f, 9); break;
             case EA::FederWeg: alle(.3f, .1f, 12); break;
-            case EA::TeichSpuckt: nur(e.wert, .1f, .3f, 10); break;
             case EA::WippeFliegt: nur(e.wert, .35f, .3f, 14); break;
             case EA::WippeLeer: nur(e.wert, .1f, .03f, 8); break;
             case EA::KrokoSchnapp: rings(e.pos, 3.4f, .4f, .15f, 9); break;

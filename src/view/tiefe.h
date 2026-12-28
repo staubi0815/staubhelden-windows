@@ -228,7 +228,7 @@ static void tiefeZeichen(const Welt& w) {
     if (w.sgLaeuft() && !w.strandgut.fertig && !w.strandgut.pause) {
         const auto& s = w.strandgut;
         if (frei) {
-            viewText(TextFormat("Runde %d von %d", w.spiel.runde, SG_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+            viewText(rundenText(w, "Runde", SG_RUNDEN), 150, 18, 26, GOLDGELB, 1);
             viewText(TextFormat("Im Karren: %d von %d", s.hat, int(s.st.size())), 150, 48, 24, WHITE, 1);
             if (const int bis = w.sgWellen(); bis) {
                 const int noch = std::max(1, bis - s.wellen);
@@ -247,7 +247,7 @@ static void tiefeZeichen(const Welt& w) {
     if (!w.taLaeuft() || w.tauchen.fertig || w.tauchen.pause) return;
     const auto& s = w.tauchen;
     if (frei) {
-        viewText(TextFormat("Tauchgang %d von %d", w.spiel.runde, TA_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(rundenText(w, "Tauchgang", TA_RUNDEN), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Schätze %d von %d", std::min(s.hat, s.soll), s.soll), 150, 48, 24, WHITE, 1);
         if (const int z = w.taZeit(); z > 0) {
             const float u = 1 - float(s.uhr) / float(z);

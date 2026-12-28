@@ -8,7 +8,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int KANTE = 7, FROSCHMAUL = 40, SPUCKT = 48, GEDRAENGE = 2;
+constexpr int KANTE = 7, VERSINKT = WEG_SINKT, GEDRAENGE = 2;
 constexpr float SPRUNG_BLATT = 2.3f, SPRUNG_UFER = 2.1f, SPRUNG_PILZ = 3.7f, SPRUNG_WIND = 5.6f;  // so breit darf die Lücke sein, von Rand zu Rand
 constexpr float ROLL_LANG = 7.5f, ROLL_TEMPO = 7.2f, ROLL_HALB = 1.35f, SCHNAPP_WEIT = 2.7f, SCHNAPP_BREIT = .75f, HAELT_R = 1.45f;
 constexpr int KROKO_RUHE[STUFEN] = {130, 105, 85, 66}, MAUL_ZU[STUFEN] = {230, 185, 150, 120}, MAX_HALTEN[STUFEN] = {330, 270, 220, 180};
@@ -141,15 +141,14 @@ void Welt::teichTakt() {
         melde(EA::BlattTaucht, plan.blatt[k].pos, float(k));
     }
 }
-bool Welt::teichHeld(int i) {  // sitzt im Froschmaul und tut sonst nichts
+bool Welt::teichHeld(int i) {  // versinkt und tut sonst nichts
     auto& n = nass[size_t(i)];
     if (!n) return false;
     auto& p = sp[size_t(i)];
     p.z = SZ::Frei, p.y = p.vy = 0, p.t = 0, p.laeuft = p.rennt = p.voll = p.halten = false, p.ladung = 0, p.schub = p.gleit = {}, p.schutz = std::max(p.schutz, 3), p.rettet = p.oeffnet = -1;
-    if (++n < FROSCHMAUL) return true;
+    if (++n < VERSINKT) return true;
     n = 0;
-    hopsen(i, sicher[size_t(i)], SPUCKT);
-    melde(EA::TeichSpuckt, p.pos, float(i), El::Kein, sicher[size_t(i)]);
+    auftauchen(i, sicher[size_t(i)], false);
     return true;
 }
 V2 Welt::uferPunkt(int u, V2 q, float rein) const {

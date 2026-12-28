@@ -50,7 +50,7 @@ void Welt::fwStarten() {
         if (!sp[size_t(i)].aktiv) continue;
         s.ziel[size_t(i)] = {fwGolem(fwGolemVon(i)) + (fwPosten(i).x - fwGolem(fwGolemVon(i))) * 2, -1};
         if (sp[size_t(i)].z == SZ::Blase) befreie(i, -1);  // von seinem Platz aus könnte ihn niemand holen
-        hopsen(i, lavaOrt(fwPosten(i)), 50);
+        auftauchen(i, lavaOrt(fwPosten(i)), false);
     }
     fwWelle();
     melde(EA::FwLos, lavaOrt({FW_LANG / 2, 0}), float(spiel.runde));

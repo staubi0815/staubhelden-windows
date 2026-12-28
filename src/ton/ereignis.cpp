@@ -316,6 +316,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::Tor:
                 s(K::Tor);
                 break;
+            case EA::WiederDa:
+                s(K::Plopp, .7f, 1.2f * z);
+                break;
             case EA::Geholt:
                 s(K::Geholt);
                 break;
@@ -808,9 +811,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::PlPlatsch:
                 s(K::Platsch, .9f, z);
-                break;
-            case EA::PlDa:
-                s(K::Plopp, .7f, 1.2f * z);
                 break;
             case EA::PlMuschel:  // je mehr, desto höher
                 s(K::Klangstab, .8f, std::pow(2.f, std::min(12.f, e.nach.x) / 12));
@@ -2422,9 +2422,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::TeichPlumps:
                 s(K::Platsch, .8f, 1.1f * z), s(K::Blubber, .5f);
                 break;
-            case EA::TeichSpuckt:
-                s(K::Pust, .7f, 1.2f), s(K::Quak, .6f, .9f * z);
-                break;
             case EA::BlattWackelt:
                 s(K::Blubber, .3f, 1.4f * z);
                 break;
@@ -2717,9 +2714,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::FuFaellt:
             case EA::FuHeiss:
                 s(K::Brand, .7f, 1.4f * z), s(K::Welle, .5f, 1.6f);
-                break;
-            case EA::FuLandet:
-                s(K::Staub, .6f, .9f * z);
                 break;
             case EA::FuStein:
                 s(K::Knirsch, .3f, .8f * z);
@@ -3243,6 +3237,21 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PjDran:
                 ton::spiel(K::Troete, .7f, 0, 1.3f);
                 break;
+            case EA::PjVoll:
+                s(K::Troete, .55f, 1.35f * z), s(K::Aufstieg, .5f, 1.2f);
+                break;
+            case EA::PjDurch:
+                s(K::HolzBricht, .8f, z), s(K::Rums, .35f, 1.5f);
+                break;
+            case EA::PjSchanze:
+                s(K::Hopp, .8f, .75f * z), s(K::Wind, .5f, 1.4f);
+                break;
+            case EA::PjZurueck:
+                s(K::Klonk, .8f, .8f * z), s(K::SchwungGross, .6f);
+                break;
+            case EA::PjBumm:
+                ton::spiel(K::Glocke, .5f, 0, 1.5f), ton::spiel(K::Rums, .6f, 0, 1.2f), ton::spiel(K::Klappern, .6f);
+                break;
             case EA::PjZielt:
                 ton::spiel(K::Tick, .9f), ton::spiel(K::Kichern, .5f, 0, .7f);
                 break;
@@ -3361,7 +3370,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Wind, .8f, 1.3f), s(K::SchwungGross, .8f, .8f);
                 break;
             case EA::GwSchuss:
-                s(K::Schuss, .3f, 1.15f * z);
+                s(K::Schuss, e.nach.z > 0 ? .7f : .3f, (e.nach.z > 0 ? .75f : 1.15f) * z);
                 break;
             case EA::GwTrifft:
                 if (e.nach.x < .5f)
@@ -4245,8 +4254,12 @@ void tonTakt(const Welt& w, float mitteX) {
     if (w.roll.da && !w.roll.weg && w.wellenPause <= 0 && laenge(w.roll.v) > .8f && w.takt % 18 == 0)  // sie knirscht
         ton::spiel(K::Knirsch, .3f + .12f * w.roll.r, std::clamp((w.roll.pos.x - mitteX) / 14, -1.f, 1.f),
                    1.35f - .25f * w.roll.r);
-    if (w.pjLaeuft() && w.jagd.tempo > 2 && w.takt % 24 % 5 == 0 && w.takt % 24 < 11)  // Hufgetrappel: tacka-dam, tacka-dam
-        ton::spiel(K::Tapp, .28f + .012f * w.jagd.tempo, w.takt % 24 == 10 ? .15f : -.15f, w.takt % 24 == 10 ? .62f : .8f);
+    if (w.pjLaeuft() && w.jagd.tempo > 2) {  // Hufgetrappel: tacka-dam, tacka-dam. Im Vollgalopp dichter und kräftiger
+        bool voll = false;
+        for (auto& r : w.jagd.r) voll |= r.voll > 0;
+        const int je = voll ? 4 : 5, h = w.takt % (voll ? 18 : 24);
+        if (h % je == 0 && h <= 2 * je) ton::spiel(K::Tapp, (voll ? .42f : .28f) + .012f * w.jagd.tempo, h ? .15f : -.15f, h == 2 * je ? .62f : .8f);
+    }
     if (w.pjLaeuft() && w.jagd.z && w.takt % 24 % 6 == 2 && w.takt % 24 < 15)  // der Knochengaul klappert
         ton::spiel(K::Klonk, .12f, std::clamp((w.pjRitter().x - mitteX) / 14, -1.f, 1.f), 1.9f);
     if (w.yeti.rollt && w.bossKampf() && w.takt % 16 == 0)

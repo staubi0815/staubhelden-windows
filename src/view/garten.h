@@ -119,7 +119,7 @@ static void gaZeichen(const Welt& w) {
     if (!w.gaLaeuft() || w.wellenPause > 0 || s.pause || (bannerZeit > 0 && bannerOben)) return;
     balkenOben(s.fertig ? 1 : gaBalken, GOLDGELB);
     if (s.fertig) return;
-    viewText(TextFormat("Runde %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+    viewText(rundenText(w, "Runde", 3), 150, 18, 26, GOLDGELB, 1);
     if (const int d = w.gaDarf()) {
         const int uebrig = std::max(0, d - s.erwischt);
         viewText(TextFormat("Noch %d %s", uebrig, uebrig == 1 ? "Versuch" : "Versuche"), 150, 50, 22, uebrig < 2 ? Color{255, 150, 130, 255} : Color{214, 206, 236, 255}, 1);
@@ -178,7 +178,7 @@ static bool gaEreignis(const Welt& w, const Ereignis& e) {
             jubelnAlle(w);
             break;
         case EA::GaRunde:
-            snprintf(banner, 64, "Runde %d!", int(e.wert));
+            snprintf(banner, 64, "Runde %d!", w.frist() ? w.rundeNr() : int(e.wert));
             snprintf(banner2, 64, "%s", w.wertung.dran > 0 ? "Neue Noten sind da" : e.nach.x < .5f ? "Der Garten sieht jetzt anders aus" : w.garten.geist.size() > 3 ? "Jetzt sind alle vier Geister wach" : "Noch ein Geist ist aufgewacht");
             bannerZeit = 120, bannerOben = true;
             break;

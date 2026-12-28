@@ -81,7 +81,7 @@ static Eingabe vorwaerts(const Welt& x, int i, float k, int faulAb, int faulBis)
 }
 static bool heil(const Welt& x) {
     for (auto& p : x.sp)
-        if (const int nr = int(&p - x.sp.data()); p.aktiv && x.wurfHoch(nr) <= 0 && !(x.amArm(nr) && (x.granit.fiel[size_t(nr)] > 0 || laenge(p.pos - x.grAufArm(x.granit.auf[size_t(nr)])) < 2.2f)) && (!std::isfinite(p.pos.x + p.pos.z) || !x.begehbar(p.pos, -.05f))) return false;
+        if (const int nr = int(&p - x.sp.data()); p.aktiv && !x.fort(nr) && x.wurfHoch(nr) <= 0 && !(x.amArm(nr) && (x.granit.fiel[size_t(nr)] > 0 || laenge(p.pos - x.grAufArm(x.granit.auf[size_t(nr)])) < 2.2f)) && (!std::isfinite(p.pos.x + p.pos.z) || !x.begehbar(p.pos, -.05f))) return false;
     return true;
 }
 int main(int c, char** v) {

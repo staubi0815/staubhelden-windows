@@ -1079,9 +1079,14 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(503, "gw3-niest", niest && w.takt == niest + 8);
             mach(504, "gw4-gold", s.goldDa && std::fabs(s.gold) < 9);
             mach(505, "gw5-dreier", s.dreier == 300);
-            mach(506, "gw6-runde2", r == 2 && s.t == 140);
+            mach(506, "gw6-runde2", s.welle == 2 && s.t == 90);
             mach(507, "gw7-platzt", platzt && w.takt == platzt + 7);
-            mach(508, "gw8-runde3", r == 3 && s.t == 160);
+            mach(508, "gw8-runde3", s.welle == 3 && s.t == 90);
+            mach(1545, "gw10-schwaerme", s.welle == 4 && s.t == 90);
+            mach(1546, "gw11-schlangen", s.welle == 5 && s.t == 90);
+            mach(1547, "gw12-leibwache", s.welle == 6 && s.t == 90);
+            mach(1548, "gw13-ansage", s.welle == 2 && s.pause == 40);
+            mach(1549, "gw14-dick", std::any_of(s.bolzen.begin(), s.bolzen.end(), [](auto& b) { return b.voll && b.o.z < -5; }));
             mach(509, "gw9-fertig", s.fertig == 40);
         }
         if (w.spiel.art == SA::Suppe && w.kampf >= 0) {
@@ -1129,13 +1134,16 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         }
         if (w.spiel.art == SA::Ponyjagd && w.kampf >= 0) {
             const auto& s = w.jagd;
-            static int frisst = 0, kracht = 0, plumps = 0, rumpelt = 0, trifft = 0;
+            static int frisst = 0, kracht = 0, plumps = 0, rumpelt = 0, trifft = 0, durch = 0, haut = 0, bumm = 0;
             for (auto& q : w.ereignisse) {
                 if (q.art == EA::PjMoehre) frisst = w.takt;
                 if (q.art == EA::PjKracht) kracht = w.takt;
                 if (q.art == EA::PjPlumps) plumps = w.takt;
                 if (q.art == EA::PjRumpelt) rumpelt = w.takt;
                 if (q.art == EA::PjTrifft) trifft = w.takt;
+                if (q.art == EA::PjDurch) durch = w.takt;
+                if (q.art == EA::PjZurueck) haut = w.takt;
+                if (q.art == EA::PjBumm) bumm = w.takt;
             }
             const int r = w.spiel.runde;
             mach(580, "pj0-bereit", w.wellenPause == 40), mach(581, "pj1-stehen", w.spiel.t > 0 && s.z == 0 && s.t == 40), mach(582, "pj2-reisst-aus", r == 1 && s.z == 2 && s.t == 50);
@@ -1153,6 +1161,10 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             for (auto& q : s.r) mach(590, "pj10-sprung", q.hops == 18), mach(591, "pj11-am-boden", q.raus == 50);
             mach(592, "pj12-zielt", s.wirft == 40), mach(588, "pj8-fass", s.wirft == w.pjAnsage() + 24), mach(593, "pj13-plumps", plumps && w.takt == plumps + 8);
             mach(594, "pj14-rumpelt", rumpelt && w.takt == rumpelt + 6), mach(595, "pj15-vom-gaul", s.fertig == 14), mach(596, "pj16-im-sand", s.z == 3 && s.t == 125), mach(597, "pj17-hinaus", s.z == 4 && s.t == 90);
+            for (auto& q : s.r) mach(1534, "pj18-voll", q.voll == 80), mach(1535, "pj19-schanze", q.satz > 1 && q.hops == 24);
+            mach(1536, "pj20-zurueck", haut && w.takt == haut + 5), mach(1537, "pj21-bumm", bumm && w.takt == bumm + 5), mach(1538, "pj22-durch", durch && w.takt == durch + 6);
+            mach(1539, "pj23-wiese", r == 2 && s.z == 1 && s.t == 260), mach(1540, "pj24-dorf", r == 3 && s.z == 1 && s.t == 300);
+            for (int k = 1; k < 4; k++) mach(1540 + k, TextFormat("pj%d-tor", 24 + k), std::fabs(s.ab[size_t(k)] - s.kulisse() - 4) < .1f);
         }
         if (w.boss.art == BA::Knochenritter && w.bossKampf()) {
             const auto& b = w.boss;
@@ -1239,12 +1251,12 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             static std::array<int, 14> am{};
             const auto merk = [&](size_t k, bool ja) { am[k] = ja ? w.takt : am[k]; };
             for (auto& q : w.ereignisse) {
-                merk(0, q.art == EA::TeichPlumps), merk(1, q.art == EA::TeichSpuckt), merk(2, q.art == EA::BlattWackelt), merk(3, q.art == EA::WippeFliegt), merk(4, q.art == EA::KrokoRollt), merk(5, q.art == EA::KrokoAuf), merk(6, q.art == EA::KrokoSchnapp);
+                merk(0, q.art == EA::TeichPlumps), merk(1, q.art == EA::WiederDa), merk(2, q.art == EA::BlattWackelt), merk(3, q.art == EA::WippeFliegt), merk(4, q.art == EA::KrokoRollt), merk(5, q.art == EA::KrokoAuf), merk(6, q.art == EA::KrokoSchnapp);
                 merk(7, q.art == EA::KrokoHaelt), merk(8, q.art == EA::FmSchnappt), merk(9, q.art == EA::FmKlebt), merk(10, q.art == EA::FmPlumps), merk(11, q.art == EA::KrokoSteht), merk(12, q.art == EA::KurbelDreht), merk(13, q.art == EA::ZweiOffen);
             }
             const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
             for (int i = 0; i < 4; i++) mach(793, "mo18-blattsprung", w.sp[size_t(i)].aktiv && w.sp[size_t(i)].z == SZ::Luft && w.sp[size_t(i)].vy < 0 && w.blattBei(w.sp[size_t(i)].pos) >= 0);
-            mach(1450, "mo0-plumps", nach(0, 14)), mach(1451, "mo1-spuckt", nach(1, 12)), mach(1452, "mo2-wackelt", nach(2, 20)), mach(1453, "mo3-wippe", nach(3, 18)), mach(1454, "mo4-rollt", nach(4, 20)), mach(1455, "mo5-auf", nach(5, 16));
+            mach(1450, "mo0-plumps", nach(0, 14)), mach(1451, "mo1-wieder", nach(1, 9)), mach(1452, "mo2-wackelt", nach(2, 20)), mach(1453, "mo3-wippe", nach(3, 18)), mach(1454, "mo4-rollt", nach(4, 20)), mach(1455, "mo5-auf", nach(5, 16));
             mach(1456, "mo6-schnapp", nach(6, 6)), mach(1457, "mo7-haelt", nach(7, 20)), mach(1458, "mo8-zunge", nach(8, 7)), mach(1459, "mo9-klebt", nach(9, 20)), mach(1460, "mo10-plumps", nach(10, 10)), mach(1461, "mo11-steht", nach(11, 12)), mach(1462, "mo12-seil", nach(12, 20)), mach(1463, "mo13-bruecke", nach(13, 60));
             if (w.kampf >= 0 && w.spiel.art == SA::Froschmaul) mach(1464, "mo14-maul", w.wellenPause == 40), mach(1465, "mo15-schwarm", w.spiel.runde == 2 && w.frosch.t == 200), mach(1466, "mo16-brummer", w.spiel.runde == 3 && w.frosch.t == 160), mach(1467, "mo17-fertig", w.frosch.fertig == 80);
             for (int k = 0; k < 12; k++) mach(1468 + k, TextFormat("mo%d-weg", k + 20), w.kampf < 0 && w.sp[0].pos.x > 6 + 25.f * float(k));
@@ -1329,7 +1341,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             static std::array<int, 20> am{};
             const auto merk = [&](size_t k, bool ja) { am[k] = ja && !am[k] ? w.takt : am[k]; };  // das erste Mal
             for (auto& q : w.ereignisse) {
-                merk(0, q.art == EA::Klingt && w.kampf < 0), merk(1, q.art == EA::KlangFlackert), merk(2, q.art == EA::TeichPlumps), merk(3, q.art == EA::TeichSpuckt), merk(4, q.art == EA::SchwarmPackt), merk(5, q.art == EA::SchwarmFaellt), merk(6, q.art == EA::BuFund);
+                merk(0, q.art == EA::Klingt && w.kampf < 0), merk(1, q.art == EA::KlangFlackert), merk(2, q.art == EA::TeichPlumps), merk(3, q.art == EA::WiederDa), merk(4, q.art == EA::SchwarmPackt), merk(5, q.art == EA::SchwarmFaellt), merk(6, q.art == EA::BuFund);
                 merk(7, q.art == EA::BuWeg && q.nach.z > 5), merk(8, q.art == EA::BuPlatt), merk(9, q.art == EA::BuStampft && q.nach.z > .5f), merk(10, q.art == EA::BuBricht), merk(11, q.art == EA::BuFertig), merk(12, q.art == EA::BuWackelt), merk(13, q.art == EA::BuKlonk), merk(14, q.art == EA::BuRunde && q.wert > 1.5f);
             }
             const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };

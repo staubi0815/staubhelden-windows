@@ -1,5 +1,5 @@
 // 6-2: Kruste über der Lava. Ein Raster aus Zellen zu einem halben Meter, jede ist Lava, Stein auf Zeit oder Stein für immer.
-// Dazu der Hopser mit heißem Po, mit dem beide Spiele jemanden aus der Lava holen.
+// Dazu der Hopser und das Auftauchen fürs ganze Spiel: Wer hineinfällt, versinkt und steht blinkend wieder am Rand.
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
@@ -57,14 +57,35 @@ V2 Welt::lavaO(int i) const { return sp[size_t(i)].pos - lavaOrt({}); }
 float Welt::hopsBogen(int i) const {
     const size_t n = size_t(i);
     const float u = float(hopser.fliegt[n]) / float(std::max(1, hopser.dauer[n]));
-    return u > 0 ? (8 + float(hopser.dauer[n]) * .1f) * u * (1 - u) : 0;
+    return u > 0 && !hopser.weg[n] ? (8 + float(hopser.dauer[n]) * .1f) * u * (1 - u) : 0;
 }
 void Welt::hopsen(int i, V2 nach, int dauer) {
     auto& p = sp[size_t(i)];
     const size_t n = size_t(i);
-    hopser.von[n] = p.pos, hopser.nach[n] = nach, hopser.fliegt[n] = 1;
+    hopser.von[n] = p.pos, hopser.nach[n] = nach, hopser.fliegt[n] = 1, hopser.weg[n] = 0;
     hopser.dauer[n] = std::max(dauer, int(laenge(nach - p.pos) * 2.6f));  // weite Wege dauern länger
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = p.ladung = 0, p.schlag = p.rennt = p.puff = false, p.schub = {};
+}
+void Welt::auftauchen(int i, V2 nach, bool sinkt) {
+    hopsen(i, nach, 0);
+    hopser.dauer[size_t(i)] = sinkt ? WEG_DAUER : WEG_DAUER - WEG_SINKT, hopser.weg[size_t(i)] = sinkt ? 2 : 1;
+}
+Fort Welt::fort(int i) const {
+    const size_t n = size_t(i);
+    if (nass[n] > 0) return {nass[n], sicher[n], true};
+    if (hopser.fliegt[n] && hopser.weg[n]) return {hopser.fliegt[n], hopser.nach[n], hopser.weg[n] == 2};
+    if (dfLaeuft() && flug.wolke[n]) return {flug.wolke[n], flug.taucht[n], true};
+    if (plLaeuft() && planken.faellt[n]) return {planken.faellt[n], plOrt(plNach(i)), true};
+    if (fuLaeuft() && flucht.fliegt[n]) return {flucht.fliegt[n], fuOrt(flucht.nach[n]), flucht.dauer[n] <= WEG_DAUER};
+    if (steinkugel.da && spiel.art == SA::Kugel && steinkugel.reiter[n].faellt > 0) return {steinkugel.reiter[n].weg, steinkugel.pos + skSteht(i), true};
+    if (spiel.art == SA::Pst && kampf >= 0 && pst.heim[n] && pst.weg[n] > 0) return {WEG_DAUER - WEG_SINKT - pst.weg[n] + 1, feldMitte() + V2{pst.nach[n], sp[n].pos.z - feldMitte().z}, false};
+    return {};
+}
+// Während er weg ist, wandert sein Ort schon hinüber. Man sieht es nicht, aber die Kamera kommt so ruhig mit
+V2 wandert(V2 von, V2 nach, int t, int dauer, bool sinkt) {
+    const int ab = sinkt ? WEG_SINKT : 0;
+    const float u = std::clamp(float(t - ab) / float(std::max(1, dauer - ab)), 0.f, 1.f);
+    return von + (nach - von) * (u * u * (3 - 2 * u));
 }
 bool Welt::hopsHeld(int i) {  // wahr: er fliegt gerade und tut sonst nichts
     auto& s = hopser;
@@ -72,11 +93,11 @@ bool Welt::hopsHeld(int i) {  // wahr: er fliegt gerade und tut sonst nichts
     const size_t n = size_t(i);
     if (!s.fliegt[n]) return false;
     const float u = std::min(1.f, float(++s.fliegt[n]) / float(s.dauer[n]));
-    p.pos = s.von[n] + (s.nach[n] - s.von[n]) * u;
+    p.pos = s.weg[n] ? wandert(s.von[n], s.nach[n], s.fliegt[n], s.dauer[n], s.weg[n] == 2) : s.von[n] + (s.nach[n] - s.von[n]) * u;
     p.z = SZ::Frei, p.y = 0, p.t = 0, p.laeuft = p.rennt = false, p.ladung = 0;
     if (s.fliegt[n] < s.dauer[n]) return true;
-    s.fliegt[n] = 0, p.schutz = 40;
-    melde(EA::KrLandet, p.pos, float(i));
+    s.fliegt[n] = 0, p.schutz = s.weg[n] ? WEG_BLINKT : 40;
+    melde(s.weg[n] ? EA::WiederDa : EA::KrLandet, p.pos, float(i));
     return true;
 }
 }  // namespace sim

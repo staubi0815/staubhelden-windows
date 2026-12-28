@@ -122,7 +122,7 @@ static void suZeichen(const Welt& w) {
     if (!w.suLaeuft() || w.wellenPause > 0 || s.fertig || s.pause) return;
     const V2 m = w.feldMitte();
     if (bannerZeit <= 0 || !bannerOben) {
-        viewText(TextFormat("Suppe %d von %d", w.spiel.runde, SU_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(rundenText(w, "Suppe", SU_RUNDEN), 150, 18, 26, GOLDGELB, 1);
         if (s.alles)
             kuStand(float(s.hiebe) / float(w.suHiebe()), GOLDGELB, 640, 134, 320);
         else if (const int z = w.suZeit(); z > 0) {
@@ -257,7 +257,7 @@ static void teTakt(const Welt& w) {
 static void teZeichen(const Welt& w) {
     const auto& s = w.teller;
     if (!w.teLaeuft() || w.wellenPause > 0 || s.fertig || s.pause || (bannerZeit > 0 && bannerOben)) return;
-    viewText(TextFormat("Runde %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);
+    viewText(rundenText(w, "Runde", 3), 150, 18, 26, GOLDGELB, 1);
     if (s.darf) viewText(TextFormat("Scherben %d von %d", std::min(s.scherben, s.darf), s.darf), 150, 50, 22, s.scherben * 3 > s.darf * 2 ? Color{255, 150, 130, 255} : Color{214, 206, 236, 255}, 1);
     const V2 o = w.teStapel();
     const Vector2 q = bildOrt({o.x, .9f + s.hat * .13f, o.z}, kam);

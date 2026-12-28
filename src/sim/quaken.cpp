@@ -227,7 +227,7 @@ void Welt::bsStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)  // alle stehen auf dem Blatt
         if (auto& p = sp[size_t(i)]; p.aktiv) {
             const float a = float(n++) * 1.5708f;
-            if (laenge(p.pos - feldMitte()) > BS_R - 2) hopsen(i, feldMitte() + V2{sinus(a), kosinus(a)} * 2.2f, 44);
+            if (laenge(p.pos - feldMitte()) > BS_R - 2) auftauchen(i, feldMitte() + V2{sinus(a), kosinus(a)} * 2.2f, false);
         }
     bsRunde();
 }

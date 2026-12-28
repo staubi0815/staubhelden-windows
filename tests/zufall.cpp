@@ -76,7 +76,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         if (!std::isfinite(p.pos.x + p.pos.z + p.blick.x + p.blick.z + p.schub.x + p.rettung)) return "Zahl kaputt";
         if (x.amArm(i)) {  // Granits Arm führt über den Rand hinaus. Dort muss er wirklich auf dem Arm sein
             if (x.granit.auf[size_t(i)] > 0 && laenge(p.pos - x.grAufArm(x.granit.auf[size_t(i)])) > 2.2f) return "Held schwebt neben Granits Arm";
-        } else if (!x.begehbar(p.pos, -.02f) && x.wurfHoch(int(&p - x.sp.data())) <= 0) return "Held steht nicht auf dem Weg";
+        } else if (!x.begehbar(p.pos, -.02f) && x.wurfHoch(i) <= 0 && !x.fort(i)) return "Held steht nicht auf dem Weg";  // wer weg ist, wandert unsichtbar zum Ort, an dem er auftaucht
         if (p.leben < 0 || p.leben > p.maxLeben) return "Leben falsch";
         if (p.leben == 0 && p.z != SZ::Blase) return "ohne Leben, aber keine Blase";
         if (p.energie < 0 || p.energie > 100) return "Energie falsch";
@@ -84,6 +84,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         if (!x.wahlZeit &&
             laenge(p.pos - vor.sp[i].pos) > 1.2f) {  // Sprünge nur, wenn das Spiel jemanden holt oder teleportiert
             bool ok = x.roll.klebt[i] > 0 || vor.roll.klebt[i] > 0;  // steckt in der Schneekugel
+            ok |= x.fort(i) || vor.fort(i);                          // nicht zu sehen: Er taucht gleich woanders blinkend auf
             ok |= x.bruecke.flut > 0;                                // die Flut spült ihn ans Ufer zurück
             // die anderen ziehen ihn an einem Hindernis vorbei
             ok |= (p.schiebt > 0 || vor.sp[i].schiebt > 0) && laenge(p.pos - vor.sp[i].pos) < 2.8f;

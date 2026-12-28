@@ -1,6 +1,7 @@
-// 5-1 „Plankenhüpfen": Zwischen den Sandbänken liegen große Planken in Reihen. Mit B von einer zur anderen. An der Kante bleibt jeder
-// stehen, ins Wasser fällt nur, wer zu kurz springt. Je Strecke eine Regel: Erst liegen sie fest, dann treiben sie, dann kommen Walzen,
-// die sich drehen und jeden nach hinten tragen. Ab Schwer werfen die Walzen hinten ab. Eine vierte Strecke gibt es nur im Menü, dort sinken sie. Wer hineinplumpst, treibt in einer Blase zurück, wer es oft tut, den holen die Freunde nach. Weh tut hier nichts.
+// 5-1 „Plankenhüpfen": Zwischen den Sandbänken liegen Planken in Reihen. Mit B von einer zur anderen. Wer über die Kante läuft oder zu
+// kurz springt, fällt ins Wasser und taucht blinkend auf der letzten Planke wieder auf. Je Strecke eine Regel: Erst liegen sie fest,
+// dann treiben sie, dann kommen Walzen, die sich drehen und jeden nach hinten hinunterwerfen, der nicht dagegen anläuft. Eine vierte
+// Strecke gibt es nur im Menü, dort sinken sie. Wer oft hineinfällt, darf eine Reihe weiter vorn weitermachen. Weh tut hier nichts.
 // Orte: x vom linken Rand des Platzes aus, z von seiner Mitte
 #include <algorithm>
 #include <cmath>
@@ -9,9 +10,11 @@ namespace sim {
 namespace {
 constexpr int REIHEN = 4, FERTIG = 170;
 constexpr float HALBX = 1.9f, HALBZ = 2.1f, AUS = 1.5f, SEITE = 3.7f;
-constexpr float RAND = .35f, HALT = .25f, RUTSCHT = .16f;  // berührt er beim Landen noch die Kante, steht er oben. So weit vor ihr hält er beim Laufen an
+constexpr float RAND = .35f, INNEN = .12f, RUTSCHT = .16f;  // berührt er beim Landen noch die Kante, zieht er sich das kleine Stück hinauf. Sonst hält ihn nichts
+constexpr float SCHMAL[STUFEN] = {1, .92f, .84f, .78f};
+constexpr int UEBER[STUFEN] = {8, 6, 5, 4};  // so viele Takte trägt ihn die Luft hinter der Kante noch, dann gilt auch ein später Sprung
 constexpr float TREIBT[STUFEN] = {.45f, .75f, 1.1f, 1.45f}, SINKT[STUFEN] = {6.5f, 4.4f, 3.3f, 2.5f}, ROLLT[STUFEN] = {.8f, 1.2f, 1.6f, 2.f};
-constexpr int FAENGT = 24, GNADE[STUFEN] = {2, 8, 14, 99}, ZEIT[STUFEN] = {0, 0, 50, 32};
+constexpr int GNADE[STUFEN] = {2, 8, 14, 99}, ZEIT[STUFEN] = {0, 0, 50, 32};
 }  // namespace
 bool Welt::plLaeuft() const { return spiel.art == SA::Planken && kampf >= 0 && !gewonnen; }
 V2 Welt::plOrt(V2 o) const { return V2{plan.kampf[size_t(kampf)].f.a.x, feldMitte().z} + o; }
@@ -36,7 +39,7 @@ void Welt::plBauen() {  // schon beim Levelstart, damit man sie von weitem sieht
                 q.runde = nr, q.reihe = k, q.mitte = float(z) * SEITE + (r == 1 ? 0 : k % 2 ? .8f : -.8f);
                 q.rollt = r == 2 && k % 2 ? ROLLT[int(stufe)] : 0;
                 q.treibt = r == 1 || (r == 3 && stufe >= Stufe::Schwer), q.sinkt = r == 3;
-                q.halb = {HALBX, HALBZ};
+                q.halb = V2{HALBX, HALBZ} * SCHMAL[int(stufe)];
                 q.o = {float(nr) * PL_RUNDE + PL_UFER + frei + HALBX + float(k) * (2 * HALBX + frei), q.mitte};
                 q.muschel = r == 2 ? !q.rollt : (k + (z + 1) / 2 + r) % 2 == 0;  // auf den Walzen bleibt nichts liegen
                 s.alle += q.muschel;
@@ -52,8 +55,8 @@ void Welt::plStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv && (haltepunkt || sp[i].pos.x > plOrt({PL_UFER, 0}).x)) sp[i].pos = plOrt({ab, -2.4f + i * 1.6f});
 }
-// In der Blase zurück: zur letzten Planke oder Sandbank. Wer es oft springend versucht hat, den setzt sie eine Reihe weiter vorn ab,
-// und warten schon alle anderen drüben, holen sie ihn hinüber
+// Ins Wasser: Er taucht auf der letzten Planke oder Sandbank wieder auf. Wer es oft springend versucht hat, eine Reihe weiter vorn,
+// und warten schon alle anderen drüben, bei ihnen
 void Welt::plPlatsch(int i) {
     auto& s = planken;
     auto& p = sp[i];
@@ -84,50 +87,56 @@ void Welt::plPlatsch(int i) {
     melde(EA::PlPlatsch, p.pos, float(i), El::Kein, {hinueber || weiter ? 1.f : 0.f, 0});
 }
 V2 Welt::plO(int i) const { return sp[i].pos - plOrt({}); }
-// Wahr: Er treibt gerade in der Blase und tut sonst nichts
+V2 Welt::plNach(int i) const {
+    const int k = planken.nachP[size_t(i)];
+    return k >= 0 ? planken.p[size_t(k)].o : planken.nach[size_t(i)];
+}
+// Wahr: Er ist gerade unter Wasser und tut sonst nichts
 bool Welt::plHeld(int i) {
     auto& s = planken;
     auto& p = sp[i];
     const size_t n = size_t(i);
     if (!s.faellt[n]) return false;
-    V2 nach = s.nach[n];
-    if (s.nachP[n] >= 0) nach = s.p[size_t(s.nachP[n])].o;
-    const float w = float(++s.faellt[n]) / PL_HOLT, f = w * w * (3 - 2 * w);
-    p.pos = plOrt(s.von[n] + (nach - s.von[n]) * std::min(1.f, f));
+    p.pos = plOrt(wandert(s.von[n], plNach(i), ++s.faellt[n], WEG_DAUER, true));
     p.z = SZ::Frei, p.y = 0, p.t = 0, p.laeuft = p.rennt = false, p.ladung = 0;
-    if (s.faellt[n] < PL_HOLT) return true;
-    s.faellt[n] = 0, p.schutz = 40;
-    p.z = SZ::Luft, p.y = .7f, p.vy = 0, p.luft = 1, p.kante = 0;
+    if (s.faellt[n] < WEG_DAUER) return true;
+    s.faellt[n] = 0, p.schutz = WEG_BLINKT, p.vy = 0, p.kante = 0;
     if (s.nachP[n] >= 0) s.p[size_t(s.nachP[n])].last = 0;
-    melde(EA::PlDa, p.pos, float(i));
+    melde(EA::WiederDa, p.pos, float(i));
     return true;
 }
-// Wer steht oder läuft, kommt nicht über die Kante. True: Er steht irgendwo
+// True: Er steht irgendwo. Über die Kante kann jeder laufen, einen Augenblick lang trägt ihn noch die Luft
 bool Welt::plKante(int i) {
     auto& s = planken;
     const size_t n = size_t(i);
     const V2 o = plO(i);
-    V2 a, b;
     if (!s.steht[n]) {  // eben gelandet: worauf?
         s.letzte[n] = plAuf(o, RAND);
         if (s.letzte[n] < 0 && !land(o.x + RAND) && !land(std::max(0.f, o.x - RAND))) return false;
-        s.steht[n] = true, s.oben[n] = 0;
+        s.steht[n] = s.knapp[n] = true, s.ueber[n] = 0;
     }
-    s.oben[n]++;
+    V2 a, b;
     if (const int k = s.letzte[n]; k >= 0) {
         const auto& q = s.p[size_t(k)];
         if (q.weg) return false;
-        const bool wirft = q.rollt > 0 && stufe >= Stufe::Schwer && s.oben[n] > FAENGT;  // hinten hinunter, aber wer knapp gelandet ist, fängt sich erst
-        if (wirft && o.x < q.o.x - q.halb.x - .05f) return false;
-        a = q.o - q.halb + V2{wirft ? -1.f : HALT, HALT}, b = q.o + q.halb - V2{HALT, HALT};
+        a = q.o - q.halb, b = q.o + q.halb;
     } else {
         const int bank = std::clamp(int(std::lround((o.x - PL_UFER / 2) / PL_RUNDE)), 0, teile());
         const float ab = float(bank) * PL_RUNDE;
-        a = {bank ? ab + HALT : -99, -99}, b = {bank < teile() ? ab + PL_UFER - HALT : 999, 99};
+        a = {bank ? ab : -99, -99}, b = {bank < teile() ? ab + PL_UFER : 999, 99};
     }
-    const V2 d = V2{std::clamp(o.x, a.x, b.x), std::clamp(o.z, a.z, b.z)} - o;
-    if (const float l = laenge(d); l > 0) sp[i].pos = sp[i].pos + d * std::min(1.f, RUTSCHT / l);
-    return true;
+    if (s.knapp[n]) {  // nur das kleine Stück nach dem Landen
+        const V2 d = V2{std::clamp(o.x, a.x + INNEN, b.x - INNEN), std::clamp(o.z, a.z + INNEN, b.z - INNEN)} - o;
+        if (const float l = laenge(d); l > 0) sp[i].pos = sp[i].pos + d * std::min(1.f, RUTSCHT / l);
+        s.knapp[n] = laenge(d) > RUTSCHT;
+        return true;
+    }
+    const bool drauf = o.x > a.x && o.x < b.x && o.z > a.z && o.z < b.z;
+    s.ueber[n] = drauf ? 0 : s.ueber[n] + 1;
+    if (drauf) return true;
+    if (const int k = plAuf(o); k >= 0) return s.letzte[n] = k, s.ueber[n] = 0, true;  // gleich auf die nächste, falls sie sich berühren
+    if (land(o.x)) return s.letzte[n] = -1, s.ueber[n] = 0, true;
+    return s.ueber[n] <= UEBER[int(stufe)];
 }
 bool Welt::plSpiel() {
     auto& s = planken;

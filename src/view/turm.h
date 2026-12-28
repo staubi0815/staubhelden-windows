@@ -308,7 +308,7 @@ static void turmZeichen(const Welt& w) {
     if (!w.lfLaeuft() || w.feuer.fertig || w.feuer.pause) return;
     const auto& s = w.feuer;
     if (frei) {
-        viewText(TextFormat("Runde %d von %d", w.spiel.runde, LF_RUNDEN), 150, 18, 26, GOLDGELB, 1);
+        viewText(rundenText(w, "Runde", LF_RUNDEN), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Boote daheim: %d von %d", s.daheim, s.soll), 150, 48, 24, WHITE, 1);
         kuStand(s.glut, s.glut < .25f ? Color{255, 120, 96, 255} : Color{255, 206, 104, 255}, 150, 82, 190);
         if (const int d = w.lfDarf(); d && s.gepustet) {

@@ -91,7 +91,7 @@ void Welt::irrTakt() {
                 const int m = irrGasse(k, q.pos);
                 if (!q.aktiv || q.z == SZ::Blase || hopser.fliegt[size_t(j)] || m < 0 || (m != l && stufe < Stufe::Schwer)) continue;
                 const V2 von = q.pos;
-                hopsen(j, V2{g.a - 3.5f, g.z[1] + (float(j) - 1.5f) * 1.2f}, 70);
+                auftauchen(j, V2{g.a - 3.5f, g.z[1] + (float(j) - 1.5f) * 1.2f}, false);
                 melde(EA::IrrFalsch, von, float(m), El::Kein, {float(j), float(k)});
             }
             s.versuch += mitgemacht(), s.seit = takt;
@@ -280,7 +280,7 @@ void Welt::nbStarten() {
     for (int i = 0; i < MAX_SPIELER; i++)  // jeder an seinem Platz rund um die Laterne, nicht alle auf einem Haufen
         if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) {
             const float a = (float(nr++) - float(spielerzahl() - 1) / 2) * 1.5708f;
-            if (const V2 hin = nb.ort + V2{sinus(a), kosinus(a)} * 2.6f; laenge(sp[size_t(i)].pos - hin) > 1) hopsen(i, hin, 40);
+            if (const V2 hin = nb.ort + V2{sinus(a), kosinus(a)} * 2.6f; laenge(sp[size_t(i)].pos - hin) > 1) auftauchen(i, hin, false);
         }
     spiel.runde = std::min(haltepunkt, 2) + 1;
     nbRunde();

@@ -207,8 +207,9 @@ bool Welt::letzteRunde(int n) {
     if (spiel.runde < n) return false;
     if (!frist()) {
         if (!wertung.an || wertung.zugabe <= 0) return true;
-        wertung.zugabe--, wertung.dran++, wertung.runde = n - 1;
+        wertung.zugabe--, wertung.runde = n - 1;
     }
+    wertung.dran++;
     spiel.runde = n - 1;  // solange die Zeit läuft oder noch Runden dazukommen, geht es mit der letzten weiter
     return false;
 }

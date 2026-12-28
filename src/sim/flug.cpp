@@ -50,10 +50,9 @@ void Welt::dfFaellt(int i, bool kostet) {  // auf eine kleine Wolke, die bringt 
     if (hopser.fliegt[size_t(i)] || s.wolke[size_t(i)]) return;
     const V2 o = dfO(i);
     s.haelt[size_t(i)] = false, s.rutscht[size_t(i)] = 0, s.gefallen++;
-    s.wolke[size_t(i)] = 1;
+    s.wolke[size_t(i)] = 1, s.taucht[size_t(i)] = feldMitte() + V2{std::clamp(o.x, -4.f, 4.f), o.z < 0 || (o.z == 0 && i % 2) ? -1.2f : 1.2f};
     if (kostet && stufe >= Stufe::Mittel && !s.wand) s.weg = std::max(0.f, s.weg - std::array{.06f, .045f, .035f, .03f}[size_t(spielerzahl() - 1)]);  // der Drache wartet auf ihn
     melde(EA::DfFaellt, sp[size_t(i)].pos, float(i));
-    hopsen(i, feldMitte() + V2{std::clamp(o.x - 2, -9.f, 6.f), o.z < 0 || (o.z == 0 && i % 2) ? -6.4f : 6.4f}, 44);
 }
 bool Welt::dfBeiZacke(int i) const {
     for (float x : DF_ZACKE)
@@ -92,12 +91,11 @@ bool Welt::dfHeld(int i, const Eingabe& e, bool neuA, bool neuX) {  // wahr: er 
         if (p.z != SZ::Blase) p.z = SZ::Frei;
         return true;
     }
-    if (s.wolke[n]) {  // die Wolke trägt ihn wieder heran
+    if (s.wolke[n]) {  // heruntergefallen: kurz weg, dann blinkend wieder oben
         p.z = SZ::Frei, p.y = p.vy = 0, p.laeuft = p.rennt = false, p.schub = {}, p.ladung = 0;
         if (++s.wolke[n] < WOLKE) return true;
         s.wolke[n] = 0;
-        const V2 o = dfO(i);
-        hopsen(i, feldMitte() + V2{std::clamp(o.x, -4.f, 4.f), o.z > 0 ? 1.2f : -1.2f}, 40);
+        auftauchen(i, s.taucht[n], false);
         melde(EA::DfZurueck, p.pos, float(i));
         return true;
     }
@@ -137,7 +135,7 @@ bool Welt::dfSpiel() {
             auto& p = sp[size_t(i)];
             if (!p.aktiv) continue;
             if (p.z == SZ::Blase) befreie(i, -1);
-            hopsen(i, feldMitte() + V2{-2.6f + 1.9f * float(i), i % 2 ? 1.3f : -1.3f}, 46);
+            auftauchen(i, feldMitte() + V2{-2.6f + 1.9f * float(i), i % 2 ? 1.3f : -1.3f}, false);
         }
         melde(EA::DfLos, feldMitte(), float(spiel.runde));
         return true;
@@ -145,7 +143,7 @@ bool Welt::dfSpiel() {
     if (s.fertig) {
         if (++s.fertig == DF_ENDE)  // gelandet: absteigen
             for (int i = 0; i < MAX_SPIELER; i++)
-                if (sp[size_t(i)].aktiv) s.wolke[size_t(i)] = 0, s.haelt[size_t(i)] = false, hopsen(i, feldMitte() + V2{9.f + .8f * float(i % 2), -1.f + 1.7f * float(i)}, 46);
+                if (sp[size_t(i)].aktiv) s.wolke[size_t(i)] = 0, s.haelt[size_t(i)] = false, auftauchen(i, feldMitte() + V2{9.f + .8f * float(i % 2), -1.f + 1.7f * float(i)}, false);
         return s.fertig < DF_ENDE + 60;
     }
     // Flusen: segeln heran, setzen sich und kitzeln
