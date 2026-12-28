@@ -216,9 +216,9 @@ template <class W> static void lage(const W& x, int i, std::vector<float>& s) {
             weg(r.o.x), weg(r.o.z), weg(x.sp[size_t(i)].y);
             break;
         }
-        case SA::Lanze: {
-            auto& r = x.lanze.r[n];
-            weg(r.z), weg(r.hoch()), ja(r.stoss >= 0);
+        case SA::Ponyjagd: {
+            auto& r = x.jagd.r[n];
+            weg(r.z), weg(r.hoch()), ja(r.hieb >= 0);
             break;
         }
         case SA::Armbrust: weg(x.schanze.ziel[n].x), weg(x.schanze.ziel[n].z), ja(x.schanze.laed[n] > 0); break;
@@ -254,7 +254,7 @@ template <class W> static bool beschaeftigt(const W& x) {
         case SA::Kegeln: return x.bahn.ruht[0] > 0 || x.bahn.laed[0] > 0 || x.bahn.fertig;  // am Ende wird gejubelt
         case SA::Froschmaul: return x.frosch.z[0].z || x.frosch.z[0].ruht;
         case SA::Buddeln: return x.buddel.wer[0].graebt || x.buddel.wer[0].platt || x.buddel.wer[0].vy != 0;
-        case SA::Lanze: return (x.lanze.z != 1 && x.lanze.z != 2 && x.lanze.z != 4) || x.lanze.r[0].stoss >= 0 || x.lanze.r[0].raus > 0;
+        case SA::Ponyjagd: return x.jagd.z == 0 || x.jagd.z == 3 || x.jagd.r[0].hieb >= 0 || x.jagd.r[0].raus > 0;
         case SA::Armbrust: return x.schanze.ruht[0] > 0;
         case SA::Sandburg: return x.burg.ruht[0] > 0;
         case SA::Geschwader: return x.geschwader.ruht[0] > 0 || x.geschwader.niest[0] > 0;
@@ -344,7 +344,7 @@ template <class W> static V2 fahrzeug(const W& x) {
         case SA::Rollen: return x.roll.pos;
         case SA::Kugel: return {x.steinkugel.weg, 0};
         case SA::Busch: return x.busch.pos;
-        case SA::Lanze: return {x.lanze.x, 0};
+        case SA::Ponyjagd: return {x.jagd.fahrt, 0};
         case SA::Floss: return x.floss.o;
         case SA::Schiff: return {x.schiff.fahrt, 0};
         case SA::Loren: return {x.loren.fahrt, 0};
@@ -354,7 +354,7 @@ template <class W> static V2 fahrzeug(const W& x) {
         default: return x.sp[0].pos;
     }
 }
-static bool faehrt(SA a) { return a == SA::Talfahrt || a == SA::Schlitten || a == SA::Rollen || a == SA::Busch || a == SA::Lanze || a == SA::Loren || a == SA::Teppich || a == SA::Ritt; }  // fahren, reiten, schieben: R heißt dort „schneller"
+static bool faehrt(SA a) { return a == SA::Talfahrt || a == SA::Schlitten || a == SA::Rollen || a == SA::Busch || a == SA::Ponyjagd || a == SA::Loren || a == SA::Teppich || a == SA::Ritt; }  // fahren, reiten, schieben: R heißt dort „schneller"
 static int vorlauf(SA a) { return a == SA::Schiff ? 300 : a == SA::Floss ? 180 : 60; }  // so lange vorher muss man es noch vermeiden können. Das Floß ist träge, auf dem Schiff muss man erst zum Steuer laufen, dafür sieht man beide Male weit voraus
 static V2 imBild(SA a, V2 r) { return a == SA::Kugel || a == SA::Orgel ? V2{-r.z, r.x} : r; }  // dort schaut die Kamera von hinten: hoch ist vorwärts
 static bool gemeinsam(SA a) { return a == SA::Talfahrt || a == SA::Rollen || a == SA::Busch || a == SA::Floss || a == SA::Schiff || a == SA::Teppich; }
@@ -363,7 +363,7 @@ template <class W> static float hoehe(const W& x) {  // auch die des Fahrzeugs
     switch (x.spiel.art) {
         case SA::Talfahrt: return x.fahrtHoehe();
         case SA::Schlitten: return x.sp[0].y;
-        case SA::Lanze: return x.lanze.r[0].hoch();
+        case SA::Ponyjagd: return x.jagd.r[0].hoch();
         case SA::Loren: return x.loren.lore[0].hoch;
         case SA::Buddeln: return std::fabs(x.buddel.wer[0].vy) * .2f;
         default: return x.sp[0].y;
@@ -393,7 +393,7 @@ template <class W> static std::array<int, 5> leid(const W& x) {
         case SA::Rollen: s(x.roll.klebt[0], x.roll.prall); break;
         case SA::Schlacht: s(x.schlacht.mann[0]); break;
         case SA::Kugel: s(x.steinkugel.reiter[0].faellt); break;
-        case SA::Lanze: s(x.lanze.r[0].wackelt, x.lanze.r[0].raus); break;
+        case SA::Ponyjagd: s(x.jagd.r[0].wackelt, x.jagd.r[0].raus); break;
         case SA::Planken: s(x.planken.faellt[0]); break;
         case SA::Floss: s(x.floss.rumst); break;
         case SA::Tauchen: s(x.tauchen.schlapp[0], x.tauchen.kitzel[0]); break;
@@ -451,10 +451,10 @@ template <class W> static void beruehrt(W& x, std::vector<Hindernis0>& r, bool v
                     if (h.art == SD::Robbe && (nimm >= 0 || x.sp[0].y < .2f)) da(h, 2, float(k), "Robbe", h.pos - q.pos, .5f, .6f);
                 }
             break;
-        case SA::Lanze:
-            if (auto& q = x.lanze.r[0]; !q.raus && (nimm >= 0 || q.hoch() < .1f))
-                for (auto& h : x.lanze.dinge)
-                    if (h.art == 1) da(h, 1, h.pos.x + h.pos.z * 7, "Hürde", {h.pos.x - x.lanze.x, h.pos.z - q.z}, .3f, LZ_HUERDE - .4f);
+        case SA::Ponyjagd:
+            if (auto& q = x.jagd.r[0]; !q.raus && (nimm >= 0 || q.hoch() < .1f))
+                for (auto& h : x.jagd.dinge)
+                    if (h.art == 1) da(h, 1, h.pos.x + h.pos.z * 7, "Hürde", {h.pos.x - x.jagd.fahrt - pjVersatz(0) - q.x, h.pos.z - q.z}, .3f, PJ_HUERDE - .4f);
             break;
         case SA::Floss:
             for (auto& h : x.floss.dinge)

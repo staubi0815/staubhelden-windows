@@ -2354,7 +2354,7 @@ def klapper():
     bau('klapper_arm', koerper('Skeleton_Minion', {'Skeleton_Minion_ArmRight'}, np.array((-.56, 1.11, 0)), Image.open(f'{ZIEL}/klapper.png').convert('RGB')))
 
 def turnier():
-    """4-5: Der Knochenritter mit abnehmbarem Kopf, Schwert und Schild, dazu Ponys, Knochengaul, Lanzen, Schranke, Ringe und Hürden"""
+    """4-5: Der Knochenritter mit abnehmbarem Kopf, Schwert und Schild, dazu Ponys, Knochengaul, Hürden, Schranke, Möhre, Polsterhammer und die Mauer, die mitläuft"""
     global SCHATTIERT; war = SCHATTIERT; SCHATTIERT = False
     GO, GD, WE, ROT, RD, DU = (255, 214, 92), (214, 150, 48), (255, 250, 238), (226, 72, 86), (150, 40, 70), (48, 40, 62)
     griff = ('handslot.r', quader(0, .85, 0, 0, 1.7, 0, (.02, .98)))
@@ -2402,14 +2402,21 @@ def turnier():
     for v in (-1, 1): L += [kasten((v * .42, .98, -.1), (.03, .36, .58), ROT), kasten((v * .43, .63, -.1), (.035, .045, .6), GO)] + [zacken((v * .462, 1.02, -.1), .001, .5, .001, GO)]
     bau('lz_gaul', L)
     bau('lz_gaulbein', [kugel((0, 0, 0), .11, K1, 1, 8), ast((0, 0, 0), (0, -.36, .02), .06, .05, K1, 7), kugel((0, -.38, .02), .085, K2, 1, 7), ast((0, -.38, .02), (0, -.74, 0), .05, .05, K1, 7), scheibe(-.88, .16, .13, .1, DU, DU, 9)])
-    # Lanzen: Griff im Nullpunkt, Spitze nach +y, bunt gestreift, vorn ein weicher Boxhandschuh statt einer Spitze
-    def lanze(a, b, spitze): return [ast((0, -.5 + .32 * k, 0), (0, -.18 + .32 * k, 0), .075 - .004 * k, .071 - .004 * k, a if k % 2 else b, 8) for k in range(8)] + [scheibe(.16, .2, .24, .08, GO, None, 14)] + spitze
-    bau('lz_lanze', lanze(WE, (255, 206, 90), [ei((0, 2.2, 0), (.2, .22, .2), (232, 84, 92), 10), ei((.15, 2.12, .02), (.08, .12, .09), (240, 110, 112), 7), scheibe(1.98, .09, .12, .13, WE, None, 10)]))
-    bau('lz_ritterlanze', lanze(LI, WE, [ei((0, 2.2, 0), (.22, .24, .22), LI, 10), ei((.17, 2.12, .02), (.09, .13, .1), (186, 146, 244), 7), scheibe(1.98, .09, .13, .14, GO, None, 10)]))
-    # Schranke, 4 m lang: Pfosten und zwei gestreifte Balken, darüber Wimpel. Ring am Stab, Hürde quer zur Bahn
+    # Schranke, 4 m lang: Pfosten und zwei gestreifte Balken, darüber Wimpel. Hürde quer zur Bahn
     bau('lz_schranke', [kasten((-1.75 + .5 * k, h_, 0), (.25, .11, .06), (ROT if (k + (h_ > .5)) % 2 else WE)) for k in range(8) for h_ in (.38, .82)] + [t for x_ in (-2, 0) for t in (kasten((x_, .55, 0), (.09, .55, .09), (170, 112, 70)), kugel((x_, 1.17, 0), .13, GO, 1, 8))])
-    bau('lz_ring', steh(ring(0, .52, .075, GO, 20) + ring(.0, .4, .025, (255, 244, 190), 18)) + [zacken((0, .72, 0), .17, .45, .06, (255, 240, 170))])
     bau('lz_huerde', [ast((0, .3, -1.7), (0, .3, 1.7), .085, .085, WE, 8), ast((0, .56, -1.7), (0, .56, 1.7), .085, .085, WE, 8)] + [ast((0, h_, z), (0, h_, z + .42), .095, .095, ROT, 8) for h_, o_ in ((.3, 0), (.56, .42)) for z in (-1.68 + o_, -.84 + o_, 0 + o_, .84 + o_)] + [t for v in (-1, 1) for t in (kasten((0, .4, v * 1.72), (.1, .4, .08), (170, 112, 70)), kugel((0, .88, v * 1.72), .13, GO, 1, 8))])
+    # Möhre, liegt schräg und schaut nach +y; Polsterhammer mit dem Griff im Nullpunkt; Burgmauer, 6 m breit, Vorderseite nach +z
+    MO, MD, KR = (255, 142, 40), (236, 108, 24), (96, 200, 84)
+    bau('pj_moehre', [ast((0, -.5, 0), (0, .22, 0), .05, .2, MO, 12), ei((0, .24, 0), (.2, .1, .2), MO, 12)] + [ei((0, -.26 + .16 * k, 0), (.105 + .034 * k, .018, .105 + .034 * k), MD, 10) for k in range(3)] + [ast((0, .28, 0), (.2 * math.sin(k * 1.257), .74 + .08 * (k % 2), .2 * math.cos(k * 1.257)), .055, .03, KR, 7) for k in range(5)] + [ei((.2 * math.sin(k * 1.257), .74 + .08 * (k % 2), .2 * math.cos(k * 1.257)), (.09, .12, .09), (130, 224, 104), 8) for k in range(5)])
+    bau('pj_hammer', [ast((0, -.3, 0), (0, 1.05, 0), .06, .055, (190, 128, 78), 8), kugel((0, -.33, 0), .09, GO, 1, 8), ast((0, 1.2, -.42), (0, 1.2, .42), .3, .3, WE, 14), ei((0, 1.2, -.44), (.3, .3, .14), (240, 110, 112), 12), ei((0, 1.2, .44), (.3, .3, .14), (240, 110, 112), 12)] + [ast((0, 1.2, z - .04), (0, 1.2, z + .04), .32, .32, GO, 14) for z in (-.2, .2)])
+    G1, G2, G3 = (132, 136, 162), (116, 120, 148), (150, 154, 180); L = [kasten((0, 1.7, -.2), (3, 1.7, .16), (86, 88, 116))]
+    for r_ in range(5):
+        for k in range(5 + r_ % 2):
+            a, b = max(-3, -3 + 1.2 * k - .6 * (r_ % 2)) + .03, min(3, -3 + 1.2 * (k + 1) - .6 * (r_ % 2)) - .03
+            L.append(kasten(((a + b) / 2, .34 + .68 * r_, 0), ((b - a) / 2, .31, .12), (G1, G2, G3)[(k * 2 + r_) % 3]))
+    L += [kasten((-2.25 + 1.5 * k, 3.72, 0), (.45, .34, .18), G3) for k in range(4)] + [kasten((0, 3.42, .02), (3, .07, .2), G2)]
+    L += [kasten((0, 2.35, .17), (.62, .85, .03), (92, 84, 176)), kasten((0, 3.24, .2), (.74, .06, .05), GO), kasten((-.31, 1.38, .17), (.31, .18, .03), (92, 84, 176)), kasten((.31, 1.38, .17), (.31, .18, .03), (92, 84, 176)), ei((0, 2.5, .22), (.3, .27, .05), WE, 12), kasten((0, 2.2, .22), (.16, .1, .04), WE), ei((-.12, 2.5, .27), (.08, .09, .03), DU, 8), ei((.12, 2.5, .27), (.08, .09, .03), DU, 8)]
+    bau('pj_mauer', L)
     # Tribüne, 6 m breit: drei Stufen, rotes Tuch, darüber ein gestreiftes Dach
     L = [kasten((0, .3 + .5 * k, -.9 * k), (3, .3, .45), ((196, 132, 86), (170, 112, 70), (150, 96, 64))[k]) for k in range(3)] + [kasten((0, .42, .47), (3, .18, .03), ROT), kasten((0, .22, .48), (3, .035, .04), GO), kasten((0, 1.9, -2.72), (3, 1.9, .06), (150, 58, 78))]
     L += [kasten((-2.7 + .6 * k, 3.75, -1.95), (.3, .06, .85), ROT if k % 2 else WE) for k in range(10)] + [kasten((-2.7 + .6 * k, 3.58, -1.1), (.3, .16, .04), ROT if k % 2 else WE) for k in range(10)] + [kasten((v * 2.9, 1.9, z), (.07, 1.9, .07), GD) for v in (-1, 1) for z in (-1.2, -2.7)]
@@ -2543,12 +2550,9 @@ def strand():
     bau('steg', [kasten((-.75 + .5 * k, .0, 0), (.235, .06, .5), H2 if k % 2 else (202, 152, 100)) for k in range(4)] + [kasten((-.75 + .5 * k, .065, v * .32), (.03, .008, .03), H3) for k in range(4) for v in (-1, 1)])
     bau('steg_pfosten', [ast((0, -.7, 0), (0, .62, 0), .13, .115, H3, 8), scheibe(.62, .07, .14, .12, H2, WE, 8), scheibe(.36, .1, .15, .15, (236, 214, 170), None, 8)])
     bau('steg_tau', [ast((-1 + .5 * k, .42 - .16 * (1 - (abs(k - 2) / 2) ** 2), 0), (-.5 + .5 * k, .42 - .16 * (1 - (abs(k - 1) / 2) ** 2), 0), .04, .04, (236, 214, 170), 5) for k in range(4)])
-    # Planke, Maße 1 × 1 (wird gestreckt), Oberseite bei y 0; Fass liegt entlang z, Achse im Nullpunkt, Länge 1
+    # Planke, Maße 1 × 1 (wird gestreckt), Oberseite bei y 0
     bau('planke', [kasten((-.375 + .25 * k, -.09, 0), (.118, .09, .5 - .02 * (k % 2)), (H2, (222, 176, 122), (202, 152, 100), H2)[k]) for k in range(4)] + [kasten((0, .012, v * .33), (.49, .014, .035), H3) for v in (-1, 1)])
     bau('treibfass', [([np.array((p[1], p[2], p[0])) for p in P], [np.array((n[1], n[2], n[0])) for n in N], C) for P, N, C in [scheibe(-.5, .5, .82, 1.0, H1, H2, 16, 0), scheibe(0, .5, 1.0, .82, H1, H2, 16, 0)] + [scheibe(a, .06, 1.03 - abs(a + .03) * .36, 1.03 - abs(a + .03) * .36, GD, None, 16, 0) for a in (-.36, .3)] + [kasten((0, math.cos(q * .7854) * .985, math.sin(q * .7854) * .985), (.3, .05, .05), WE if q % 2 else (236, 92, 92)) for q in range(8)]])
-    # Fliegender Fisch, Blick nach +z, Flügel ausgebreitet
-    FB, FH = (92, 168, 236), (170, 220, 255)
-    bau('flugfisch', [ei((0, 0, 0), (.24, .26, .46), FB, 12), ei((0, -.08, .04), (.19, .19, .4), (240, 250, 255), 10), ei((0, .06, -.56), (.05, .26, .16), FH, 7)] + [ei((v * .42, .08, -.02), (.34, .03, .2), FH, 8) for v in (-1, 1)] + augen(.15, .08, .33, .1) + mund(-.06, .44, .08, 'offen'))
     # Floß, 7 × 4,8 m, Deck bei y .12: Stämme quer, Taue, Fähnchen am Mast, Kiste. Nullpunkt in der Mitte auf dem Wasser
     L = [([np.array((p[0], p[1], p[2])) for p in P], N, C) for k in range(12) for P, N, C in [ast((-3.2 + .582 * k, -.12, -2.22 - .12 * (k % 2)), (-3.2 + .582 * k, -.12, 2.22 + .12 * (k % 2)), .3, .3, (H1, H2, (196, 146, 98))[k % 3], 9)]]
     L += [kasten((0, .1, v * 1.75), (3.45, .06, .14), H3) for v in (-1, 1)] + [kasten((0, .13, v * 1.75), (.08, .06, .17), SH) for v in ()] + [ei((-3.2 + .582 * k, .13, v * 1.75), (.13, .07, .19), (240, 220, 176), 6) for k in range(12) for v in (-1, 1)]

@@ -141,11 +141,6 @@ bool Welt::ritterTreffer(int i, int held, V2 richtung, Ha art, float& f) {
     }
     return false;
 }
-// Stehen mehrere da, regnet es Kerzen: Auf Mittel und schwerer reicht es nicht, wenn einer ausweicht
-void Welt::ritterKerzen(int ansage) {
-    for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[size_t(i)].aktiv && sp[size_t(i)].z != SZ::Blase) gefahr(GF::Kreis, sp[size_t(i)].pos, sp[size_t(i)].pos, 1.8f + .1f * float(stufe), 0, ansage, 1, bossWerte().schaden, boss.teil[0]);
-}
 // 0 Kurz, kurz, lang, 1 Schildwache, 2 Wiederkomm-Schwert, 3 Blindwirbel (erst wenn der Kopf ab ist), 4 Angeben (nur mit Ziel, leuchter.cpp)
 bool Welt::knochenritter() {
     auto& b = boss;
@@ -153,7 +148,6 @@ bool Welt::knochenritter() {
     const int nr = b.teil[0], schaden = bossWerte().schaden, st = int(stufe), klein = std::max(ansagezeit(w.br.klein), 26);
     auto& g = ge[nr];
     if (b.angriff == 4) return leuchterPose();
-    if (zielFest() && b.angriff > 1 && (b.t == 24 || (b.t == 72 && zielGruppe() > 1)) && stufe != Stufe::Leicht && zielGruppe() > 0) ritterKerzen(std::max(klein, 40));
     auto anvisiert = [&](int wer) { return wer >= 0 ? sp[wer].pos : feldMitte(); };
     if (b.angriff == 0) {
         const bool lang = b.schritt == 2;
@@ -174,7 +168,7 @@ bool Welt::knochenritter() {
                 if (laenge(bis - g.nach) > 8.5f) bis = g.nach + g.blick * 8.5f;
                 if (laenge(bis - g.nach) < 2.4f) bis = g.nach + g.blick * 2.4f;
                 gefahr(GF::Bahn, g.nach + g.blick * .4f, bis, 1, .85f, je, 1, schaden + 1, nr);
-                if (zielFest())  // im Abenteuer bekommt jeder seine eigene Bahn
+                if (zielFest() && stufe >= Stufe::Schwer)  // ab Schwer bekommt jeder seine eigene Bahn. Sonst gilt: eine Gefahr auf einmal, und das ist sein Schwert
                     for (int i = 0; i < MAX_SPIELER; i++) {
                         const V2 zu = norm(sp[i].pos - g.nach);
                         if (i == b.ziel || !sp[i].aktiv || sp[i].z == SZ::Blase || punkt(zu, g.blick) > .85f) continue;
@@ -182,9 +176,6 @@ bool Welt::knochenritter() {
                     }
             } else
                 gefahr(GF::Faecher, g.nach, g.blick, 3.1f + g.dick, .35f, je, 1, schaden, nr);
-            if (zielFest() && !lang)  // der Saal bebt: Auf alle anderen fallen Kerzen
-                for (int i = 0; i < MAX_SPIELER; i++)
-                    if (i != b.ziel && sp[i].aktiv && sp[i].z != SZ::Blase) gefahr(GF::Kreis, sp[i].pos, sp[i].pos, 1.8f + .1f * float(st), 0, je, 1, schaden, nr);
         }
         g.pos = g.von + (g.nach - g.von) * std::min(1.f, float(b.t) / (float(je) * .6f));
         if (b.t == je) melde(EA::RiHieb, g.pos, float(b.schritt), El::Kein, g.blick);
@@ -227,7 +218,7 @@ bool Welt::knochenritter() {
         return true;
     }
     if (b.angriff == 2) {
-        const int viele = (b.phase || (zielFest() && spielerzahl() > 1)) && st > 0 && !r.nackt ? 2 : 1;  // später fliegt auch der Schild
+        const int viele = (zielFest() ? spielerzahl() > 1 && st > 1 : b.phase && st > 0) && !r.nackt ? 2 : 1;  // später fliegt auch der Schild
         if (b.t == 1) {
             V2 erst;
             r.ende = 0;
