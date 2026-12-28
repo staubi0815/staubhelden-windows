@@ -166,7 +166,7 @@ int main() {
                 x.sp[0].leben = x.sp[0].maxLeben;
                 x.tick({});
                 saust += gab(x, EA::RobbeLos), beule += gab(x, EA::RobbeBumm), weh += gab(x, EA::Schmerz);
-                if (x.ge[g].lebt) PRUEFE(x.begehbar(x.ge[g].pos, .2f));
+                if (x.ge[g].lebt && x.ge[g].art == Art::Robbe) PRUEFE(x.begehbar(x.ge[g].pos, .2f));  // auf ihrem Platz kann längst jemand Neues hereinkommen
             }
         }
         printf("  %d mal gesaust, %d Beulen, %d Treffer\n", saust, beule, weh);

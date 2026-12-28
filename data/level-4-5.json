@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-5.md. spiel lanze braucht 84 mal 17 m.",
+  "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-5.md. spiel ponyjagd braucht 84 mal 17 m.",
   "haerte": [1, 1, 2.6, 1],
   "nummer": "4-5", "name": "Der Knochenritter", "musik": "tor",
   "burg": true, "nacht": 0.3,
@@ -17,18 +17,18 @@
   ],
   "kampf": [
     {"x": [24, 50], "z": [-8, 12], "wellen": [{"guckguck": 2, "knochling": 3}, {"trommelmaus": 1, "krieger": 2, "guckguck": 2}, {"zauberer": 1, "topfling": 2, "krieger": 1, "knochling": 2}]},
-    {"x": [62, 146], "z": [-7.5, 9.5], "spiel": "lanze"},
+    {"x": [62, 146], "z": [-7.5, 9.5], "spiel": "ponyjagd"},
     {"x": [160, 192], "z": [-8, 11], "boss": "knochenritter"}
   ],
   "weg": [[8, 2], [20, 2], [25, 2], [37, 2], [49, 2], [56, 2], [63, 2], [104, 3], [145, 2], [153, 2], [161, 2], [176, 4], [188, 2]],
   "dinge": [
     {"was": "haufen", "ort": [-6.5, 6.5]},
-    {"was": "schild", "ort": [6, -2.4], "text": "Heute großes Turnier! Gegner gesucht. Bitte mit Kopf erscheinen."},
+    {"was": "schild", "ort": [6, -2.4], "text": "Heute großes Turnier! Bitte mit Kopf erscheinen."},
     {"was": "haufen", "ort": [47, 10]},
     {"was": "saft", "ort": [53, 4.6]},
     {"was": "klangkiste", "ort": [56, -11.4], "dreh": 0},
     {"was": "haufen", "ort": [58.4, -8]},
-    {"was": "schild", "ort": [60, -1.2], "text": "B springt über Hürden. A, wenn sich der Ring schließt!"},
+    {"was": "schild", "ort": [60, -1.2], "text": "Möhren machen Ponys schnell. B springt über Hürden. Seid ihr dran: A, immer feste!"},
     {"was": "truhe", "ort": [150, -0.8], "inhalt": "stern"},
     {"was": "saft", "ort": [146.6, 4.4]},
     {"was": "goldtruhe", "ort": [154.4, 11.4], "inhalt": "herz"},
@@ -40,7 +40,7 @@
   "ziele": ["Der Knochenritter hat seinen Kopf wieder", "Klangkiste gefunden", "Allen Staub weggefegt"],
   "buch": {
     "vor": [
-      {"text": ["Hoch oben im Turm klappert es. Klipp, klapp, klipp!", "„Halt!“, ruft eine blecherne Stimme. „Wer hier durchwill, muss mich beim Turnier schlagen!“"], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.3, "klang": "frage",
+      {"text": ["Hoch oben im Turm klappert es. Klipp, klapp, klipp!", "„Halt!“, ruft eine blecherne Stimme. „Wer hier durchwill, muss mich erst fangen!“"], "kamera": [2.4, 2.6, 12, 2, 1.25, 0], "nacht": 0.3, "klang": "frage",
        "figuren": [{"wer": "finn", "ort": [-0.6, 3], "dreh": 60, "tut": "erschrickt"}, {"wer": "runa", "ort": [1, 2.4], "dreh": 60, "tut": "steht"}, {"wer": "pimm", "ort": [2.6, 3], "dreh": 40, "tut": "steht"}]},
       {"text": ["Es ist der Knochenritter. Früher hat er jeden Morgen die Burg geweckt.", "Dann kam der Staub. Seitdem sitzt sein Kopf nicht mehr richtig fest."], "kamera": [176, 2.7, 11, 176, 1.7, 0], "nacht": 0.3, "klang": "dunkel",
        "figuren": [{"wer": "knochenritter", "ort": [176, 1], "dreh": 0, "tut": "steht"}]}

@@ -25,7 +25,7 @@ static std::string lies(const std::string& p) {
 static const char* SN[] = {"Kampf",    "Tennis", "Billard",   "Katapult", "Talfahrt", "Ritt",     "Krake",
                            "Busch",    "Bruecke", "Schlitten", "Licht",    "Rollen",   "Schlacht", "Glocken",
                            "Fussball", "Wuermchen", "Scheibe", "Kugel",
-                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Lanze", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne", "Sumo", "Zaehne", "Buddeln", "Gluehkinder", "Pst", "Dorf in Not"};
+                           "Kristalle", "Orgel", "Hof", "Armbrust", "Geschwader", "Loecher", "Mauer", "Suppe", "Teller", "Ponyjagd", "Garten", "Planken", "Floss", "Strandgut", "Tauchen", "Spiegel", "Feuer", "Schiff", "Sandburg", "Flucht", "Loren", "Eimer", "Frost", "Feuerwerk", "Zugleich", "Drachenflug", "Jux", "Teppich", "Huetchen", "Kegeln", "Sphinx", "Froschmaul", "Laterne", "Sumo", "Zaehne", "Buddeln", "Gluehkinder", "Pst", "Dorf in Not"};
 static std::string name(int k) {
     auto& q = plan.kampf[k];
     std::string s = q.boss != BA::Keiner ? "Boss " + std::to_string(int(q.boss)) : SN[int(q.spiel)];
