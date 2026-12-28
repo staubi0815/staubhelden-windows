@@ -1,6 +1,6 @@
 // Dorf: Nachbarn, Rüstkammer, Spieluhr und Ball. Teil von view.cpp.
 #pragma once
-static void kammerLage(const Welt& w), puppeZahl(const Welt& w);  // in kammer.h
+static void kammerLage(const Welt& w), puppenZahl(const Welt& w);  // in kammer.h
 static const char* const KLEID[HELDEN][KOSTUEME + 1] = {
     {"Runa wie immer", "Blumenritterin", "Paladinin", "Sternenritterin", "Goldene Runa", "Bienenritterin", "Eisritterin", "Feuerritterin", "Drachenritterin", "Hofnärrin", "Champion Runa"},
     {"Pimm wie immer", "Pilzzauberer", "Eulenzauberer", "Sternenzauberer", "Goldener Pimm", "Bienenzauberer", "Eiszauberer", "Feuerzauberer", "Drachenzauberer", "Zaubernarr", "Champion Pimm"},
@@ -157,7 +157,7 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
         DrawRectangleRounded({m.x - 150, m.y - 62, 300, 54}, .4f, 8, {40, 30, 62, 235});
         viewTasten("Y Rüstkammer", m.x, m.y - 53, 36, WHITE, 1, viewArt[kammerWer] == 2 ? 2 : 1);
     }
-    puppeZahl(w);
+    puppenZahl(w);
     if (ladenWer >= 0) sprechblase(w.plan.laden + V2{2.15f, .75f}, 5.f, w.sp[ladenWer].pos, "Kraftsteine! Frisch aus der Wüste! Drück Y.", 0, false);
     if (uhr && d.lied < 0) {                                       // die Notenblätter, gefundene leuchten
         const float o = d.noten >= 10 ? 482 : 540;  // unten, sonst verdeckt die Tafel die Spieluhr

@@ -77,8 +77,8 @@ static int wgPause = -1;  // Takt, in dem die Pause steht: Da stören die Zahlen
 static void wgZaehlt(const Welt& w, const Ereignis& e) {
     if (!w.imDorf() && (!viewZahlen || (viewZahlen == 1 && !w.plan.arena))) return;  // an der Übungspuppe immer
     const int wen = int(e.nach.x), art = int(e.nach.z);
-    for (auto& z : wgZahlen)  // kurz hintereinander auf denselben: Die Zahl wächst, statt dass es zehn werden
-        if (z.wen == wen && (z.art == 2) == (art == 2) && z.t < 24) {
+    for (auto& z : wgZahlen)  // kurz hintereinander auf denselben: Die Zahl wächst, statt dass es zehn werden. An den Puppen zählt jeder Schlag für sich
+        if (!w.imDorf() && z.wen == wen && (z.art == 2) == (art == 2) && z.t < 24) {
             z.summe += e.wert, z.t = std::min(z.t, 4), z.p = e.pos, z.art = std::max(z.art == 2 ? 2 : z.art, art);
             return;
         }

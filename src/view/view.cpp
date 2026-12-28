@@ -5284,7 +5284,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
     for (int i = 0; i < MAX_GEGNER; i++) {
         auto& g = w.ge[i];
         auto& b = bGe[i];
-        if (!g.lebt || steht(g.art) || g.art > Art::Zauberer || g.steckt > 0 || (w.imDorf() && i == w.puppe)) {  // die Puppe steht in dorf.h
+        if (!g.lebt || steht(g.art) || g.art > Art::Zauberer || g.steckt > 0 || w.imDorf()) {  // die Puppe steht in dorf.h
             b.anim = -1;
             continue;
         }
@@ -5615,7 +5615,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
 void viewHilfe(const Welt& w) {
     const char* ab[HELDEN] = {"Schild, dazu A: Stoß", "Schutzkuppel", "Bombe zielen, werfen", "Totem bauen", "halten: lockt alle an"};
     const char* hu[HELDEN] = {"Ansturm, halten: rennen", "Teleport, halten: rennen", "Rolle, halten: rennen",
-                              "Rolle, halten: rennen", "graben, halten: weiter"};
+                              "Rolle, halten: rennen", "graben, B, B, R: tauchen"};
     const char* luft[HELDEN] = {"springen, +A: Sturzhieb", "springen, lang: schweben", "springen, +A: Pfeilhagel", "springen, +A: Stampfer", "springen, +A: Hüpfkopf"};
     const char* kf[HELDEN] = {"geladen: Wirbelwind", "geladen: Zauberspur", "geladen: Pfeilrolle", "geladen: rollendes Totem", "geladen: Knochengraben"};
     const char* sp[HELDEN] = {"Wirbel (Stern)", "Zauberkreis (Stern)", "Pfeilregen (Stern)", "großes Totem (Stern)", "Kopf-Kegeln (Stern)"};
@@ -5629,7 +5629,7 @@ void viewHilfe(const Welt& w) {
         const bool tamo = w.sp[i].held == Held::Schnitzer;
         const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", tamo ? "Kreuz" : "L", "ZR"};
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
-        const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "trommeln, halten: laden" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
+        const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "trommeln, halten: laden" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", e && h == 4 ? "graben, halten: weiter" : hu[h],
                               symbolAbwehr(w.sp[i]) == 7 ? "Netz zielen, werfen" : ab[h], tamo ? "anderes Totem" : "Ziel anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);

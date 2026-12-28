@@ -1505,7 +1505,7 @@ struct Flaeche {  // begehbares Rechteck
     V2 halb() const { return (b - a) * .5f; }
 };
 // 4-3 „Die Riesenarmbrust": Maße ab dem linken Rand des Platzes, quer ab der Mitte
-constexpr float AB_LANG = 36, AB_QUER = 22, AB_HELD = 3.4f, AB_MAUER = 6, AB_WEIT = 29, AB_DREH = 1.08f, AB_TURM = 4;
+constexpr float AB_LANG = 36, AB_QUER = 22, AB_HELD = 3.4f, AB_MAUER = 6, AB_WEIT = 29, AB_TURM = 4;
 constexpr int AB_TEILE = 3, AB_FERTIG = 190;
 enum class AM : uint8_t { Knochling, Kobold, Fass };
 struct AbMann {
@@ -1529,7 +1529,8 @@ struct AbTurm {
 struct Schanze {
     bool da = false, engel = false;
     int t = 0, pause = 0, stein = 8, voll = 8, fertig = 0, gefallen = 0, best = 0;
-    std::array<float, 4> dreh{}, tempo{};
+    std::array<V2, 4> ziel{};  // das Fadenkreuz jedes Helden, von der Ecke des Platzes aus wie AbMann::o. x = 0: noch keins
+    std::array<float, 4> tempo{};
     std::array<int, 4> laed{}, ruht{};
     std::array<bool, 4> will{};
     std::vector<AbMann> mann;
@@ -2296,6 +2297,7 @@ struct Haus {
     V2 pos;
     float dreh = 0, groesse = 1;
 };
+constexpr int PUPPEN = 4;  // Übungspuppen im Dorf
 struct LevelPlan {
     std::string nummer, name;
     V2 start, ziel;
@@ -2377,8 +2379,8 @@ struct LevelPlan {
     std::vector<Nachbar> leute;
     std::vector<Haus> haeuser;  // Kulisse
     std::vector<Haus> gedeck;   // riesige Becher und Kerzen auf der Tafel, da geht es nicht durch
-    V2 kammer, puppe, ball;     // Zelt mit der Rüstkammer, Übungspuppe davor, Anstoßpunkt
-    bool puppeDa = false;
+    V2 kammer, ball;            // Zelt mit der Rüstkammer, Anstoßpunkt
+    std::vector<V2> puppen;     // Übungspuppen davor, höchstens PUPPEN
     V2 laden;                   // hier steht Fips mit den Kraftsteinen, sobald das Sterntor offen ist
     bool ladenDa = false;
     static LevelPlan lade(const std::string& jsonText, const std::string& datei);  // wirft std::runtime_error
@@ -4032,8 +4034,11 @@ struct Welt {
     bool steinRollt(const Ding& d, V2& wo) const;
     void fallenComputer(int i, float k, Eingabe& e) const;
     bool imDorf() const { return level && plan.dorf; }
-    int puppe = -1, puppeRuhe = 0;  // Übungspuppe: Platz in ge, Takte seit dem letzten Treffer
-    float puppeHin = 0;             // so viel hat sie in einem Zug abbekommen
+    struct Puppe {
+        int ge = -1, ruhe = 999;  // Platz in ge, Takte seit dem letzten Treffer
+        float schlag = 0;         // so viel machte der letzte Schlag, nie zusammengezählt
+    };
+    std::array<Puppe, PUPPEN> puppen;  // im Dorf
     std::pair<DorfOrt, int> dorfOrt(int i) const;  // was dieser Held mit Y benutzen kann, dazu die Nummer des Nachbarn
     void imFeld(V2& p, float r) const;  // nächster erlaubter Punkt
     float unter(V2 p, float y) const;  // so hoch ist der Boden unter jemandem, der auf der Höhe y ist
@@ -4335,7 +4340,7 @@ struct Welt {
     V2 abOrt(V2 o) const;             // vom Platz in die Welt
     int abSchloesser() const;
     V2 abSchloss(int k) const;        // auf dem Platz
-    float abHilfe(int i, float dreh, bool voll) const;
+    float abDreh(int i) const;        // dorthin zeigt seine Armbrust
     bool abComputer(int i, float koennen, Eingabe& e) const;
     bool suLaeuft() const;            // Suppe kochen
     V2 suRegal(int art) const;        // hier steht die Zutat gerade
@@ -4730,7 +4735,7 @@ private:
     void wagenStein(int i, bool gross, int wer);
     void wagenBricht(int i, int wer);
     void wagenGetroffen(int i, int schaden, int held, Ha art);
-    void puppeTakt();
+    void puppenTakt();
     void dorfTakt();
     void melde(EA a, V2 p, float w = 0, El el = El::Kein, V2 nach = {}) { ereignisse.push_back({a, p, w, el, nach}); }
     void spieler(int i, const Eingabe& e);
@@ -4784,6 +4789,7 @@ private:
     void armGreift(Geschoss& s, int g);
     void kegelStarten(int i, V2 weg, bool kurz);
     bool darfGraben(int i) const;
+    bool kannGraben(int i) const;
     void kraftlaufStarten(int i, V2 weg), kraftlaufen(int i, const Eingabe& e);
     void eingraben(int i, V2 weg);
     void graben(int i, const Eingabe& e);

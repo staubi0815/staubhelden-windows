@@ -445,7 +445,7 @@ static bool drEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::DrHa:
             sagtEinmal(HA[std::min(i, 2)], o + V2{0, i % 2 ? -1.f : 0.f}, i > 1 ? LAVAHELL : WHITE);
-            if (!i && !viewRat) melden("Schnell hinter einen Felsen!", GOLDGELB, 80);
+            if (!i && viewHilfen == 1) melden("Schnell hinter einen Felsen!", GOLDGELB, 80);
             return true;
         case EA::DrHatschi:
             melden("HATSCHI!", GOLDGELB, 60), wackel = std::max(wackel, .9f);
@@ -469,7 +469,7 @@ static bool drEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Staub, o, .3f, 16, 1.2f, 40, ASCHE, .16f, .03f);
             return true;
         case EA::DrRichtet:
-            if (!viewRat) melden("Er holt mit den Flügeln aus!", WHITE, 80);
+            if (viewHilfen == 1) melden("Er holt mit den Flügeln aus!", WHITE, 80);
             return true;
         case EA::DrWind:
             wackel = std::max(wackel, .3f);

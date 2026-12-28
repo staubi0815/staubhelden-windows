@@ -72,6 +72,15 @@ static bool rufDrueckt(const Welt& w, int i, int welche) {
     const auto& e = w.sp[size_t(i)].vorher;
     return welche == 4 ? e.renn || e.sprung : welche == 2 ? e.hoch : welche ? e.angriff : e.sprung;
 }
+// Größere kennen die Taste schnell: Derselbe Ruf steht insgesamt nur ein paar Sekunden da. Was den richtigen Moment zeigt, bleibt
+static bool rufGelernt(const char* text, int welche, int takt) {
+    if (!viewHilfen || rufImmer || !std::strcmp(text, "jetzt!") || std::strstr(text, "loslassen")) return false;
+    struct Lang { int n = 0, takt = -1; };
+    static std::map<std::string, Lang> lang;
+    auto& l = lang[text + std::to_string(welche)];
+    if (l.takt != takt) l.takt = takt, l.n++;
+    return l.n > (viewHilfen == 2 ? 3 : 10) * TAKT;
+}
 // Taste mit rundem Balken: Blase befreien, Truhe öffnen. welche: 0 Y, 1 A, 2 B, 3 ZL, 4 R. Gezeichnet wird in ringeBild
 static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche = 0) {
     int wer = -1;
@@ -86,6 +95,7 @@ static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int t
     }
     const bool unten = wer >= 0 && rufDrueckt(*ringWelt, wer, welche);
     if (wer >= 0 && !rufImmer && rufKann(*ringWelt, wer, welche, unten) && voll <= 0) return;  // der Balken bleibt, er zeigt, wie weit es ist
+    if (voll <= 0 && !laeuft && rufGelernt(text, welche, takt)) return;
     rufe.push_back({m, std::min(1.f, voll), quer, laeuft, unten, text, takt, welche, wer < 0 ? 0 : 1 << wer});
 }
 static void ringMalen(const Ruf& q, Vector2 m, float s, bool formen) {

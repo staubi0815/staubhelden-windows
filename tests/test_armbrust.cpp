@@ -67,17 +67,27 @@ int main(int c, char** v) {
         std::array<Eingabe, 4> e{};
         e[0].weg = {1, 0};
         for (int t = 0; t < 200; t++) x.tick(e);
-        PRUEFE(std::fabs(x.schanze.dreh[0] - AB_DREH) < .01f, "dreht nicht bis zum Anschlag: %.2f", x.schanze.dreh[0]);
-        PRUEFE(x.sp[0].blick.z > .8f && laenge(x.sp[0].pos - x.abPlatz(0)) < .05f, "schaut nicht mit oder läuft weg");
-        x.schanze.dreh[0] = 0, leer(x);
+        PRUEFE(x.schanze.ziel[0].z > 10 && x.abDreh(0) > .5f, "das Fadenkreuz geht nicht bis an den Rand: %.2f", x.schanze.ziel[0].z);
+        e[0].weg = {-1, -1};  // schräg: links hinauf, frei in jede Richtung
+        const V2 davor = x.schanze.ziel[0];
+        for (int t = 0; t < 30; t++) x.tick(e);
+        const V2 ging = x.schanze.ziel[0] - davor;
+        PRUEFE(ging.x > 1 && ging.z < -1 && std::fabs(ging.x + ging.z) < .1f, "schräg geht nicht: %.1f %.1f", ging.x, ging.z);
+        e[0].weg = {}, e[0].ziel = {0, 1};  // der rechte Stick zielt auch
+        for (int t = 0; t < 200; t++) x.tick(e);
+        PRUEFE(x.schanze.ziel[0].x < AB_MAUER + 2, "der rechte Stick zielt nicht");
+        x.schanze.ziel[0] = {14, 8};
+        for (int t = 0; t < 10; t++) x.tick(NIX);
+        PRUEFE(x.sp[0].blick.z > .4f && laenge(x.sp[0].pos - x.abPlatz(0)) < .05f, "schaut nicht mit oder läuft weg");
+        x.schanze.ziel[0] = {20, 0}, leer(x);
         for (int k = 0; k < 5; k++) stell(x, {14 + k * 1.5f, 0});
         PRUEFE(schuss(x, 0, 6) == 1, "ein kurzer Schuss trifft nicht genau einen");
         PRUEFE(schuss(x, 0, x.abSpann() + 3) == 4, "ein voller Schuss wirft nicht alle vier um");
         PRUEFE(x.schanze.best == 4, "so viele auf einen Streich: %d", x.schanze.best);
-        const float vorher = x.schanze.dreh[0];
+        const float vorher = x.abDreh(0);
         e = {}, e[0].hoch = e[0].renn = e[0].abwehr = e[0].spezial = e[0].sprung = true;
         for (int t = 0; t < 60; t++) x.tick(t % 20 < 10 ? e : NIX);
-        PRUEFE(laenge(x.sp[0].pos - x.abPlatz(0)) < .05f && x.sp[0].z == SZ::Frei && x.schanze.dreh[0] == vorher, "andere Tasten stören");
+        PRUEFE(laenge(x.sp[0].pos - x.abPlatz(0)) < .05f && x.sp[0].z == SZ::Frei && x.abDreh(0) == vorher, "andere Tasten stören");
     }
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {  // Tippen, was das Zeug hält: ab Mittel ruht die Armbrust länger. Zu früh getippt zählt danach
         Welt x = neu(1, st);
@@ -91,10 +101,10 @@ int main(int c, char** v) {
         for (int t = 0; t < 50; t++) e[0].angriff = t < 3 || (t >= 9 && t < 12), x.tick(e), n += zahl(x, EA::AbSchuss);
         PRUEFE(n == 2, "Stufe %d: der zweite Druck ging verloren, %d Schüsse", int(st), n);
     }
-    puts("Schilde, Fässer und die Zielhilfe");
+    puts("Schilde, Fässer. Der Bolzen fliegt genau dorthin, wo das Fadenkreuz steht, und ist auf den leichten Stufen etwas dicker");
     {
         Welt x = neu(1, Stufe::Mittel);
-        leer(x), x.schanze.dreh[0] = 0;
+        leer(x), x.schanze.ziel[0] = {20, 0};
         stell(x, {16, 0}, true), stell(x, {17.5f, 0});
         PRUEFE(schuss(x, 0, 6, EA::AbKlonk) == 1 && x.schanze.mann[1].z == 1, "ein kurzer Schuss prallt nicht am Schild ab");
         PRUEFE(schuss(x, 0, x.abSpann() + 2) == 2, "ein voller Schuss räumt den Schild nicht weg");
@@ -103,16 +113,22 @@ int main(int c, char** v) {
         for (float z : {-2.f, 2.f}) stell(x, {16, z}, true), stell(x, {18, z * .8f});
         PRUEFE(schuss(x, 0, 6, EA::AbFass) == 1, "das Fass knallt nicht");
         PRUEFE(std::all_of(x.schanze.mann.begin() + 1, x.schanze.mann.end(), [](auto& m) { return m.z == 2; }), "das Fass wirft nicht alle ringsum um");
-        leer(x), stell(x, {22, 1.2f});
-        PRUEFE(schuss(x, 0, 6) == 1, "die Zielhilfe greift nicht");
+        leer(x), stell(x, {22, .9f}), x.schanze.ziel[0] = {20, 0};
+        PRUEFE(schuss(x, 0, 6) == 1, "knapp daneben zählt auf Mittel nicht");
+        for (float z : {-9.f, -4.3f, 2.7f, 8.8f}) {  // überall, nicht nur in festen Richtungen
+            leer(x), stell(x, {15, z}), x.schanze.ziel[0] = {15, z};
+            PRUEFE(schuss(x, 0, 6) == 1, "trifft bei %.1f nicht", z);
+        }
+        x.schanze.ziel[0] = {15, 5}, leer(x), stell(x, {15, 7.2f});
+        PRUEFE(schuss(x, 0, 6) == 0 && x.abDreh(0) == arctan2(5 - (x.abPlatz(0) - x.abOrt({})).z, 15 - (x.abPlatz(0) - x.abOrt({})).x), "das Kreuz springt zum Gegner");
         Welt y = neu(1, Stufe::Hardcore);
-        leer(y), y.schanze.dreh[0] = 0, stell(y, {22, 1.4f});
+        leer(y), y.schanze.ziel[0] = {20, 0}, stell(y, {22, 1.4f});
         PRUEFE(schuss(y, 0, 6) == 0, "auf Hardcore hilft jemand beim Zielen");
     }
     puts("Steinklau: Wer ihn trifft, bekommt den Stein wieder. Alle weg heißt noch einmal");
     {
         Welt x = neu(1, Stufe::Mittel);
-        leer(x), x.schanze.dreh[0] = 0;
+        leer(x), x.schanze.ziel[0] = {20, 0};
         stell(x, {AB_MAUER + 1.5f, 0});
         x.schanze.mann[1].v = .04f;
         const int voll = x.schanze.stein;
@@ -140,8 +156,7 @@ int main(int c, char** v) {
         for (int et = 2; et > 0; et--) {
             for (int k = 0; k < x.abSchloesser(); k++) {
                 const int i = k % n;
-                const V2 d = x.abSchloss(k) - (x.abPlatz(i) - x.abOrt({}));
-                x.schanze.dreh[size_t(i)] = std::atan2(d.z, d.x);
+                x.schanze.ziel[size_t(i)] = x.abSchloss(k);
                 if (k == 0 && et == 2) PRUEFE(schuss(x, i, 6, EA::AbSchloss) == 0, "%d: ein kurzer Schuss öffnet ein Schloss", n);
                 PRUEFE(schuss(x, i, x.abSpann() + 2, EA::AbSchloss) == 1, "%d: Schloss %d geht nicht auf", n, k);
             }
@@ -173,7 +188,7 @@ int main(int c, char** v) {
     {  // der Schild bricht beim dritten kurzen Treffer
         Welt x = neu(1, Stufe::Mittel);
         leer(x), stell(x, x.abPlatz(0) - x.abOrt({}) + V2{8, 0}, true);
-        x.schanze.dreh[0] = 0;
+        x.schanze.ziel[0] = {20, 0};
         for (int k = 0; k < 3; k++) PRUEFE(schuss(x, 0, 6) == 0, "kurzer Schuss %d geht durch den Schild", k);
         PRUEFE(schuss(x, 0, 6) == 1, "der Schild bricht nie");
     }

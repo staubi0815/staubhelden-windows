@@ -27,7 +27,7 @@ static Welt neu(std::array<int, 4> h = {0, -1, -1, -1}) {
 }
 static bool heil(const Welt& w) {  // Zahlen in Ordnung, alle auf dem Platz, niemand im Hindernis
     auto frei = [&](V2 p, float r) {
-        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.kammer) < 2.f + r || laenge(p - w.plan.puppe) < .55f + r || laenge(p - w.plan.laden) < 1.9f + r) return false;
+        if (laenge(p - w.plan.uhrOrt) < 2.3f + r || laenge(p - w.plan.kammer) < 2.f + r || std::any_of(w.plan.puppen.begin(), w.plan.puppen.end(), [&](V2 o) { return laenge(p - o) < .4f + r; }) || laenge(p - w.plan.laden) < 1.9f + r) return false;
         for (auto& n : w.plan.leute)
             if (laenge(p - n.pos) < n.r + r) return false;
         return true;
@@ -80,7 +80,7 @@ int main() {
         auto frei = [&](int k) {
             V2 p{-15.5f + k % B * S, -4.6f + k / B * S};
             if (!w.begehbar(p, .5f)) return false;
-            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.kammer) < 2.f + R || laenge(p - plan.puppe) < .55f + R || laenge(p - plan.laden) < 1.9f + R) return false;
+            if (laenge(p - plan.uhrOrt) < 2.3f + R || laenge(p - plan.kammer) < 2.f + R || std::any_of(plan.puppen.begin(), plan.puppen.end(), [&](V2 o) { return laenge(p - o) < .55f + R; }) || laenge(p - plan.laden) < 1.9f + R) return false;
             for (auto& n : plan.leute)
                 if (laenge(p - n.pos) < n.r + R) return false;
             return true;
@@ -107,27 +107,28 @@ int main() {
     {  // Hier wird nicht gekämpft, nichts endet von selbst, auch nach zehn Minuten nicht
         Welt w = neu({0, 1, 2, 3});
         for (int t = 0; t < 60 * 600; t++) w.tick({});
-        PRUEFE(!w.gewonnen && !w.verloren && w.gegnerzahl() == 1 && heil(w));
+        PRUEFE(!w.gewonnen && !w.verloren && w.gegnerzahl() == PUPPEN && heil(w));
         for (auto& p : w.sp) PRUEFE(p.leben == p.maxLeben && p.z == SZ::Frei);
     }
-    for (int h = 0; h < 5; h++)  // Die Übungspuppe: steht, zählt mit und geht nie kaputt. Im Dorf probiert man jede Waffe, die am Ständer hängt
+    for (int h = 0; h < 5; h++)  // Die Übungspuppen: stehen, zeigen jeden Schlag und gehen nie kaputt. Im Dorf probiert man jede Waffe, die am Ständer hängt
         for (int wahl = 0; wahl < 3; wahl++) {
             Welt w = neu({h, -1, -1, -1});
             auto& p = w.sp[0];
-            p.gelernt = true, p.wahl = wahl, p.pos = plan.puppe - V2{h == 0 || h == 3 ? 1.3f : 4.f, 0}, p.blick = {1, 0};
+            p.gelernt = true, p.wahl = wahl, p.pos = plan.puppen[0] - V2{h == 0 || h == 3 ? 1.3f : 4.f, 0}, p.blick = {1, 0};
             float meist = 0;
             for (int t = 0; t < 60 * 20; t++) {
                 Eingabe e;
                 e.angriff = t % 24 < 4, e.spezial = t % 300 == 200;
                 if (h == 3) e.angriff = t % 24 < 4;
                 w.tick({e});
-                PRUEFE(heil(w) && w.puppe >= 0 && w.ge[size_t(w.puppe)].lebt && laenge(w.ge[size_t(w.puppe)].pos - plan.puppe) < .01f && w.gegnerzahl() == 1);
-                meist = std::max(meist, w.puppeHin);
+                PRUEFE(heil(w) && w.gegnerzahl() == PUPPEN);
+                for (size_t n = 0; n < plan.puppen.size(); n++) PRUEFE(w.puppen[n].ge >= 0 && laenge(w.ge[size_t(w.puppen[n].ge)].pos - plan.puppen[n]) < .01f);
+                if (!w.puppen[0].ruhe || w.puppen[0].ruhe == 1) meist = std::max(meist, w.puppen[0].schlag);
             }
             if (meist <= 0) printf("  Held %d mit Waffe %d trifft die Puppe nicht\n", h, wahl);
             PRUEFE(meist > 0);
             for (int t = 0; t < 60 * (h == 3 ? 45 : 12); t++) w.tick({});  // Tamos Totem trommelt noch eine Weile
-            PRUEFE(w.puppeHin == 0 && p.leben == p.maxLeben);  // nach einer Pause zählt sie neu
+            PRUEFE(w.puppen[0].schlag == 0 && p.leben == p.maxLeben);  // nach einer Pause steht keine Zahl mehr da
         }
     {  // Am Ständer hängt nur eine Waffe: das Steuerkreuz findet auch nur diese
         Welt w = neu();

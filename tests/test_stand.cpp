@@ -135,7 +135,7 @@ int main() {
     }
     {  // Optionen: hin und zurück, Unsinn wird begrenzt, Zurücksetzen lässt sie stehen, alte Stände haben die üblichen
         stand::Stand s;
-        PRUEFE(s.wunsch.musik == 10 && s.wunsch.wackeln == 2 && s.wunsch.tafeln);
+        PRUEFE(s.wunsch.musik == 10 && s.wunsch.wackeln == 2 && s.wunsch.hilfen == 0);
         s.wunsch = {3, 0, 1, 1, true, false};
         auto n = ausText(alsText(s));
         PRUEFE(n && n->wunsch == s.wunsch);

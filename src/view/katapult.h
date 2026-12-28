@@ -160,7 +160,7 @@ static void katapultSpur(const Welt& w) {
         for (auto& d : w.dinge)
             if (d.art == DA::Seil && w.seilFrei(d)) {
                 seilTipp = true;
-                if (!viewRat) melden("Er nimmt Anlauf! Schnell, zieht am Seil!", GOLDGELB, 260);
+                if (viewHilfen == 1) melden("Er nimmt Anlauf! Schnell, zieht am Seil!", GOLDGELB, 260);
             }
 }
 // Jedes Katapult hat eine Farbe, sein Steinhaufen dieselbe: So sieht man, was zusammengehört

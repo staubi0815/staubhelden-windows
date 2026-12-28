@@ -369,11 +369,11 @@ static int dorfBilder() {
     for (int i = 0; i < 10; i++) s.merke(ALLE[i], {true, i != 4 && i != 7, true}, i == 0 ? 3 : 1);
     raus += mach("d3-dorf-voll", {V2{-1, 2}, {1, 1}, {2.4f, 2}, {-2.6f, 1}}, {1, 2, 3, 4}, -1, nichts);
     raus += mach("d4-kammer", {V2{5.2f, -2.6f}, {4.6f, 1}, {7.8f, 1.2f}, {8.4f, -2.6f}}, {2, 1, 2, 1}, -1, nichts);
-    raus += mach("d4b-puppe", {V2{4.6f, .9f}, {3.2f, 2.6f}, {8.2f, 2.8f}, {9, .9f}}, {}, -1, [](Welt& w) {
+    raus += mach("d4b-puppe", {V2{2.5f, .3f}, {4.6f, 1.9f}, {5.6f, 3.4f}, {9.6f, 3.4f}}, {}, -1, [](Welt& w) {
         for (auto& p : w.sp) p.gelernt = true;
         for (int t = 0; t < 50; t++) {
             std::array<Eingabe, 4> e;
-            for (int i = 0; i < 4; i++) w.sp[i].blick = sim::norm(w.plan.puppe - w.sp[i].pos), e[i].angriff = i != 3 && t % 20 < 3;
+            for (int i = 0; i < 4; i++) w.sp[i].blick = sim::norm(w.plan.puppen[i ? 1 : 0] - w.sp[i].pos), e[i].angriff = i != 3 && t % 20 < 3;
             w.tick(e), viewEreignisse(w), viewTakt(w);
         }
     });
@@ -4219,7 +4219,7 @@ int main(int c, char** v) {
             tafel = 0, tafelPlatz = -1;
             for (auto& q : still) q = 0;
             gefragt = -1;
-            hilfe = mini < 0 && st.wunsch.tafeln;  // die Minispiele haben ihre eigene Tafel
+            hilfe = mini < 0 && st.wunsch.hilfen == 0;  // die Minispiele haben ihre eigene Tafel
             frisch.clear();
             rest = siegZeit = verlorenZeit = 0;
             seite = 0;
@@ -4751,8 +4751,8 @@ int main(int c, char** v) {
                     u.wackeln = std::clamp(u.wackeln + dazu, 0, 2);
                 else if (dazu && optZeile == O_ZEICHEN)
                     u.zeichen = !u.zeichen;
-                else if (dazu && optZeile == O_TAFELN)
-                    u.tafeln = !u.tafeln;
+                else if (dazu && optZeile == O_HILFEN)
+                    u.hilfen = std::clamp(u.hilfen + dazu, 0, 2);
                 else if (dazu && optZeile == O_ZAHLEN)
                     u.zahlen = std::clamp(u.zahlen + dazu, 0, 2);
                 else if (dazu && optZeile == O_AUFNAHME)
@@ -4800,7 +4800,7 @@ int main(int c, char** v) {
                 raus = bereit && einer(B);
             }
             OptBild o;
-            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.tafeln = u.tafeln, o.zahlen = u.zahlen, o.aufnahme = u.aufnahme;
+            o.zeile = optZeile, o.musik = ton::musikAn() ? u.musik : 0, o.klang = u.klang, o.wackeln = u.wackeln, o.ruettel = u.ruettel, o.zeichen = u.zeichen, o.hilfen = u.hilfen, o.zahlen = u.zahlen, o.aufnahme = u.aufnahme;
             o.imSpiel = imSpiel, o.hart = stufe == Stufe::Hardcore || (imSpiel && plan.wolke), o.platz = platz, o.konten = int(konten.size());
             for (int i = 0; i < 4; i++)
                 if (!platz[i].dabei && mitspieler(i)) o.platz[i] = {true, false, false, st.platz[i].held, st.platz[i].engel};
@@ -5089,9 +5089,9 @@ int main(int c, char** v) {
             // Neue Aufgaben und Bosse gleich am Anfang erklären. In der Arena die Meister erst, wenn es einmal schiefging
             const int tafelNun = tafelNr(w);
             if (tafelPlatz != w.kampf || tafelPech != w.pech || tafelWar != tafelNun) tafelPlatz = w.kampf, tafelPech = w.pech, tafelWar = tafelNun, tafelTakt = 0;
-            viewRat = st.wunsch.tafeln;
+            viewHilfen = st.wunsch.hilfen, viewRat = viewHilfen == 0;
             const bool tritt = w.bossKampf() && w.boss.z == BZ::Auftritt;  // erst hereinkommen lassen
-            if (int n = st.wunsch.tafeln && !tritt ? tafelNun : 0; n && !tafel && !pause && !hilfe && !frage && !smileyFrage && tafelTakt == 45) {
+            if (int n = st.wunsch.hilfen < 2 && !tritt ? tafelNun : 0; n && !tafel && !pause && !hilfe && !frage && !smileyFrage && tafelTakt == 45) {
                 tafelTakt++;
                 if ((n < 80 ? !w.pech && !w.haltepunkt : n >= 120 || !arena || w.pech > 0) &&
                     std::find(erklaert.begin(), erklaert.end(), n) == erklaert.end())

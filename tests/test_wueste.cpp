@@ -92,6 +92,22 @@ static void treibsand() {
         }
         PRUEFE(frei && !sinkt, "Blase im Sand, Held %d %s: frei %d, versunken %d", held, mensch ? "Mensch" : "Computer", frei, sinkt);
     }
+    const auto weit = LevelPlan::lade(lies("data/level-7-3.json"), "7-3");  // hier liegt die Insel am weitesten draußen
+    for (bool freund : {true, false}) {  // Steht hinten auf der Insel ein Computerfreund, geht es trotzdem hinaus. Ein Mensch dort hinten hält einen zurück
+        Welt x;
+        x.starteLevel(werte, weit, Stufe::Mittel, {0, 1, -1, -1}, 5);
+        const V2 insel = weit.treibsand[1].pos, unten = weit.treibsand[0].pos;
+        x.sp[1].computer = freund;
+        x.sp[0].pos = insel, x.sp[1].pos = insel - V2{3, 2};
+        bool drueben = false, folgt = false;
+        for (int t = 0; t < 20 * TAKT && !folgt && (drueben || t < 6 * TAKT); t++) {
+            auto e = NIX;
+            if (drueben) e = taste({1, 0});
+            if (freund) e[1] = computerspieler(x, 1, .8f);
+            x.tick(e), drueben |= laenge(x.sp[0].pos - unten) < 3, folgt = drueben && x.sp[1].pos.z > unten.z - 9;
+        }
+        PRUEFE(drueben == freund && folgt == freund, "Computerfreund %d: drüben %d, folgt %d", freund, drueben, folgt);
+    }
     {  // Auf das hohe Podest kommt man nur mit dem Schwung, und die Insel hat keinen anderen Zugang
         const V2 podest = std::find_if(plan.dinge.begin(), plan.dinge.end(), [](auto& d) { return d.art == DA::Podest && d.nr == 3; })->pos;
         Welt x;

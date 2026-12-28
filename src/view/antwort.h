@@ -102,7 +102,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             z.taste == 'A' && antwortMensch(w, wer) ? ja('A', t) : alle(t);
             break;
         }
-        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : ZIELWORTE[size_t(std::clamp(int(e.nach.x), 0, ZIELARTEN - 1))].nein); break;
+        case EA::ZielNein: nein('A', e.nach.z > 0 ? "Nicht hauen! Zusammenlocken" : zielNein(int(e.nach.x))); break;
         case EA::SchlRumst: if (e.nach.x > 0) nein('B', "Drüberspringen!"); break;
         case EA::SeilZug: ja('Y', e.nach.x > .5f ? "Das Seil ist stramm!" : "Das Tor geht auf!"); break;
         case EA::InsHeu: alle("Er steckt im Heu!"); break;

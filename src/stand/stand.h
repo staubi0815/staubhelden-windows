@@ -43,7 +43,7 @@ struct Wunsch {  // Optionen, seit 0.36.3
     int wackeln = 2;             // Bildwackeln: 0 aus, 1 wenig, 2 normal
     int ruettel = 2;             // Vibration: 0 aus, 1 schwach, 2 normal. Seit 0.36.5
     bool zeichen = false;        // Zeichen über den Helden immer groß
-    bool tafeln = true;          // Erklärungen von selbst zeigen
+    int hilfen = 0;              // 0 Kind: alles erklären, 1 Jugendlich, 2 Erwachsen: nichts. Seit 0.87.0, vorher nur tafeln an oder aus
     int zahlen = 1;              // Schadenszahlen: 0 nie, 1 in der Arena, 2 immer. Seit 0.67.0
     bool aufnahme = true;        // Tastendrücke mitschreiben, siehe aufnahme.h
     bool operator==(const Wunsch&) const = default;

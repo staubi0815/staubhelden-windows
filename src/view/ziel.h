@@ -40,6 +40,11 @@ static const ZielWorte ZIELWORTE[ZIELARTEN] = {  // in der Reihenfolge von ZS in
     {'Y', "Zu hart! Er will trinken!", "Gluck!"},
     {'S', "Dein eigener Schatten! Tauscht!", "Puff!"},
 };
+// Erwachsene erfahren nur, dass es nicht geht. Warum, finden sie selbst heraus
+static std::string zielNein(int art) {
+    const std::string t = ZIELWORTE[size_t(std::clamp(art, 0, ZIELARTEN - 1))].nein;
+    return viewHilfen == 2 ? t.substr(0, t.find('!') + 1) : t;
+}
 static float zielGross = 0;  // wer lange nicht weiterkommt, bekommt größere Ringe und einen Pfeil
 static bool zielZeigt(const Welt& w) { return (w.hatZiel() || w.eigenerBoss()) && bossDa(w) && !w.wahlZeit && !w.gewonnen && !w.verloren; }
 // Gelb atmet nur, was gerade dran ist. Zu einem Baum läuft man schon hin, bevor er losrennt
@@ -132,7 +137,7 @@ static void zielPfeile(const Welt& w) {
     for (auto& o : w.zielOrte()) {
         if (!zielWichtig(w, o)) continue;
         const Vector2 b = bildOrt({o.ort.x, .5f, o.ort.z}, kam);  // ein Pfeil nur, wenn das Ding nicht im Bild ist oder lange niemand weiterkommt
-        if (zielGross > .5f || b.x < 30 || b.x > 1250 || b.y < 120 || b.y > 700) hinPfeil(o.ort, o.hoch + .3f, SIG_GELB, t * 1.4f);
+        if ((zielGross > .5f && viewHilfen < 2) || b.x < 30 || b.x > 1250 || b.y < 120 || b.y > 700) hinPfeil(o.ort, o.hoch + .3f, SIG_GELB, t * 1.4f);
     }
     if (ZielOrt o; w.eigenOffen(o)) sigOffenSterne(o.ort, o.hoch, .8f * o.gross, t);
     else if (w.boss.z == BZ::Wanken) sigOffenSterne(zielLiegt(w), w.boss.teil[3] >= 0 ? 3.f : 2.2f, w.boss.teil[3] >= 0 ? 1.7f : 1.1f, t);
@@ -146,6 +151,7 @@ static void zielZeile(const Welt& w) {
     const ZS a = w.aufgabe();
     const float Y = 88;
     if (b.z == BZ::Wanken) {
+        if (viewHilfen == 2) return;  // Erwachsene sehen selbst, wann er aufsteht
         const float v = std::clamp(1 - float(b.t) / float(std::max(1, b.dauer)), 0.f, 1.f), B = 320, x = 640 - B / 2;
         DrawRectangleRounded({x - 4, Y - 10, B + 8, 20}, 1, 8, {40, 30, 62, 235});
         if (v > .03f) DrawRectangleRounded({x, Y - 6, std::max(12.f, B * v), 12}, 1, 8, v < .25f && int(w.takt) / 6 % 2 ? WHITE : SIG_GRUEN);

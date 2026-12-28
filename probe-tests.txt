@@ -1,0 +1,17 @@
+test_gleich neu
+test_klapper
+test_dorf
+test_wueste
+test_stand
+test_armbrust
+test_hof
+test_sim
+test_tasten
+test_luft
+test_kraftlauf
+test_ton
+zufall 25 7-3
+zufall 25 7-1
+zufall 25 4-3
+test_haenger 1 7-3
+balance 20 7-1

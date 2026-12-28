@@ -1449,9 +1449,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
             if (p.t > 28) p.z = SZ::Frei;
             break;
         case SZ::Luft:
-            if ((neuR || (neuY && !nurHilfe) || (p.gesaust && p.yMerken > 0)) && (!p.gesaust || (p.nochSaus > 0 && p.saust <= 0 && !p.taucht)) && !p.schlag) {
-                if (darfGraben(i) && p.y - unter(p.pos, p.y) > .25f) {  // Klapper: kopfüber hinein
-                    p.taucht = p.gesaust = true, p.kante = 0, p.saust = 0;
+            if (const bool drueckt = neuR || (neuY && !nurHilfe) || (p.gesaust && p.yMerken > 0), kopf = p.luft > 1 && kannGraben(i); drueckt && !p.taucht && !p.schlag && (kopf || !p.gesaust || (p.nochSaus > 0 && p.saust <= 0))) {
+                if (kopf) {  // Klapper, zweimal B und dann R: kopfüber hinein. Nach nur einem B saust er wie alle
+                    p.taucht = p.gesaust = true, p.kante = p.yMerken = 0, p.saust = 0;
                     p.rolle = laenge(e.weg) > 0 ? norm(e.weg) : p.blick;
                     melde(EA::KnGraebt, p.pos, float(i), El::Kein, {1, 0});
                 } else
