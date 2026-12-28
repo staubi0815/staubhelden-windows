@@ -824,15 +824,6 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PlAuf:
                 s(K::Plopp, .35f, .7f * z);
                 break;
-            case EA::PlBlubbert:
-                s(K::Blubber, .8f, 1.3f);
-                break;
-            case EA::PlFisch:
-                s(K::Platsch, .6f, 1.4f), s(K::Hopp, .6f, 1.2f);
-                break;
-            case EA::PlFischTrifft:
-                s(K::Klonk, .6f, 1.2f), s(K::Platsch, .5f, 1.3f);
-                break;
             case EA::PlRunde:
                 ton::spiel(K::Kombi, .8f), ton::spiel(K::Motiv, .6f);
                 break;
@@ -857,6 +848,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 break;
             case EA::FlKrabbe:
                 s(K::Platsch, .7f, 1.2f), s(K::Klappern, .7f, 1.4f);
+                break;
+            case EA::FlKrabbeKlaut:
+                s(K::Glocke, .5f, .7f), s(K::Platsch, .5f, 1.2f);
                 break;
             case EA::FlKrabbeWeg:
                 s(K::Stoss, .7f, 1.2f * z), s(K::Platsch, .7f, z);

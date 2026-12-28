@@ -1,15 +1,16 @@
-// 5-1 „Floßfahrt": Alle stehen auf einem Floß, und es treibt dorthin, wo die meisten stehen. Felsen umfahren, Glocken einsammeln, aus den
-// Strudeln heraushalten. Krabben klettern an Bord und machen eine Seite schwer: hinunterhauen. Am Ende trägt eine große Welle alle an den
+// 5-1 „Floßfahrt": Alle stehen auf einem Floß, und es fährt dorthin, wohin sie den Stick drücken. Felsen umfahren, Glocken einsammeln.
+// Ab der zweiten Strecke klettern Krabben an Bord und klauen Glocken: hinunterhauen. In der dritten ziehen Strudel. Am Ende trägt eine große Welle alle an den
 // Strand. Ein Rums kostet kein Herz. Orte: x vom linken Rand des Platzes aus, z von seiner Mitte
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float TEMPO[3] = {3.3f, 3.9f, 4.5f}, SCHNELL[STUFEN] = {.85f, 1.f, 1.16f, 1.3f}, LENKT = 3.6f, FREI = FL_QUER / 2 - .4f;
+constexpr float TEMPO[3] = {3.3f, 3.9f, 4.5f}, SCHNELL[STUFEN] = {.85f, 1.f, 1.16f, 1.3f}, LENKT = 4.2f, FREI = FL_QUER / 2 - .4f;
 constexpr float ABSTAND[STUFEN] = {10.5f, 8.6f, 7.4f, 6.4f};       // Meter zwischen zwei Aufgaben
 constexpr int PUFFER[STUFEN] = {3, 2, 1, 1}, RUMST = 60, SINKT = 110, WELLE = 150, FERTIG = 120;
-constexpr float KRABBE_WIEGT = .55f, SIEHT = 25;  // so weit vor dem Floß, noch außerhalb des Bildes, sucht sich ein Fels seinen Platz
+constexpr int KRABBE_KLAUT[STUFEN] = {8, 6, 5, 4};  // Sekunden, dann nimmt sie eine Glocke mit
+constexpr float FOLGT_NEIGT = .11f, FOLGT_QUER = .11f, SIEHT = 25;  // so weit vor dem Floß, noch außerhalb des Bildes, sucht sich ein Fels seinen Platz
 }  // namespace
 bool Welt::flLaeuft() const { return spiel.art == SA::Floss && kampf >= 0 && !gewonnen; }
 V2 Welt::flOrt(V2 o) const { return V2{plan.kampf[size_t(kampf)].f.a.x, feldMitte().z} + o; }
@@ -30,7 +31,7 @@ void Welt::flStrecke() {
                 d.art = art, d.o = {x + dx, std::clamp(z, -FREI, FREI)};
                 s.dinge.push_back(d);
             };
-            const int was = nr == 0 ? 0 : int(zufall.n() % (r == 0 ? 3u : 4u));
+            const int was = nr == 0 ? 0 : int(zufall.n() % (r < 2 ? 3u : 4u));
             const float z = seite * zufall.f(1.6f, 4.2f);
             seite = -seite;
             const size_t vor = s.dinge.size();
@@ -121,6 +122,12 @@ void Welt::flKrabben() {
             continue;
         }
         const V2 o = flOrt(s.o + k.o);
+        if (k.z == 2 && k.t > KRABBE_KLAUT[int(stufe)] * TAKT) {
+            k.z = 3, k.t = 0, k.klaut = s.glocken > 0;
+            s.glocken = std::max(0, s.glocken - 1);
+            melde(EA::FlKrabbeKlaut, o, float(k.klaut));
+            continue;
+        }
         auto fort = [&](int wer) {
             k.z = 3, k.t = 0;
             if (wer >= 0) gutschrift(wer, 3);
@@ -139,6 +146,38 @@ void Welt::flKrabben() {
         for (size_t n = 0, viele = ereignisse.size(); n < viele && k.z < 3; n++)
             if (const Ereignis e = ereignisse[n]; e.art == EA::Sprungschlag && laenge(e.pos - o) < e.wert + .3f) fort(-1);
     }
+}
+// Wohin drücken sie? Es zählen nur die, die drücken, und ein Mensch geht den Computerfreunden vor. Wer gerade zuhaut, lenkt nicht
+bool Welt::flMensch() const {
+    for (auto& p : sp)
+        if (p.aktiv && !p.computer && takt - p.regt < 5 * TAKT) return true;
+    return false;
+}
+float Welt::flStick() const {
+    const bool mensch = flMensch();
+    float g = 0;
+    int n = 0;
+    for (auto& p : sp) {
+        if (!p.aktiv || p.z == SZ::Angriff || (mensch && p.computer) || std::fabs(p.vorher.weg.z) < .25f) continue;
+        g += std::clamp(p.vorher.weg.z * 1.25f, -1.f, 1.f), n++;
+    }
+    return n ? g / float(n) : 0;
+}
+// Dort ist das Floß in so vielen Sekunden, wenn alle weiter so drücken
+V2 Welt::flWeg(float sek) const {
+    const auto& s = floss;
+    const float g = flStick();
+    V2 o = s.o;
+    float quer = s.quer, neigt = s.neigt;
+    for (float t = 0; t < sek; t += .05f) {
+        neigt += (g - neigt) * std::min(1.f, 3 * FOLGT_NEIGT), quer += (neigt * LENKT - quer) * std::min(1.f, 3 * FOLGT_QUER);
+        o = o + V2{s.tempo, quer} * .05f;
+        o.z = std::clamp(o.z, -FREI + 1.4f, FREI - 1.4f);
+    }
+    return o;
+}
+bool Welt::flFels(V2 o) const {
+    return std::any_of(floss.dinge.begin(), floss.dinge.end(), [&](auto& d) { return d.art == 0 && !d.weg && std::fabs(d.o.x - o.x) < FL_HX + .75f && std::fabs(d.o.z - o.z) < FL_HZ + .7f; });
 }
 bool Welt::flSpiel() {
     auto& s = floss;
@@ -162,21 +201,13 @@ bool Welt::flSpiel() {
             if (s.fertig == WELLE) s.hoch = 0, melde(EA::FlLandet, flOrt(s.o));
         }
     } else {
-        float g = 0;
-        int n = 0, wach = 0;  // wer gar nicht mitspielt, wiegt nichts, solange ein anderer lenkt
-        for (int i = 0; i < MAX_SPIELER; i++) wach += spieltMit(i);
-        for (int i = 0; i < MAX_SPIELER; i++)
-            if (wach ? spieltMit(i) : sp[i].aktiv) g += std::clamp((sp[i].pos.z - flOrt(s.o).z) / 1.5f, -1.f, 1.f), n++;
-        g /= std::max(1, n);
-        for (auto& k : s.krabbe)
-            if (k.z == 2) g += (k.o.z > 0 ? 1.f : -1.f) * KRABBE_WIEGT;
-        g = std::clamp(g, -1.f, 1.f);
-        s.neigt += (g - s.neigt) * .06f;
+        const float g = flStick();
+        s.neigt += (g - s.neigt) * FOLGT_NEIGT;
         float zieht = 0, bremst = 1;
         for (auto& d : s.dinge)
             if (d.art == 2 && std::fabs(d.o.x - s.o.x) < 5.5f)
-                if (const float l = laenge(d.o - s.o); l < 5.5f) zieht += (d.o.z > s.o.z ? 1.f : -1.f) * 2.1f * (1 - l / 5.5f) * std::min(1.f, std::fabs(d.o.z - s.o.z)), bremst = std::min(bremst, .55f + .45f * l / 5.5f);
-        s.quer += (s.neigt * LENKT + zieht - s.quer) * (s.rumst > 30 ? .02f : .07f);
+                if (const float l = laenge(d.o - s.o); l < 5.5f) zieht += (d.o.z > s.o.z ? 1.f : -1.f) * 1.7f * (1 - l / 5.5f) * std::min(1.f, std::fabs(d.o.z - s.o.z)), bremst = std::min(bremst, .55f + .45f * l / 5.5f);
+        s.quer += (s.neigt * LENKT + zieht - s.quer) * (s.rumst > 30 ? .02f : FOLGT_QUER);
         s.tempo += (flTempo() * bremst - s.tempo) * .03f;
         s.o = s.o + V2{s.tempo, s.quer} * DT;
         if (std::fabs(s.o.z) > FREI - 1.4f) s.o.z = std::clamp(s.o.z, -FREI + 1.4f, FREI - 1.4f), s.quer *= .5f;
@@ -225,7 +256,7 @@ bool Welt::flSpiel() {
         if (g.lebt) g.pos = g.pos + (s.o - vor);
     return true;
 }
-// Wohin soll das Floß? Alle schauen auf dieselbe Strecke und stellen sich auf dieselbe Seite. Mit einem Menschen an Bord geht er vor
+// Wohin soll das Floß? Alle schauen auf dieselbe Strecke und drücken in dieselbe Richtung. Mit einem Menschen an Bord geht er vor
 bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
     const auto& s = floss;
     const auto& p = sp[i];
@@ -248,10 +279,6 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
         else e.ziel = norm(d), e.weg = norm(d) * .3f, e.angriff = (s.t + i * 5) % 26 < 3;
         return true;
     }
-    int mensch = 0;
-    float seite = 0;
-    for (int k = 0; k < MAX_SPIELER; k++)
-        if (auto& q = sp[k]; !q.computer && spieltMit(k)) mensch++, seite += std::clamp((q.pos.z - m.z) / 1.5f, -1.f, 1.f);
     // Jede Spur in Gedanken abfahren: Wo rumst es, wo klingelt es?
     const float sek = 1.8f + 2.2f * koennen;
     std::vector<const FlDing*> nah2;
@@ -263,8 +290,8 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
         V2 q = s.o;
         uint32_t war = 0;
         for (float t = 0; t < sek; t += .1f) {
-            neigt += (std::clamp((z - q.z) * .9f - quer * .25f, -1.f, 1.f) - neigt) * .31f;
-            quer += (neigt * LENKT - quer) * .35f, q = q + V2{std::max(s.tempo, 2.5f), quer} * .1f;
+            neigt += (std::clamp((z - q.z) * .9f - quer * .25f, -1.f, 1.f) - neigt) * .5f;
+            quer += (neigt * LENKT - quer) * .5f, q = q + V2{std::max(s.tempo, 2.5f), quer} * .1f;
             for (size_t k = 0; k < nah2.size() && k < 32; k++) {
                 const auto& d = *nah2[k];
                 const float dx = std::fabs(d.o.x - q.x), dz = std::fabs(d.o.z - q.z);
@@ -279,9 +306,11 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
     const uint32_t h = (uint32_t(s.t / 45) * 2654435761u + uint32_t(i + 1) * 40503u) >> 16;
     float soll = std::clamp((hin - s.o.z) * .9f - s.quer * .25f, -1.f, 1.f);
     if (float(h % 100) > 40 + 65 * koennen) soll *= .3f;
-    if (mensch) soll = std::clamp(seite / mensch * 1.1f, -1.f, 1.f);  // steht dort, wo die Menschen stehen
-    const V2 d = V2{spielerzahl() > 2 ? (float(i) - 1.5f) * 1.35f : (i % 2 ? -1.4f : 1.3f) + (i / 2) * .5f, soll * 1.55f} - o;
-    if (laenge(d) > .18f) e.weg = norm(d) * std::min(1.f, laenge(d) * 1.6f);
+    if (std::fabs(soll) < .25f) soll = 0;
+    const float x = spielerzahl() > 2 ? (float(i) - 1.5f) * 1.5f : i % 2 ? -1.4f : 1.3f;
+    e.weg = {std::clamp((x - o.x) * .8f, -.6f, .6f), soll * .8f};
+    if (flMensch()) e.weg.z = std::fabs(o.z) > 1.4f ? (o.z > 0 ? -.3f : .3f) : 0;  // der Mensch lenkt, er bleibt in der Mitte
+    if (laenge(e.weg) < .2f) e.weg = {};
     return true;
 }
 }  // namespace sim

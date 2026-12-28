@@ -343,7 +343,7 @@ enum {
     T_TOPFLING_DECKEL,
     T_GUCKGUCK,
     T_GUCKGUCK_VISIER,
-    T_KRABBE, T_KRABBE_SCHERE, T_BUDDLER, T_SANDHUEGEL, T_SANDLOCH, T_GLUEH_MUSCHEL, T_PLANKE, T_TREIBFASS, T_FLUGFISCH, T_FLOSS, T_FLOSS_MAST, T_FLOSS_WIMPEL, T_SEEFELS, T_BOJE, T_BOJENGLOCKE, T_SCHAUMWALZE, T_FIETE, T_MOEWE, T_FLASCHENPOST,
+    T_KRABBE, T_KRABBE_SCHERE, T_BUDDLER, T_SANDHUEGEL, T_SANDLOCH, T_GLUEH_MUSCHEL, T_PLANKE, T_FLOSS, T_FLOSS_MAST, T_FLOSS_WIMPEL, T_SEEFELS, T_BOJE, T_BOJENGLOCKE, T_SCHAUMWALZE, T_FIETE, T_MOEWE, T_FLASCHENPOST,
     T_SG_0, T_SG_1, T_SG_2, T_SG_3, T_SG_4, T_SG_5, T_SG_KARREN, T_TA_MUSCHEL, T_TA_DECKEL, T_TA_S0, T_TA_S1, T_TA_S2, T_TA_S3, T_TA_KORB, T_TA_QUALLE, T_TA_LOCH, T_KORALLE, T_KORALLE2, T_SEEGRAS, T_LINSE,
     T_LT_LATERNE, T_LT_SPIEGEL, T_LT_DOPPEL, T_LT_SCHIENE, T_LT_GLAS, T_LT_KRISTALL, T_LT_MOTTE, T_LT_FLUEGEL, T_LT_TURM, T_LT_PLATTFORM, T_LT_LAMPE, T_LT_KRANZ, T_LT_SCHIFF, T_LT_BOOT,
     T_KB_SCHIFF, T_KB_BOCK, T_KB_RAD, T_KB_LAFETTE, T_KB_ROHR, T_KB_KISTE, T_KB_KUGEL, T_KB_BOMBE, T_KB_LECK, T_KB_FLICKEN, T_KB_TURM, T_KB_STAUBROHR, T_KB_FASS, T_KB_FESTUNG, T_GO_0, T_GO_1, T_GO_2, T_GO_ROHR, T_GO_LIDER, T_GO_BRAUEN,
@@ -1224,7 +1224,7 @@ static void ladeDinge() {
                              "topfling_deckel",
                              "guckguck",
                              "guckguck_visier",
-                             "krabbe", "krabbe_schere", "buddler", "sandhuegel", "sandloch", "glueh_muschel", "planke", "treibfass", "flugfisch", "floss", "floss_mast", "floss_wimpel", "seefels", "boje", "bojenglocke", "schaumwalze", "fiete", "moewe", "flaschenpost",
+                             "krabbe", "krabbe_schere", "buddler", "sandhuegel", "sandloch", "glueh_muschel", "planke", "floss", "floss_mast", "floss_wimpel", "seefels", "boje", "bojenglocke", "schaumwalze", "fiete", "moewe", "flaschenpost",
                              "sg_0", "sg_1", "sg_2", "sg_3", "sg_4", "sg_5", "sg_karren", "ta_muschel", "ta_deckel", "ta_s0", "ta_s1", "ta_s2", "sg_5", "ta_korb", "ta_qualle", "ta_loch", "koralle", "koralle2", "seegras", "linse",
                              "lt_laterne", "lt_spiegel", "lt_doppel", "lt_schiene", "lt_glas", "lt_kristall", "lt_motte", "lt_fluegel", "lt_turm", "lt_plattform", "lt_lampe", "lt_kranz", "lt_schiff", "lt_boot",
                              "kb_schiff", "kb_bock", "kb_rad", "kb_lafette", "kb_rohr", "kb_kiste", "kb_kugel", "kb_bombe", "kb_leck", "kb_flicken", "kb_turm", "kb_staubrohr", "kb_fass", "kb_festung", "go_0", "go_1", "go_2", "go_rohr", "go_lider", "go_brauen",
@@ -1569,7 +1569,7 @@ static bool edelEreignis(const Welt& w, const Ereignis& e);  // edel.h
 static bool bandeEreignis(const Welt& w, const Ereignis& e);
 static bool strandEreignis(const Welt& w, const Ereignis& e);  // strand.h
 static void strandTakt(const Welt& w);
-static void strandKamera(const Welt& w, V2& ziel, float& weit);
+static void leuchterKamera(const Welt& w, V2& ziel, float& weit), strandKamera(const Welt& w, V2& ziel, float& weit);
 static void strandFlut(const Welt* w, float* f);
 static bool strandZeile(const Welt& w);
 static bool tiefeEreignis(const Welt& w, const Ereignis& e);  // tiefe.h
@@ -1952,7 +1952,7 @@ void viewKamera(const Welt& w, bool sofort) {
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Loecher) ziel = w.plan.kampf[0].f.mitte() + V2{0, .9f}, weit = 43;
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Mauer) ziel = w.plan.kampf[0].f.mitte() + V2{0, .5f}, weit = 45, steil = .55f;
     gaKamera(w, ziel, weit, steil), vzKamera(w, ziel, weit, steil);
-    strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit), wsKamera(w, ziel, weit, steil, hoch), moKamera(w, ziel, weit, steil), nbKamera(w, ziel, weit), hsKamera(w, ziel, weit), qkKamera(w, ziel, weit), hlKamera(w, ziel, weit), gmKamera(w, ziel, weit);
+    leuchterKamera(w, ziel, weit), strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit), wsKamera(w, ziel, weit, steil, hoch), moKamera(w, ziel, weit, steil), nbKamera(w, ziel, weit), hsKamera(w, ziel, weit), qkKamera(w, ziel, weit), hlKamera(w, ziel, weit), gmKamera(w, ziel, weit);
     if (w.spiel.art == SA::Teller) steil = -.45f;
     if (w.spiel.art == SA::Hof) steil = .72f;
     if (w.spiel.art == SA::Jux) ziel = w.feldMitte() + V2{0, w.jux.art == JU_HUEPFEN ? -.6f : .2f}, weit = 45;
@@ -2760,7 +2760,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Feuerwerk ? (w.spielerzahl() > 1 ? "Fangt die Funken, bevor sie die Häuser treffen!" : "Fang die Funken, bevor sie die Häuser treffen!")
                              : w.spiel.art == SA::Drachenflug ? (w.spielerzahl() > 1 ? "Klopft ihm die Staubflusen vom Rücken!" : "Klopf ihm die Staubflusen vom Rücken!")
                              : w.spiel.art == SA::Zugleich ? "Jeder Freund braucht etwas anderes!"
-                             : w.spiel.art == SA::Floss ? (w.spielerzahl() > 1 ? "Es treibt dorthin, wo die meisten stehen!" : "Es treibt dorthin, wo du stehst!")
+                             : w.spiel.art == SA::Floss ? "Es fährt dahin, wohin der Stick zeigt!"
                              : w.spiel.art == SA::Garten ? (w.spielerzahl() > 1 ? "Holt alle Glühnoten, aber Achtung, Geister!" : "Hol alle Glühnoten, aber Achtung, Geister!")
                              : w.spiel.art == SA::Loecher ? (w.spielerzahl() > 1 ? "Haut drauf, sobald einer herausschaut!" : "Hau drauf, sobald einer herausschaut!")
                              : w.spiel.art == SA::Mauer ? (w.spielerzahl() > 1 ? "Schlagt die Kugel, bis die Mauer weg ist!" : "Schlag die Kugel, bis die Mauer weg ist!")
