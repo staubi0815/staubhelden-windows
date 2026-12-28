@@ -66,12 +66,12 @@ static void riTeile(const RiBild& r) {
     if (r.h.schwert) stelle(T_RI_SCHWERT, {r.hand.o.x, r.hand.o.z}, r.hand.o.y, r.hand.dreh, r.gr * .95f, r.hand.kipp, r.ton, r.ts);
     if (r.h.schild) stelle(T_RI_SCHILD, {r.schild.o.x, r.schild.o.z}, r.schild.o.y, r.schild.dreh, r.gr * 1.1f, r.schild.kipp, r.ton, r.ts);
 }
-static bool lzRitterFigur(const Welt& w);  // lanze.h
+static bool pjRitterFigur(const Welt& w);  // ponyjagd.h
 static void ritterFigur(const Welt& w) {
     riJetzt.da = false;
     if (!riDa(w)) {
         riDreh = 0, riTipp = 0;
-        if (lzRitterFigur(w)) return;
+        if (pjRitterFigur(w)) return;
         for (size_t k = size_t(std::max(0, w.kampfZahl)); k < w.plan.kampf.size(); k++)  // wartet im Saal und nickt immer wieder ein
             if (const auto& q = w.plan.kampf[k]; q.boss == BA::Knochenritter && imBlick(q.f.mitte(), 40)) {
                 RiHaltung h;

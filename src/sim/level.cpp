@@ -572,8 +572,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 throw std::runtime_error("die Suppenküche braucht 24 mal 16 m");
             if (k.spiel == SA::Teller && (std::fabs(k.f.b.x - k.f.a.x - TE_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - TE_QUER) > .1f))
                 throw std::runtime_error("Teller fangen braucht 20 mal 13 m");
-            if (k.spiel == SA::Lanze && (std::fabs(k.f.b.x - k.f.a.x - LZ_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - LZ_QUER) > .1f))
-                throw std::runtime_error("das Lanzenstechen braucht 84 mal 17 m");
+            if (k.spiel == SA::Ponyjagd && (std::fabs(k.f.b.x - k.f.a.x - PJ_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - PJ_QUER) > .1f))
+                throw std::runtime_error("die Ponyjagd braucht 84 mal 17 m");
             if (k.spiel == SA::Hof && (std::fabs(k.f.b.x - k.f.a.x - HOF_LANG) > .1f || std::fabs(k.f.b.z - k.f.a.z - HOF_QUER) > .1f))
                 throw std::runtime_error("unser Hof braucht 36 mal 24 m");
             if (k.spiel == SA::Rollen && (std::fabs(k.f.b.x - k.f.a.x - RO_LANG) > .1f || k.f.b.z - k.f.a.z < 12))
@@ -850,7 +850,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
 // So heißen sie in den Leveldateien und im Spielstand
 const char* spielName(SA a) {
     static const char* N[SPIELE] = {"",          "tennis", "billard", "katapult", "talfahrt", "ritt",     "krake",   "busch",
-                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "lanze", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne", "buddeln", "gluehkinder", "pst", "dorfnot", "zugabe"};
+                                    "bruecke",   "schlitten", "licht", "rollen",   "schlacht", "glocken", "fussball", "wuermchen", "scheibe", "kugel", "kristalle", "orgel", "hof", "armbrust", "geschwader", "loecher", "mauer", "suppe", "teller", "ponyjagd", "garten", "planken", "floss", "strandgut", "tauchen", "spiegel", "feuer", "schiff", "sandburg", "flucht", "loren", "eimer", "frost", "feuerwerk", "zugleich", "drachenflug", "jux", "teppich", "huetchen", "kegeln", "sphinx", "froschmaul", "laterne", "sumo", "zaehne", "buddeln", "gluehkinder", "pst", "dorfnot", "zugabe"};
     return N[int(a)];
 }
 void LevelPlan::laenger(int platz, int stufe) {

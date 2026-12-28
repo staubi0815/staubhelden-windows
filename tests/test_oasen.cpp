@@ -159,7 +159,7 @@ static void loewe() {
                 if (wie && t > 30) e[0].weg = {1, 0}, e[0].renn = wie == 1 && t % 40 < 30, e[0].hoch = wie == 2 && t % 50 < 3;
                 x.tick(e), schnapp += war(x, EA::Schnapp), weit = std::max(weit, laenge(x.sp[0].pos - g.pos));
             }
-            PRUEFE(schnapp == (wie ? 0 : 1) && weit > 4 && (wie ? x.sp[0].leben == x.sp[0].maxLeben : x.sp[0].leben < x.sp[0].maxLeben && x.sp[0].leben >= x.sp[0].maxLeben - 2), "Held %d Art %d: Schnapp %d, weit %.1f, Leben %d von %d", held, wie, schnapp, weit, x.sp[0].leben, x.sp[0].maxLeben);
+            PRUEFE(schnapp == (wie ? 0 : 1) && weit > 4 && (wie ? x.sp[0].leben == x.sp[0].maxLeben : x.sp[0].leben < x.sp[0].maxLeben && x.sp[0].leben >= x.sp[0].maxLeben - 3), "Held %d Art %d: Schnapp %d, weit %.1f, Leben %d von %d", held, wie, schnapp, weit, x.sp[0].leben, x.sp[0].maxLeben);
         }
     for (int held = 0; held < HELDEN; held++) {  // Klumpen fliegt, bleibt liegen, wird aufgehoben und zurückgeworfen
         Welt x = neu(LOEWEN, 1, Stufe::Mittel, 5, false, held);

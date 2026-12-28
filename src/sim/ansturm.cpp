@@ -92,6 +92,12 @@ int Welt::lueckeVorn() const {
         if (laenge(lueckeOrt(luecken[k], 0) - hin) < laenge(lueckeOrt(luecken[size_t(b)], 0) - hin)) b = int(k);
     return b;
 }
+// Reicht nasser Sand bis an den hinteren Rand des Platzes, liegt dahinter das Meer
+bool Welt::vomMeer() const {
+    if (!level || kampf < 0) return false;
+    const auto& f = plan.kampf[size_t(kampf)].f;
+    return std::any_of(plan.watt.begin(), plan.watt.end(), [&](auto& q) { return q.a.z < f.a.z + .5f && q.a.x < f.mitte().x && q.b.x > f.mitte().x; });
+}
 // Woher eine Schar kommt: am liebsten über die Sperre, sonst über den Zaun. Mauern und Wasser meiden sie
 int Welt::seiteWaehlen(int nicht) {
     if (amTor()) return 0;  // links steht das Tor
@@ -105,6 +111,8 @@ int Welt::seiteWaehlen(int nicht) {
         // An den Gleisen entlang kommen mehr von hinten: So räumen die Loren mit auf
         if (wiese) los[2] += std::any_of(plan.gleis.begin(), plan.gleis.end(), [&](auto& g) { return std::fabs(g.a.x - m.x) < feldHalb().x; }) ? 7 : 3;
         else if (luecken.empty()) los = {4, 3, 3, 0};
+        if (vomMeer()) los[2] += 6;  // am Strand steigen sie aus dem Wasser
+        if (los[0] + los[1] + los[2] > 0) los[3] = 0;  // vorn stünden sie hinter den Spielerfeldern: nur, wenn es keine andere Seite gibt
     }
     if (nicht >= 0) los[size_t(nicht)] = 0;
     int alle = 0;
@@ -160,6 +168,9 @@ void Welt::schuebeAus(std::vector<Art> wer, std::vector<Art> grosse, int nr, boo
             neue[k].seite = seiteWaehlen(neue[k - 1].seite);
             neue[k].seite2 = zwei && neue[k].wer.size() > 3 && (k % 2 || k + 1 == neue.size()) ? seiteWaehlen(neue[k].seite) : -1;
         }
+    else if (nr > 0)  // im Abenteuer ab der zweiten Schar nie zweimal nacheinander von derselben Seite
+        for (size_t k = 0; k < neue.size(); k++)
+            if (const int vor = k ? neue[k - 1].seite : schuebe.empty() ? -1 : schuebe.back().seite; neue[k].seite == vor && neue[k].seite2 < 0) neue[k].seite = seiteWaehlen(vor);
     if (!schuebe.empty()) neue[0].nach = int(8 * TAKT * ruhig);
     schuebe.insert(schuebe.end(), neue.begin(), neue.end());
 }
@@ -310,6 +321,8 @@ void Welt::schubTakt() {
                 if (!dort.empty() && (dort.size() > 1 || sei < 2 || zufall.n() % 3)) {
                     const auto& l = dort[zufall.n() % dort.size()];
                     t = (l.von + l.bis) * .5f;
+                    if (const float frei = (l.bis - l.von) * .5f - 2; frei > 0) t += zufall.f(-1, 1) * frei;  // nicht immer dieselbe Stelle
+                    if (sei < 2) t = std::max(l.von, std::min(t, h.z * .45f));  // weiter vorn verdecken sie die Spielerfelder
                 }
                 schubOrt[k] = m + n * (sei < 2 ? h.x : h.z) + q * t;
                 melde(EA::SchubWarnt, schubOrt[k], schub + 1 == int(schuebe.size()) && schuebe.size() > 1 ? 1.f : 0.f, El::Kein, {float(sei), float(k)});
