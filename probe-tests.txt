@@ -1,0 +1,181 @@
+test_stand
+test_aufnahme
+test_wald
+test_krone
+test_tasten
+test_tau
+test_licht
+test_schlacht
+test_bruch
+test_tragen
+test_werfen
+test_fallen
+test_rucksack
+test_luft
+test_wuerm
+test_steinkugel
+test_orgel
+test_hof
+test_armbrust
+test_scheibe
+test_klassiker
+test_kueche
+test_strand
+test_tiefe
+test_leuchtturm
+test_wueste
+test_pyramide
+test_moor
+test_nebel
+test_rassel
+test_haus
+test_grossmaul
+test_quaken
+test_pst
+test_granit
+test_grube
+test_pilze
+test_hoehle
+test_steine
+test_sturm
+test_oasen
+test_glut
+test_wilde
+test_kruste
+test_freunde
+test_drache
+test_koenig
+test_kanonen
+test_einsiedler
+test_lanze
+test_ritter
+test_spiele
+test_wertung
+test_ansturm
+test_fuss
+test_arena
+test_yeti
+test_rollen
+test_schnee
+test_bruecke
+test_bande
+test_kraft
+test_ball
+test_ritt
+test_krake
+test_busch
+test_fahrt
+test_katapult
+test_tamo
+test_kraftlauf
+test_wege
+test_klapper
+test_figuren
+test_dorf
+test_tor
+test_jux
+test_boss
+test_ruettel
+test_sim
+test_ton
+zufall 25
+balance 20
+test_gleich neu
+zufall 25 1-1
+test_haenger 1 1-1
+zufall 25 1-2
+test_haenger 1 1-2
+zufall 25 1-3
+test_haenger 1 1-3
+zufall 25 1-4
+test_haenger 1 1-4
+zufall 25 1-5
+test_haenger 1 1-5
+zufall 25 2-1
+test_haenger 1 2-1
+zufall 25 2-2
+test_haenger 1 2-2
+zufall 25 2-3
+test_haenger 1 2-3
+zufall 25 2-4
+test_haenger 1 2-4
+zufall 25 2-5
+test_haenger 1 2-5
+zufall 25 3-1
+test_haenger 1 3-1
+zufall 25 3-2
+test_haenger 1 3-2
+zufall 25 3-3
+test_haenger 1 3-3
+zufall 25 3-4
+test_haenger 1 3-4
+zufall 25 3-5
+test_haenger 1 3-5
+zufall 25 4-1
+test_haenger 1 4-1
+zufall 25 4-2
+test_haenger 1 4-2
+zufall 25 4-3
+test_haenger 1 4-3
+zufall 25 4-4
+test_haenger 1 4-4
+zufall 25 4-5
+test_haenger 1 4-5
+zufall 25 5-1
+test_haenger 1 5-1
+zufall 25 5-2
+test_haenger 1 5-2
+zufall 25 5-3
+test_haenger 1 5-3
+zufall 25 5-4
+test_haenger 1 5-4
+zufall 25 5-5
+test_haenger 1 5-5
+zufall 25 6-1
+test_haenger 1 6-1
+zufall 25 6-2
+test_haenger 1 6-2
+zufall 25 6-3
+test_haenger 1 6-3
+zufall 25 6-4
+test_haenger 1 6-4
+zufall 25 6-5
+test_haenger 1 6-5
+zufall 25 7-1
+test_haenger 1 7-1
+zufall 25 7-2
+test_haenger 1 7-2
+zufall 25 7-3
+test_haenger 1 7-3
+zufall 25 7-4
+test_haenger 1 7-4
+zufall 25 7-5
+test_haenger 1 7-5
+zufall 25 8-1
+test_haenger 1 8-1
+zufall 25 8-2
+test_haenger 1 8-2
+zufall 25 8-3
+test_haenger 1 8-3
+zufall 25 8-4
+test_haenger 1 8-4
+zufall 25 8-5
+test_haenger 1 8-5
+zufall 25 9-1
+test_haenger 1 9-1
+zufall 25 9-2
+test_haenger 1 9-2
+zufall 25 9-3
+test_haenger 1 9-3
+zufall 25 9-4
+test_haenger 1 9-4
+zufall 25 9-5
+test_haenger 1 9-5
+zufall 25 W-1
+zufall 25 W-2
+zufall 25 W-3
+zufall 25 W-4
+zufall 25 W-5
+zufall 25 W-6
+messe_ansturm 4 A .6 1
+messe_ansturm 4 A .6 2

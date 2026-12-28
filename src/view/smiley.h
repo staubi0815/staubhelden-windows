@@ -32,34 +32,63 @@ static void gesicht(Vector2 m, float r, int art, float leben) {  // art: 0 lacht
         DrawTriangle({m.x + r * .5f, m.y + r * (-.12f + .34f * fall)}, {m.x + r * .42f, m.y + r * (.03f + .34f * fall)}, {m.x + r * .58f, m.y + r * (.03f + .34f * fall)}, {214, 238, 255, 235});
     }
 }
-void viewSmiley(const SmileyBild& b, float zeit) {
-    const float auf = std::min(1.f, zeit / .22f), schub = (1 - auf) * (1 - auf) * 60;
-    DrawRectangle(0, 0, 1280, 720, {30, 22, 50, uint8_t(150 * auf)});
-    DrawRectangleRounded({130, 72 + schub, 1020, 566}, .1f, 10, {70, 52, 110, 245});
-    DrawRectangleRounded({138, 80 + schub, 1004, 550}, .1f, 10, {40, 30, 62, 250});
-    viewText("Wie war das?", 640, 90 + schub, 68, {255, 238, 170, 255}, 1);
-    viewText(b.art ? SPIELTITEL[b.art] : "Der Kampf gegen den Boss", 640, 164 + schub, 32, {200, 192, 220, 255}, 1);
-    static const char* WAS[3] = {"Toll!", "Geht so", "Nicht schön"};
-    for (int k = 0; k < 3; k++) {
-        int hier = 0, fest = 0;
-        for (int i = 0; i < 4; i++) hier += b.dabei[size_t(i)] && b.wahl[size_t(i)] == k, fest += b.dabei[size_t(i)] && b.wahl[size_t(i)] == k && b.fertig[size_t(i)];
-        const float x = 330 + float(k) * 310, hopst = fest ? std::fabs(sinf(zeit * 7)) * 9 : 0, r = hier ? 92.f : 80.f;
-        const Vector2 m{x, 322 + schub - hopst};
-        if (hier) DrawCircleGradient(m, r * 1.42f, {255, 240, 170, 110}, {255, 240, 170, 0});
-        gesicht(m, r, k, k == 2 ? zeit * .6f : fest ? 1.f : 0.f);
-        viewText(WAS[k], x, 428 + schub, 36, hier ? WHITE : Color{200, 192, 220, 255}, 1);
-        for (int i = 0, n = 0; i < 4; i++) {  // wer dieses Gesicht meint, steht darunter
-            if (!b.dabei[size_t(i)] || b.wahl[size_t(i)] != k) continue;
-            const bool ja = b.fertig[size_t(i)];
-            const float px = x + (float(n++) - float(hier - 1) / 2) * 62, py = 506 + schub - (ja ? 0 : std::fabs(sinf(zeit * 4 + float(i))) * 7);
-            if (ja) DrawCircleV({px, py}, 31, {84, 170, 96, 255});
-            spielerForm(i, px, py, ja ? 19.f : 21.f);
+void smileyTakt(SmileyBild& b, const std::array<V2, 4>& weg, const std::array<bool, 4>& sofort, float dt) {
+    for (size_t i = 0; i < 4; i++) {
+        if (!b.dabei[i]) continue;
+        const float l = laenge(weg[i]);
+        b.laeuft[i] = l > .3f;
+        if (b.laeuft[i]) {
+            b.blick[i] = weg[i] * (1 / l);
+            b.ort[i] = b.ort[i] + b.blick[i] * (7.f * std::min(l, 1.f) * dt);
+            b.ort[i] = {std::clamp(b.ort[i].x, -9.f, 9.f), std::clamp(b.ort[i].z, -1.6f, 4.6f)};
         }
+        for (size_t k = 0; k < 4; k++)  // zu zweit im Kreis stehen sie nebeneinander
+            if (const V2 d = b.ort[i] - b.ort[k]; k != i && b.dabei[k] && laenge(d) < .95f) b.ort[i] = b.ort[i] + (laenge(d) > .01f ? norm(d) : V2{i > k ? 1.f : -1.f, 0}) * (3 * dt);
+        int hier = -1;
+        for (int k = 0; k < 3; k++)
+            if (laenge(b.ort[i] - smKreis(k)) < SM_WEIT) hier = k;
+        if (hier != b.wahl[i]) b.wahl[i] = hier, b.steht[i] = 0;
+        if (hier >= 0) b.steht[i] = sofort[i] ? SM_STEHT : std::min(SM_STEHT, b.steht[i] + dt);
+        b.fertig[i] = hier >= 0 && b.steht[i] >= SM_STEHT;
     }
-    int rest = 0;
-    for (int i = 0; i < 4; i++) rest += b.dabei[size_t(i)] && !b.fertig[size_t(i)];
-    if (rest) viewTasten("Links, rechts: aussuchen      A das ist es      B weiter", 640, 560 + schub, 32, WHITE);
-    else viewText("Danke!", 640, 556 + schub, 38, {190, 255, 200, 255}, 1);
-    DrawRectangleRounded({390, 612 + schub, 500, 8}, 1, 6, {92, 76, 122, 255});  // danach geht es von allein weiter
-    DrawRectangleRounded({390, 612 + schub, 500 * std::clamp(b.uebrig, .02f, 1.f), 8}, 1, 6, {190, 176, 224, 255});
+}
+void viewSmiley(const SmileyBild& b, const Einstellung& e, float zeit) {
+    static const char* WAS[3] = {"Toll!", "Geht so", "Nicht schön"};
+    static const Color FARBE[3] = {{255, 214, 80, 255}, {250, 176, 104, 255}, {128, 170, 236, 255}};
+    kaBuehne();
+    kam.target = {0, .4f, -.9f}, kam.position = {0, 14.5f, 17};
+    int hier[3]{}, fest[3]{}, rest = 0;
+    for (size_t i = 0; i < 4; i++) {
+        if (!b.dabei[i]) continue;
+        rest += !b.fertig[i];
+        if (b.wahl[i] >= 0) hier[b.wahl[i]]++, fest[b.wahl[i]] += b.fertig[i];
+        kaFigurAn(int(i), b.held[i], b.waffe[i], viewKostuem[i], b.laeuft[i] ? "Running_A" : b.fertig[i] && b.wahl[i] < 2 ? "Cheer" : "Idle", zeit * (b.laeuft[i] ? 1.4f : 1.f), 0, b.ort[i], b.blick[i], viewGold[i]);
+        plus(FA::Ring, b.ort[i], .06f, 2.2f, 2, SPF[i]);
+    }
+    for (int k = 0; k < 3; k++)
+        for (int n = 0; n < 4; n++) plus(FA::Ring, smKreis(k), .05f, 3.4f * SM_WEIT * (1 - .13f * float(n)) * (hier[k] ? 1.04f : 1.f + .02f * sinf(zeit * 4)), 2, mitA(fest[k] ? Color{120, 220, 130, 255} : FARBE[k], n ? .5f : 1.f));
+    kaSzene(e);
+    for (int k = 0; k < 3; k++) {  // über jedem Kreis schwebt sein Gesicht
+        const V2 o = smKreis(k);
+        const Vector2 m = GetWorldToScreenEx({o.x * 1.04f, 2.6f, o.z - 4.6f}, kam, 1280, 720);
+        const float hopst = fest[k] ? std::fabs(sinf(zeit * 7)) * 9 : 3 * sinf(zeit * 2 + float(k)), r = hier[k] ? 74.f : 64.f;
+        if (hier[k]) DrawCircleGradient({m.x, m.y - hopst}, r * 1.42f, {255, 240, 170, 130}, {255, 240, 170, 0});
+        gesicht({m.x, m.y - hopst}, r, k, k == 2 ? zeit * .6f : fest[k] ? 1.f : 0.f);
+        viewText(WAS[k], m.x, m.y + 70, 36, hier[k] ? Color{255, 238, 170, 255} : WHITE, 1);
+    }
+    for (size_t i = 0; i < 4; i++) {  // über jedem Helden sein Zeichen, im Kreis läuft der Ring voll
+        if (!b.dabei[i]) continue;
+        const Vector2 m = GetWorldToScreenEx({b.ort[i].x, 2.75f, b.ort[i].z}, kam, 1280, 720);
+        if (b.wahl[i] >= 0 && !b.fertig[i]) DrawRing(m, 25, 33, -90, -90 + 360 * b.steht[i] / SM_STEHT, 40, {255, 238, 150, 255});
+        if (b.fertig[i]) DrawCircleV(m, 30, {84, 170, 96, 255});
+        spielerForm(int(i), m.x, m.y, 20);
+    }
+    DrawRectangle(0, 0, 1280, 112, {40, 30, 62, 215}), DrawRectangle(0, 664, 1280, 56, {40, 30, 62, 225});
+    viewText("Wie war das?", 640, 2, 62, {255, 238, 170, 255}, 1);
+    viewText(b.art ? SPIELTITEL[b.art] : "Der Kampf gegen den Boss", 640, 70, 30, {200, 192, 220, 255}, 1);
+    if (rest) viewText("Lauft in den Kreis, der passt, und bleibt kurz stehen", 640, 670, 34, WHITE, 1);
+    else viewText("Danke!", 640, 668, 38, {190, 255, 200, 255}, 1);
+    DrawRectangleRounded({390, 707, 500, 7}, 1, 6, {92, 76, 122, 255});  // danach geht es von allein weiter
+    DrawRectangleRounded({390, 707, 500 * std::clamp(b.uebrig, .02f, 1.f), 7}, 1, 6, {190, 176, 224, 255});
+    if (zeit < .3f) DrawRectangle(0, 0, 1280, 720, {30, 22, 50, uint8_t(255 * (1 - zeit / .3f))});  // weich hinüber auf die Bühne
 }

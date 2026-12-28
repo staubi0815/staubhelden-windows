@@ -65,7 +65,7 @@ int main(int c, char** v) {
     puts("Wege: Alle führen vom Tor zur Torte, und jeder Punkt darauf wird wiedergefunden");
     {
         Welt x = neu(1, Stufe::Mittel);
-        PRUEFE(x.hofLaeuft() && x.spiel.runde == 1 && x.hof.kiste.size() == 4, "startet nicht richtig: %zu Kisten", x.hof.kiste.size());
+        PRUEFE(x.hofLaeuft() && x.spiel.runde == 1 && x.hof.kiste.size() == 5, "startet nicht richtig: %zu Kisten", x.hof.kiste.size());
         for (int w = 0; w < HOF_WEGE; w++) {
             for (float s = 0; s < hofWegLang(w); s += .5f) {
                 const float q = hofWegBei(feld(x), w, hofWegOrt(feld(x), w, s));
@@ -112,8 +112,8 @@ int main(int c, char** v) {
         for (; t < 60 * TAKT && !x.hof.los; t++) x.tick(NIX);
         PRUEFE(t > 13 * TAKT && t < 17 * TAKT, "alles steht, keiner läutet, los nach %d Takten", t);
         Welt y = neu(1, Stufe::Leicht);
-        for (t = 0; t < 120 * TAKT && !y.hof.los; t++) y.tick(NIX);
-        PRUEFE(t > 80 * TAKT && t < 92 * TAKT, "nichts steht, los nach %d Takten", t);
+        for (t = 0; t < 150 * TAKT && !y.hof.los; t++) y.tick(NIX);
+        PRUEFE(t > 110 * TAKT && t < 122 * TAKT, "nichts steht, los nach %d Takten", t);
     }
     puts("Ein Dieb nimmt ein Stück, wird gefangen und das Stück ist wieder da. Entwischt er, ist es fort");
     for (bool fangen : {true, false}) {
@@ -139,13 +139,13 @@ int main(int c, char** v) {
             x.hof.kiste.clear();
             x.hof.los = 1, x.hof.gast.resize(1), x.hof.gast[0] = {0, 1, Art::Krieger, false};
             if (was)
-                for (int k : {2, 3}) x.hof.turm[size_t(k)].stufe = 1, x.hof.turm[size_t(k)].art = HT(was - 1);
+                for (int k : {0, 1}) x.hof.turm[size_t(k)].stufe = 1, x.hof.turm[size_t(k)].art = HT(was - 1);
             x.sp[0].pos = x.feldMitte() + V2{0, 10};
-            for (int t = 0; t < 7 * TAKT; t++) x.tick(NIX);
+            for (int t = 0; t < 9 * TAKT; t++) x.tick(NIX);
             for (auto& g : x.ge)
                 if (g.lebt && g.dieb >= 5) weit[was] = hofWegBei(feld(x), g.jagt, g.pos), leben[was] = g.leben;
         }
-        printf("  nach 7 s ohne, Bogen, Mörser, Eis, Feuer: %.1f %.1f %.1f %.1f %.1f m, Leben %d %d %d %d %d\n", weit[0], weit[1], weit[2], weit[3], weit[4], leben[0], leben[1], leben[2], leben[3], leben[4]);
+        printf("  nach 9 s ohne, Bogen, Mörser, Eis, Feuer: %.1f %.1f %.1f %.1f %.1f m, Leben %d %d %d %d %d\n", weit[0], weit[1], weit[2], weit[3], weit[4], leben[0], leben[1], leben[2], leben[3], leben[4]);
         PRUEFE(leben[1] < leben[0] && leben[2] < leben[0] && leben[4] < leben[0] && weit[3] < weit[0] - 1, "ein Turm wirkt nicht");
     }
     for (int k = 0; k < HOF_PLAETZE; k++) {  // jeder Turm auf jedem Platz erreicht mindestens einen Weg

@@ -1,23 +1,27 @@
 // 4-3 „Unser Hof": Türme bauen und die Torte beschützen. Vor jeder der vier Wellen bringt ein Karren Turmkisten. Mit Y aufheben, auf
 // einen runden Bauplatz stellen, schon steht der Turm und schießt von selbst: Bogen (einer nach dem anderen), Mörser (langsam, knallt mitten
 // ins Gedränge), Eis (macht langsam) und Feuer (kurz, aber alle ringsum). Dieselbe Kiste noch einmal macht ihn größer. Steht alles, haut
-// jemand auf die Glocke, und es geht los. Die Gegner wollen nur Torte: Wer ein Stück hat, läuft damit denselben Weg zurück. Wer ihn fängt,
+// jemand auf die Glocke, und es geht los. Die Gegner wollen nur Torte: Wer ein Stück hat, rennt damit quer durch die Mitte davon. Wer ihn fängt,
 // bekommt es wieder. (Wunsch vom 28.12.2026: Türme schießen allein, klassische Geschütze, mehr Plätze, mehr Gegner, ein Los-Knopf)
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
-constexpr int STUECKE[STUFEN] = {12, 10, 8, 7}, BAUZEIT[STUFEN] = {90 * TAKT, 75 * TAKT, 60 * TAKT, 45 * TAKT};
+constexpr int STUECKE[STUFEN] = {12, 10, 8, 7}, BAUZEIT[STUFEN] = {120 * TAKT, 100 * TAKT, 80 * TAKT, 60 * TAKT};
 constexpr float EILIG[STUFEN] = {.85f, 1.1f, 1.25f, 1.4f};
-constexpr float ZAHL[STUFEN] = {.7f, 1, 1.25f, 1.5f}, MEHR[4] = {.75f, 1.05f, 1.85f, 2.5f};
+constexpr float ZAHL[STUFEN] = {.8f, 1.6f, 2.2f, 2.6f}, MEHR[4] = {.75f, 1.6f, 2.3f, 2.8f};
 constexpr float NAH = 2.1f, GLOCKE_NAH = 2.2f, MOERSER_AB = 2.4f;  // näher heran schießt der Mörser nicht
 constexpr int LAUTE = 75, STEHT = 15 * TAKT, NOCHMAL = 5 * TAKT;  // vor dem Los läutet die Glocke. Steht alles, geht es nach STEHT auch ohne sie los. NOCHMAL: Stehen noch Kisten da, zählt erst der zweite Schlag
 constexpr int LAEDT[4] = {42, 165, 95, 13};                       // Takte zwischen zwei Schüssen je Turm
-constexpr float TURMKRAFT[4][2] = {{.23f, .39f}, {.49f, .75f}, {.08f, .13f}, {.049f, .085f}};  // Schaden, 1 ist ein ganzer Knochling. klein, groß
-static const V2 WEG[HOF_WEGE][5] = {{{33, -7.4f}, {20.5f, -7.4f}, {13, -3.4f}, {8.4f, 0}, {5.6f, 0}},
-                                    {{33, 0}, {20.5f, 0}, {13, 0}, {8.4f, 0}, {5.6f, 0}},
-                                    {{33, 7.4f}, {20.5f, 7.4f}, {13, 3.4f}, {8.4f, 0}, {5.6f, 0}}};
-static const V2 PLATZ[HOF_PLAETZE] = {{17.2f, -2.8f}, {17.2f, 2.8f}, {21.3f, -3.7f}, {21.3f, 3.7f}, {25.3f, -3.7f}, {25.3f, 3.7f}, {11.4f, -6.6f}, {11.4f, 6.6f}, {29.3f, -3.7f}, {29.3f, 3.7f}, {16, -8.9f}, {16, 8.9f}};
+constexpr float TURMKRAFT[4][2] = {{.17f, .29f}, {.36f, .56f}, {.06f, .1f}, {.036f, .063f}};  // Schaden, 1 ist ein ganzer Knochling. klein, groß
+constexpr float WUCHT[STUFEN] = {1, .54f, .46f, .34f};  // auf den höheren Stufen brauchen sie mehr Treffer. Da zählt, wo ihr baut
+// Oben und unten schlängelt es sich, durch die Mitte geht es geradeaus. In jeder Schlinge liegen Bauplätze, die mehrere Stücke Weg erreichen
+constexpr int ECKEN[HOF_WEGE] = {10, 2, 10};
+static const V2 WEG[HOF_WEGE][10] = {{{43, -9}, {35, -9}, {35, -3}, {27, -3}, {27, -9}, {17, -9}, {17, -3}, {9, -3}, {9, 0}, {5.6f, 0}},
+                                     {{43, 0}, {5.6f, 0}},
+                                     {{43, 9}, {35, 9}, {35, 3}, {27, 3}, {27, 9}, {17, 9}, {17, 3}, {9, 3}, {9, 0}, {5.6f, 0}}};
+static const V2 PLATZ[HOF_PLAETZE] = {{22, -2.8f}, {22, 2.8f}, {24.4f, -6.1f}, {24.4f, 6.1f}, {19.6f, -6.1f}, {19.6f, 6.1f}, {13.6f, -6}, {13.6f, 6},
+                                      {29.6f, -6}, {29.6f, 6}, {32.4f, -6}, {32.4f, 6}, {38, -2.9f}, {38, 2.9f}, {40.6f, -5.8f}, {40.6f, 5.8f}};
 static V2 rel(const Flaeche& f, V2 o) { return {f.a.x + o.x, f.mitte().z + o.z}; }
 V2 hofTorteOrt(const Flaeche& f) { return rel(f, {4, 0}); }
 V2 hofGlockeOrt(const Flaeche& f) { return rel(f, {6.4f, -7.2f}); }
@@ -30,21 +34,21 @@ V2 hofPlatzOrt(const Flaeche& f, int k) { return rel(f, PLATZ[k]); }
 V2 hofKisteOrt(const Flaeche& f, int k) { return rel(f, k < 4 ? V2{2.4f + 1.9f * float(k), 6.4f} : k < 8 ? V2{2.4f + 1.9f * float(k - 4), 8.1f} : V2{2.4f + 1.9f * float(k - 8), 9.8f}); }
 float hofWegLang(int weg) {
     float l = 0;
-    for (int k = 0; k < 4; k++) l += laenge(WEG[weg][k + 1] - WEG[weg][k]);
+    for (int k = 0; k < ECKEN[weg] - 1; k++) l += laenge(WEG[weg][k + 1] - WEG[weg][k]);
     return l;
 }
 V2 hofWegOrt(const Flaeche& f, int weg, float s) {  // s Meter ab dem Tor
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < ECKEN[weg] - 1; k++) {
         const V2 d = WEG[weg][k + 1] - WEG[weg][k];
         const float l = laenge(d);
-        if (s <= l || k == 3) return rel(f, WEG[weg][k] + norm(d) * std::clamp(s, 0.f, l));
+        if (s <= l || k == ECKEN[weg] - 2) return rel(f, WEG[weg][k] + norm(d) * std::clamp(s, 0.f, l));
         s -= l;
     }
     return {};
 }
 float hofWegBei(const Flaeche& f, int weg, V2 p) {  // so weit ist jemand an dieser Stelle auf dem Weg
     float best = 1e9f, wo = 0, davor = 0;
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < ECKEN[weg] - 1; k++) {
         const V2 a = rel(f, WEG[weg][k]), d = rel(f, WEG[weg][k + 1]) - a;
         const float l = laenge(d), t = std::clamp(punkt(p - a, norm(d)), 0.f, l);
         if (const float q = laenge(p - (a + norm(d) * t)); q < best) best = q, wo = davor + t;
@@ -88,9 +92,9 @@ void Welt::hofRunde() {  // Karren, Wege und Gästeliste für diese Runde
     auto& h = hof;
     const int r = spiel.runde - 1, n = spielerzahl(), st = int(stufe);
     constexpr HT B = HT::Bogen, M = HT::Moerser, E = HT::Eis, F = HT::Feuer;  // von jeder Art gerade viele: So geht am Ende alles auf
-    static const HT BRINGT[4][6] = {{B, F, E, B, M, F}, {M, B, F, E, B, M}, {E, M, B, F, E, B}, {F, M, B, E, M, F}};
+    static const HT BRINGT[4][8] = {{B, F, E, B, M, F, B, E}, {M, B, F, E, B, M, F, M}, {E, M, B, F, E, B, M, F}, {F, M, B, E, M, F, B, E}};
     h.vorher = h.turm, h.kisteVorher = h.kiste;
-    for (int k = 0; k < std::min(6, 3 + n); k++) {
+    for (int k = 0; k < std::min(8, 4 + n); k++) {
         HofKiste q;
         q.art = BRINGT[r][k];
         for (int o = 0; o < 12; o++) {  // der erste Stellplatz, an dem noch nichts steht
@@ -99,7 +103,7 @@ void Welt::hofRunde() {  // Karren, Wege und Gästeliste für diese Runde
         }
         h.kiste.push_back(q);
     }
-    h.wege = r == 0 ? 2 : r == 1 ? (h.saat & 1 ? 3 : 6) : n == 1 ? 5 : 7;
+    h.wege = r == 0 ? (h.saat & 1 ? 1 : 4) : r == 1 ? 5 : r == 2 ? (h.saat & 1 ? 3 : 6) : 7;
     h.t = h.los = h.nochmal = 0, h.gast.clear();
     std::vector<int> offen;
     for (int k = 0; k < HOF_WEGE; k++)
@@ -107,7 +111,7 @@ void Welt::hofRunde() {  // Karren, Wege und Gästeliste für diese Runde
     const float viel[4] = {28, 50, 68, 80};
     const int wie = std::max(3, int(std::lround(viel[r] * ZAHL[st] * MEHR[n - 1] * (hart() ? 1.f : std::max(.6f, 1 - .12f * pech)))));
     // Sie kommen in Trupps zu viert, in jeder Runde auf mehr Wegen zugleich
-    const int pause = (200 - 20 * st - 6 * n) * (r > 1 ? 5 : 4) / 4;
+    const int pause = (140 - 25 * st - 9 * n) * (r > 1 ? 5 : 4) / 4;
     for (int k = 0; k < wie; k++) {
         HofGast g;
         const int trupp = k / 4, zugleich = std::min(r + 1, int(offen.size()));
@@ -193,7 +197,7 @@ bool Welt::hofWirkt(int platz) {
     const auto& f = plan.kampf[size_t(kampf)].f;
     const V2 o = hofPlatzOrt(f, platz);
     const float mass = float(w.gegner[int(Art::Knochling)].leben) * w.stufe[int(stufe)].leben, weit = hofWeit(t.art, t.stufe);  // mit mehr Helden halten die Gegner mehr aus, die Türme bleiben gleich stark
-    const int schaden = std::max(1, int(std::lround(mass * TURMKRAFT[int(t.art)][t.stufe > 1])));
+    const int schaden = std::max(1, int(std::lround(mass * WUCHT[int(stufe)] * TURMKRAFT[int(t.art)][t.stufe > 1])));
     auto gilt = [&](const Gegner& q) { return q.lebt && q.z != GZ::Entsteht && !dahin(q) && q.dieb >= 5 && laenge(q.pos - o) < weit + q.dick; };
     if (t.art == HT::Feuer) {
         int zahl = 0;
@@ -262,7 +266,7 @@ bool Welt::hofGast(int i, float weit) {
     if (g.frist > 0) g.frist--;
     if (g.dieb == 5 && s > lang - .5f) {
         const int will = g.art == Art::Krieger ? 2 : 1, nimmt = std::min(will, h.torte);
-        h.torte -= nimmt, g.zahl = nimmt, g.dieb = 6;  // nichts mehr da: Er zieht leer wieder ab, sonst stehen sie im Weg
+        h.torte -= nimmt, g.zahl = nimmt, g.dieb = 6, g.jagt = 1, g.frist = 0;  // zurück quer durch die Mitte. Ist nichts mehr da, zieht er leer ab, sonst stehen sie im Weg
         if (nimmt) melde(EA::HofKlaut, g.pos, float(h.torte), El::Kein, {float(nimmt), 0});
         return true;
     }
@@ -274,7 +278,7 @@ bool Welt::hofGast(int i, float weit) {
     }
     const V2 d = norm(hofWegOrt(f, g.jagt, s + (g.dieb == 6 ? -1.1f : 1.1f)) - g.pos);
     g.blick = norm(g.blick + d * .25f);
-    g.pos = g.pos + d * (std::min(3.1f, lauftempo(g)) * EILIG[int(stufe)] * (g.dieb == 6 ? .85f : 1.f) * DT);
+    g.pos = g.pos + d * (std::min(3.1f, lauftempo(g)) * EILIG[int(stufe)] * (g.dieb == 6 && stufe < Stufe::Schwer ? .85f : 1.f) * DT);
     return true;
 }
 void Welt::hofFang(Gegner& g) {  // das Stück fliegt zurück auf die Platte
@@ -371,7 +375,7 @@ bool Welt::hofComputer(int i, float koennen, Eingabe& e) const {
         for (int n = 0; n < HOF_PLAETZE; n++) {
             const int wie = hofPasst(n, h.kiste[size_t(k)].art);
             if (wie < 0) continue;
-            float wert = laenge(hofPlatzOrt(f, n) - p.pos) * .3f + (wie == 1 ? 0.f : wie == 0 ? 4.f : 40.f) + (n > 7 ? 5.f : n > 5 ? 3.f : 0.f);
+            float wert = laenge(hofPlatzOrt(f, n) - p.pos) * .3f + (wie == 1 ? 0.f : wie == 0 ? 4.f : 40.f) + (n > 11 ? 5.f : n > 7 ? 2.f : 0.f);
             for (int s = 0; s < i; s++)
                 if (const int o = hofTraegt(s); o >= 0 && laenge(sp[s].pos - hofPlatzOrt(f, n)) < 5) wert += 6;
             if (wert < best) best = wert, platz = n;

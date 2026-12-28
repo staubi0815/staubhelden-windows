@@ -20,7 +20,7 @@ static void hofBild(const Welt& w) {
     const int platz = spielPlatz(w, SA::Hof);
     if (platz < 0) return;
     const auto& f = w.plan.kampf[size_t(platz)].f;
-    if (!imBlick(f.mitte(), 46)) return;
+    if (!imBlick(f.mitte(), 60)) return;
     const auto& h = w.hof;
     const bool an = w.hofLaeuft(), vorbei = w.kampfZahl > platz;
     const float T = w.takt, m = f.mitte().z, x0 = f.a.x;
@@ -35,10 +35,10 @@ static void hofBild(const Welt& w) {
     for (int k = 0; k < 2; k++) stelle(T_OG_ARM, hm + V2{k ? -.12f : .12f, k ? .36f : -.36f}, 1.02f + hopst, PI * .4f, 1.2f, -1.1f - .8f * sinf(T * .12f + k * PI));
     // Lampions quer über den Hof
     for (int s = 0; s < 2; s++)
-        for (int k = 0; k < 12; k++) {
-            const float u = (k + .5f) / 12, x = x0 + 1.5f + u * 31, haengt = 5.1f - 1.1f * sinf(fmodf(u * 3, 1) * PI);
+        for (int k = 0; k < 16; k++) {
+            const float u = (k + .5f) / 16, x = x0 + 1.5f + u * (HOF_LANG - 3), haengt = 5.1f - 1.1f * sinf(fmodf(u * 4, 1) * PI);
             const Color c = HF_BUNT[size_t(k + s) % 4];
-            stelle(T_HF_LAMPION, {x, f.a.z + .8f + (s ? 0.f : 0.f) + s * 21.2f}, s ? 1.9f + .15f * sinf(T * .03f + k) : haengt, .1f * sinf(T * .03f + k), s ? .7f : 1.1f, 0, c, .8f);
+            stelle(T_HF_LAMPION, {x, f.a.z + .8f + s * (HOF_QUER - .8f)}, s ? 1.9f + .15f * sinf(T * .03f + k) : haengt, .1f * sinf(T * .03f + k), s ? .7f : 1.1f, 0, c, .8f);
         }
     for (int g = 0; g < HOF_WEGE; g++) {
         const float l = hofWegLang(g);
@@ -50,7 +50,7 @@ static void hofBild(const Welt& w) {
         if (g == 1 && vorbei) continue;
         const bool dran = an && !h.fertig && h.wege >> g & 1;
         const float bebt = dran && !h.los ? .05f * sinf(T * .4f) : 0;
-        stelle(T_HF_TOR, {x0 + 33.5f, m + (g - 1) * 7.4f + bebt}, 0, -PI / 2, 1.1f, 0, {150, 112, 210, 255}, dran ? .12f + .1f * sinf(T * .1f) : 0);
+        stelle(T_HF_TOR, hofWegOrt(f, g, 0) + V2{.5f, bebt}, 0, -PI / 2, 1.1f, 0, {150, 112, 210, 255}, dran ? .12f + .1f * sinf(T * .1f) : 0);
     }
     if (hofKarrenT < 200) {  // der Karren rollt herein, lädt ab und rollt wieder hinaus
         const float t = hofKarrenT, fort = std::clamp((t - 110) / 80, 0.f, 1.f), da = std::clamp(t / 26, 0.f, 1.f);

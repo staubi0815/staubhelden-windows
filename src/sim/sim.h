@@ -131,6 +131,7 @@ struct WaffeWerte {
     X(stich_schaden)                                                                                                   \
     X(schild_tempo)                                                                                                    \
     X(schild_fenster)                                                                                                  \
+    X(schild_haelt) X(schild_aus) X(schild_knall) X(schild_weit) X(serie_mehr) X(muerbe_mehr)                          \
     X(schild_betaeubt)                                                                                                 \
     X(schild_schutz)                                                                                                   \
     X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(roll_schaden) X(roll_weit) X(roll_betaeubt) \
@@ -1232,8 +1233,8 @@ struct Orgel {
 };
 // 4-3 „Unser Hof": Türme an drei Wegen, links die Torte
 enum class HT : uint8_t { Bogen, Moerser, Eis, Feuer };
-constexpr int HOF_WEGE = 3, HOF_PLAETZE = 12, HOF_RUNDEN = 4, HOF_FERTIG = 200;
-constexpr float HOF_LANG = 34, HOF_QUER = 22;
+constexpr int HOF_WEGE = 3, HOF_PLAETZE = 16, HOF_RUNDEN = 4, HOF_FERTIG = 200;
+constexpr float HOF_LANG = 44, HOF_QUER = 26;
 struct HofKiste {
     HT art = HT::Bogen;
     V2 pos;
@@ -2463,6 +2464,10 @@ struct Spieler {
     V2 pos, blick{0, 1}, schub;
     V2 gleit;  // so schnell ist er gerade, auf Eis folgt das dem Stick nur langsam
     int leben = 0, maxLeben = 0, t = 0, schutz = 0, kombo = 0, komboZeit = 0, energie = 0;
+    float schildWeg = 0;                                  // Runas Schild: so viel hat er schon geschluckt
+    int schildRuhe = 0, schildAus = 0;                    // so lange kein Treffer, bis er heilt. Zerplatzt: so lange ist er fort
+    bool schildKnallt = false;
+    int serie = 0, serieZeit = 0;                         // Finn: Pfeile, die nacheinander trafen
     int ladung = 0, sprungPause = 0, abwehrPause = 0, merken = 0;  // merken: früh gedrückter Folgeschlag
     int xMerken = 0, yMerken = 0, bMerken = 0;  // X, Rolle und Abwehr, die gedrückt wurden, bevor es ging
     int anvisiert = -1;                                            // Gegner, dem Blick und Angriffe folgen
@@ -2540,6 +2545,7 @@ struct Gegner {
     V2 pos, blick{0, 1}, schub;
     int leben = 0, maxLeben = 0, t = 0, blitz = 0, frost = 0, dauer = 1;
     int stinkt = 0;  // steckt in einer Stinkwolke
+    int muerbe = 0;  // von Pimm eingefroren: nimmt noch so lange mehr Schaden, von allen
     int brand = 0, eis = 0, kaelte = 0, netz = 0, markiert = 0,
         kombiPause = 0;                             // kaelte: Eistreffer bis zum Einfrieren
     bool glut = false;  // brennt vom Weg des Angriffs in der Arena: Die Kombi daraus gehört den Freunden
@@ -3471,7 +3477,7 @@ enum class EA : uint16_t {
     SchildAuf, SchildKling, SchildWeg, BossPuste, Eile,  // Eile: hält R und treibt an, wert = Held.
     // Schild vor der großen Attacke. Auf und Weg: wert = Größe, Kling: nach = von dort kam der Schlag, wert = Held
     // Boss mit Ziel. PanzerAb: ein Stück ist erledigt, wert = Held oder -1, nach.x = Aufgabe mal 10 + erledigte Stücke, nach.z = alle Stücke. PanzerKling: nach = von dort kam der Schlag
-    PanzerAb, PanzerKling, ZielNein, ZielHilfe, BossKo, BossRappelt, AstHieb, AstAb, FassRollt, FassDa, FassZuendet, FassTickt, FassKnall, FassFort, FassTrifft, DrSchwebt,  // ZielNein: wert = Held, nach.x = Aufgabe. Ast: wert = links 0, rechts 1
+    PanzerAb, PanzerKling, ZielNein, ZielHilfe, BossKo, BossRappelt, AstHieb, AstAb, FassRollt, FassDa, FassZuendet, FassTickt, FassKnall, FassFort, FassTrifft, DrSchwebt, SchildPlatzt, SchildHeil, SerieVoll,  // ZielNein: wert = Held, nach.x = Aufgabe. Ast: wert = links 0, rechts 1
 };
 // Zeitpunkte in Ticks, gemeinsam für Regeln und Darstellung
 constexpr int WIRK_FERN = 6, WIRK_KRAFT = 9, STOSS_ENDE = 13, WURF_ENDE = 16, KUPPEL_ENDE = 16, NETZE_JE = 3,
@@ -4141,6 +4147,7 @@ struct Welt {
     float wolkenWucht() const;     // in den Wolken viele Gegner, aber Treffer, die man auch mal wegsteckt
     int abwehrZeit(int i) const;  // Wartezeit von Kuppel, Bombe oder Netz
     float schutzRadius(int i) const;
+    float schildHaelt(int i) const;  // so viel schluckt Runas Schild auf dieser Stufe
     float wurfRadius(int i) const;
     float sturzRadius(int i) const;
     bool hammerWelle(int i) const;
@@ -4790,6 +4797,8 @@ private:
     void kegelStarten(int i, V2 weg, bool kurz);
     bool darfGraben(int i) const;
     bool kannGraben(int i) const;
+    void schildTraegt(int i, float schaden);
+    void schildTakt(int i);
     void kraftlaufStarten(int i, V2 weg), kraftlaufen(int i, const Eingabe& e);
     void eingraben(int i, V2 weg);
     void graben(int i, const Eingabe& e);

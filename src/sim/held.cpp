@@ -4,7 +4,36 @@
 #include <cmath>
 namespace sim {
 static int mal(float a) { return std::max(1, int(std::lround(a))); }
+constexpr int SERIE_ZEIT = 80, SERIE_VOLL = 5, MUERBE = 180, SCHILD_RUHE = 90;
 
+// Runas Schild: schluckt eine Menge, dann zerplatzt er mit einer Druckwelle und kommt nach einer Weile wieder. In Ruhe heilt er
+float Welt::schildHaelt(int i) const {
+    constexpr float MEHR[STUFEN] = {1.7f, 1.3f, 1, .8f};
+    return w.k.schild_haelt * MEHR[int(stufe)] * (ist(i, Held::Ritter, WAECHTER) ? 1.4f : 1.f);
+}
+void Welt::schildTraegt(int i, float schaden) {
+    auto& p = sp[i];
+    if (p.held != Held::Ritter || p.schildAus || p.schildKnallt) return;
+    p.schildWeg += schaden, p.schildRuhe = SCHILD_RUHE;
+    p.schildKnallt = p.schildWeg >= schildHaelt(i);  // geknallt wird erst, wenn er selbst an der Reihe ist
+}
+void Welt::schildTakt(int i) {
+    auto& p = sp[i];
+    if (p.held != Held::Ritter) return;
+    if (p.schildAus > 0 && --p.schildAus == 0) p.schildWeg = 0, melde(EA::SchildHeil, p.pos, float(i));
+    if (p.schildRuhe > 0) p.schildRuhe--;
+    else if (!p.schildAus) p.schildWeg = std::max(0.f, p.schildWeg - schildHaelt(i) / 240);
+    if (!p.schildKnallt) return;
+    p.schildKnallt = false, p.schildAus = int(w.k.schild_aus);
+    if (p.z == SZ::Schild) p.z = SZ::Frei, p.t = 0;
+    p.schutz = std::max(p.schutz, 50);
+    melde(EA::SchildPlatzt, p.pos, w.k.schild_weit, El::Kein, {float(i), 0});
+    for (int g = 0; g < MAX_GEGNER; g++)
+        if (ge[g].lebt && ge[g].z != GZ::Entsteht && abstand(ge[g], p.pos) < w.k.schild_weit) {
+            schadeGegner(g, mal(w.k.schild_knall), ge[g].pos - p.pos, 9, i, Ha::Nah);
+            if (ge[g].lebt && ge[g].art != Art::Teil) betaeube(g, int(w.k.schild_betaeubt)), ge[g].haltVon = i;
+        }
+}
 int Welt::ladezeit(int i) const {
     return int(ist(i, Held::Ritter, HAMMER) ? w.k.laden_hammer : w.k.laden);
 }
@@ -51,6 +80,7 @@ void Welt::einfrieren(int i, int von) {
     if (g.art == Art::Teil) {  // friert nicht ein, wankt aber und glitzert
         g.kaelte = 0;
         g.frost = 90;
+        if (von >= 0 && sp[von].held == Held::Magier) g.muerbe = MUERBE;
         g.haltVon = von;
         boss.treffer += 3;
         bossWanken(w.br.wankEis);
@@ -61,6 +91,7 @@ void Welt::einfrieren(int i, int von) {
     g.kaelte = g.brand = 0;
     g.eis = int(g.art == Art::Krieger ? w.k.eis_dauer / 2 : w.k.eis_dauer);
     if (ksVoll && kann(von, Kann::Glut)) g.eis = g.eis * 3 / 2;
+    if (von >= 0 && sp[von].held == Held::Magier) g.muerbe = g.eis + MUERBE;  // Pimms Eis macht mürbe: Danach tut ihm von allen alles mehr weh
     g.haltVon = von;
     if (g.z == GZ::Ansage) g.z = GZ::Pause, g.t = 0, g.dauer = 22;
     gutschrift(von, 2);
@@ -217,7 +248,8 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     const bool geholt = art == Ha::Pfeil && fliegt(g);  // Pfeile holen den Flatterling aus der Luft
     if (geholt) schaden *= 2;
     bool taumel = art != Ha::Neben;
-    float f = kombi(i, von, art, el);
+    const bool muerbe = g.muerbe > 0;  // vor dem Splittern nachsehen
+    float f = kombi(i, von, art, el) * (muerbe ? w.k.muerbe_mehr : 1.f);
     if (g.art == Art::Golem) f *= schnauft(g) ? 1.5f : .7f;
     if (art != Ha::Neben) traumTreffer(i, f);  // Brennen weckt keinen und verschenkt den doppelten Schlag nicht
     if (igelNacktIst(g)) f *= 1.6f;
@@ -240,7 +272,15 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (ganz ? boss.puste && !boss.lohn : g.puste && g.z == GZ::Pause && !riesig(g.art)) f *= ganz && boss.z == BZ::Wanken ? 1.25f : 1.5f;  // außer Atem nach der großen Attacke
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
+    float rest = 0;
+    if (held >= 0 && art == Ha::Pfeil && sp[held].held == Held::Schuetze) {  // Finn: Je mehr Pfeile nacheinander treffen, desto stärker
+        auto& p = sp[held];
+        rest = float(schaden) * f * w.k.serie_mehr * float(p.serie);
+        if (p.serieZeit < SERIE_ZEIT - 3 && p.serie < SERIE_VOLL && ++p.serie == SERIE_VOLL) melde(EA::SerieVoll, p.pos, float(held));
+        p.serieZeit = SERIE_ZEIT;
+    }
     schaden = ksSchaden(von, mal(schaden * f), art);
+    if (rest > 0) schaden += int(rest + zufall.f(0, 1));  // so kleine Zahlen ließen sich sonst nur wegrunden
     if (held >= 0 && gold(held, Gold::Waffe)) schaden += zufall.f(0, 1) < float(schaden) * (erwacht(held) ? VOLL_STARK : GOLD_STARK);  // so kleine Zahlen ließen sich sonst nur wegrunden
     const int chef = begleitet(held);
     if (chef >= 0) {  // der Mensch ist der Held: Seine Computerfreunde hauen sanfter zu, je mehr es sind. Der Rest hinter dem Komma ist Glück
@@ -341,6 +381,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     auto gehalten = [&](int wer, bool perfekt) {
         auto& r = sp[wer];
         r.geblockt++;
+        if (!perfekt && r.z == SZ::Schild) schildTraegt(wer, float(schaden));  // im richtigen Augenblick gehoben kostet es nichts
         sterneDazu(int(&r - sp.data()), perfekt ? 15 : 4);
         r.wut = std::min(8, r.wut + (perfekt ? 2 : 1));
         gutschrift(wer, perfekt ? 6 : 3);
@@ -404,6 +445,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     if (schummel.heil) e = 0;
     p.leben -= e;
     p.verloren += e;
+    if (e) p.serie = p.serieZeit = 0;
     p.schutz = 60;
     p.schub = p.schub - d * (p.kraft == Kr::Riese ? 1.5f : 5.f) * (erwacht(i) ? VOLL_STEHT : 1.f);
     if (e) melde(EA::Schmerz, p.pos, float(e), El::Kein, von);
@@ -1132,6 +1174,8 @@ void Welt::spieler(int i, const Eingabe& roh) {
     p.yFrisch = neuY ? 30 : e.sprung ? std::max(0, p.yFrisch - 1) : 0;
     // Kurz antippen reicht, auch mitten im Schlag. Am halben Controller rollt dieselbe Taste, deshalb dort nur, wenn schon etwas dasteht
     p.hebT = p.last >= 0 || p.z == SZ::Blase ? 0 : neuY && (nurHilfe || lastBei(i) >= 0 || hofKisteBei(i) >= 0 || suRegalBei(i) >= 0 || suBodenBei(i) >= 0 || sgBei(i) >= 0) ? 24 : std::max(0, p.hebT - 1);
+    schildTakt(i);
+    if (p.serieZeit > 0 ? --p.serieZeit == 0 : p.serie > 0) p.serie = 0;
     if (p.komboZeit > 0)
         p.komboZeit--;
     else
@@ -1507,7 +1551,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 kraftlaufStarten(i, e.weg);
             else if (((neuY && !nurHilfe) || neuR || p.yMerken > 0) && p.sprungPause == 0)
                 p.yMerken = 0, sprung(i, e.weg);
-            else if (p.held == Held::Ritter && e.abwehr) {
+            else if (p.held == Held::Ritter && e.abwehr && !p.schildAus) {
                 p.z = SZ::Schild;
                 p.t = p.ladung = 0;
             } else if ((neuB || p.bMerken > 0) && p.held != Held::Ritter && p.abwehrPause == 0) {

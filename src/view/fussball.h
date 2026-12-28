@@ -43,6 +43,8 @@ static void fussBild(const Welt& w) {
     auto& b = stelle(T_BALL, f.ort, f.y + .4f, atan2f(f.v.x, f.v.z), 1.05f, fbRoll, {255, 120, 30, 255},
                      heiss ? .5f + .15f * sinf(w.takt * .8f) : 0);
     if (f.y < .03f && f.vy > 1) b.form[1] = .8f;
+    if (heiss && laenge(f.v) > 1)  // der Feuerball zieht einen Schweif, damit man ihn im Gewusel findet
+        plus(FA::Staub, f.ort - norm(f.v) * .5f, f.y + .45f, .9f, 20, w.takt % 2 ? Color{255, 140, 40, 235} : Color{255, 206, 90, 235}, {0, .02f, 0}, zf() * 360);
 }
 static void fussFiguren(const Welt& w) {
     if (!fussLaeuft(w)) return;
@@ -173,7 +175,7 @@ static bool fussEreignis(const Welt& w, const Ereignis& e) {
                 const bool heiss = e.nach.z > .5f;
                 plus(FA::Ring, o, .4f, heiss ? 2.6f : 1.5f, 16, heiss ? Color{255, 150, 50, 255} : WHITE);
                 ringsum(FA::Staub, o, .2f, 5, .7f, 20, {236, 224, 200, 255}, .06f, .03f);
-                if (heiss) wackel = std::max(wackel, .3f), sagt("Feuerschuss!", o, {255, 170, 60, 255});
+                if (heiss) wackel = std::max(wackel, .3f), melden("Feuerschuss!", {255, 170, 60, 255}, 50);
                 if (const int i = int(e.wert); i >= 0 && i < 4) fbGeklappt[i]++;
             }
             break;
