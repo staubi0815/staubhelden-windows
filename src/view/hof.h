@@ -1,13 +1,14 @@
-// 4-3 „Unser Hof": Torte, Wege, Türme, Kisten und Tortendiebe. Wird nur von view.cpp eingebunden
-static const Color HF_BUNT[3] = {{240, 104, 92, 255}, {120, 220, 116, 255}, {255, 206, 80, 255}};
-static std::array<int, 4> hofHob{}, hofBauteZahl{}, hofHaute{};  // so oft schon getan: Danach braucht es kein Tastenbild mehr
+// 4-3 „Unser Hof": Torte, Wege, Türme, Kisten, Glocke und Tortendiebe. Wird nur von view.cpp eingebunden
+static const Color HF_BUNT[4] = {{120, 220, 116, 255}, {184, 156, 250, 255}, {130, 210, 255, 255}, {255, 146, 70, 255}};  // Bogen, Mörser, Eis, Feuer
+static const char* const HF_NAME[4] = {"Bogen", "Mörser", "Eis", "Feuer"};
+static std::array<int, 4> hofHob{}, hofBauteZahl{};  // so oft schon getan: Danach braucht es kein Tastenbild mehr
 static std::array<int, HOF_PLAETZE> hofAlt{}, hofKick{};         // Takte seit dem Aufbau und seit dem letzten Schuss
 struct HofStueck {
     V2 von, nach;
     int t = 0;
 };
 static std::vector<HofStueck> hofFlug;
-static int hofKarrenT = 999;
+static int hofKarrenT = 999, hofSchwingt = 999;
 static void hofTorte(V2 o, float y, int n, float gr) {
     const int unten = std::min(n, 10), mitte = std::clamp(n - 10, 0, 8);
     for (int k = 0; k < unten; k++) stelle(T_HF_STUECK, o, y, (k + .5f) * 2 * PI / 10, gr);
@@ -36,7 +37,7 @@ static void hofBild(const Welt& w) {
     for (int s = 0; s < 2; s++)
         for (int k = 0; k < 12; k++) {
             const float u = (k + .5f) / 12, x = x0 + 1.5f + u * 31, haengt = 5.1f - 1.1f * sinf(fmodf(u * 3, 1) * PI);
-            const Color c = HF_BUNT[size_t(k + s) % 3];
+            const Color c = HF_BUNT[size_t(k + s) % 4];
             stelle(T_HF_LAMPION, {x, f.a.z + .8f + (s ? 0.f : 0.f) + s * 21.2f}, s ? 1.9f + .15f * sinf(T * .03f + k) : haengt, .1f * sinf(T * .03f + k), s ? .7f : 1.1f, 0, c, .8f);
         }
     for (int g = 0; g < HOF_WEGE; g++) {
@@ -61,21 +62,31 @@ static void hofBild(const Welt& w) {
         stelle(T_HF_PLATZ, o, 0, 0, 1.12f);
         if (!h.da || !t.stufe) continue;
         const float u = std::min(1.f, hofAlt[size_t(k)] / 16.f), auf = u < 1 ? u * (1 + .6f * sinf(u * PI)) : 1, g = hofGross(t);
-        const float wackelt = t.hau * .012f * sinf(T * 1.2f), stoss = std::max(0.f, 1 - hofKick[size_t(k)] / 10.f);
+        const float stoss = std::max(0.f, 1 - hofKick[size_t(k)] / (t.art == HT::Moerser ? 20.f : 10.f));
         auto& b = stelle(T_HF_TURM_0 + int(t.art), o, .08f, .4f, g);
-        b.form[1] = auf, b.form[3] = wackelt;
+        b.form[1] = auf * (t.art == HT::Moerser ? 1 - .1f * stoss : 1);
         const float y = .08f + 1.34f * g * auf;
         if (t.stufe > 1) stelle(T_HF_KRONE, o, .08f + 1.0f * g * auf, T * .01f, g * 1.06f);
-        if (t.art == HT::Armbrust)
-            stelle(T_HF_ARMBRUST, o - t.blick * (.22f * stoss), y, atan2f(t.blick.x, t.blick.z), g * 1.15f, -.12f * stoss);
-        else if (t.art == HT::Leim) {
-            auto& q = stelle(T_HF_TOPF, o, y - .06f, .6f, g * 1.02f);
-            q.form[1] = 1 + .05f * sinf(T * .1f + k) - .2f * stoss, q.form[0] = q.form[2] = 1 + .12f * stoss;
-            if (w.takt % 26 == k * 4) plus(FA::Ring, o, y + .9f * g, .35f, 16, {190, 255, 170, 255});
+        const float dreh = atan2f(t.blick.x, t.blick.z);
+        if (t.art == HT::Bogen)
+            stelle(T_HF_ARMBRUST, o - t.blick * (.22f * stoss), y, dreh, g * 1.15f, -.12f * stoss);
+        else if (t.art == HT::Moerser)
+            stelle(T_HF_MOERSER, o - t.blick * (.25f * stoss), y, dreh, g * 1.12f * (1 + .1f * stoss));
+        else if (t.art == HT::Eis) {
+            auto& q = stelle(T_HF_EIS, o, y + .05f * sinf(T * .06f + k), T * .015f + k, g * (1.02f + .16f * stoss), 0, WHITE, .12f + .4f * stoss);
+            q.form[1] = 1 + .1f * stoss;
         } else {
-            stelle(T_HF_TROMMEL, o, y - .04f, 0, g * (1 + .1f * stoss)).form[3] = wackelt;
-            for (float s : {-1.f, 1.f}) stelle(T_HF_SCHLAEGEL, o + V2{s * 1.0f, -.5f}, y + (.9f + .4f * (1 - stoss)) * g, -s * .75f, g, .2f + .7f * stoss);
+            stelle(T_HF_FEUER, o, y - .04f, .3f, g);
+            flammeBild(o, y + .5f * g, g * (.85f + .5f * stoss), T + k * 13, 1 + .5f * stoss);
         }
+    }
+    {  // die Glocke: Haut jemand darauf, geht es los
+        const V2 o = hofGlockeOrt(f);
+        const bool ruft = an && !h.los && !h.fertig && !h.laeutet && h.kiste.empty();
+        const float S = .72f, pendel = hofSchwingt < 160 ? .55f * expf(-hofSchwingt * .02f) * sinf(hofSchwingt * .22f) : ruft ? .07f * sinf(T * .12f) : 0;
+        stelle(T_GLOCKENSTUHL, o, 0, 0, S, 0, WHITE, 0);
+        stelle(T_GLOCKE_GROSS, o, 3.18f * S, 0, S, 0, GOLDGELB, ruft ? .22f + .2f * sinf(T * .1f) : 0).form[3] = pendel;
+        if (ruft) hinPfeil(o, 3.9f, GOLDGELB, T);
     }
     if (!h.da) return;
     for (auto& q : h.kiste) {
@@ -89,9 +100,11 @@ static void hofBild(const Welt& w) {
         l.form[3] = p.laeuft ? .07f * sinf(T * .22f) : 0;
     }
     for (auto& b : h.bolzen) {
-        const float u = float(b.t) / HofBolzen::FLUG;
+        const float u = float(b.t) / float(b.flug());
         const V2 d = b.nach - b.von;
-        stelle(T_HF_BOLZEN, b.von + d * u, 1.9f * (1 - u) + .8f * u + .3f * sinf(u * PI), atan2f(d.x, d.z), b.wer >= 0 ? 1.7f : 1.25f);
+        if (b.art == HT::Bogen) stelle(T_HF_BOLZEN, b.von + d * u, 1.9f * (1 - u) + .8f * u + .3f * sinf(u * PI), atan2f(d.x, d.z), 1.25f);
+        else if (b.art == HT::Eis) stelle(T_ZAPFEN, b.von + d * u, 2.4f * (1 - u) + .7f * u, T * .5f, .6f, 0, {170, 226, 255, 255}, .3f);
+        else stelle(T_HF_KUGEL, b.von + d * u, 2.2f * (1 - u) + .2f * u + 4.4f * sinf(u * PI), T * .2f, b.r > 2.3f ? 1.5f : 1.2f);
     }
     for (auto& g : w.ge)
         if (g.lebt && g.dieb == 6)
@@ -113,19 +126,11 @@ static void hofBoden(const Welt& w) {
                 const Color c = mitA({255, 92, 78, 255}, .85f);
                 for (float z : {-1.f, 1.f}) viereck(o + r * .55f, o + r * .15f, o - r * .5f + q * (z * .62f), o - r * .1f + q * (z * .62f), .13f, c);
             }
-    for (int k = 0; k < HOF_PLAETZE; k++) {
-        const auto& t = h.turm[size_t(k)];
-        if (!t.stufe || t.art != HT::Leim) continue;
-        for (int g = 0; g < HOF_WEGE; g++)
-            if (w.hofLeimReicht(k, g)) {
-                const V2 o = w.hofLeimOrt(k, g);
-                const float r = LEIM_BREIT + (t.stufe > 1 ? .8f : 0), wabert = 1 + .02f * sinf(T * .07f + k);
-                kreis(o, .11f, r * wabert, {112, 206, 112, 255}, .1f, .42f);
-                for (int b = 0; b < 4; b++) {
-                    const float a = b * 1.9f + k, p = fmodf(T * .012f + b * .27f, 1);
-                    kreis(o + V2{cosf(a), sinf(a)} * (r * (.3f + .14f * b)), .12f, .12f + .2f * p, mitA({214, 255, 190, 255}, 1 - p), .06f, .3f);
-                }
-            }
+    for (auto& b : h.bolzen)  // hier schlägt gleich eine Mörserkugel ein
+        if (b.art == HT::Moerser) kreis(b.nach, .12f, b.r * (.35f + .65f * float(b.t) / float(b.flug())), mitA(HF_BUNT[1], .7f), .1f, .16f);
+    if (!h.los && !h.fertig && !h.laeutet) {
+        const bool ruft = h.kiste.empty();
+        kreis(hofGlockeOrt(f), .13f, 1.7f + (ruft ? .12f * sinf(T * .12f) : 0), mitA(GOLDGELB, ruft ? .95f : .35f), .12f, ruft ? .2f : .05f);
     }
     for (int i = 0; i < 4; i++) {  // wer eine Kiste trägt, sieht, wohin sie passt und wie weit der Turm reicht
         const int k = w.hofTraegt(i);
@@ -135,17 +140,16 @@ static void hofBoden(const Welt& w) {
         for (int n = 0; n < HOF_PLAETZE; n++)
             if (const int wie = w.hofPasst(n, art); wie == 0 || wie == 1) kreis(hofPlatzOrt(f, n), .15f, 1.45f + .1f * sinf(T * .15f), wie ? GOLDGELB : WHITE, .16f, .1f);
         if (hier >= 0 && w.hofPasst(hier, art) >= 0) {
-            const float r = art == HT::Armbrust ? 7.6f : art == HT::Trommel ? 4.6f : 0;
-            if (r > 0) kreis(hofPlatzOrt(f, hier), .14f, r, HF_BUNT[int(art)], .12f, .1f);
+            kreis(hofPlatzOrt(f, hier), .14f, hofWeit(art, w.hofPasst(hier, art) == 1 ? 2 : 1), HF_BUNT[int(art)], .12f, .1f);
         }
     }
 }
 static void hofTakt(const Welt& w) {
-    hofKarrenT++;
+    hofKarrenT++, hofSchwingt++;
     for (int k = 0; k < HOF_PLAETZE; k++) hofAlt[size_t(k)]++, hofKick[size_t(k)]++;
     for (auto& s : hofFlug) s.t++;
     hofFlug.erase(std::remove_if(hofFlug.begin(), hofFlug.end(), [](auto& s) { return s.t > 30; }), hofFlug.end());
-    if (w.hofLaeuft() && w.hof.fertig && w.takt % 9 == 0) ringsum(FA::Stern, hofTorteOrt(w.plan.kampf[size_t(w.kampf)].f) + V2{4 * zf() - 2, 4 * zf() - 2}, 3.f, 7, .4f, 34, HF_BUNT[int(zf() * 2.99f)], .07f, .06f);
+    if (w.hofLaeuft() && w.hof.fertig && w.takt % 9 == 0) ringsum(FA::Stern, hofTorteOrt(w.plan.kampf[size_t(w.kampf)].f) + V2{4 * zf() - 2, 4 * zf() - 2}, 3.f, 7, .4f, 34, HF_BUNT[int(zf() * 3.99f)], .07f, .06f);
 }
 static void hofZeile(const Welt& w) {
     const auto& h = w.hof;
@@ -155,8 +159,9 @@ static void hofZeile(const Welt& w) {
     viewText(h.fertig            ? "Die Torte ist gerettet!"
              : w.wellenPause > 0 ? "Unser Hof"
              : dieb              ? viele ? "Haltet den Dieb! Er hat Torte!" : "Halt den Dieb! Er hat Torte!"
-             : h.los             ? viele ? "Beschützt die Torte! Haut auf die Türme, das hilft!" : "Beschütz die Torte! Hau auf die Türme, das hilft!"
-             : h.kiste.empty()   ? "Alles steht! Gleich kommen sie"
+             : h.los             ? viele ? "Beschützt die Torte!" : "Beschütz die Torte!"
+             : h.laeutet         ? "Gleich kommen sie!"
+             : h.kiste.empty()   ? viele ? "Alles steht! Haut auf die Glocke!" : "Alles steht! Hau auf die Glocke!"
                                  : viele ? "Baut Türme! Kisten auf die runden Plätze stellen" : "Bau Türme! Kisten auf die runden Plätze stellen",
              640, 8, 30, WHITE, 1);
 }
@@ -197,10 +202,9 @@ static void hofZeichen(const Welt& w) {
             const int wie = w.hofPasst(n, h.kiste[size_t(k)].art);
             ring(hofPlatzOrt(w.plan.kampf[size_t(w.kampf)].f, n), 2.6f, wie == 0 ? "bauen" : wie == 1 ? "größer!" : wie == 2 ? "tauschen" : "schon groß", 0);
         } else if (const int k2 = w.hofKisteBei(i); k2 >= 0 && hofHob[size_t(i)] < 4)
-            ring(h.kiste[size_t(k2)].pos, 1.7f, "aufheben", 0);
-        else if (h.los && hofHaute[size_t(i)] < 4)
-            for (int n = 0; n < HOF_PLAETZE; n++)
-                if (const V2 o = hofPlatzOrt(w.plan.kampf[size_t(w.kampf)].f, n); h.turm[size_t(n)].stufe && laenge(o - p.pos) < 2.1f) ring(o, 3.2f, "draufhauen!", 1), hofHaute[size_t(i)] += p.z == SZ::Angriff && p.t == 1;
+            ring(h.kiste[size_t(k2)].pos, 1.7f, HF_NAME[int(h.kiste[size_t(k2)].art)], 0);
+        else if (const V2 o = hofGlockeOrt(w.plan.kampf[size_t(w.kampf)].f); !h.los && !h.laeutet && laenge(o - p.pos) < 2.2f)
+            ring(o, 2.6f, h.nochmal ? "wirklich los?" : "los!", 0);
     }
 }
 static bool hofEreignis(const Welt& w, const Ereignis& e) {
@@ -224,7 +228,7 @@ static bool hofEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::HofBaut: {
             hofAlt[size_t(n)] = 0;
-            const Color c = HF_BUNT[std::clamp(int(e.nach.x), 0, 2)];
+            const Color c = HF_BUNT[std::clamp(int(e.nach.x), 0, 3)];
             plus(FA::Ring, o, .2f, 3.f, 24, c);
             ringsum(FA::Staub, o, .2f, 10, .8f, 26, {240, 226, 200, 255}, .07f, .03f);
             ringsum(FA::Stern, o, 1.8f, 9, .45f, 34, e.nach.z > 1.5f ? GOLDGELB : c, .06f, .08f);
@@ -242,19 +246,33 @@ static bool hofEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::HofSchuss:
             hofKick[size_t(n)] = 0;
-            plus(FA::Funke, o + e.nach * .8f, 2.f, .8f, 8, WHITE);
+            if (w.hof.turm[size_t(n)].art == HT::Moerser) ringsum(FA::Staub, o + e.nach * .8f, 2.3f, 7, .5f, 22, {230, 224, 240, 255}, .05f, .05f);
+            else plus(FA::Funke, o + e.nach * .8f, 2.f, .8f, 8, w.hof.turm[size_t(n)].art == HT::Eis ? HF_BUNT[2] : WHITE);
+            break;
+        case EA::HofFeuer:
+            hofKick[size_t(n)] = std::min(hofKick[size_t(n)], 4);
+            for (int k = 0; k < 3; k++) {
+                const float a = zf() * 2 * PI, l = 1.2f + 2.f * zf();
+                plus(FA::Funke, o + V2{cosf(a), sinf(a)} * l, .4f + .6f * zf(), .75f, 16, k ? HF_BUNT[3] : GOLDGELB);
+            }
+            plus(FA::Ring, o, .16f, hofWeit(HT::Feuer, w.hof.turm[size_t(n)].stufe), 14, mitA(HF_BUNT[3], .55f));
             break;
         case EA::HofPlatsch:
-        case EA::HofBumm: {
-            hofKick[size_t(n)] = 0;
-            const Color c = HF_BUNT[e.art == EA::HofBumm ? 2 : 1];
-            if (e.art == EA::HofBumm)
-                plus(FA::Ring, o, .2f, e.nach.x, 18, c), plus(FA::Ring, o, .3f, e.nach.x * .6f, 14, WHITE);
-            else
-                for (int g = 0; g < HOF_WEGE; g++)
-                    if (w.hofLeimReicht(n, g)) ringsum(FA::Staub, w.hofLeimOrt(n, g), .3f, 9, .6f, 24, {150, 236, 140, 255}, .08f, .06f), plus(FA::Ring, w.hofLeimOrt(n, g), .16f, 3.2f, 18, c);
+            plus(FA::Ring, o, .2f, e.wert, 16, HF_BUNT[2]), ringsum(FA::Funke, o, .7f, 8, .35f, 22, {214, 242, 255, 255}, .06f, .04f);
             break;
-        }
+        case EA::HofBumm:
+            plus(FA::Ring, o, .2f, e.wert, 18, GOLDGELB), plus(FA::Ring, o, .3f, e.wert * .6f, 14, WHITE);
+            ringsum(FA::Staub, o, .4f, 9, .9f, 26, {240, 226, 200, 255}, .08f, .05f), ringsum(FA::Funke, o, .6f, 7, .4f, 20, HF_BUNT[3], .1f, .07f);
+            break;
+        case EA::HofNoch:
+            hofSchwingt = 120;
+            if (antwortMensch(w, i)) tasteNein(w, i, 'Y', "Da stehen noch Kisten! Nochmal: trotzdem los");
+            break;
+        case EA::HofLaeutet:
+            hofSchwingt = 0;
+            plus(FA::Ring, o, .3f, 6.f, 30, GOLDGELB), ringsum(FA::Stern, o, 2.4f, 9, .4f, 32, GOLDGELB, .08f, .06f);
+            if (antwortMensch(w, i)) tasteJa(w, i, 'Y', "Los!");
+            break;
         case EA::HofDicker:
             sagtEinmal("Torte!!", o, {255, 170, 130, 255});
             break;

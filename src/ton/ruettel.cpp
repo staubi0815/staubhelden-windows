@@ -136,9 +136,10 @@ void takt(const Welt& w) {
                 if (e.nach.x < 3.5f) dort(e.pos, .05f, .2f, 5);
                 break;
             case EA::HofBaut: dort(e.pos, .22f, .16f, 7); break;
+            case EA::HofLaeutet: alle(.2f, .3f, 12); break;
             case EA::HofVoll: nur(e.wert, .12f, .04f, 5); break;
             case EA::HofBumm:
-                if (e.nach.z > .5f) dort(e.pos, .32f, .12f, 8);
+                dort(e.pos, .14f, .06f, 5);
                 break;
             case EA::KrFalsch: nur(e.nach.x, .3f, .1f, 9); break;
             case EA::LzKracht: alle(.45f, .3f, 16); break;

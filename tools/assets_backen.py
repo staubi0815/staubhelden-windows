@@ -2009,7 +2009,7 @@ def orgel():
     bau('og_blatt', [kasten((0, 0, 0), (.36, .46, .012), (255, 252, 240))] + [kasten((0, .3 - k * .12, .016), (.28, .012, .004), S3) for k in range(5)] + [ei((-.14 + k * .15, .06 + .09 * (k % 2), .022), (.055, .042, .01), DU, 6) for k in range(3)])
 
 def hof():
-    """4-3: Torte, Bauplätze, Turmkisten, drei Türme, Tor und Lampions"""
+    """4-3: Torte, Bauplätze, Turmkisten, vier Türme, Tor und Lampions"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
     S1, S2, S3, GO, GD, WE, DU = (150, 146, 168), (184, 180, 200), (118, 114, 138), (250, 204, 84), (206, 150, 56), (252, 248, 240), (58, 46, 80)
     H1, H2, H3 = (186, 128, 78), (152, 100, 62), (214, 160, 104)
@@ -2040,10 +2040,11 @@ def hof():
     def bild(art, m, r, achse):  # achse 0: vorn, 1: oben
         def d(L): return L if not achse else [([np.array((q[0], q[2], -q[1])) for q in P], [(n[0], n[2], -n[1]) for n in N], C) for P, N, C in L]
         if art == 0: L = [kasten((0, -.05, 0), (.05, .22, .03), WE), kasten((-.09, .13, 0), (.13, .045, .03), WE, 0), kasten((.09, .13, 0), (.13, .045, .03), WE, 0), kugel((0, .24, 0), .09, WE, 1, 6)]
-        if art == 1: L = [ei((0, -.06, 0), (.17, .17, .05), WE, 10), ei((0, .1, 0), (.09, .2, .045), WE, 8)]
-        if art == 2: L = [([np.array((q[0], q[2], q[1])) for q in P], [(n[0], n[2], n[1]) for n in N], C) for P, N, C in ring(0, .2, .035, WE, 12)] + [ei((0, 0, 0), (.09, .09, .05), WE, 8)]
+        if art == 1: L = [kugel((0, -.04, 0), .19, (70, 62, 92), 1, 12), kasten((.1, .17, 0), (.03, .07, .03), WE), kugel((.12, .27, 0), .07, (255, 190, 80), 1, 7)]
+        if art == 2: L = [([np.array((q[0] * math.cos(a) - q[1] * math.sin(a), q[0] * math.sin(a) + q[1] * math.cos(a), q[2])) for q in P], [(n[0] * math.cos(a) - n[1] * math.sin(a), n[0] * math.sin(a) + n[1] * math.cos(a), n[2]) for n in N], C) for a in (0, math.pi / 3, 2 * math.pi / 3) for P, N, C in [kasten((0, 0, 0), (.27, .035, .03), WE)]] + [kugel((0, 0, 0), .07, WE, 1, 7)]
+        if art == 3: L = [ei((0, -.06, 0), (.17, .17, .05), WE, 10), ei((0, .1, 0), (.09, .2, .045), WE, 8), ei((0, -.09, .03), (.08, .1, .04), (255, 150, 60), 8)]
         L = d(L); return [([q + np.array(m) for q in P], N, C) for P, N, C in L]
-    for art, f in enumerate((ROT, GRUEN, GELB)):
+    for art, f in enumerate((GRUEN, (156, 132, 214), (104, 188, 240), (246, 130, 62))):
         dk = tuple(int(q * .78) for q in f)
         L = [kasten((0, .46, 0), (.44, .44, .44), f)] + [kasten((sx * .43, .46, sz * .43), (.07, .48, .07), H2) for sx in (-1, 1) for sz in (-1, 1)]
         L += [kasten((0, y, s * .44), (.46, .055, .05), H1) for y in (.06, .88) for s in (-1, 1)] + [kasten((s * .44, y, 0), (.05, .055, .46), H1) for y in (.06, .88) for s in (-1, 1)]
@@ -2053,11 +2054,16 @@ def hof():
         bau(f'hf_turm_{art}', [scheibe(0, .34, .82, .74, S1, S2, 10), scheibe(.34, .86, .6, .54, H1, None, 10), scheibe(1.2, .12, .72, .72, H3, H1, 14), scheibe(.7, .16, .615, .6, f, None, 10), scheibe(.4, .08, .62, .61, GD, None, 10)] + [kasten((math.cos(a) * .66, 1.38, math.sin(a) * .66), (.07, .1, .07), H2) for a in [k * math.pi / 4 for k in range(8)]])
     # Armbrust auf dem Drehkranz, zielt nach +z
     bau('hf_armbrust', [scheibe(0, .16, .3, .24, S3, GD, 12), kasten((0, .3, .08), (.11, .1, .72), H2), kasten((0, .42, .12), (.04, .03, .66), H3)] + [ast((s * .1, .34, .62), (s * .62, .34, .5), .08, .06, ROT, 7) for s in (-1, 1)] + [ast((s * .62, .34, .5), (s * .82, .34, .24), .06, .045, ROT, 7) for s in (-1, 1)] + [ast((s * .82, .34, .24), (0, .42, -.12), .018, .018, WE, 4) for s in (-1, 1)] + [ast((0, .46, -.1), (0, .46, .82), .035, .03, WE, 6), kugel((0, .46, .86), .08, GO, 1, 7), kasten((0, .3, -.72), (.2, .05, .06), GD)])
-    # Leimtopf: Kessel mit grünem Leim, der über den Rand läuft
-    bau('hf_topf', [ei((0, .42, 0), (.56, .44, .56), S3, 14), scheibe(.66, .12, .5, .54, (96, 92, 118), GRUEN, 18), scheibe(.77, .03, .46, .44, (140, 226, 128), (150, 234, 140), 18), ei((.2, .82, .1), (.13, .08, .13), (176, 246, 160), 8), ei((-.16, .81, -.12), (.09, .06, .09), (176, 246, 160), 7), ei((.1, .56, .5), (.12, .24, .08), (140, 226, 128), 8), ei((-.34, .6, .4), (.09, .17, .08), (140, 226, 128), 8), ei((.5, .6, -.1), (.08, .2, .1), (140, 226, 128), 8), ast((-.1, .8, 0), (-.46, 1.32, -.1), .045, .05, H3, 6)])
-    # Trommel mit zwei Schlägeln
-    bau('hf_trommel', [scheibe(0, .72, .56, .6, GELB, None, 16), scheibe(.72, .03, .6, .58, (236, 206, 160), (236, 206, 160), 18), scheibe(.64, .09, .63, .63, ROT, None, 18), scheibe(0, .08, .62, .62, ROT, None, 18)] + [ast((math.cos(a) * .61, .08 if k % 2 else .66, math.sin(a) * .61), (math.cos(a + math.pi / 6) * .61, .66 if k % 2 else .08, math.sin(a + math.pi / 6) * .61), .022, .022, WE, 4) for k, a in [(k, k * math.pi / 6) for k in range(12)]])
-    bau('hf_schlaegel', [ast((0, 0, 0), (0, .06, .62), .04, .035, H3, 6), kugel((0, .06, .68), .13, (84, 126, 214), 1, 8)])
+    # Mörser: dickes kurzes Rohr, liegt um den Nullpunkt gekippt und zielt nach +z
+    def schraeg(L, w): c, e = math.cos(w), math.sin(w); return [([np.array((q[0], q[1] * c - q[2] * e, q[1] * e + q[2] * c)) for q in P], [(n[0], n[1] * c - n[2] * e, n[1] * e + n[2] * c) for n in N], C) for P, N, C in L]
+    EI, EH = (92, 86, 118), (132, 124, 164)
+    bau('hf_moerser', [kasten((s * .5, .26, 0), (.09, .3, .34), H2) for s in (-1, 1)] + schraeg([scheibe(-.12, .2, .34, .44, EI, None, 16), scheibe(.08, .62, .44, .5, EI, None, 16), scheibe(.66, .14, .56, .54, EH, (34, 26, 44), 18), scheibe(.3, .08, .5, .5, GO, None, 18), scheibe(.795, .02, .42, .4, (30, 22, 40), (30, 22, 40), 16)], .62))
+    bau('hf_kugel', [kugel((0, 0, 0), .26, (64, 56, 84), 1, 14), kugel((.09, .1, .14), .07, (120, 112, 150), 1, 6), ast((0, .22, 0), (.05, .36, 0), .035, .03, H3, 6), kugel((.06, .39, 0), .08, (255, 196, 84), 1, 7)])
+    # Eis: großer Kristall mit kleinen ringsum
+    def kristall(m, r, h, f, g): return [([np.array(q) for q in P], N, C) for P, N, C in [scheibe(m[1], h * .62, r * .72, r, f, None, 6, 1, (m[0], 0, m[2])), scheibe(m[1] + h * .62, h * .38, r, .01, g, None, 6, 1, (m[0], 0, m[2]))]]
+    bau('hf_eis', kristall((0, .02, 0), .34, 1.25, (120, 200, 248), (206, 240, 255)) + [t for k in range(5) for t in kristall((math.cos(k * 1.257) * .42, 0, math.sin(k * 1.257) * .42), .15, .46 + .12 * (k % 2), (150, 216, 252), (226, 247, 255))])
+    # Feuer: Schale auf Drachenfüßen, die Flamme malt das Spiel
+    bau('hf_feuer', [scheibe(0, .14, .3, .24, GD, None, 12), scheibe(.14, .34, .26, .6, (120, 84, 92), None, 16), scheibe(.46, .1, .64, .64, GO, (90, 40, 40), 18), scheibe(.565, .02, .5, .5, (255, 150, 60), (255, 190, 90), 16)] + [zacken((math.cos(a) * .62, .5, math.sin(a) * .62), .1, .26, .05, GO) for a in [k * math.pi / 3 for k in range(6)]])
     # Krone für große Türme
     bau('hf_krone', ring(0, .7, .06, GO, 16) + [zacken((math.cos(a) * .72, .16, math.sin(a) * .72), .2, .45, .05, GO) for a in [k * math.pi / 3 for k in range(6)]])
     bau('hf_bolzen', [ast((0, 0, -.42), (0, 0, .36), .05, .045, H3, 6), kugel((0, 0, .42), .1, GO, 1, 7), kasten((0, 0, -.4), (.12, .02, .1), ROT), kasten((0, 0, -.4), (.02, .12, .1), ROT)])

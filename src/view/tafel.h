@@ -106,7 +106,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
         {"Unser Hof!",
          "Beschützt die Torte!",
          {{"Y", "Kiste aufheben und auf einen runden Platz stellen"},
-          {"A", "Auf einen Turm hauen: Er hilft sofort"},
+          {"A", "Alles steht? An die Glocke hauen, dann kommen sie"},
           {"", "Wer Torte klaut, muss gefangen werden"}}},
         {"Die Riesenarmbrust!",
          "Beschützt die Mauer!",

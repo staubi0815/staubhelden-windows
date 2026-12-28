@@ -3563,10 +3563,19 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Schuss, .35f, 1.1f);
                 break;
             case EA::HofPlatsch:
-                s(K::Platsch, .7f), s(K::Blubber, .4f);
+                s(K::Kling, .22f, 1.5f);
                 break;
             case EA::HofBumm:
-                s(K::FellGross, e.nach.z > 0 ? 1.f : .7f, .8f), s(K::Wucht, .3f);
+                s(K::Wucht, .55f, .9f), s(K::FellGross, .35f, .7f);
+                break;
+            case EA::HofFeuer:
+                if (w.takt % 4 == 0) s(K::Fauchen, .14f, 1.3f);
+                break;
+            case EA::HofNoch:
+                s(K::Glocke, .35f, .8f), s(K::Frage, .5f);
+                break;
+            case EA::HofLaeutet:
+                ton::spiel(K::Glocke, .9f);
                 break;
             case EA::HofKlonk:
                 s(K::Klonk, .35f, 1.2f);

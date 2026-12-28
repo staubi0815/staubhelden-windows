@@ -53,7 +53,7 @@ static void angriffe() {
             int weh = 0, t = 0, lag = 0;
             V2 steh = x.feldMitte() + V2{1.5f, 3.f};
             x.sp[0].pos = steh;
-            for (int k = 0; k < 4 && !weh; k++) {
+            for (int k = 0; k < 12 && !weh; k++) {  // auf Leicht tut nur etwa jeder zweite Treffer weh
                 for (int q = 0; q < 30; q++) x.boss.z = BZ::Luecke, x.boss.t = 0, x.sp[0].pos = steh, x.tick(NIX);
                 x.bossTest(a);
                 for (t = 0; t < 1800 && x.boss.z == BZ::Angriff; t++) {

@@ -990,13 +990,13 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (krLaeuft() && p.z != SZ::Blase && krHeld(i, neuA)) {  // A schlägt den Kristall an, gekämpft wird hier nicht
         neuA = losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }
-    if (hofLaeuft()) {  // Kisten tragen, Türme hauen. Gekämpft wird wie sonst auch
+    if (hofLaeuft()) {  // Kisten tragen, an die Glocke hauen. Gekämpft wird wie sonst auch
         const bool trug = hofTraegt(i) >= 0;
         if (hofHeld(i, neuA, neuY) || trug) {
             neuA = losA = neuS = neuB = neuR = e.angriff = e.spezial = e.abwehr = false;
             if (blaseBei(i) < 0) neuY = e.sprung = false;
-        } else if (neuA && p.z != SZ::Blase)
-            hofSchlag(i);
+        } else if (neuA && p.z != SZ::Blase && hofGlocke(i))
+            neuA = losA = e.angriff = false;
     }
     if (suLaeuft()) {  // Zutaten tragen und werfen, rühren, Mäuse verscheuchen
         const bool trug = suppe.traegt[size_t(i)] >= 0;

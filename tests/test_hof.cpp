@@ -1,4 +1,4 @@
-// „Unser Hof" aus 4-3: Kisten tragen, Türme bauen, vergrößern und tauschen, Tortendiebe, Leim, Trommel, Neustart, Computerspieler.
+// „Unser Hof" aus 4-3: Kisten tragen, Türme bauen, vergrößern und tauschen, Tortendiebe, die vier Geschütze, Glocke, Neustart, Computerspieler.
 // Aufruf: test_hof [Runden]. Gibt die Dauer je Stufe und Spielerzahl aus
 #include <algorithm>
 #include <cmath>
@@ -65,7 +65,7 @@ int main(int c, char** v) {
     puts("Wege: Alle führen vom Tor zur Torte, und jeder Punkt darauf wird wiedergefunden");
     {
         Welt x = neu(1, Stufe::Mittel);
-        PRUEFE(x.hofLaeuft() && x.spiel.runde == 1 && x.hof.kiste.size() == 2, "startet nicht richtig: %zu Kisten", x.hof.kiste.size());
+        PRUEFE(x.hofLaeuft() && x.spiel.runde == 1 && x.hof.kiste.size() == 4, "startet nicht richtig: %zu Kisten", x.hof.kiste.size());
         for (int w = 0; w < HOF_WEGE; w++) {
             for (float s = 0; s < hofWegLang(w); s += .5f) {
                 const float q = hofWegBei(feld(x), w, hofWegOrt(feld(x), w, s));
@@ -79,28 +79,41 @@ int main(int c, char** v) {
     puts("Bauen: aufheben, hinstellen, größer machen, tauschen. Wer getroffen wird, lässt fallen");
     {
         Welt x = neu(1, Stufe::Mittel);
-        PRUEFE(baue(x, 0, HT::Armbrust, 0) && x.hof.kiste.size() == 1, "kein Turm");
-        PRUEFE(baue(x, 0, HT::Armbrust, 0) && x.hof.turm[0].stufe == 2 && x.hof.kiste.empty(), "wird nicht größer");
-        PRUEFE(!baue(x, 0, HT::Leim, 0) && x.hofTraegt(0) >= 0 && x.hof.turm[0].stufe == 2, "ein großer Turm bleibt");
-        PRUEFE(baue(x, 0, HT::Leim, 1) && x.hof.kiste.empty(), "zweiter Platz geht nicht");
-        PRUEFE(baue(x, 0, HT::Trommel, 1), "tauschen geht nicht");
-        PRUEFE(x.hofTraegt(0) >= 0 && x.hof.kiste[0].art == HT::Leim, "der alte Turm ist verloren");
-        x.sp[0].pos = x.feldMitte() + V2{0, 8};
+        x.hof.kiste.resize(2), x.hof.kiste[0].art = x.hof.kiste[1].art = HT::Bogen;
+        PRUEFE(baue(x, 0, HT::Bogen, 0) && x.hof.kiste.size() == 1, "kein Turm");
+        PRUEFE(baue(x, 0, HT::Bogen, 0) && x.hof.turm[0].stufe == 2 && x.hof.kiste.empty(), "wird nicht größer");
+        PRUEFE(!baue(x, 0, HT::Eis, 0) && x.hofTraegt(0) >= 0 && x.hof.turm[0].stufe == 2, "ein großer Turm bleibt");
+        PRUEFE(baue(x, 0, HT::Eis, 1) && x.hof.kiste.empty(), "zweiter Platz geht nicht");
+        PRUEFE(baue(x, 0, HT::Feuer, 1), "tauschen geht nicht");
+        PRUEFE(x.hofTraegt(0) >= 0 && x.hof.kiste[0].art == HT::Eis, "der alte Turm ist verloren");
+        x.sp[0].pos = {feld(x).a.x + 9, feld(x).mitte().z + 9};
         tippe(x, 0, false);
         PRUEFE(x.hofTraegt(0) >= 0, "A wirft die Kiste weg");
         tippe(x, 0, true);
         PRUEFE(x.hofTraegt(0) < 0 && x.hof.kiste.size() == 1, "Y stellt sie nicht ab");
     }
-    puts("Los geht es, wenn alles steht, spätestens nach der Bauzeit");
-    {
+    puts("Los geht es mit der Glocke. Stehen noch Kisten da, erst beim zweiten Schlag. Ohne Glocke nach einer Weile auch");
+    for (bool y : {true, false}) {
         Welt x = neu(1, Stufe::Mittel);
-        baue(x, 0, HT::Armbrust, 0), baue(x, 0, HT::Armbrust, 1);
+        x.sp[0].pos = hofGlockeOrt(feld(x)) + V2{0, 1.8f}, x.sp[0].blick = {0, -1};
+        tippe(x, 0, y);
+        PRUEFE(!x.hof.laeutet && x.hof.nochmal > 0, "läutet, obwohl noch Kisten da sind");
+        x.hof.kiste.clear(), x.hof.nochmal = 0;
+        tippe(x, 0, y);
+        PRUEFE(x.hof.laeutet, "läutet nicht mit %s", y ? "Y" : "A");
         int t = 0;
         for (; t < 60 * TAKT && !x.hof.los; t++) x.tick(NIX);
-        PRUEFE(t < 4 * TAKT && t > TAKT, "alles steht, los nach %d Takten", t);
+        PRUEFE(t < 2 * TAKT, "nach der Glocke los nach %d Takten", t);
+    }
+    {
+        Welt x = neu(1, Stufe::Mittel);
+        x.hof.kiste.clear();
+        int t = 0;
+        for (; t < 60 * TAKT && !x.hof.los; t++) x.tick(NIX);
+        PRUEFE(t > 13 * TAKT && t < 17 * TAKT, "alles steht, keiner läutet, los nach %d Takten", t);
         Welt y = neu(1, Stufe::Leicht);
-        for (t = 0; t < 60 * TAKT && !y.hof.los; t++) y.tick(NIX);
-        PRUEFE(t > 30 * TAKT && t < 36 * TAKT, "nichts steht, los nach %d Takten", t);
+        for (t = 0; t < 120 * TAKT && !y.hof.los; t++) y.tick(NIX);
+        PRUEFE(t > 80 * TAKT && t < 92 * TAKT, "nichts steht, los nach %d Takten", t);
     }
     puts("Ein Dieb nimmt ein Stück, wird gefangen und das Stück ist wieder da. Entwischt er, ist es fort");
     for (bool fangen : {true, false}) {
@@ -117,27 +130,37 @@ int main(int c, char** v) {
         }
         PRUEFE(klaut == 1 && (fangen ? heim && !fort && x.hof.torte == voll : fort == 1 && x.hof.torte == voll - 1), "fangen %d: %d geklaut, %d heim, %d fort, %d von %d", fangen, klaut, heim, fort, x.hof.torte, voll);
     }
-    puts("Türme: Die Armbrust trifft, der Leim bremst, die Trommel stößt zurück");
+    puts("Türme schießen von selbst: Bogen, Mörser und Feuer tun weh, das Eis macht langsam");
     {
-        float weit[4]{};
-        int leben[4]{};
-        for (int was = 0; was < 4; was++) {  // 0: kein Turm
+        float weit[5]{};
+        int leben[5]{};
+        for (int was = 0; was < 5; was++) {  // 0: kein Turm
             Welt x = neu(1, Stufe::Mittel);
+            x.hof.kiste.clear();
             x.hof.los = 1, x.hof.gast.resize(1), x.hof.gast[0] = {0, 1, Art::Krieger, false};
             if (was)
-                for (int k : {0, 1}) x.hof.turm[size_t(k)].stufe = 1, x.hof.turm[size_t(k)].art = HT(was - 1);
+                for (int k : {2, 3}) x.hof.turm[size_t(k)].stufe = 1, x.hof.turm[size_t(k)].art = HT(was - 1);
             x.sp[0].pos = x.feldMitte() + V2{0, 10};
-            for (int t = 0; t < 10 * TAKT; t++) x.tick(NIX);
+            for (int t = 0; t < 7 * TAKT; t++) x.tick(NIX);
             for (auto& g : x.ge)
                 if (g.lebt && g.dieb >= 5) weit[was] = hofWegBei(feld(x), g.jagt, g.pos), leben[was] = g.leben;
         }
-        printf("  nach 10 s ohne, Armbrust, Leim, Trommel: %.1f %.1f %.1f %.1f m, Leben %d %d %d %d\n", weit[0], weit[1], weit[2], weit[3], leben[0], leben[1], leben[2], leben[3]);
-        PRUEFE(leben[1] < leben[0] && weit[2] < weit[0] - 1 && weit[3] < weit[0] - 1, "ein Turm wirkt nicht");
+        printf("  nach 7 s ohne, Bogen, Mörser, Eis, Feuer: %.1f %.1f %.1f %.1f %.1f m, Leben %d %d %d %d %d\n", weit[0], weit[1], weit[2], weit[3], weit[4], leben[0], leben[1], leben[2], leben[3], leben[4]);
+        PRUEFE(leben[1] < leben[0] && leben[2] < leben[0] && leben[4] < leben[0] && weit[3] < weit[0] - 1, "ein Turm wirkt nicht");
+    }
+    for (int k = 0; k < HOF_PLAETZE; k++) {  // jeder Turm auf jedem Platz erreicht mindestens einen Weg
+        Welt x = neu(1, Stufe::Mittel);
+        for (HT a : {HT::Bogen, HT::Moerser, HT::Eis, HT::Feuer}) {
+            float nah = 1e9f;
+            for (int w = 0; w < HOF_WEGE; w++)
+                for (float q = 0; q < hofWegLang(w); q += .5f) nah = std::min(nah, laenge(hofWegOrt(feld(x), w, q) - hofPlatzOrt(feld(x), k)));
+            PRUEFE(nah < hofWeit(a, 1) - .3f, "Platz %d, Turm %d reicht nicht bis zum Weg: %.1f", k, int(a), nah);
+        }
     }
     puts("Ist die Torte weg, beginnt die Runde neu, mit denselben Türmen und mehr Stücken");
     {
         Welt x = neu(2, Stufe::Mittel);
-        baue(x, 0, HT::Armbrust, 0), baue(x, 0, HT::Armbrust, 1);
+        baue(x, 0, HT::Bogen, 0), baue(x, 0, HT::Bogen, 1);
         x.haltepunkt = 1, x.hof.vorher = x.hof.turm, x.hof.torte = 0, x.hof.los = 1;
         const int voll = x.hof.voll;
         for (int t = 0; t < 8 * TAKT && (x.hof.torte == 0 || x.wellenPause > 0); t++) x.tick(NIX);
@@ -146,7 +169,7 @@ int main(int c, char** v) {
     {  // Ohne einen einzigen Turm gewinnt auch auf Leicht niemand
         Welt x = neu(1, Stufe::Leicht);
         int neu_ = 0;
-        for (int t = 0; t < 400 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX), neu_ += zahl(x, EA::Neustart);
+        for (int t = 0; t < 700 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX), neu_ += zahl(x, EA::Neustart);
         PRUEFE(x.spiel.art == SA::Hof && neu_ >= 1, "Nichtstun gewinnt, %d Neustarts", neu_);
     }
     {  // A mit einer Kiste abseits der Bauplätze: Klonk, die Kiste bleibt in der Hand
@@ -160,9 +183,9 @@ int main(int c, char** v) {
     }
     for (uint32_t saat = 1; saat < 5; saat++) {  // Danach tut keiner etwas: An der leeren Torte darf sich nichts stauen
         Welt x = neu(1, Stufe::Leicht, saat);
-        x.hof.turm[5].stufe = 1, x.hof.turm[5].art = HT::Leim;
+        x.hof.turm[5].stufe = 1, x.hof.turm[5].art = HT::Eis;
         int t = 0;
-        for (; t < 600 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX);
+        for (; t < 1200 * TAKT && x.spiel.art == SA::Hof; t++) x.tick(NIX);
         PRUEFE(x.spiel.art != SA::Hof, "Saat %u: hängt in Runde %d, Torte %d", saat, x.spiel.runde, x.hof.torte);
     }
     for (int h = 0; h < 3; h++) {  // Y mitten im Schlag oder in der Rolle hebt danach auf, statt wegzurollen
@@ -181,7 +204,7 @@ int main(int c, char** v) {
         Welt x = neu(2, Stufe::Mittel);
         x.sp[1].computer = true;
         x.sp[0].pos = x.hof.kiste[0].pos + V2{1.5f, 0};
-        for (int t = 0; t < 27 * TAKT; t++) {
+        for (int t = 0; t < 60 * TAKT && !x.hof.kiste.empty(); t++) {
             std::array<Eingabe, 4> e{};
             e[1] = computerspieler(x, 1, .6f);
             x.tick(e);

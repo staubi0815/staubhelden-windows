@@ -1028,8 +1028,9 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         }
         if (w.spiel.art == SA::Hof && w.kampf >= 0) {
             const auto& h = w.hof;
-            static int legt = 0, schlag = 0, platsch = 0, bumm = 0;
+            static int legt = 0, schlag = 0, platsch = 0, bumm = 0, feuer = 0;
             for (auto& q : w.ereignisse) {
+                if (q.art == EA::HofFeuer) feuer = w.takt;
                 if (q.art == EA::HofBaut) legt = w.takt;
                 if (q.art == EA::HofSchuss) schlag = w.takt;
                 if (q.art == EA::HofPlatsch) platsch = w.takt;
@@ -1049,7 +1050,9 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(404, "p4-steht", legt && w.takt == legt + 14);
             mach(405, "p5-welle1", r == 1 && h.los && h.t == 330);
             mach(406, "p6-schuss", schlag && w.takt == schlag + 5 && r == 2);
-            mach(407, "p7-leim", platsch && w.takt == platsch + 10);
+            mach(407, "p7-eis", platsch && w.takt == platsch + 8 && r > 1);
+            mach(413, "p13-glocke", h.laeutet == 20);
+            mach(414, "p14-feuer", feuer && w.takt == feuer + 5 && r > 1);
             mach(408, "p8-bumm", bumm && w.takt == bumm + 8);
             for (auto& g : w.ge) mach(409, "p9-dieb", g.lebt && g.dieb == 6 && laenge(g.pos - hofTorteOrt(w.plan.kampf[size_t(w.kampf)].f)) > 4);
             mach(410, "p10-wege3", r == 3 && !h.los && h.t == 200);

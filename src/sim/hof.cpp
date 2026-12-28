@@ -1,24 +1,33 @@
 // 4-3 „Unser Hof": Türme bauen und die Torte beschützen. Vor jeder der vier Wellen bringt ein Karren Turmkisten. Mit Y aufheben, auf
-// einen runden Bauplatz stellen, schon steht der Turm: Die Armbrust schießt, der Leimtopf macht langsam, die Trommel stößt zurück.
-// Dieselbe Kiste noch einmal macht ihn größer. Haut ein Held auf einen Turm, arbeitet er sofort und kräftiger. Die Gegner wollen nur
-// Torte: Wer ein Stück hat, läuft damit denselben Weg zurück. Wer ihn fängt, bekommt es wieder
+// einen runden Bauplatz stellen, schon steht der Turm und schießt von selbst: Bogen (einer nach dem anderen), Mörser (langsam, knallt mitten
+// ins Gedränge), Eis (macht langsam) und Feuer (kurz, aber alle ringsum). Dieselbe Kiste noch einmal macht ihn größer. Steht alles, haut
+// jemand auf die Glocke, und es geht los. Die Gegner wollen nur Torte: Wer ein Stück hat, läuft damit denselben Weg zurück. Wer ihn fängt,
+// bekommt es wieder. (Wunsch vom 28.12.2026: Türme schießen allein, klassische Geschütze, mehr Plätze, mehr Gegner, ein Los-Knopf)
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
-constexpr int STUECKE[STUFEN] = {10, 8, 7, 6}, BAUZEIT[STUFEN] = {35 * TAKT, 28 * TAKT, 24 * TAKT, 20 * TAKT};
+constexpr int STUECKE[STUFEN] = {12, 10, 8, 7}, BAUZEIT[STUFEN] = {90 * TAKT, 75 * TAKT, 60 * TAKT, 45 * TAKT};
 constexpr float EILIG[STUFEN] = {.85f, 1.1f, 1.25f, 1.4f};
 constexpr float ZAHL[STUFEN] = {.7f, 1, 1.25f, 1.5f}, MEHR[4] = {.75f, 1.05f, 1.85f, 2.5f};
-constexpr float SCHUSS_WEIT = 7.6f, TROMMEL_STOSS = 4.6f, NAH = 2.1f;
-constexpr int LAUTE = 75, WARTET = 45;  // vor dem Los läutet die Glocke. So lange hört ein Turm nicht auf den nächsten Schlag
+constexpr float NAH = 2.1f, GLOCKE_NAH = 2.2f, MOERSER_AB = 2.4f;  // näher heran schießt der Mörser nicht
+constexpr int LAUTE = 75, STEHT = 15 * TAKT, NOCHMAL = 5 * TAKT;  // vor dem Los läutet die Glocke. Steht alles, geht es nach STEHT auch ohne sie los. NOCHMAL: Stehen noch Kisten da, zählt erst der zweite Schlag
+constexpr int LAEDT[4] = {42, 165, 95, 13};                       // Takte zwischen zwei Schüssen je Turm
+constexpr float TURMKRAFT[4][2] = {{.23f, .39f}, {.49f, .75f}, {.08f, .13f}, {.049f, .085f}};  // Schaden, 1 ist ein ganzer Knochling. klein, groß
 static const V2 WEG[HOF_WEGE][5] = {{{33, -7.4f}, {20.5f, -7.4f}, {13, -3.4f}, {8.4f, 0}, {5.6f, 0}},
                                     {{33, 0}, {20.5f, 0}, {13, 0}, {8.4f, 0}, {5.6f, 0}},
                                     {{33, 7.4f}, {20.5f, 7.4f}, {13, 3.4f}, {8.4f, 0}, {5.6f, 0}}};
-static const V2 PLATZ[HOF_PLAETZE] = {{17.2f, -2.8f}, {17.2f, 2.8f}, {25, -3.7f}, {25, 3.7f}, {11.4f, -6.6f}, {11.4f, 6.6f}};
+static const V2 PLATZ[HOF_PLAETZE] = {{17.2f, -2.8f}, {17.2f, 2.8f}, {21.3f, -3.7f}, {21.3f, 3.7f}, {25.3f, -3.7f}, {25.3f, 3.7f}, {11.4f, -6.6f}, {11.4f, 6.6f}, {29.3f, -3.7f}, {29.3f, 3.7f}, {16, -8.9f}, {16, 8.9f}};
 static V2 rel(const Flaeche& f, V2 o) { return {f.a.x + o.x, f.mitte().z + o.z}; }
 V2 hofTorteOrt(const Flaeche& f) { return rel(f, {4, 0}); }
+V2 hofGlockeOrt(const Flaeche& f) { return rel(f, {6.4f, -7.2f}); }
+float hofWeit(HT a, int stufe) {  // so weit reicht der Turm
+    constexpr float W[4] = {8, 10.5f, 6.8f, 4.6f};
+    return W[int(a)] + (stufe > 1 ? .8f : 0.f);
+}
+float hofKnall(int stufe) { return stufe > 1 ? 2.6f : 2.1f; }
 V2 hofPlatzOrt(const Flaeche& f, int k) { return rel(f, PLATZ[k]); }
-V2 hofKisteOrt(const Flaeche& f, int k) { return rel(f, k < 4 ? V2{2.4f + 1.9f * float(k), 6.7f} : V2{2.4f + 1.9f * float(k - 4), 8.6f}); }
+V2 hofKisteOrt(const Flaeche& f, int k) { return rel(f, k < 4 ? V2{2.4f + 1.9f * float(k), 6.4f} : k < 8 ? V2{2.4f + 1.9f * float(k - 4), 8.1f} : V2{2.4f + 1.9f * float(k - 8), 9.8f}); }
 float hofWegLang(int weg) {
     float l = 0;
     for (int k = 0; k < 4; k++) l += laenge(WEG[weg][k + 1] - WEG[weg][k]);
@@ -50,8 +59,11 @@ int Welt::hofTraegt(int i) const {
             if (hof.kiste[k].wer == i) return int(k);
     return -1;
 }
-int Welt::hofBauzeit() const { return hof.los ? 0 : std::max(0, BAUZEIT[int(stufe)] - hof.t); }
-float Welt::hofBauRest() const { return float(hofBauzeit()) / float(BAUZEIT[int(stufe)]); }
+int Welt::hofBauzeit() const {
+    const int rest = std::max(0, BAUZEIT[int(stufe)] - hof.t);
+    return hof.los ? 0 : hof.kiste.empty() ? std::min(rest, std::max(0, STEHT - hof.bereit)) : rest;
+}
+float Welt::hofBauRest() const { return float(hofBauzeit()) / float(hof.kiste.empty() ? STEHT : BAUZEIT[int(stufe)]); }
 int Welt::hofKisteBei(int i) const {  // welche er jetzt aufheben könnte
     int b = -1;
     float nah = 1.8f;
@@ -75,26 +87,27 @@ int Welt::hofPlatzBei(V2 p) const {
 void Welt::hofRunde() {  // Karren, Wege und Gästeliste für diese Runde
     auto& h = hof;
     const int r = spiel.runde - 1, n = spielerzahl(), st = int(stufe);
-    static const HT BRINGT[4][3] = {{HT::Armbrust, HT::Armbrust, HT::Leim}, {HT::Leim, HT::Armbrust, HT::Trommel}, {HT::Trommel, HT::Armbrust, HT::Leim}, {HT::Leim, HT::Trommel, HT::Trommel}};
+    constexpr HT B = HT::Bogen, M = HT::Moerser, E = HT::Eis, F = HT::Feuer;  // von jeder Art gerade viele: So geht am Ende alles auf
+    static const HT BRINGT[4][6] = {{B, F, E, B, M, F}, {M, B, F, E, B, M}, {E, M, B, F, E, B}, {F, M, B, E, M, F}};
     h.vorher = h.turm, h.kisteVorher = h.kiste;
-    for (int k = 0; k < (n > 2 ? 3 : 2); k++) {  // von jeder Art gerade viele: So geht am Ende alles auf
+    for (int k = 0; k < std::min(6, 3 + n); k++) {
         HofKiste q;
         q.art = BRINGT[r][k];
-        for (int o = 0; o < 9; o++) {  // der erste Stellplatz, an dem noch nichts steht
+        for (int o = 0; o < 12; o++) {  // der erste Stellplatz, an dem noch nichts steht
             q.pos = hofKisteOrt(plan.kampf[size_t(kampf)].f, o);
             if (std::none_of(h.kiste.begin(), h.kiste.end(), [&](auto& a) { return laenge(a.pos - q.pos) < 1; })) break;
         }
         h.kiste.push_back(q);
     }
     h.wege = r == 0 ? 2 : r == 1 ? (h.saat & 1 ? 3 : 6) : n == 1 ? 5 : 7;
-    h.t = h.los = 0, h.gast.clear();
+    h.t = h.los = h.nochmal = 0, h.gast.clear();
     std::vector<int> offen;
     for (int k = 0; k < HOF_WEGE; k++)
         if (h.wege >> k & 1) offen.push_back(k);
-    const float viel[4] = {12, 20, 28, 26};
+    const float viel[4] = {28, 50, 68, 80};
     const int wie = std::max(3, int(std::lround(viel[r] * ZAHL[st] * MEHR[n - 1] * (hart() ? 1.f : std::max(.6f, 1 - .12f * pech)))));
     // Sie kommen in Trupps zu viert, in jeder Runde auf mehr Wegen zugleich
-    const int pause = (210 - 20 * st - 6 * n) * (r > 1 ? 5 : 4) / 4;
+    const int pause = (200 - 20 * st - 6 * n) * (r > 1 ? 5 : 4) / 4;
     for (int k = 0; k < wie; k++) {
         HofGast g;
         const int trupp = k / 4, zugleich = std::min(r + 1, int(offen.size()));
@@ -116,7 +129,7 @@ void Welt::hofStarten() {
     auto& h = hof;
     h.da = true, h.saat = zufall.n();
     if (haltepunkt && alt.da) h.turm = alt.vorher, h.kiste = alt.kisteVorher;  // die Türme von vorhin stehen noch
-    for (auto& t : h.turm) t.laed = 60, t.ruht = 0;
+    for (auto& t : h.turm) t.laed = 60;
     for (auto& k : h.kiste) k.wer = -1;
     h.voll = h.torte = STUECKE[int(stufe)] + (hart() ? 0 : 2 * std::min(3, pech)) + (spielerzahl() == 1 ? 1 : 0);
     spiel.runde = std::min(haltepunkt, HOF_RUNDEN - 1) + 1;
@@ -130,7 +143,7 @@ bool Welt::hofHeld(int i, bool neuA, bool neuY) {
     const int k = hofTraegt(i);
     if (k < 0) {
         const int b = (neuY || p.hebT > 0) && p.z == SZ::Frei && blaseBei(i) < 0 ? hofKisteBei(i) : -1;
-        if (b < 0) return false;
+        if (b < 0) return neuY && hofGlocke(i);
         p.hebT = p.yMerken = 0;
         h.kiste[size_t(b)].wer = i, h.kiste[size_t(b)].t = 0;
         p.ladung = p.kombo = p.merken = 0, p.voll = false;
@@ -173,78 +186,69 @@ bool Welt::hofHeld(int i, bool neuA, bool neuY) {
         h.kiste.erase(h.kiste.begin() + k);
     return true;
 }
-bool Welt::hofWirkt(int platz, int wer) {  // der Turm arbeitet einmal. wer: der Held, der draufgehauen hat
+// Der Turm schießt von selbst, sobald jemand in Reichweite ist
+bool Welt::hofWirkt(int platz) {
     auto& h = hof;
     auto& t = h.turm[size_t(platz)];
     const auto& f = plan.kampf[size_t(kampf)].f;
     const V2 o = hofPlatzOrt(f, platz);
-    const bool stark = wer >= 0;
-    const float mass = float(w.gegner[int(Art::Knochling)].leben) * w.stufe[int(stufe)].leben;  // mit mehr Helden halten die Gegner mehr aus, die Türme bleiben gleich stark
-    if (t.art == HT::Armbrust) {
+    const float mass = float(w.gegner[int(Art::Knochling)].leben) * w.stufe[int(stufe)].leben, weit = hofWeit(t.art, t.stufe);  // mit mehr Helden halten die Gegner mehr aus, die Türme bleiben gleich stark
+    const int schaden = std::max(1, int(std::lround(mass * TURMKRAFT[int(t.art)][t.stufe > 1])));
+    auto gilt = [&](const Gegner& q) { return q.lebt && q.z != GZ::Entsteht && !dahin(q) && q.dieb >= 5 && laenge(q.pos - o) < weit + q.dick; };
+    if (t.art == HT::Feuer) {
         int zahl = 0;
-        const int soll = stark ? 2 : 1;
-        uint64_t schon = 0;
-        for (int m = 0; m < soll; m++) {
-            int b = -1;
-            float vorn = -1;
-            for (int g = 0; g < MAX_GEGNER; g++) {
-                const auto& q = ge[g];
-                if (!q.lebt || q.z == GZ::Entsteht || dahin(q) || q.dieb < 5 || schon >> g & 1 || laenge(q.pos - o) > SCHUSS_WEIT) continue;
-                const float s = q.dieb == 6 ? 100 - hofWegBei(f, q.jagt, q.pos) : hofWegBei(f, q.jagt, q.pos);
-                if (s > vorn) vorn = s, b = g;
+        for (int g = 0; g < MAX_GEGNER; g++)
+            if (gilt(ge[g])) {
+                if (!zahl++) t.blick = norm(ge[g].pos - o);
+                schadeGegner(g, schaden, {}, 0, -1, Ha::Neben);
             }
-            if (b < 0) break;
-            schon |= 1ull << b, zahl++;
-            HofBolzen s;
-            s.von = o, s.ziel = b, s.nach = ge[b].pos, s.wer = wer, s.schaden = std::max(1, int(std::lround(mass * (t.stufe > 1 ? .52f : .34f) * (stark ? 1.5f : 1.f))));
-            h.bolzen.push_back(s);
-            t.blick = norm(ge[b].pos - o);
-        }
-        if (!zahl) return false;
-        melde(EA::HofSchuss, o, float(platz), El::Kein, t.blick);
-        return true;
+        if (zahl) melde(EA::HofFeuer, o, float(platz), El::Kein, t.blick);
+        return zahl;
     }
-    const float weit = (t.art == HT::Leim ? LEIM_BREIT + 1 : TROMMEL_STOSS) + (t.stufe > 1 ? .8f : 0) + (stark ? .5f : 0);
-    int zahl = 0;
+    int b = -1;
+    float vorn = -1e9f;
+    for (int g = 0; g < MAX_GEGNER; g++) {
+        const auto& q = ge[g];
+        if (!gilt(q) || (t.art == HT::Moerser && laenge(q.pos - o) < MOERSER_AB)) continue;
+        float s = q.dieb == 6 ? 100 - hofWegBei(f, q.jagt, q.pos) : hofWegBei(f, q.jagt, q.pos);  // der vorderste zuerst, Diebe vor allen anderen
+        if (t.art == HT::Eis && q.frost > 30) s -= 200;                                           // lieber einen, der noch nicht friert
+        if (s > vorn) vorn = s, b = g;
+    }
+    if (b < 0) return false;
+    HofBolzen k;
+    k.art = t.art, k.von = o, k.ziel = b, k.nach = ge[b].pos, k.schaden = schaden, k.r = t.art == HT::Bogen ? 0 : t.art == HT::Eis ? 1.7f : hofKnall(t.stufe);
+    if (t.art == HT::Moerser) {  // zielt dorthin, wo er gleich ist. Die Kugel braucht eine Weile
+        const auto& q = ge[b];
+        const float v = std::min(3.1f, lauftempo(q)) * EILIG[int(stufe)] * k.flug() * DT;
+        k.nach = hofWegOrt(f, q.jagt, hofWegBei(f, q.jagt, q.pos) + (q.dieb == 6 ? -v : v));
+    }
+    h.bolzen.push_back(k);
+    t.blick = norm(k.nach - o);
+    melde(EA::HofSchuss, o, float(platz), El::Kein, t.blick);
+    return true;
+}
+void Welt::hofTrifft(HofBolzen& b) {
+    if (b.art == HT::Bogen) return ge[b.ziel].lebt && !dahin(ge[b.ziel]) ? schadeGegner(b.ziel, b.schaden, b.nach - b.von, 3, -1, Ha::Neben) : void();
+    melde(b.art == HT::Eis ? EA::HofPlatsch : EA::HofBumm, b.nach, b.r);
     for (int g = 0; g < MAX_GEGNER; g++) {
         auto& q = ge[g];
-        if (!q.lebt || q.z == GZ::Entsteht || dahin(q) || q.dieb < 5 || (t.art == HT::Leim && !hofLeimReicht(platz, q.jagt)) || laenge(q.pos - (t.art == HT::Leim ? hofLeimOrt(platz, q.jagt) : o)) > weit) continue;
-        zahl++;
-        if (t.art == HT::Trommel) {  // den Weg zurück. Wer Torte trägt, fliegt aus dem Tritt
-            const float s = hofWegBei(f, q.jagt, q.pos), schwer_ = schwer(q.art) ? .5f : 1.f;
-            const V2 zurueck = q.dieb == 6 ? q.pos - o : hofWegOrt(f, q.jagt, s - 2) - q.pos;
-            q.schub = norm(laenge(zurueck) > .01f ? zurueck : V2{1, 0}) * ((stark ? 19.f : 13.f) + (t.stufe > 1 ? 3 : 0)) * schwer_;
-            if (stark || q.dieb == 6) betaeube(g, int(50 * schwer_));
-            if (stark) schadeGegner(g, std::max(1, int(std::lround(mass * .2f))), q.schub, 0, wer, Ha::Neben);  // sonst wirft er ihn ewig zurück
-        } else if (stark && q.donnerRuhe <= 0)
-            betaeube(g, schwer(q.art) ? 45 : 90), q.donnerRuhe = 260;  // klebt fest, danach eine Weile nicht mehr
+        if (!q.lebt || q.z == GZ::Entsteht || dahin(q) || q.dieb < 5 || abstand(q, b.nach) > b.r) continue;
+        if (b.art == HT::Eis) q.frost = std::max(q.frost, schwer(q.art) ? 70 : 120);
+        schadeGegner(g, b.schaden, q.pos - b.nach, b.art == HT::Eis ? 0.f : 4.f, -1, Ha::Neben);
     }
-    if (zahl && wer >= 0) gutschrift(wer, 2);
-    if (zahl || stark) melde(t.art == HT::Trommel ? EA::HofBumm : EA::HofPlatsch, o, float(platz), El::Kein, {weit, stark ? 1.f : 0.f});
-    return zahl > 0 || stark;
 }
-// Der Leim läuft auf die nächste Stelle des Weges
-V2 Welt::hofLeimOrt(int platz, int weg) const {
-    const auto& f = plan.kampf[size_t(kampf)].f;
-    return hofWegOrt(f, weg, hofWegBei(f, weg, hofPlatzOrt(f, platz)));
-}
-bool Welt::hofLeimReicht(int platz, int weg) const { return laenge(hofLeimOrt(platz, weg) - hofPlatzOrt(plan.kampf[size_t(kampf)].f, platz)) < 4.6f; }
-float Welt::hofLeim(const Gegner& g) const {  // so langsam wird er hier
-    float mal = 1;
-    if (hofLaeuft() && g.dieb >= 5)
-        for (int k = 0; k < HOF_PLAETZE; k++)
-            if (const auto& t = hof.turm[size_t(k)]; t.stufe && t.art == HT::Leim && hofLeimReicht(k, g.jagt) && laenge(hofLeimOrt(k, g.jagt) - g.pos) < LEIM_BREIT + (t.stufe > 1 ? .8f : 0))
-                mal = std::min(mal, t.stufe > 1 ? .4f : .55f);
-    return mal;
-}
-void Welt::hofSchlag(int i) {  // A neben einem Turm
-    for (int k = 0; k < HOF_PLAETZE; k++) {
-        auto& t = hof.turm[size_t(k)];
-        if (!t.stufe || t.ruht > 0 || laenge(hofPlatzOrt(plan.kampf[size_t(kampf)].f, k) - sp[i].pos) > NAH) continue;
-        t.ruht = WARTET, t.hau = 20;
-        if (!hofWirkt(k, i)) melde(EA::HofKlonk, hofPlatzOrt(plan.kampf[size_t(kampf)].f, k), float(k));
-        return;
+// Die Glocke am Hof: Wer fertig gebaut hat, haut darauf, und sie kommen
+bool Welt::hofGlocke(int i) {
+    auto& h = hof;
+    if (h.los || h.fertig || h.laeutet || laenge(hofGlockeOrt(plan.kampf[size_t(kampf)].f) - sp[size_t(i)].pos) > GLOCKE_NAH) return false;
+    if (!h.kiste.empty() && !h.nochmal) {
+        h.nochmal = NOCHMAL;
+        melde(EA::HofNoch, hofGlockeOrt(plan.kampf[size_t(kampf)].f), float(i));
+        return true;
     }
+    h.laeutet = 1;
+    melde(EA::HofLaeutet, hofGlockeOrt(plan.kampf[size_t(kampf)].f), float(i));
+    return true;
 }
 // Läuft den Weg entlang zur Torte und mit einem Stück zurück. Falsch: gehört nicht dazu
 bool Welt::hofGast(int i, float weit) {
@@ -270,7 +274,7 @@ bool Welt::hofGast(int i, float weit) {
     }
     const V2 d = norm(hofWegOrt(f, g.jagt, s + (g.dieb == 6 ? -1.1f : 1.1f)) - g.pos);
     g.blick = norm(g.blick + d * .25f);
-    g.pos = g.pos + d * (std::min(3.1f, lauftempo(g)) * EILIG[int(stufe)] * (g.dieb == 6 ? .85f : 1.f) * hofLeim(g) * DT);
+    g.pos = g.pos + d * (std::min(3.1f, lauftempo(g)) * EILIG[int(stufe)] * (g.dieb == 6 ? .85f : 1.f) * DT);
     return true;
 }
 void Welt::hofFang(Gegner& g) {  // das Stück fliegt zurück auf die Platte
@@ -282,24 +286,22 @@ bool Welt::hofSpiel() {
     auto& s = spiel;
     const auto& f = plan.kampf[size_t(kampf)].f;
     h.t++;
-    for (auto& t : h.turm) t.hau = std::max(0, t.hau - 1), t.ruht = std::max(0, t.ruht - 1);
+    h.nochmal = std::max(0, h.nochmal - 1);
     if (helfer && !h.engel) h.engel = true, h.voll += 2, h.torte += 2;  // der Schutzengel bringt zwei Stücke mit
     if (h.fertig) return h.bolzen.clear(), ++h.fertig < HOF_FERTIG;
-    for (auto& b : h.bolzen) {
+    for (size_t k = 0; k < h.bolzen.size(); k++) {
+        auto& b = h.bolzen[k];
         b.t++;
-        const bool da = ge[b.ziel].lebt && !dahin(ge[b.ziel]);
-        if (da) b.nach = ge[b.ziel].pos;
-        if (b.t < HofBolzen::FLUG || !da) continue;
-        schadeGegner(b.ziel, b.schaden, b.nach - b.von, 3, b.wer, Ha::Neben);
+        if (b.art != HT::Moerser && ge[b.ziel].lebt && !dahin(ge[b.ziel])) b.nach = ge[b.ziel].pos;
+        if (b.t == b.flug()) hofTrifft(b);
     }
-    h.bolzen.erase(std::remove_if(h.bolzen.begin(), h.bolzen.end(), [](auto& b) { return b.t >= HofBolzen::FLUG; }), h.bolzen.end());
-    if (!h.los) {  // bauen: Alles steht oder die Zeit ist um
-        const bool alles = h.kiste.empty();
-        h.bereit = alles ? h.bereit + 1 : 0;
-        const int rest = std::min(alles ? std::max(0, LAUTE + 40 - h.bereit) : 1 << 20, hofBauzeit());
+    h.bolzen.erase(std::remove_if(h.bolzen.begin(), h.bolzen.end(), [](auto& b) { return b.t >= b.flug(); }), h.bolzen.end());
+    if (!h.los) {  // bauen, bis jemand läutet. Steht alles und keiner tut es, geht es nach einer Weile auch so los
+        h.bereit = h.kiste.empty() ? h.bereit + 1 : 0;
+        const int rest = h.laeutet ? LAUTE + 1 - h.laeutet++ : hofBauzeit();
         if (rest <= LAUTE && rest % 25 == 0 && rest) melde(EA::HofGlocke, feldMitte(), float(rest / 25));
         if (rest > 0) return true;
-        h.los = 1, h.t = 0;
+        h.los = 1, h.t = h.laeutet = h.bereit = 0;
         melde(EA::HofLos, feldMitte(), float(s.runde));
     }
     int da = 0, traegt = 0;
@@ -317,8 +319,8 @@ bool Welt::hofSpiel() {
     }
     for (int k = 0; k < HOF_PLAETZE; k++) {
         auto& t = h.turm[size_t(k)];
-        if (!t.stufe || t.art == HT::Leim || --t.laed > 0) continue;
-        t.laed = hofWirkt(k, -1) ? (t.art == HT::Armbrust ? 72 : 170) * (t.stufe > 1 ? 7 : 10) / 10 : 8;
+        if (!t.stufe || --t.laed > 0) continue;
+        t.laed = hofWirkt(k) ? LAEDT[int(t.art)] * (t.stufe > 1 ? 9 : 10) / 10 : 6;
     }
     if (h.torte + traegt <= 0) {
         if (stufe == Stufe::Leicht && std::any_of(h.turm.begin(), h.turm.end(), [](auto& t) { return t.stufe > 0; }))
@@ -343,7 +345,7 @@ bool Welt::hofSpiel() {
     melde(EA::SpielRunde, feldMitte(), float(s.runde));
     return true;
 }
-// Freunde tragen Kisten an den Weg, der dran ist, und hauen Türme. Alles andere ist gewöhnlicher Kampf
+// Freunde tragen Kisten an den Weg, der dran ist, und läuten, wenn alles steht. Alles andere ist gewöhnlicher Kampf
 bool Welt::hofComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[i];
     if (!hofLaeuft() || p.z == SZ::Blase || wellenPause > 0) return false;
@@ -369,7 +371,7 @@ bool Welt::hofComputer(int i, float koennen, Eingabe& e) const {
         for (int n = 0; n < HOF_PLAETZE; n++) {
             const int wie = hofPasst(n, h.kiste[size_t(k)].art);
             if (wie < 0) continue;
-            float wert = laenge(hofPlatzOrt(f, n) - p.pos) * .3f + (wie == 1 ? 0.f : wie == 0 ? 4.f : 40.f) + (n > 3 ? 3.f : 0.f);
+            float wert = laenge(hofPlatzOrt(f, n) - p.pos) * .3f + (wie == 1 ? 0.f : wie == 0 ? 4.f : 40.f) + (n > 7 ? 5.f : n > 5 ? 3.f : 0.f);
             for (int s = 0; s < i; s++)
                 if (const int o = hofTraegt(s); o >= 0 && laenge(sp[s].pos - hofPlatzOrt(f, n)) < 5) wert += 6;
             if (wert < best) best = wert, platz = n;
@@ -393,16 +395,11 @@ bool Welt::hofComputer(int i, float koennen, Eingabe& e) const {
         if (lauf(h.kiste[size_t(hin)].pos, 1.3f)) e.sprung = takt % 20 < 3;
         return true;
     }
-    if (!h.los) return e = Eingabe{}, true;
-    if (gegnerBei(p.pos, 3, true)) return false;
-    for (int k = 0; k < HOF_PLAETZE; k++) {  // steht er an einem Turm, haut er drauf, sobald jemand kommt
-        const auto& t = h.turm[size_t(k)];
-        const V2 o = hofPlatzOrt(f, k);
-        if (!t.stufe || laenge(o - p.pos) > 7 || (i + k) % 2 || !gegnerBei(o, t.art == HT::Armbrust ? 7.f : 4.f, true)) continue;
-        e = Eingabe{};
-        if (lauf(o, 1.9f)) e.angriff = !t.ruht && takt % int(14 - 6 * koennen) < 3;
-        return true;
-    }
-    return false;
+    if (h.los) return false;
+    e = Eingabe{};
+    bool mensch = false, erster = true;  // mit Menschen läutet er erst, wenn die es eine Weile nicht tun
+    for (int s = 0; s < MAX_SPIELER; s++) mensch |= sp[s].aktiv && !sp[s].computer, erster &= s >= i || !sp[s].aktiv || !sp[s].computer || sp[s].z == SZ::Blase;
+    if (erster && !h.laeutet && h.bereit > (mensch ? 8 * TAKT : TAKT) && lauf(hofGlockeOrt(f), 1.6f)) e.sprung = takt % 20 < 3;
+    return true;
 }
 }  // namespace sim

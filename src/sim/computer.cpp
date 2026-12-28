@@ -834,6 +834,10 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
         if (d.art == DA::Bruch && d.wer >= 0 && !d.fertig && laenge(d.pos - p) < 1.35f &&
             punkt(norm(e.weg), norm(d.pos - p)) > .6f && laenge(e.weg) > .3f && !e.sprung)
             e.weg = norm(d.pos - p) * .4f, e.ziel = norm(d.pos - p), e.angriff = w.takt % 12 < 4;  // ziel: auch wer gerade jemand anderen anvisiert
+    for (auto& g : w.ge)  // ein Staubhaufen genauso, sonst läuft er ewig dagegen
+        if (g.lebt && g.art == Art::Haufen && laenge(g.pos - p) < 1.5f && laenge(e.weg) > .3f && !e.sprung &&
+            punkt(norm(e.weg), norm(g.pos - p)) > .6f)
+            e.weg = norm(g.pos - p) * .4f, e.ziel = norm(g.pos - p), e.angriff = w.takt % 12 < 4;
     if (w.kampf < 0 && w.sp[i].z == SZ::Luft && w.imTeich(p)) e.angriff = e.spezial = e.renn = false;  // über dem Wasser wird nicht gehauen, ein Sprungschlag plumpst hinein
     for (auto& d : w.dinge)  // um Brunnen und Federpilze herumlaufen
         if ((d.art == DA::Brunnen || d.art == DA::Bande || d.art == DA::Schneehaufen || d.art == DA::Eisfels ||

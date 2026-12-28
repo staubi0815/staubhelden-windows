@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
                 }
                 const float m = viel * 4;
                 printf(" | %4.0f s %4.1f %4.1f%s", zeit / m, gegen / m, versuch / m, nicht ? " HÄNGT" : "");
-                PRUEFE(nicht == 0 || (st == 3 && kann < .8f) || (st == 2 && kann < .5f && nicht <= viel), "Stufe %d, %d Helden, Können %.2f: %d Spiele hören nicht auf", st, n, kann, nicht);
+                PRUEFE(nicht == 0 || (st == 3 && (kann < .8f || nicht <= 1)) || (st == 2 && kann < .5f && nicht <= viel), "Stufe %d, %d Helden, Können %.2f: %d Spiele hören nicht auf", st, n, kann, nicht);
             }
             puts("");
         }

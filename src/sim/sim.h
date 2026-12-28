@@ -1231,24 +1231,26 @@ struct Orgel {
     std::array<int, 4> auf{-1, -1, -1, -1}, seit{};       // auf dieser Taste steht der Held, so lange schon
 };
 // 4-3 „Unser Hof": Türme an drei Wegen, links die Torte
-enum class HT : uint8_t { Armbrust, Leim, Trommel };
-constexpr int HOF_WEGE = 3, HOF_PLAETZE = 6, HOF_RUNDEN = 4, HOF_FERTIG = 200;
-constexpr float HOF_LANG = 34, HOF_QUER = 22, LEIM_BREIT = 2.7f;
+enum class HT : uint8_t { Bogen, Moerser, Eis, Feuer };
+constexpr int HOF_WEGE = 3, HOF_PLAETZE = 12, HOF_RUNDEN = 4, HOF_FERTIG = 200;
+constexpr float HOF_LANG = 34, HOF_QUER = 22;
 struct HofKiste {
-    HT art = HT::Armbrust;
+    HT art = HT::Bogen;
     V2 pos;
     int wer = -1, t = 0;  // wer sie trägt, wie lange schon
 };
 struct HofTurm {
     int stufe = 0;  // 0: hier steht noch nichts
-    HT art = HT::Armbrust;
-    int laed = 0, ruht = 0, hau = 0;  // bis zum nächsten Mal, bis ein Schlag wieder wirkt, wackelt vom Schlag
+    HT art = HT::Bogen;
+    int laed = 0;  // Takte bis zum nächsten Schuss
     V2 blick{1, 0};
 };
 struct HofBolzen {
-    static constexpr int FLUG = 11;
-    int t = 0, ziel = 0, wer = -1, schaden = 1;
+    HT art = HT::Bogen;
+    int t = 0, ziel = 0, schaden = 1;
+    float r = 0;  // so weit knallt oder friert es ringsum
     V2 von, nach;
+    int flug() const { return art == HT::Moerser ? 46 : art == HT::Eis ? 16 : 11; }
 };
 struct HofGast {
     int wann = 0, weg = 0;
@@ -1257,7 +1259,7 @@ struct HofGast {
 };
 struct Hof {
     bool da = false, engel = false;
-    int t = 0, los = 0, bereit = 0, torte = 8, voll = 8, fort = 0, wege = 0, fertig = 0;  // wege: auf welchen sie kommen, als Bits
+    int t = 0, los = 0, bereit = 0, laeutet = 0, nochmal = 0, torte = 8, voll = 8, fort = 0, wege = 0, fertig = 0;  // wege: auf welchen sie kommen, als Bits. laeutet: jemand hat die Glocke gehauen. nochmal: bei Kisten zählt erst der zweite Schlag
     uint32_t saat = 0;
     std::array<HofTurm, HOF_PLAETZE> turm, vorher;  // vorher: so stand es zu Beginn der Runde
     std::vector<HofKiste> kiste, kisteVorher;
@@ -1536,6 +1538,8 @@ struct Schanze {
 };
 V2 hofTorteOrt(const Flaeche& f);
 V2 hofPlatzOrt(const Flaeche& f, int k);
+V2 hofGlockeOrt(const Flaeche& f);
+float hofWeit(HT a, int stufe), hofKnall(int stufe);
 V2 hofKisteOrt(const Flaeche& f, int k);
 float hofWegLang(int weg);
 V2 hofWegOrt(const Flaeche& f, int weg, float s);
@@ -3216,8 +3220,11 @@ enum class EA : uint16_t {
     HofGlocke,       // gleich geht es los, wert = 3, 2, 1
     HofLos,
     HofSchuss,       // wert = Platz, nach = Richtung
-    HofPlatsch,      // Leim, nach.x = Umkreis, nach.z = 1: ein Held hat gehauen
-    HofBumm,         // Trommel, ebenso
+    HofPlatsch,      // Eis trifft, wert = Umkreis
+    HofBumm,         // Mörserkugel knallt, wert = Umkreis
+    HofFeuer,        // wert = Platz, nach = Richtung
+    HofNoch,         // an der Glocke stehen noch Kisten herum, wert = Spieler
+    HofLaeutet,      // jetzt geht es los, wert = Spieler
     HofKlonk,
     HofDicker,
     HofKlaut,        // wert = noch da, nach.x = so viele nimmt er
@@ -4321,9 +4328,6 @@ struct Welt {
     int hofPasst(int platz, HT art) const;
     float hofBauRest() const;         // davon noch übrig, 1 bis 0
     int hofBauzeit() const;           // Takte, bis die Welle spätestens kommt
-    V2 hofLeimOrt(int platz, int weg) const;
-    bool hofLeimReicht(int platz, int weg) const;  // so weit läuft der Leim nicht
-    float hofLeim(const Gegner& g) const;
     bool hofComputer(int i, float koennen, Eingabe& e) const;
     bool abLaeuft() const;            // Die Riesenarmbrust
     int abSpann() const;              // so viele Takte bis zur vollen Kraft
@@ -4569,8 +4573,8 @@ private:
     void hofStarten();
     void hofRunde();
     bool hofHeld(int i, bool neuA, bool neuY);
-    void hofSchlag(int i);
-    bool hofWirkt(int platz, int wer);
+    bool hofGlocke(int i), hofWirkt(int platz);
+    void hofTrifft(HofBolzen& b);
     bool hofGast(int i, float weit);
     void hofFang(Gegner& g);
     bool hofSpiel();
