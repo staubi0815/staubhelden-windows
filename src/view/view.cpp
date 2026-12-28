@@ -1911,7 +1911,7 @@ void viewKamera(const Welt& w, bool sofort) {
     } else if (w.spiel.art == SA::Kristalle) {  // alle vier Kristalle
         ziel = w.feldMitte() + V2{0, .4f}, weit = 35;
     } else if (w.spiel.art == SA::Hof) {  // Torte, Türme und alle drei Tore
-        ziel = w.feldMitte() + V2{0, .5f}, weit = 43;
+        ziel = w.feldMitte() + V2{0, .5f}, weit = 54;  // steil von oben wie im Heckengarten, siehe unten
     } else if (w.spiel.art == SA::Suppe) {  // Kessel, Rezept und alle Regale
         ziel = w.feldMitte() + V2{0, -.9f}, weit = 38;
     } else if (w.spiel.art == SA::Teller) {  // der Küchenmeister ragt hinter dem Tisch auf
@@ -1954,6 +1954,7 @@ void viewKamera(const Welt& w, bool sofort) {
     gaKamera(w, ziel, weit, steil), vzKamera(w, ziel, weit, steil);
     strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit), wsKamera(w, ziel, weit, steil, hoch), moKamera(w, ziel, weit, steil), nbKamera(w, ziel, weit), hsKamera(w, ziel, weit), qkKamera(w, ziel, weit), hlKamera(w, ziel, weit), gmKamera(w, ziel, weit);
     if (w.spiel.art == SA::Teller) steil = -.45f;
+    if (w.spiel.art == SA::Hof) steil = .72f;
     if (w.spiel.art == SA::Jux) ziel = w.feldMitte() + V2{0, w.jux.art == JU_HUEPFEN ? -.6f : .2f}, weit = 45;
     if (w.spiel.art == SA::Kugel) skKamera(w, ziel, weit, schwenk, hoch);
     if (w.spiel.art == SA::Orgel) ogKamera(w, ziel, weit, schwenk, hoch);
