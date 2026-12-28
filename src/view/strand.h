@@ -12,6 +12,7 @@ static void krabbeLage(V2 p, float y, float dreh, float gr, float auf, float vor
     }
 }
 static int plPlatz(const Welt& w) { return spielPlatz(w, SA::Planken); }
+constexpr float FL_BALLON = 1.85f;  // so hoch hängt die Glocke am Ballon
 static int flPlatz(const Welt& w) { return spielPlatz(w, SA::Floss); }
 // Wo Sand liegt: rund um alles Begehbare, außer unter den Stegen und in den Feldern der zwei Wasserspiele. Am Anfang und am Ende des Levels
 // reicht er unten bis in die Dünen
@@ -328,6 +329,10 @@ static void strandBild(const Welt& w) {
             else if (d.art == 1 && u < 1) {
                 if (!d.weg) stelle(T_BOJE, q, wogt - .05f, d.o.x, .95f, .07f * sinf(T * .05f + d.o.z));
                 stelle(T_BOJENGLOCKE, q, 1.05f + wogt + u * 2.2f, u * 9, 1.35f * (1 - u * u), 0, GOLDGELB, .1f + .15f * sinf(T * .1f + d.o.x)).form[3] = .45f * sinf(T * .09f + d.o.x);
+            } else if (d.art == 3 && u < 2.4f) {  // hängt am Ballon. Geholt: Die Glocke wirbelt, der Ballon steigt davon
+                const float hub = .08f * sinf(T * .05f + d.o.x * 2);
+                if (u < 1) stelle(T_BOJENGLOCKE, q, FL_BALLON + hub + u * 1.2f, u * 9, 1.55f * (1 - u * u), 0, GOLDGELB, .15f + .2f * sinf(T * .1f)).form[3] = .4f * sinf(T * .09f + d.o.x);
+                stelle(T_JU_BALLON, q, FL_BALLON + 1.25f + hub + u * u * 2.6f, .3f * sinf(T * .02f + d.o.x), 1.7f - .4f * u, .05f * sinf(T * .04f), {250, 110, 170, 255}, .85f);
             }
         }
         if (an && s.fertig && s.fertig < 150) {  // die große Welle schiebt von hinten
@@ -373,6 +378,13 @@ static void strandBoden(const Welt& w) {
         const auto& s = w.floss;
         for (auto& d : s.dinge) {
             const V2 q = w.flOrt(d.o);
+            if (d.art == 3 && !d.weg && imBlick(q, 42)) {  // ihr Schatten: genau dort muss einer springen. Über dem Deck leuchtet der Ring
+                const V2 r = d.o - s.o;
+                const bool deck = std::fabs(r.x) < FL_HX && std::fabs(r.z) < FL_HZ;
+                const float y = deck ? flHoch(w) + .2f : .05f, h = .5f + .5f * sinf(T * .14f);
+                kreis(q, y, .42f, {20, 40, 60, 120}, .4f, 1);
+                if (deck) kreis(q, y + .01f, 1.35f + .1f * h, mitA(GOLDGELB, .55f + .45f * h), .14f, .2f);
+            }
             if (d.art != 2 || !imBlick(q, 42)) continue;
             for (int arm = 0; arm < 3; arm++)  // Strudel: drei Schaumarme drehen sich nach innen
                 for (int k = 0; k < 14; k++) {
@@ -441,7 +453,7 @@ static void strandZeichen(const Welt& w) {
     if (w.flLaeuft() && !w.floss.fertig) {
         const auto& s = w.floss;
         viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
-        viewText(TextFormat("Glocken %d", s.glocken), 150, 48, 24, WHITE, 1);
+        viewText(TextFormat("Glocken %d von %d", s.glocken, s.alle), 150, 48, 24, WHITE, 1);
         const float weg = std::clamp((s.o.x - FL_AB - float(w.spiel.runde - 1) * FL_RUNDE) / FL_RUNDE, 0.f, 1.f);
         kuStand(weg, {130, 220, 255, 255}, 150, 82, 200);
         if (const int noch = w.flNoch(); !s.sinkt) viewText(noch > 1 ? TextFormat("Noch %d Rumser", noch) : "Noch ein Rumser!", 150, 100, 24, noch > 1 ? WHITE : Color{255, 150, 120, 255}, 1);
@@ -466,12 +478,14 @@ static bool strandZeile(const Welt& w) {
     }
     if (w.spiel.art != SA::Floss) return false;
     const auto& s = w.floss;
+    const bool ballon = std::any_of(s.dinge.begin(), s.dinge.end(), [&](auto& d) { return d.art == 3 && !d.weg && std::fabs(d.o.x - s.o.x - 4) < 9; });
     const bool krabbe = std::any_of(s.krabbe.begin(), s.krabbe.end(), [](auto& k) { return k.z == 1 || k.z == 2; });
     viewText(s.fertig > 150               ? "Gelandet!"
              : s.fertig                   ? "Festhalten! Juhuuu!"
              : w.wellenPause > 0          ? "Floßfahrt"
              : s.sinkt                    ? "Zu viele Rumser! Noch einmal"
              : krabbe                     ? viele ? "Die Krabbe will eine Glocke klauen: Haut sie mit A hinunter!" : "Die Krabbe will eine Glocke klauen: Hau sie mit A hinunter!"
+             : ballon                     ? viele ? "Fahrt unter den Ballon und springt nach der Glocke!" : "Fahr unter den Ballon und spring nach der Glocke!"
              : viele                      ? "Stick hoch oder runter: Alle zusammen lenken das Floß!"
                                           : "Stick hoch oder runter: So lenkst du das Floß!",
              640, 8, 30, WHITE, 1);
@@ -536,6 +550,7 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             wackel = std::max(wackel, .5f), platsch(1.4f), sagtEinmal("Rums!", o, {255, 170, 150, 255});
             return true;
         case EA::FlGlocke:
+            if (e.nach.x > 0) ringsum(FA::Stern, o, 2.4f, 10, .5f, 36, GOLDGELB, .08f, .08f), sagtEinmal("Geschnappt!", o, GOLDGELB);
             ringsum(FA::Stern, o, 1.2f, 6, .4f, 30, GOLDGELB, .06f, .08f), plus(FA::Ring, o, 1.f, 1.6f, 18, GOLDGELB);
             return true;
         case EA::FlStrudel:
@@ -557,7 +572,7 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             melden("Noch einmal, jetzt mit mehr Platz!", GOLDGELB, 110);
             return true;
         case EA::FlWelle:
-            melden("Eine Riesenwelle! Festhalten!", NASS, 130), wackel = std::max(wackel, .4f);
+            melden(w.floss.glocken >= w.floss.alle ? "Alle Glocken! Und jetzt festhalten!" : "Eine Riesenwelle! Festhalten!", w.floss.glocken >= w.floss.alle ? GOLDGELB : NASS, 130), wackel = std::max(wackel, .4f);
             return true;
         case EA::FlLandet:
             wackel = std::max(wackel, .5f), platsch(2.2f), ringsum(FA::Staub, o + V2{3, 0}, .3f, 14, 1.1f, 40, SANDSTAUB, .1f, .07f);

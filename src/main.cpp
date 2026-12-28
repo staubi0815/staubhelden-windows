@@ -1127,33 +1127,32 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(559, "te9-runde3", r == 3 && s.hat > s.soll / 2);
             mach(560, "te10-fertig", s.fertig == 70);
         }
-        if (w.spiel.art == SA::Lanze && w.kampf >= 0) {
-            const auto& s = w.lanze;
-            static int ring = 0, kracht = 0, plumps = 0, rumpelt = 0, trifft = 0;
+        if (w.spiel.art == SA::Ponyjagd && w.kampf >= 0) {
+            const auto& s = w.jagd;
+            static int frisst = 0, kracht = 0, plumps = 0, rumpelt = 0, trifft = 0;
             for (auto& q : w.ereignisse) {
-                if (q.art == EA::LzRing) ring = w.takt;
-                if (q.art == EA::LzKracht) kracht = w.takt;
-                if (q.art == EA::LzPlumps) plumps = w.takt;
-                if (q.art == EA::LzRumpelt) rumpelt = w.takt;
-                if (q.art == EA::LzTrifft) trifft = w.takt;
+                if (q.art == EA::PjMoehre) frisst = w.takt;
+                if (q.art == EA::PjKracht) kracht = w.takt;
+                if (q.art == EA::PjPlumps) plumps = w.takt;
+                if (q.art == EA::PjRumpelt) rumpelt = w.takt;
+                if (q.art == EA::PjTrifft) trifft = w.takt;
             }
             const int r = w.spiel.runde;
-            mach(580, "lz0-bereit", w.wellenPause == 40), mach(581, "lz1-stehen", w.spiel.t > 0 && s.z == 0 && s.t == 40);
-            mach(582, "lz2-ringe", r == 1 && s.z == 1 && s.t == 150), mach(583, "lz3-ring", ring && w.takt == ring + 5);
-            mach(585, "lz5-jetzt", s.z == 1 && w.lzBis() < 12);
-            if (s.z == 1 && w.lzBis() < 45) {  // mit den Tasten, wie Menschen es sehen
+            mach(580, "pj0-bereit", w.wellenPause == 40), mach(581, "pj1-stehen", w.spiel.t > 0 && s.z == 0 && s.t == 40), mach(582, "pj2-reisst-aus", r == 1 && s.z == 2 && s.t == 50);
+            mach(583, "pj3-moehre", frisst && w.takt == frisst + 6), mach(584, "pj4-hinterher", r == 1 && s.z == 1 && s.t == 100);
+            if (s.z == 1 && s.fern < .05f && s.dran > 20) {  // mit den Tasten, wie Menschen es sehen
                 Welt q = w;
                 for (auto& p : q.sp) p.computer = false;
                 const auto alt = std::array{viewArt[0], viewArt[1], viewArt[2], viewArt[3]};
                 for (int i = 0; i < 4; i++) viewArt[i] = 1;
-                std::swap(w, q), mach(584, "lz4-gleich", true), std::swap(w, q);
+                std::swap(w, q), mach(585, "pj5-dran", true), std::swap(w, q);
                 for (int i = 0; i < 4; i++) viewArt[i] = alt[size_t(i)];
             }
-            mach(586, "lz6-treffen", trifft && w.takt == trifft + 4), mach(587, "lz7-kracht", kracht && w.takt == kracht + 16);
-            mach(588, "lz8-wende", s.z == 3 && s.t == 38), mach(589, "lz9-huerden", r == 2 && s.z == 1 && s.t == 130);
-            for (auto& q : s.r) mach(590, "lz10-sprung", q.hops == 18), mach(591, "lz11-am-boden", q.raus == 50);
-            mach(592, "lz12-spur", r == 3 && s.z == 1 && s.spurDa && w.lzBis() < 70), mach(593, "lz13-plumps", plumps && w.takt == plumps + 8);
-            mach(594, "lz14-rumpelt", rumpelt && w.takt == rumpelt + 6), mach(595, "lz15-vom-gaul", s.fertig == 14), mach(596, "lz16-ehrenrunde", s.z == 4 && s.t == 150);
+            mach(586, "pj6-klonk", trifft && w.takt == trifft + 4), mach(587, "pj7-kracht", kracht && w.takt == kracht + 16);
+            mach(589, "pj9-huerden", r == 2 && s.z == 1 && s.t == 60);
+            for (auto& q : s.r) mach(590, "pj10-sprung", q.hops == 18), mach(591, "pj11-am-boden", q.raus == 50);
+            mach(592, "pj12-zielt", s.wirft == 40), mach(588, "pj8-fass", s.wirft == w.pjAnsage() + 24), mach(593, "pj13-plumps", plumps && w.takt == plumps + 8);
+            mach(594, "pj14-rumpelt", rumpelt && w.takt == rumpelt + 6), mach(595, "pj15-vom-gaul", s.fertig == 14), mach(596, "pj16-im-sand", s.z == 3 && s.t == 125), mach(597, "pj17-hinaus", s.z == 4 && s.t == 90);
         }
         if (w.boss.art == BA::Knochenritter && w.bossKampf()) {
             const auto& b = w.boss;
@@ -1621,7 +1620,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 const int r = w.spiel.runde;
                 mach(650, "fl0-bereit", w.wellenPause == 40), mach(651, "fl1-los", r == 1 && s.t == 200), mach(652, "fl2-glocke", glocke && w.takt == glocke + 6), mach(653, "fl3-rums", rums && w.takt == rums + 6);
                 for (auto& q : s.krabbe) mach(654, "fl4-klettert", q.z == 1 && q.t == 30), mach(655, "fl5-krabbe", q.z == 2 && q.t == 30);
-                for (auto& q : s.dinge) mach(657, "fl7-strudel", q.art == 2 && q.o.x - s.o.x < 5 && q.o.x > s.o.x);
+                for (auto& q : s.dinge) mach(657, "fl7-strudel", q.art == 2 && q.o.x - s.o.x < 5 && q.o.x > s.o.x), mach(661, "fl11-ballon", q.art == 3 && !q.weg && q.o.x - s.o.x < 6 && q.o.x > s.o.x), mach(662, "fl12-deck", q.art == 3 && !q.weg && std::fabs(q.o.x - s.o.x) < 1.5f), mach(663, "fl13-geschnappt", q.art == 3 && q.weg && q.t == 8), mach(664, "fl14-riegel", q.art == 0 && r == 2 && q.o.x - s.o.x < 9 && q.o.x > s.o.x);
                 mach(656, "fl6-weg", krabbe && w.takt == krabbe + 12), mach(658, "fl8-strecke3", r == 3 && s.o.x > FL_AB + 2 * FL_RUNDE + 30), mach(659, "fl9-welle", s.fertig == 70), mach(660, "fl10-gelandet", s.fertig == 190);
             }
         }
@@ -5154,7 +5153,7 @@ int main(int c, char** v) {
             ton::musik(!w.level                          ? ton::M::Arena
                        : plan.grau                       ? koenigLied()
                        : glocken                         ? ton::M::Aus  // die Helden machen die Musik
-                       : w.lzLaeuft()                    ? ton::M::Turnier
+                       : w.pjLaeuft()                    ? ton::M::Turnier
                        : !w.bossKampf()                  ? ton::liedVon(lied)
                        : w.boss.art == BA::Schleimkoenig ? ton::M::BossKoenig
                        : w.boss.art == BA::Baumriese     ? ton::M::BossRiese

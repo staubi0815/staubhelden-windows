@@ -579,10 +579,10 @@ enum {
     T_LZ_BEIN,
     T_LZ_GAUL,
     T_LZ_GAULBEIN,
-    T_LZ_LANZE,
-    T_LZ_RITTERLANZE,
+    T_PJ_MOEHRE,
+    T_PJ_HAMMER,
+    T_PJ_MAUER,
     T_LZ_SCHRANKE,
-    T_LZ_RING,
     T_LZ_HUERDE,
     T_LZ_TRIBUENE,
     T_LZ_FAN,
@@ -904,7 +904,7 @@ void viewBuehne(const LevelPlan* plan) {
         weg = q;
     }
     auto hofFrei = [&](V2 o) {
-        return std::any_of(bPlan.kampf.begin(), bPlan.kampf.end(), [&](auto& k) { return k.spiel == SA::Mauer || o.x > bPlan.tischAb || ((k.spiel == SA::Suppe || k.spiel == SA::Jux) && k.f.drin(o)) || (k.spiel == SA::Hof && o.x > k.f.a.x + 1.4f && o.x < k.f.b.x - .6f) || (k.spiel == SA::Lanze && o.x > k.f.a.x + 1.5f && o.x < k.f.b.x - 1.5f) || (k.spiel == SA::Armbrust && o.x > k.f.a.x + AB_MAUER && o.x < k.f.b.x - 1); });
+        return std::any_of(bPlan.kampf.begin(), bPlan.kampf.end(), [&](auto& k) { return k.spiel == SA::Mauer || o.x > bPlan.tischAb || ((k.spiel == SA::Suppe || k.spiel == SA::Jux) && k.f.drin(o)) || (k.spiel == SA::Hof && o.x > k.f.a.x + 1.4f && o.x < k.f.b.x - .6f) || (k.spiel == SA::Ponyjagd && o.x > k.f.a.x + 1.5f && o.x < k.f.b.x - 1.5f) || (k.spiel == SA::Armbrust && o.x > k.f.a.x + AB_MAUER && o.x < k.f.b.x - 1); });
     };
     const float PX = 6;  // Bildpunkte je Meter
     int bx = int((b.x - a.x) * PX), bz = int((b.z - a.z) * PX);
@@ -1460,10 +1460,10 @@ static void ladeDinge() {
                              "lz_bein",
                              "lz_gaul",
                              "lz_gaulbein",
-                             "lz_lanze",
-                             "lz_ritterlanze",
+                             "pj_moehre",
+                             "pj_hammer",
+                             "pj_mauer",
                              "lz_schranke",
-                             "lz_ring",
                              "lz_huerde",
                              "lz_tribuene",
                              "lz_fan",
@@ -1916,9 +1916,8 @@ void viewKamera(const Welt& w, bool sofort) {
         ziel = w.feldMitte() + V2{0, -.9f}, weit = 38;
     } else if (w.spiel.art == SA::Teller) {  // der Küchenmeister ragt hinter dem Tisch auf
         ziel = w.feldMitte() + V2{0, -3.4f}, weit = 38;
-    } else if (w.spiel.art == SA::Lanze) {  // schaut voraus, der Ritter kommt entgegen
-        const auto& s = w.lanze;
-        ziel = w.feldMitte() + V2{w.spiel.t > 0 ? s.x + (s.z == 3 ? 0.f : float(s.richtung) * 7) : -LZ_LANG / 2 + 10, -.4f}, weit = 39;
+    } else if (w.spiel.art == SA::Ponyjagd) {  // schaut voraus, dort reitet der Ritter
+        ziel = w.feldMitte() + V2{w.spiel.t > 0 ? std::min(w.jagd.x + 6.5f, PJ_LANG / 2 - 14) : -PJ_LANG / 2 + 10, -.4f}, weit = 41;
     } else if (w.plan.rund) {  // die ganze Scheibe
         ziel = w.plan.kampf[0].f.mitte() + V2{0, .9f}, weit = 42;
     } else if (w.spiel.art == SA::Wuermchen) {  // die Wiese mit allen Laternen
@@ -2035,7 +2034,7 @@ static bool gwEreignis(const Welt& w, const Ereignis& e);
 static bool kuEreignis(const Welt& w, const Ereignis& e);  // kueche.h
 static void kuTakt(const Welt& w);
 static void teTakt(const Welt& w);
-static bool lzEreignis(const Welt& w, const Ereignis& e);  // lanze.h
+static bool pjEreignis(const Welt& w, const Ereignis& e);  // ponyjagd.h
 static bool ritterEreignis(const Welt& w, const Ereignis& e);
 static bool leuchterEreignis(const Welt& w, const Ereignis& e);
 static bool klEreignis(const Welt& w, const Ereignis& e);
@@ -2052,10 +2051,10 @@ static void wgLeuchten(const Welt& w);
 static bool sdEreignis(const Welt& w, const Ereignis& e);  // schild.h
 static void sdTakt(const Welt& w), sdLeuchten(const Welt& w), sdBoden(const Welt& w);
 static void kfHinweis(const Welt& w, const Ereignis& e);
-static void lzTakt(const Welt& w);
+static void pjTakt(const Welt& w);
 static void ritterTaktBild(const Welt& w);
 static void leuchterTaktBild(const Welt& w);
-static void lzZeile(const Welt& w);
+static void pjZeile(const Welt& w);
 static void suZeile(const Welt& w);
 static void teZeile(const Welt& w);
 static bool loEreignis(const Welt& w, const Ereignis& e);
@@ -2438,7 +2437,7 @@ void viewEreignisse(const Welt& w) {
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Feuerwerk ? "Das hat man im ganzen Land gesehen!"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Drachenflug ? "Mit ihm fliegt man bis vors Schloss"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Zugleich  ? "Mit Freunden geht sogar ein Tor auf"
-                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Lanze     ? "Der Ritter humpelt in seinen Saal"
+                         : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Ponyjagd     ? "Der Ritter humpelt in seinen Saal"
                          : w.plan.kampf[std::max(0, int(e.wert))].spiel == SA::Armbrust  ? "Die Mauer hält!"
                                                                                        : "Der Staub fliegt davon");
                 bannerOben = false;
@@ -2674,7 +2673,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Jux      ? (w.jux.art == JU_KRUEGE ? "Krüge zerdeppern!" : w.jux.art == JU_TORTEN ? "Tortenschlacht!" : "Hüpfburg!")
                              : w.spiel.art == SA::Suppe    ? "Suppe kochen!"
                              : w.spiel.art == SA::Teller   ? "Teller fangen!"
-                             : w.spiel.art == SA::Lanze    ? "Lanzenstechen!"
+                             : w.spiel.art == SA::Ponyjagd    ? "Ponyjagd!"
                              : w.spiel.art == SA::Planken  ? "Plankenhüpfen!"
                              : w.spiel.art == SA::Floss    ? "Floßfahrt!"
                              : w.spiel.art == SA::Strandgut ? "Strandgut bergen!"
@@ -2732,7 +2731,7 @@ void viewEreignisse(const Welt& w) {
                              : w.spiel.art == SA::Jux ? (w.jux.art == JU_KRUEGE ? "Reiner Spaß: Haut alles kaputt!" : w.jux.art == JU_TORTEN ? "Reiner Spaß: Allen eine ins Gesicht!" : "Reiner Spaß: Hüpft und lasst Ballons platzen!")
                              : w.spiel.art == SA::Suppe ? "Mit Y holen, mit A in den Kessel werfen!"
                              : w.spiel.art == SA::Teller ? (w.spielerzahl() > 1 ? "Stellt euch in die Ringe, dann ab zum Stapel!" : "Stell dich in die Ringe, dann ab zum Stapel!")
-                             : w.spiel.art == SA::Lanze ? (w.spielerzahl() > 1 ? "Ringe geben Schwung. Dann stoßt mit A zu!" : "Ringe geben Schwung. Dann stoß mit A zu!")
+                             : w.spiel.art == SA::Ponyjagd ? (w.spielerzahl() > 1 ? "Er flieht! Möhren machen die Ponys schnell" : "Er flieht! Möhren machen dein Pony schnell")
                              : w.spiel.art == SA::Planken ? "Mit B von Planke zu Planke. Alle müssen hinüber!"
                              : w.spiel.art == SA::Strandgut ? "Bringt alles zu Fietes Karren, bevor die Welle es holt!"
                              : w.spiel.art == SA::Tauchen ? "Achtet auf die Luft. Blasen geben neue!"
@@ -2865,7 +2864,7 @@ void viewEreignisse(const Welt& w) {
                 break;
             default:
                 if (!wgEreignis(w, e) && !sdEreignis(w, e) && !wertEreignis(w, e) && !schlEreignis(w, e) && !lichtEreignis(w, e) && !rollenEreignis(w, e) && !schlachtEreignis(w, e) &&
-                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !lzEreignis(w, e) && !ritterEreignis(w, e) && !leuchterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !ansturmEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
+                    !rucksackEreignis(w, e) && !kfEreignis(w, e) && !bruchEreignis(w, e) && !lastEreignis(w, e) && !fallenEreignis(w, e) && !glockenEreignis(w, e) && !fussEreignis(w, e) && !wuEreignis(w, e) && !dsEreignis(w, e) && !gwEreignis(w, e) && !kuEreignis(w, e) && !loEreignis(w, e) && !mbEreignis(w, e) && !gaEreignis(w, e) && !skEreignis(w, e) && !krEreignis(w, e) && !ogEreignis(w, e) && !hofEreignis(w, e) && !abEreignis(w, e) && !yetiEreignis(w, e) && !pjEreignis(w, e) && !ritterEreignis(w, e) && !leuchterEreignis(w, e) && !klEreignis(w, e) && !arenaEreignis(w, e) && !ansturmEreignis(w, e) && !juEreignis(w, e) && !schneeEreignis(w, e) && !krakeEreignis(w, e) &&
                     !buschEreignis(w, e) && !brueckeEreignis(w, e) && !tauEreignis(w, e) && !rittEreignis(w, e) &&
                     !fahrtEreignis(w, e) && !katapultEreignis(w, e) && !ballEreignis(w, e) && !schleimEreignis(w, e) &&
                     !lohnEreignis(w, e) && !riesenEreignis(w, e) && !waldEreignis(w, e) && !bandeEreignis(w, e) && !strandEreignis(w, e) && !tiefeEreignis(w, e) && !turmEreignis(w, e) && !sfEreignis(w, e) && !golemEreignis(w, e) && !sandburgEreignis(w, e) && !esEreignis(w, e) && !glEreignis(w, e) && !nbEreignis(w, e) && !hsEreignis(w, e) && !gmEreignis(w, e) && !pgEreignis(w, e) && !qkEreignis(w, e) && !hlEreignis(w, e) && !moEreignis(w, e) && !wsEreignis(w, e) && !edelEreignis(w, e) && !fassEreignis(w, e) && !zielEreignis(w, e))
@@ -2993,7 +2992,7 @@ void viewTakt(const Welt& w) {
     ballSpur(w);
     katapultSpur(w);
     fahrtSpur(w), schlSpur(w), schneeSpur(w), lichtTakt(w), rollenTakt(w), schlachtTakt(w), glockenTakt(w), fussTakt(w), wuTakt(w), dsTakt(w), gwTakt(w), kuTakt(w), teTakt(w), loTakt(w), mbTakt(w), gaTakt(w), skTakt(w), ogTakt(w), hofTakt(w), abTakt(w),
-        lohnTakt(w), yetiTaktBild(w), bruchTaktBild(w), nutzenTakt(w), arenaTaktBild(w), ansturmTakt(w), juTaktBild(w), lzTakt(w), ritterTaktBild(w), leuchterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
+        lohnTakt(w), yetiTaktBild(w), bruchTaktBild(w), nutzenTakt(w), arenaTaktBild(w), ansturmTakt(w), juTaktBild(w), pjTakt(w), ritterTaktBild(w), leuchterTaktBild(w), strandTakt(w), tiefeTakt(w), turmTakt(w), sfTakt(w), golemTaktBild(w), esTakt(w), glTakt(w), wsTakt(w), moTakt(w), nbTakt(w), hsTakt(w), qkTakt(w), hlTakt(w), gmTakt(w);
     rucksackTaktBild(w);
     rittSpur(w);
     krakeSpur(w);
@@ -3624,7 +3623,7 @@ static Color kraftFarbe(Kr k);
 #include "arena.h"
 #include "ritter.h"
 #include "leuchter.h"
-#include "lanze.h"
+#include "ponyjagd.h"
 #include "strand.h"
 #include "tiefe.h"
 #include "turm.h"
@@ -3901,7 +3900,7 @@ static void effekte(const Welt* w) {
         skBoden(*w);
         krBoden(*w), ogBoden(*w), hofBoden(*w), abBoden(*w);
         yetiBoden(*w);
-        arenaBoden(*w), juBoden(*w), kristallBoden(*w), lzBoden(*w), ritterBoden(*w), leuchterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w), moBoden(*w), nbBoden(*w), hsBoden(*w), qkBoden(*w), hlBoden(*w), gmBoden(*w), ksScheine(*w);
+        arenaBoden(*w), juBoden(*w), kristallBoden(*w), pjBoden(*w), ritterBoden(*w), leuchterBoden(*w), strandBoden(*w), tiefeBoden(*w), turmBoden(*w), sfBoden(*w), golemBoden(*w), sandburgBoden(*w), esBoden(*w), glBoden(*w), wsBoden(*w), moBoden(*w), nbBoden(*w), hsBoden(*w), qkBoden(*w), hlBoden(*w), gmBoden(*w), ksScheine(*w);
         rittBoden(*w);
         krakeBoden(*w);
         buschBoden(*w);
@@ -4707,13 +4706,13 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b,
              A(r.kugel || r.flug || w.schlitten.geplatzt ? "Cheer" : "Sit_Floor_Idle"),
              w.takt * .5f + i * 9, true, .3f);
-    } else if (w.lzLaeuft() && w.spiel.t > 0) {
-        const auto& s = w.lanze;
+    } else if (w.pjLaeuft() && w.spiel.t > 0) {
+        const auto& s = w.jagd;
         const auto& r = s.r[i];
         if (r.raus)
-            pose(f, b, A(r.raus > LZ_PLUMPS * 3 / 4 ? "Sit_Floor_Idle" : "Running_A"), w.takt * .9f, true, .4f);
+            pose(f, b, A(r.raus > PJ_PLUMPS * 3 / 4 ? "Sit_Floor_Idle" : "Running_A"), w.takt * .9f, true, .4f);
         else
-            pose(f, b, A(r.hops >= 0 || s.fertig || (s.traf > 0 && s.z == 2) || r.wackelt ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
+            pose(f, b, A(r.hops >= 0 || s.fertig || (s.z == 2 && s.t < 50) || r.wackelt ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
     } else if (p.last >= 0 || w.gmTraegt(i) >= 0 || w.nbTraegt() == i || w.wurfTraegt(i) >= 0 || w.hofTraegt(i) >= 0 || (w.suLaeuft() && w.suppe.traegt[size_t(i)] >= 0) || (w.teLaeuft() && w.teller.traegt[size_t(i)] > 0) || (w.sgLaeuft() && w.strandgut.traegt[size_t(i)] >= 0) || (w.taLaeuft() && w.tauchen.traegt[size_t(i)] >= 0) || (w.lfLaeuft() && w.feuer.traegt[size_t(i)]) || w.eiTraegt(i) >= 0 || w.zgTraegt(i) >= 0)
         pose(f, b, A("Cheer"), 9, false, .3f);  // Arme hoch
     else if (w.roll.klebt[i] > 0)
@@ -4756,7 +4755,7 @@ static void spielerBild(const Welt& w, int i) {
     V2 wo = p.pos;
     if (!schlSitzt(w, i, wo, y)) return;
     rollSitzt(w, i, wo, y);
-    lzSitzt(w, i, wo, y);
+    pjSitzt(w, i, y);
     if (w.spiel.art == SA::Talfahrt) y += sinf(fahrtNick(w)) * laengs(p.pos - w.karren.pos, w.karren.blick);
     y += p.y + kfHoch(w, i);
     if (p.hopps > 0) y += 1.4f * sinf(PI * p.hopps / 26.f);
@@ -5404,7 +5403,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         skBild(w), juBild(w), kristallBild(w);
         krBild(w), ogBild(w), hofBild(w), abBild(w);
         scherbenBild();
-        yetiGefahren(w), lzBild(w), ritterBild(w), leuchterBild(w), schildflugBild(), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w), wsBild(w), moBild(w), lohnBild(w), nbBild(w), hsBild(w), qkBild(w), hlBild(w), gmSzene(w);
+        yetiGefahren(w), pjBild(w), ritterBild(w), leuchterBild(w), schildflugBild(), strandBild(w), tiefeBild(w), leuchtBild(w), sfBild(w), goKugeln(w), sandburgBild(w), glBild(w), wsBild(w), moBild(w), lohnBild(w), nbBild(w), hsBild(w), qkBild(w), hlBild(w), gmSzene(w);
         schlBild(w);
         if (w.spiel.art == SA::Talfahrt)
             fahrtBild(w);
@@ -5575,7 +5574,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             schilder(w), truhenBild(w), kuchenZeichen(w), waldZeichen(w), torZeichen(w), katapultZeichen(w),
                 fahrtZeichen(w), rittZeichen(w), krakeZeichen(w), buschZeichen(w), brueckeZeichen(w), tauZeichen(w),
                 schlZeichen(w), kroneZeichen(w), lichtZeichen(w), rollenZeichen(w), schlachtZeichen(w),
-                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), ansturmZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), lzZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
+                glockenZeichen(w), fussZeichen(w), wuZeichen(w), dsZeichen(w), gwZeichen(w), suZeichen(w), teZeichen(w), loZeichen(w), mbZeichen(w), gaZeichen(w), skZeichen(w), krZeichen(w), ogZeichen(w), hofZeichen(w), abZeichen(w), yetiZeichen(w), arenaZeichen(w), ansturmZeichen(w), juZeichen(w), wildeZeichen(w), grosseZeichen(w), pjZeichen(w), ritterZeichen(w), strandZeichen(w), tiefeZeichen(w), turmZeichen(w), sfZeichen(w), golemZeichen(w), sandburgZeichen(w), esZeichen(w), glZeichen(w), wsZeichen(w), moZeichen(w), nbZeichen(w), hsZeichen(w), qkZeichen(w), gmZeichen(w), hlZeichen(w);
         totemZeichen(w);
         lastZeichen(w), ringZahl(w);
         zielPfeile(w);

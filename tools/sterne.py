@@ -3,7 +3,7 @@
 Drei Sterne: so gut wie die besseren vier von zehn Durchgängen der Computerspieler, zwei Sterne: 72 % davon. Bei Zeitspielen (Takte mit Strafsekunden)
 umgekehrt, zwei Sterne beim 1,3-Fachen. Hinter --schwach stehen Messungen mit Können 0,35: Drei Sterne sollen für sie die Ausnahme sein. SOLL ist die Zeit, ab der es auf Strecken Kristalle für Tempo gibt."""
 import sys, re
-ZEIT = {3, 5, 6, 8, 10, 11, 12, 24, 29, 33, 39, 40, 42, 48, 50, 51, 52, 53, 54, 55, 56}  # wie wertRegel()
+ZEIT = {3, 5, 6, 8, 10, 11, 12, 24, 27, 29, 33, 39, 40, 42, 48, 50, 51, 52, 53, 54, 55, 56}  # wie wertRegel()
 EILIG = {4, 7, 9, 17, 30, 35, 37, 38, 45}  # Strecken, auf denen Tempo in der Hand der Spieler liegt
 SPIELE = 57
 M, T, W = {}, {}, {}

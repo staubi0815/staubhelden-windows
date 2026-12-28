@@ -1011,7 +1011,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
-    if (lzLaeuft()) return lzHeld(i, e, neuA, neuH);
+    if (pjLaeuft()) return pjHeld(i, e, neuA, neuH);
     if (plLaeuft() && plHeld(i)) return;
     if (taLaeuft()) return taHeld(i, e, neuA || neuY, neuH || neuR);
     if (spiel.art == SA::Kugel && !gewonnen) return e.renn |= e.sprung && !nurHilfe, skHeld(i, e, neuA || neuH);  // am kleinen Controller rennt man mit Y

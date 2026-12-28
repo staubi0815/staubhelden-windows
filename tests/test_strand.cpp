@@ -332,13 +332,46 @@ static void floss() {
             PRUEFE(!gelandet, "Stufe %d, Saat %u: von selbst angekommen", int(st), saat);
         }
 }
+// Der Weg zu allen Glocken: Wer ihm folgt und unter den Ballons springt, bekommt jede und stößt nirgends an. Auf Leicht reicht dafür halber Druck am Stick
+static void flossWeg() {
+    constexpr float DRUCK[STUFEN] = {.55f, .7f, .85f, 1.f};
+    for (int st = 0; st < STUFEN; st++)
+        for (int n : {1, 2, 4})
+            for (uint32_t saat = 1; saat <= 6; saat++) {
+                Welt x = neu(n, Stufe(st), 3, saat);
+                int rums = 0, geholt = 0, hoch = 0, alle = x.floss.alle, sprung = 0;
+                for (int t = 0; t < 200 * TAKT && x.flLaeuft() && !x.floss.fertig; t++) {
+                    auto& s = x.floss;
+                    for (auto& k : s.krabbe) k.z = 0;
+                    E4 e{};
+                    const float soll = x.flSpur(s.o.x + s.tempo * .45f), lenkt = std::clamp((soll - s.o.z) * 1.4f - s.quer * .3f, -1.f, 1.f) * DRUCK[st];
+                    for (int i = 0; i < n; i++) e[size_t(i)].weg = {0, std::fabs(lenkt) < .25f ? 0 : lenkt * .8f};
+                    for (auto& d : s.dinge)
+                        if (d.art == 3 && !d.weg && d.o.x > s.o.x - FL_HX && d.o.x < s.o.x + 11) {  // Held 0 sieht den Ballon kommen, stellt sich vorn hin und springt, einmal je Landung
+                            const V2 q = x.flOrt(d.o) - x.sp[0].pos, hin = q - V2{s.tempo * .3f, 0};
+                            e[0].weg = laenge(hin) > .3f ? norm(hin) * std::min(1.f, laenge(hin)) : V2{};
+                            if (std::fabs(d.o.z - s.o.z) > 1.5f || d.o.x > s.o.x + FL_HX + 1) e[0].weg.z = e[1].weg.z = n > 1 ? e[1].weg.z : std::fabs(lenkt) < .25f ? 0 : lenkt * .8f;  // allein lenkt er vorher noch
+                            e[0].hoch = x.sp[0].y > .02f ? x.sp[0].vy > 0 : laenge(q) < 1.1f && ++sprung % 3 == 0;
+                            break;
+                        }
+                    x.tick(e);
+                    rums += war(x, EA::FlRumst);
+                    for (auto& q : x.ereignisse) geholt += q.art == EA::FlGlocke, hoch += q.art == EA::FlGlocke && q.nach.x > 0;
+                }
+                if (geholt < alle && getenv("SPUR"))
+                    for (auto& d : x.floss.dinge)
+                        if ((d.art == 1 || d.art == 3) && !d.weg) printf("    übrig: Art %d bei x %.1f z %.1f, Weg dort %.1f\n", d.art, d.o.x, d.o.z, x.flSpur(d.o.x));
+                PRUEFE(!rums && geholt == alle && hoch >= 4 && alle >= 24 && x.floss.fertig, "Stufe %d, %d Helden, Saat %u: %d Rumser, %d von %d Glocken, %d aus der Luft", st, n, saat, rums, geholt, alle, hoch);
+                if (saat == 1) printf("  Floßweg Stufe %d, %d Helden: %d Glocken, %d davon hoch, %d Felsgruppen\n", st, n, alle, hoch, int(std::count_if(x.floss.dinge.begin(), x.floss.dinge.end(), [](auto& d) { return !d.art; })));
+            }
+}
 int main(int c, char** v) {
     const float wie = getenv("KOENNEN") ? float(atof(getenv("KOENNEN"))) : .7f;
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 3;
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-5-1.json"), "5-1");
     PRUEFE(plan.kampf[1].spiel == SA::Planken && plan.kampf[3].spiel == SA::Floss && plan.strand, "Leveldatei");
-    flut(), tiere(), planken(), floss();
+    flut(), tiere(), planken(), floss(), flossWeg();
     freunde = true;
     for (int platz : {1, 3}) {  // zu Ende spielen, alle stehen danach am Ausgang
         puts(platz == 1 ? "Plankenhüpfen: Sekunden, ins Wasser, Zeit um" : "Floßfahrt: Sekunden, Rumser, noch einmal, Glocken, Krabben hinunter");

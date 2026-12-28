@@ -806,7 +806,7 @@ Eingabe computerspieler(const Welt& w, int i, float k) {
     if (w.spiel.art == SA::Ritt) return w.rittComputer(i, k);
     if (w.spiel.art == SA::Busch) return w.buschComputer(i, k);
     if (w.spiel.art == SA::Schlitten) return w.schlComputer(i, k);
-    if (w.lzLaeuft()) return w.lzComputer(i, k);
+    if (w.pjLaeuft()) return w.pjComputer(i, k);
     Eingabe e = spieler(w, i, k);
     const V2 p = w.sp[i].pos;
     if (w.wertung.an && laenge(e.weg) < .15f && !e.angriff && !e.abwehr && w.sp[i].z == SZ::Frei) {  // wer gerade nichts zu tun hat, holt einen Staubkristall

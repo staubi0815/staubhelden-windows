@@ -29,7 +29,7 @@ WertRegel wertRegel(SA a) {
         case SA::Loren: return strecke(0, 1, 2, 2);
         case SA::Teppich: return strecke(0, 1, 2, 3);
         case SA::Schiff: case SA::Sandburg: return strecke(0, 0, 1, 1);
-        case SA::Lanze: return strecke(1, 2, 3, 4);
+        case SA::Ponyjagd: return zeit(1, 2, 3, 4);  // wie schnell fangt ihr ihn?
         case SA::Glocken: case SA::Armbrust: case SA::Feuerwerk: return strecke(0, 1, 1, 2);
         case SA::Orgel: return strecke(0, 1, 2, 3);
         case SA::Zugabe: return strecke();
@@ -86,9 +86,6 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::HofGeschafft: return int(x);  // was nach der Runde noch auf dem Tisch steht
         case EA::AbTrifft: case EA::AbHeim: return 1;
         case EA::AbSchloss: return 3;
-        case EA::LzRing: return 1;
-        case EA::LzTrifft: return x > 1 ? 4 : x > 0 ? 2 : 0;
-        case EA::LzKracht: return x > 0 ? 3 : 0;
         case EA::FlGlocke: return 2;
         case EA::FlKrabbeWeg: return 1;
         case EA::SfTrifft: return 1;
@@ -162,8 +159,6 @@ int wertFehler(SA a, const Ereignis& e) {
         case EA::SuUeber: return 5;
         case EA::SuMausFort: return 1;
         case EA::TeScherben: return 2;
-        case EA::LzPlumps: return 3;
-        case EA::LzRumpelt: return 2;
         case EA::GaErwischt: return 4;
         case EA::PlPlatsch: return 3;
         case EA::FlRumst: return 4;
@@ -204,7 +199,7 @@ int wertFehler(SA a, const Ereignis& e) {
 }
 // Wer eine Strecke noch einmal anfangen muss, bekommt für dieselben Kristalle nicht doppelt
 static bool nochmal(EA a) {
-    return a == EA::Neustart || a == EA::GsNochmal || a == EA::LzFast || a == EA::SfNochmal || a == EA::LrNochmal || a == EA::WlNochmal ||
+    return a == EA::Neustart || a == EA::GsNochmal || a == EA::SfNochmal || a == EA::LrNochmal || a == EA::WlNochmal ||
            a == EA::FuNochmal || a == EA::TpNochmal || a == EA::FlNochmal || a == EA::FwDunkel;
 }
 bool Welt::frist() const { return wertung.an && wertung.regel.art == WA::Frist; }
@@ -281,9 +276,9 @@ void Welt::kristallWeg(float ab) {
             if (std::none_of(busch.happen.begin(), busch.happen.end(), [&](auto& q) { return laenge(q.pos - p) < 1.5f; })) lege(p);
         }
     else if (s.art == SA::Floss)
-        for (float x = FL_AB + 8; x < 2 * f.halb().x - 14; x += 5.5f) {
-            const V2 o{x, zufall.f(-4.6f, 4.6f)};
-            if (std::none_of(floss.dinge.begin(), floss.dinge.end(), [&](auto& q) { return laenge(q.o - o) < 2.6f; })) lege(flOrt(o));
+        for (float x = FL_AB + 8; x < 2 * f.halb().x - 26; x += 5.5f) {  // auf dem Weg zu den Glocken: So kann man alles bekommen
+            const V2 o{x, flSpur(x)};
+            if (std::none_of(floss.dinge.begin(), floss.dinge.end(), [&](auto& q) { return laenge(q.o - o) < 1.3f; })) lege(flOrt(o));
         }
     else if (s.art == SA::Flucht)
         for (float x = FU_AB + 4; x < 2 * f.halb().x - 8; x += 3.2f) {
