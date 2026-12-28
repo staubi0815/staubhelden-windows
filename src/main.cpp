@@ -1167,6 +1167,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(611, "ri11-kopflos", r.ab && b.z == BZ::Laeuft && b.t == 30), mach(612, "ri12-ruft", an && b.angriff == 3 && b.t == b.ansage - 10), mach(613, "ri13-wirbelt", an && b.angriff == 3 && b.t == b.ansage + 40);
             for (auto& q : w.ereignisse) mach(614, "ri14-stolpert", q.art == EA::RiStolpert);
             mach(615, "ri15-gewankt", b.z == BZ::Wanken && b.angriff == 3 && b.t == 40), mach(616, "ri16-frei", b.z == BZ::Befreit && b.t == 40), mach(617, "ri17-verkehrt", b.z == BZ::Befreit && b.t == 100);
+            for (int k = 0; k < int(r.leuchter.size()); k++) mach(618, "ri18-reif", b.z == BZ::Laeuft && w.leuchterReif(k)), mach(619, "ri19-kracht", r.leuchter[size_t(k)].z == LZ_LIEGT && r.leuchter[size_t(k)].t == 6);
         }
         if (w.plan.tischAb < 1e8f && w.kampf < 0) {
             for (auto& q : w.ereignisse) mach(570, "ta0-winzig", q.art == EA::Winzig);
@@ -1243,6 +1244,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 merk(7, q.art == EA::KrokoHaelt), merk(8, q.art == EA::FmSchnappt), merk(9, q.art == EA::FmKlebt), merk(10, q.art == EA::FmPlumps), merk(11, q.art == EA::KrokoSteht), merk(12, q.art == EA::KurbelDreht), merk(13, q.art == EA::ZweiOffen);
             }
             const auto nach = [&](size_t k, int t) { return am[k] && w.takt == am[k] + t; };
+            for (int i = 0; i < 4; i++) mach(793, "mo18-blattsprung", w.sp[size_t(i)].aktiv && w.sp[size_t(i)].z == SZ::Luft && w.sp[size_t(i)].vy < 0 && w.blattBei(w.sp[size_t(i)].pos) >= 0);
             mach(1450, "mo0-plumps", nach(0, 14)), mach(1451, "mo1-spuckt", nach(1, 12)), mach(1452, "mo2-wackelt", nach(2, 20)), mach(1453, "mo3-wippe", nach(3, 18)), mach(1454, "mo4-rollt", nach(4, 20)), mach(1455, "mo5-auf", nach(5, 16));
             mach(1456, "mo6-schnapp", nach(6, 6)), mach(1457, "mo7-haelt", nach(7, 20)), mach(1458, "mo8-zunge", nach(8, 7)), mach(1459, "mo9-klebt", nach(9, 20)), mach(1460, "mo10-plumps", nach(10, 10)), mach(1461, "mo11-steht", nach(11, 12)), mach(1462, "mo12-seil", nach(12, 20)), mach(1463, "mo13-bruecke", nach(13, 60));
             if (w.kampf >= 0 && w.spiel.art == SA::Froschmaul) mach(1464, "mo14-maul", w.wellenPause == 40), mach(1465, "mo15-schwarm", w.spiel.runde == 2 && w.frosch.t == 200), mach(1466, "mo16-brummer", w.spiel.runde == 3 && w.frosch.t == 160), mach(1467, "mo17-fertig", w.frosch.fertig == 80);
@@ -1355,7 +1357,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         if (!w.plan.strand)
             for (size_t k = 0; k < w.zwei.size() && k < 2; k++) mach(1407 + int(k), TextFormat("zw%d-vor-der-schlucht", int(k)), w.kampf < 0 && !w.zwei[k].offen && laenge(w.sp[0].pos - w.plan.zwei[k].griff[0]) < 4);
         if (w.plan.strand) {
-            static int hoch = 0, bums = 0, packt = 0, nass = 0, muschel = 0, trifft = 0, glocke = 0, rums = 0, krabbe = 0, gespuelt = 0;
+            static int hoch = 0, bums = 0, packt = 0, nass = 0, muschel = 0, glocke = 0, rums = 0, krabbe = 0, gespuelt = 0;
             for (auto& q : w.ereignisse) {
                 if (q.art == EA::BuddlerHoch) hoch = w.takt;
                 if (q.art == EA::BuddlerBums) bums = w.takt;
@@ -1363,7 +1365,6 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 if (q.art == EA::FlutTrifft) gespuelt = w.takt;
                 if (q.art == EA::PlPlatsch) nass = w.takt;
                 if (q.art == EA::PlMuschel) muschel = w.takt;
-                if (q.art == EA::PlFischTrifft) trifft = w.takt;
                 if (q.art == EA::FlGlocke) glocke = w.takt;
                 if (q.art == EA::FlRumst) rums = w.takt;
                 if (q.art == EA::FlKrabbeWeg) krabbe = w.takt;
@@ -1377,8 +1378,8 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                 const auto& s = w.planken;
                 const int r = w.spiel.runde;
                 mach(630, "pl0-bereit", w.wellenPause == 40), mach(631, "pl1-huepft", r == 1 && s.t == 150), mach(632, "pl2-platsch", nass && w.takt == nass + 8), mach(633, "pl3-blase", nass && w.takt == nass + 45);
-                mach(634, "pl4-muschel", muschel && w.takt == muschel + 6), mach(635, "pl5-blubbert", s.fisch == 50), mach(636, "pl6-fisch", w.plFischWeg() > .45f), mach(637, "pl7-getroffen", trifft && w.takt == trifft + 5);
-                mach(638, "pl8-faesser", r == 3 && w.plO(0).x > 2 * PL_RUNDE + 11), mach(639, "pl9-fertig", s.fertig == 60);
+                mach(634, "pl4-muschel", muschel && w.takt == muschel + 6), mach(635, "pl5-treibt", r == 2 && s.t % 400 == 200), mach(636, "pl6-luft", r == 2 && w.sp[0].z == SZ::Luft && w.sp[0].vy < 0);
+                mach(638, "pl8-walze", r == 3 && w.plO(0).x > 2 * PL_RUNDE + 11), mach(639, "pl9-fertig", s.fertig == 60);
                 for (auto& q : s.p) mach(640, "pl10-sinkt", q.last > .75f && !q.weg);
             }
             if (w.spiel.art == SA::Strandgut && w.kampf >= 0) {

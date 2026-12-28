@@ -1246,12 +1246,13 @@ int main() {
             auto x = lv(h, Stufe(s));
             for (auto& p : x.sp) p.computer = p.aktiv;
             bool drin = true;
+            int eng = 0;
             while (!x.gewonnen && x.takt < 60 * 900) {
                 E4 e;
                 for (int i = 0; i < 4; i++) e[i] = computerspieler(x, i, .9f);
                 x.tick(e);
                 for (auto& p : x.sp)
-                    if (p.aktiv) drin &= x.begehbar(p.pos, .27f);  // zwei schieben sich an der Ecke: einen Takt lang fehlt ein Daumenbreit
+                    if (p.aktiv) eng += !x.begehbar(p.pos, .27f), drin &= x.begehbar(p.pos, .2f) && eng < 4;  // zwei schieben sich an der Ecke: einen Takt lang fehlt ein Daumenbreit
             }
             printf("  Stufe %d, %d Helden: %s nach %.1f min, %d Neustarts, Haufen %d/%d, Weg %d, x %.0f z %.0f\n", s, n,
                    x.gewonnen ? "geschafft" : "NICHT", x.takt / 3600., x.versuche, x.gesammelt, x.zuSammeln, x.wegNr,

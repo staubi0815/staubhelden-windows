@@ -39,7 +39,7 @@
     "feuer_brand": 4, "feuer_radius": 2.4, "feuer_schaden": 5,
     "eis_langsam": 100, "eis_treffer": 3, "eis_dauer": 150, "eis_radius": 2.1, "eis_schaden": 6,
     "licht_treffer": 7, "licht_radius": 3.8, "licht_heilt": 2,
-    "luft_ab": 8.2, "luft_doppelt": 7.6, "luft_schwer": 27, "luft_kurz": 0.5, "luft_schlag": 3, "luft_radius": 1.7,
+    "luft_ab": 8.2, "luft_doppelt": 8.1, "luft_schwer": 27, "luft_fall": 1.35, "luft_kurz": 0.57, "luft_schlag": 3, "luft_radius": 1.7,
     "_luft": "Eigenes in der Luft. sturz: Runa, je Meter Höhe dazu, betäubt ab 1,5 m. hammer: nach dem Doppelsprung, Umkreis mal welle, wurf Tempo, ruhe bis er wieder fliegt. speer: Umkreis mal eng, der nächste mal hart. hagel: Finns Pfeile, mal Schaden. huepf: Klapper, Tempo nach oben",
     "sturz_schaden": 2.5, "sturz_radius": 0.55, "sturz_betaeubt": 36, "hammer_welle": 1.6, "hammer_wurf": 18, "hammer_ruhe": 240, "speer_eng": 0.7, "speer_hart": 2.4, "hagel_schaden": 1, "huepf_schaden": 4, "huepf_hoch": 7.4,
     "_grab": "Klapper gräbt: Tempo, kürzeste und längste Zeit unter der Erde, Pause danach in Takten, Schaden und Umkreis beim Herausspringen, Schaden der Druckwelle beim Eintauchen aus der Luft",

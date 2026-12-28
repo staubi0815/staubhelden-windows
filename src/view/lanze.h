@@ -205,11 +205,11 @@ static void lzBoden(const Welt& w) {
         const V2 o = m + V2{s.x + lzVersatz(i), r.z};
         kreis(o, .05f, 1.05f, r.hops >= 0 ? Color{40, 30, 62, 130} : mitA(SPF[i], .9f), .1f, r.hops >= 0 ? .4f : .12f);
         const int bis = w.lzBis() - LZ_IDEAL;  // der Ring zieht sich zusammen: jetzt!
-        if (s.z != 1 || bis > 52 || bis < -14 || r.gab || r.raus) continue;
+        if (s.z != 1 || bis > 80 || bis < -14 || r.gab || r.raus) continue;
         const bool jetzt = std::abs(bis) <= w.lzFenster(false);
         const Color c = jetzt ? Color{130, 255, 150, 255} : GOLDGELB;
         kreis(o, .07f, 1.3f, c, .16f, jetzt ? .3f : .06f);
-        kreis(o, .08f, 1.3f + std::max(0.f, bis * (w.spielerzahl() > 1 ? .022f : .05f)), WHITE, .14f, 0);  // zu mehreren kleiner, sonst liegen sie übereinander
+        kreis(o, .08f, 1.3f + std::max(0.f, bis * (w.spielerzahl() > 1 ? .015f : .035f)), WHITE, .14f, 0);  // zu mehreren kleiner, sonst liegen sie übereinander
     }
 }
 static void lzTakt(const Welt& w) {
@@ -229,6 +229,7 @@ static void lzTakt(const Welt& w) {
     }
     if (s.fertig && w.takt % 14 == 0) ringsum(FA::Stern, w.feldMitte() + V2{s.x + zf() * 16 - 8, -4.5f + zf() * 8}, 3.f, 7, .4f, 34, SPF[int(zf() * 3.99f)], .09f, .08f);
 }
+static void ringFuer(int i, Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche);
 static void lzZeichen(const Welt& w) {
     if (!w.lzLaeuft() || w.wellenPause > 0 || w.spiel.t <= 0 || w.wahlZeit) return;
     const auto& s = w.lanze;
@@ -239,9 +240,9 @@ static void lzZeichen(const Welt& w) {
         kuStand(s.schwung, s.schwung > .7f ? Color{160, 255, 170, 255} : GOLDGELB, 150, 82, 200);
     }
     const int bis = w.lzBis() - LZ_IDEAL;
-    // Der Stoß kommt für alle zugleich: Die Knöpfe stehen in einer Reihe über der Gruppe, ein Wort genügt
-    const bool stoss = s.z == 1 && bis < 50 && bis > -12, jetzt = std::abs(bis) <= w.lzFenster(false);
-    int dran = 0, platz = 0;
+    // Der Stoß kommt für alle zugleich: Ein Knopf über der Gruppe, darunter die Zeichen derer, die noch drücken müssen
+    const bool stoss = s.z == 1 && bis < 80 && bis > -12, jetzt = std::abs(bis) <= w.lzFenster(false);
+    int dran = 0;
     for (int i = 0; i < 4; i++) dran += w.sp[size_t(i)].aktiv && !w.sp[size_t(i)].computer && viewArt[i] && !s.r[size_t(i)].raus;
     const Vector2 reihe = bildOrt({m.x + s.x, 4.1f, m.z - 1.5f}, kam);
     for (int i = 0; i < 4; i++) {
@@ -251,33 +252,29 @@ static void lzZeichen(const Welt& w) {
         const Vector2 q = bildOrt({m.x + s.x + lzVersatz(i), 4.1f + r.hoch(), m.z + r.z}, kam);
         const Vector2 o{std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 14, 190.f, 600.f)};
         if (stoss) {
-            const float n = float(platz++) - (dran - 1) / 2.f, breit = 112;
             if (r.gab || r.stoss >= 0) continue;
-            const Vector2 ort = dran > 1 ? Vector2{std::clamp(reihe.x, 60 + breit * dran / 2, 1220 - breit * dran / 2) + n * breit, std::clamp(reihe.y - 20, 190.f, 600.f)} : o;
-            if (dran > 1) DrawCircleV(ort, 52, SPF[i]);
-            tastenRing(ort, 1 - std::max(0, bis) / 50.f, viewArt[i] == 2, dran > 1 ? "" : jetzt ? "jetzt!" : "gleich", int(w.takt), bis > w.lzFenster(false), 1);
+            const Vector2 ort = dran > 1 ? Vector2{std::clamp(reihe.x, 120.f, 1160.f), std::clamp(reihe.y - 20, 190.f, 600.f)} : o;
+            ringFuer(i, ort, 1 - std::max(0, bis) / 80.f, viewArt[i] == 2, jetzt ? "jetzt!" : "gleich", int(w.takt), bis > w.lzFenster(false), 1);
             continue;
         }
     }
-    if (stoss && dran > 1) viewText(jetzt ? "jetzt!" : "gleich", std::clamp(reihe.x, 60 + 56.f * dran, 1220 - 56.f * dran), std::clamp(reihe.y - 20, 190.f, 600.f) - 96, 40, {190, 255, 200, 255}, 1);
 }
 static void lzZeile(const Welt& w) {
     const auto& s = w.lanze;
     const bool viele = w.spielerzahl() > 1;
-    bool ring = false, huerde = false;
-    for (auto& q : s.dinge) ring |= !q.weg && q.art == 0, huerde |= !q.weg && q.art == 1 && (q.pos.x - s.x) * float(s.richtung) > 0;
+    bool rot = false, huerde = false;
+    for (int i = 0; i < 4; i++) rot |= w.sp[size_t(i)].aktiv && w.lzRot(s.r[size_t(i)].z);
+    for (auto& q : s.dinge) huerde |= !q.weg && q.art == 1 && (q.pos.x - s.x) * float(s.richtung) > 0;
     viewText(s.fertig                                    ? s.z == 4 || s.richtung < 0 ? "Sieg! Eine Ehrenrunde für die Helden!" : "Sieg! Er sitzt im Sand!"
              : w.wellenPause > 0 || w.spiel.t <= 0       ? "Lanzenstechen"
              : s.z == 0                                  ? s.versuch ? "Noch einmal! Er grinst schon" : "Auf die Plätze ..."
              : s.z == 3                                  ? "Hüa! Wenden!"
              : s.z == 2                                  ? s.traf > 0 ? "Volltreffer!" : "Beinahe!"
-             : s.spurDa                                  ? "Raus aus der roten Bahn!"
-             : w.lzBis() < 90                            ? viele ? "Drückt A, wenn sich der Ring schließt!" : "Drück A, wenn sich der Ring schließt!"
-             : huerde && w.spiel.runde == 2              ? "Hopp, über die Hürden!"
-             : viele                                     ? "Sammelt Ringe, das gibt Schwung!"
-                                                         : "Sammle Ringe, das gibt Schwung!",
+             : s.spurDa && rot                           ? "Raus aus der roten Bahn!"
+             : w.lzBis() < 110                           ? viele ? "Lanzen runter! Drückt A, wenn der Ring zu ist!" : "Lanze runter! Drück A, wenn der Ring zu ist!"
+             : huerde                                    ? "Durch die Ringe, und mit B über die Hürden!"
+                                                         : "Hoch und runter lenken: durch die goldenen Ringe!",
              640, 8, 30, WHITE, 1);
-    (void)ring;
 }
 static bool lzEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;
@@ -299,7 +296,7 @@ static bool lzEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LzSenkt:
             lzStiess[i]++;
-            if (e.nach.x > .5f) tasteNein(w, i, 'A', "Zu früh!");
+            if (e.nach.x > .5f) tasteNein(w, i, 'A', e.nach.x > 1.5f ? "Noch nicht!" : "Zu früh!");
             return true;
         case EA::LzRing:
             ringsum(FA::Stern, o, 1.9f, 4, .34f, 24, GOLDGELB, .05f, .06f), plus(FA::Ring, o, 1.9f, 1.5f, 14, SPF[i]);
