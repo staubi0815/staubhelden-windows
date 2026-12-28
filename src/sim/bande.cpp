@@ -447,7 +447,7 @@ bool Welt::sockeFaellt(int i, int held) {
     }
     g.flach = true, g.leben = 1, g.hilfe = 0;
     g.z = GZ::Pause, g.t = 0, g.dauer = 30;
-    g.brand = g.eis = g.netz = g.markiert = g.kaelte = g.frost = 0;
+    g.brand = g.eis = g.netz = g.markiert = g.kaelte = g.frost = g.muerbe = 0;
     g.schub = {}, g.blitz = 0;
     kuchenZurueck(g);
     melde(EA::SockeFaellt, g.pos);

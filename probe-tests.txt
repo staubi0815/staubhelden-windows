@@ -1,0 +1,21 @@
+test_arena
+test_strand
+test_ansturm
+test_sim
+test_gleich neu
+zufall 25 8-2
+zufall 25 8-4
+zufall 25 8-5
+zufall 25 9-1
+zufall 25 9-2
+zufall 25 9-3
+zufall 25 9-4
+zufall 25 9-5
+zufall 25 W-1
+zufall 25 W-2
+zufall 25 W-3
+zufall 25 W-4
+zufall 25 W-5
+zufall 25 W-6
+zufall 25 5-1
+zufall 25 3-2

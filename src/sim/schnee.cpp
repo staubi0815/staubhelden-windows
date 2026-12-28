@@ -19,7 +19,7 @@ void Welt::plumps(int i, int k) {
     g.rutscht = g.eigen = false, g.schub = {}, g.gleich = 0;
     g.pos = d.pos, g.steckt = schwer(g.art) ? 150 : 75;
     g.z = GZ::Betaeubt, g.t = 0, g.dauer = 400;
-    g.brand = g.eis = g.netz = g.frost = 0;
+    g.brand = g.eis = g.netz = g.frost = g.muerbe = 0;
     g.gleichVon = held;
     d.t = 0, d.nr++;
     if (plan.sammeln == DA::Schneehaufen && gesammelt < zuSammeln) gesammelt++;

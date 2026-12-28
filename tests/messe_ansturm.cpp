@@ -47,7 +47,7 @@ int main(int c, char** v) {
                     if (p.arena) x.arenaAb(k);
                     else x.nurSpielen(k), x.lerne(lernZahl(p.nummer));
                     std::map<int, Zelle> hier;
-                    for (int t = 0; t < 12 * 60 * TAKT && !x.gewonnen && !x.verloren && x.kampfZahl == k; t++) {
+                    for (int t = 0; t < 30 * 60 * TAKT && !x.gewonnen && !x.verloren && x.kampfZahl == k; t++) {
                         std::array<Eingabe, 4> e;
                         for (int i = 0; i < 4; i++) e[size_t(i)] = computerspieler(x, i, kann);
                         const int nr = x.kampf < 0 ? -1 : p.arena ? x.arenaWelle() : k, vor = x.versuche;
