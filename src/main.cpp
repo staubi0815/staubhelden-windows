@@ -2532,6 +2532,69 @@ static int wolkenBilder(const char* nr) {
         stelle({300, 3}), laufe(60, {}, false), zeige("w2-ende");
         return 0;
     }
+    if (!strcmp(nr, "W-4")) {  // Vogelzug und Papierdrachen
+        auto heile = [&] { for (auto& q : w.sp) q.leben = q.maxLeben; };
+        auto spiele = [&](int takte, auto bis) {
+            for (auto& q : w.sp) q.computer = true;  // sonst löst keiner ab: Menschen gehen vor
+            for (int t = 0; t < takte && !bis(); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 4; i++)
+                    if (w.sp[size_t(i)].aktiv) ein[size_t(i)] = computerspieler(w, i, .9f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), heile();
+            }
+            for (auto& q : w.sp) q.computer = false;
+        };
+        auto& s = w.zug;
+        auto flug = [&](size_t k, const char* vor) {  // steht bei den Gänsen und fliegt los
+            w.kampf = -1, w.ge = {}, w.pf = {};
+            for (size_t j = 0; j < k; j++) w.zwei[j].offen = true;
+            const std::string v = std::string("w4-") + vor;
+            stelle(p.zwei[k].griff[0] + V2{-1, 1}), laufe(20, {}, false), zeige((v + "-gaense").c_str());
+            for (int i = 0; i < 4; i++) w.sp[size_t(i)].pos = p.zwei[k].griff[0] + V2{-1.4f + 1.2f * float(i % 2), -1.2f + 1.1f * float(i)};
+            spiele(400, [&] { return w.vzFliegt() && s.t > 45; }), zeige((v + "-steigt").c_str());
+            spiele(400, [&] { return s.t > VZ_AB + 60; }), zeige((v + "-oben").c_str());
+            return v;
+        };
+        auto v = flug(0, "f1");
+        spiele(900, [&] { return s.s > 84; }), zeige((v + "-wolken").c_str());
+        spiele(1500, [&] { return s.vorn >= 0 && s.puste[size_t(s.vorn)] < VZ_WARN - .04f; }), zeige((v + "-muede").c_str());
+        spiele(1500, [&] { return s.s > 164; }), zeige((v + "-tor").c_str());
+        s.sturm = 8, s.puste = {.1f, .05f, .3f, .5f}, s.matt = {true, true, false, false}, laufe(4, {}, false), zeige((v + "-sturm").c_str());
+        s.sturm = 5, laufe(40, {}, false), zeige((v + "-blitz").c_str());
+        s.sturm = VZ_FERN, s.puste.fill(.8f), s.matt.fill(false);
+        spiele(4000, [&] { return !w.vzFliegt() || s.s > w.vzPlan().lang - 9; }), zeige((v + "-landet").c_str());
+        spiele(400, [&] { return !w.vzFliegt(); }), laufe(40, {}, false), zeige((v + "-gelandet").c_str());
+        stelle(p.kampf[1].f.mitte()), w.kampfZahl = 1, rechne(w, 200);
+        bool zielt = false, saust = false, haengt = false, hoch = false;
+        int t = 0;
+        spiele(4000, [&] {
+            t++;
+            for (auto& g : w.ge) {
+                if (!g.lebt || g.art != Art::Papierdrache || g.z == GZ::Entsteht) continue;
+                if (!hoch && g.zahl == 0 && g.frist > 40) hoch = true, zeige("w4-k-hoch");
+                if (!zielt && g.zahl == 1 && g.frist > 25) zielt = true, zeige("w4-k-zielt");
+                if (!saust && g.zahl == 2 && g.frist > 6) saust = true, zeige("w4-k-saust");
+                if (!haengt && g.zahl == 3 && g.frist > 40) haengt = true, zeige("w4-k-haengt");
+            }
+            return hoch && zielt && saust && haengt;
+        });
+        printf("Papierdrache: bei %.1f %.1f, Weg %d, verloren %d, Atem %d, fliegt %d, Kampf %d, Zahl %d, Welle %d, hoch %d zielt %d saust %d haengt %d\n", double(w.sp[0].pos.x), double(w.sp[0].pos.z), w.wegNr, int(w.verloren), w.atem, int(w.vzFliegt()), w.kampf, w.kampfZahl, w.welle, hoch, zielt, saust, haengt);
+        v = flug(1, "f2");
+        spiele(1500, [&] { return s.s > 62; }), zeige((v + "-schwarm").c_str());
+        spiele(3000, [&] { return w.vzBoe() && s.boe < VZ_BOE - 30; }), zeige((v + "-boe").c_str());
+        w.zug = {}, v = flug(2, "f3");
+        spiele(3000, [&] { return s.drache.z == VK_SCHWEBT && s.drache.t > 30; }), zeige((v + "-schwebt").c_str());
+        spiele(3000, [&] { return s.drache.z == VK_HAENGT && s.drache.t > 40; }), zeige((v + "-haengt").c_str());
+        spiele(3000, [&] { return s.drache.z == VK_ZIELT && s.drache.t > 45; }), zeige((v + "-zielt").c_str());
+        spiele(300, [&] { return s.drache.z == VK_FEGT && s.drache.t > 14; }), zeige((v + "-fegt").c_str());
+        for (auto& f : s.feind)
+            if (!f.lebt) { f = {}, f.lebt = f.papier = true, f.o = {5, 1}, f.v = {-6, .5f}; break; }
+        laufe(5, {}, false), zeige((v + "-papier").c_str());
+        w.zug = {}, w.zwei[2].offen = true;
+        for (auto& q : w.sp) q.gold = 15;
+        stelle({376, 3}), laufe(60, {}, false), zeige("w4-ende");
+        return 0;
+    }
     if (!strcmp(nr, "W-3")) {  // Türme, Ritter, Zugbrücke und Kanone
         auto heile = [&] { for (auto& q : w.sp) q.leben = q.maxLeben; };
         auto spiele = [&](int takte, auto bis) {  // drei Computerfreunde, bis etwas zu sehen ist
@@ -3567,7 +3630,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3", "W-4"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3601,7 +3664,7 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWerfen) return werfenBilder();
-    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3");
+    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3") + wolkenBilder("W-4");
     if (!willFilm.empty()) return filmBilder(willFilm);
     if (!willAnsturm.empty()) return ansturmBilder(willAnsturm);
 #ifdef PRUEFSTAND

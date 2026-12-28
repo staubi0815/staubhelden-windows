@@ -21,6 +21,7 @@ static float kopf(const Gegner& g) {
            : g.art == Art::Schnecke                              ? 2.9f
            : g.art == Art::Igel                                  ? 1.9f
            : g.art == Art::Spinne                                ? 1.6f + spinneHoch(g)
+           : g.art == Art::Papierdrache                          ? 2.f + drachenHoch(g)
            : g.art == Art::Hagelritter                           ? (imPanzer(g) ? 2.8f : 2.2f)
            : g.art == Art::Maulwurf                              ? 2.4f
            : g.art == Art::Nebelgeist                            ? (g.gross ? 3.1f : 1.95f)

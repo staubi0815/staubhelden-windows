@@ -73,6 +73,10 @@ void Welt::zweiTakt() {
             kanoneTakt(int(k));
             continue;
         }
+        if (q.art == 13) {
+            vzTakt(int(k));
+            continue;
+        }
         if (q.art == 12) {
             zugbrueckeTakt(int(k));
             continue;
@@ -118,6 +122,7 @@ bool Welt::einerInBlase() const {
 bool Welt::zweiComputer(int i, float koennen, Eingabe& e) const {
     const auto& p = sp[size_t(i)];
     if (kampf >= 0 || p.z == SZ::Blase || einerInBlase()) return false;  // erst befreien
+    if (vzComputer(i, koennen, e)) return true;
     for (size_t k = 0; k < zwei.size(); k++) {
         const auto& q = plan.zwei[k];
         if (!zwei[k].offen && q.art == 7 && p.pos.x > q.griff[0].x - 8 && p.pos.x < q.ort.x) return frachtComputer(i, int(k), e);

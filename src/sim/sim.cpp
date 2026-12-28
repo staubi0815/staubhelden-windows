@@ -653,6 +653,7 @@ void Welt::neuerVersuch() {
             sp[i].schutz = 120, sp[i].gleit = {};
             sp[i].pos = feldMitte() + V2{-3.f + i * 2.f, 4.f};
         }
+    if (vzFliegt()) vzLos(zug.k);  // noch einmal losfliegen
     torHeil();
     melde(EA::Neustart, {});
     welleStarten(welle);
@@ -1002,7 +1003,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     for (int i = 0; i < MAX_SPIELER; i++)  // Helden stehen nie ineinander
         for (int k = i + 1; k < MAX_SPIELER; k++) {
             auto &p = sp[i], &q = sp[k];
-            if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase || wurfTraegt(i) == k || wurfTraegt(k) == i || wurfFliegt(i) || wurfFliegt(k)) continue;
+            if (!p.aktiv || !q.aktiv || p.z == SZ::Blase || q.z == SZ::Blase || wurfTraegt(i) == k || wurfTraegt(k) == i || wurfFliegt(i) || wurfFliegt(k) || vzFliegt()) continue;
             V2 d = q.pos - p.pos;
             float l = laenge(d);
             const float nah = (viele && spiel.art != SA::Licht && (p.computer || takt - p.regt < 90) && (q.computer || takt - q.regt < 90) ? 1.1f : .9f) + .72f * (p.gross + q.gross - 2);
@@ -1032,7 +1033,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), donnerTakt(), hagelTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), donnerTakt(), hagelTakt(), schnurTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (auto& p : sp)  // Netz für seltene Fälle: getroffen und im selben Takt versunken, verschluckt oder geworfen

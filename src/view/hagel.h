@@ -11,7 +11,7 @@ static int hgBummUhr = 0;
 static bool hgDa(const Welt& w) { return !w.plan.tuerme.empty(); }
 static bool hgFaelltJetzt(const Welt& w, V2& wo) {  // eine Brücke kommt gerade herunter, die gehört ins Bild
     for (size_t k = 0; k < w.zwei.size() && k < hgFaellt.size(); k++)
-        if (w.plan.zwei[k].art >= 11 && w.zwei[k].offen && w.kampf < 0 && hgFaellt[k] < 1) return wo = w.plan.zwei[k].ort, true;
+        if ((w.plan.zwei[k].art == 11 || w.plan.zwei[k].art == 12) && w.zwei[k].offen && w.kampf < 0 && hgFaellt[k] < 1) return wo = w.plan.zwei[k].ort, true;
     return false;
 }
 static float hgSatt(float u) { return u * u * (3 - 2 * u); }
@@ -246,7 +246,7 @@ static void hgTakt(const Welt& w) {
         auto& u = hgFaellt[k];
         const float vorher = u;
         u = !w.zwei[k].offen ? 0 : w.takt < 8 ? 1 : std::min(1.f, u + .016f);
-        if (w.plan.zwei[k].art >= 11 && vorher < .7f && u >= .7f && w.takt >= 8) {  // schlägt auf
+        if ((w.plan.zwei[k].art == 11 || w.plan.zwei[k].art == 12) && vorher < .7f && u >= .7f && w.takt >= 8) {  // schlägt auf
             const V2 o = w.plan.zwei[k].ort;
             for (float x = -3; x <= 3; x += 1.5f) ringsum(FA::Staub, o + V2{x, 0}, .1f, 5, .9f, 34, WHITE, .09f, .03f);
             wackel = std::max(wackel, .35f);
@@ -363,7 +363,7 @@ static bool hgEreignis(const Welt& w, const Ereignis& e) {
         case EA::LukeAuf: plus(FA::Ring, o, 1.f, 2.6f, 26, HGGOLD), sagtEinmal("Hierher!", o, HGGOLD); return true;
         case EA::LukeZu: sagtEinmal("Zu spät! Achtung!", o, HGROT); return true;
         case EA::ZweiOffen:
-            if (e.nach.x < 10.5f) return false;
+            if (e.nach.x < 10.5f || e.nach.x > 12.5f) return e.nach.x > 12.5f;  // der Vogelzug sagt es selbst
             melden(e.nach.x > 11.5f ? "Die Zugbrücke fällt!" : "Die Mauer fällt! Hinüber!", HGGOLD, 150), ringsum(FA::Stern, o, 1, 14, .5f, 44, HGGOLD, .12f, .1f);
             return true;
         default: return false;

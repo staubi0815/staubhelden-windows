@@ -120,7 +120,7 @@ int main(int c, char** v) {
     OK(std::fabs(mwa.laut - mn.laut) < 4, "Waldlied deutlich lauter oder leiser als das Nachtlied");
     // Jedes Level hat sein eigenes Lied. Im Kampf wird es lauter und schneller, mit vielen Gegnern noch voller
     const char* LV[] = {"weg", "nacht", "apfel",  "karren", "schleim", "wald",       "fahnen",    "suche",
-                        "tor", "riese", "schnee", "burg", "arena",  "boss",    "bosskoenig", "bossriese", "bossyeti", "turnier", "bossritter", "strand", "glut", "wueste", "hoehle", "wolken", "donner", "hagel", "still"};
+                        "tor", "riese", "schnee", "burg", "arena",  "boss",    "bosskoenig", "bossriese", "bossyeti", "turnier", "bossritter", "strand", "glut", "wueste", "hoehle", "wolken", "donner", "hagel", "vogelzug", "still"};
     for (const char* n : LV) {
         const M m = liedVon(n);
         OK(m != M::Aus, "%s: dieses Lied gibt es nicht", n);

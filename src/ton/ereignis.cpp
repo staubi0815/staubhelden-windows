@@ -1779,6 +1779,41 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Donner, .45f, 1.2f);
                 if (e.wert > 0) s(K::Frage, .5f, .6f);
                 break;
+            case EA::VzAlleDa: s(K::Troete, .4f, 1.3f), s(K::Los, .4f, 1.2f); break;
+            case EA::VzAb: s(K::Troete, .6f, .9f), s(K::Sturm, .4f, 1.3f), s(K::Schwung, .6f, .7f); break;
+            case EA::VzDa: s(K::Troete, .6f, 1.f), s(K::Gerettet, .6f), s(K::Puff, .6f, .8f); break;
+            case EA::VzVorn:
+                if (e.nach.x > .5f) s(K::Richtig, .7f, 1.1f), s(K::Troete, .3f, 1.5f * z);
+                else s(K::Schwung, .3f, 1.3f * z);
+                break;
+            case EA::VzMatt: s(K::Puuuh, .7f, 1.f * z), s(K::Troete, .4f, .6f); break;
+            case EA::VzRolle: s(K::Schwung, .5f, 1.5f * z); break;
+            case EA::VzNein: s(K::Klonk, .35f, .7f); break;
+            case EA::VzBums: s(K::Puff, .7f, .8f * z), s(K::Troete, .35f, .8f * z); break;
+            case EA::VzSchuss: s(K::Schwung, .3f, 1.8f * z); break;
+            case EA::VzTrifft: s(K::Puff, .5f, 1.3f * z), s(K::Klangstab, .3f, 1.5f * z); break;
+            case EA::VzStern: s(K::Sternchen, .5f, 1.f * z); break;
+            case EA::VzBoeSagt: s(K::Pfeife, .4f, .7f), s(K::Wind, .5f, 1.4f); break;
+            case EA::VzBoe: s(K::Sturm, .8f, 1.1f), s(K::Wind, .7f, .8f); break;
+            case EA::VzNah: s(K::Donner, .5f, .8f), s(K::Frage, .5f, .6f); break;
+            case EA::VzBlitz: s(K::Donner, .8f, 1.2f * z), s(K::Splittern, .3f, 1.5f); break;
+            case EA::VzBefreit: s(K::Plopp, .7f, 1.1f), s(K::Gerettet, .5f); break;
+            case EA::VzDraKommt: s(K::Rascheln, .7f, .7f), s(K::Frage, .6f, .7f), s(K::Schwung, .5f, .6f); break;
+            case EA::PdFasst:
+            case EA::VzDraFasst: s(K::Knarren, .4f, 1.5f), s(e.nach.x > .5f ? K::Richtig : K::Klangstab, .6f, 1.2f); break;
+            case EA::PdLos:
+            case EA::VzDraLos: s(K::Pfft, .5f, 1.2f), s(K::Schwung, .3f, .8f); break;
+            case EA::PdTraf:
+            case EA::VzDraTrifft: s(K::Rascheln, .6f, 1.4f * z), s(K::Kick, .4f, 1.3f * z); break;
+            case EA::VzSchleife: s(K::Plopp, .9f, .8f), s(K::Klangstab, .7f, 2.f - .25f * e.wert), s(K::Rascheln, .6f, .8f); break;
+            case EA::VzDraZielt:
+            case EA::PdZielt: s(K::Rascheln, .5f, .6f), s(K::Frage, .4f, .8f); break;
+            case EA::VzDraFegt: s(K::Sturm, .7f, 1.4f), s(K::Schwung, .7f, .6f); break;
+            case EA::PdSaust: s(K::Schwung, .6f, .7f * z), s(K::Rascheln, .4f, 1.2f); break;
+            case EA::VzDraWirft: s(K::Rascheln, .4f, 1.7f), s(K::Schwung, .3f, 1.6f); break;
+            case EA::VzDraMeint: s(K::Frage, .3f, 1.3f); break;
+            case EA::VzDraWeg: s(K::Fest, .6f), s(K::Rascheln, .5f, .7f); break;
+            case EA::PdZuHoch: s(K::Schwung, .35f, 1.7f * z); break;
             case EA::HagelSagt:
                 s(K::Knarren, .4f, 1.3f), s(K::Frage, .3f, .9f);
                 break;

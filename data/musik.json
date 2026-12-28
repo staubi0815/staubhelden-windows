@@ -190,6 +190,25 @@
       ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
       ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
     ]},
+    "schwinge": {"takt": 6, "spuren": [
+      ["kick", "immer", 0.59, 0, "x.........x.|x.....x.....", {"f8": "x...x...x...", "still": true}],
+      ["snare", "immer", 0.37, 0.05, "....o...x...|....o...x..o", {"f4": "....x...x.xx", "f8": "x.xxx.x.xxxx"}],
+      ["rassel", "immer", 0.28, 0.35, "..x.x.x.x.x.", {"still": true}],
+      ["bass", "immer", 0.66, -0.04, "0.......5...|0.....5.8.n.", {"ab": 31, "bass": true, "still": true}],
+      ["gitarre", "immer", 0.46, 0.3, "....x...x...|....x...x.x.", {"ab": 57}],
+      ["zupf", "immer", 0.24, -0.3, "0.1.2.3.2.1.|0.1.2.4.3.2.", {"ab": 55}],
+      ["glockspl", "weg", 0.22, 0.4, "0...2...4...|4...3...2...", {"ab": 74, "teile": "BC"}],
+      ["horn", "weg", 0.36, 0.2, "x...........|x.......x...", {"ab": 52, "teile": "AB"}],
+      ["snare", "kampf", 0.46, 0.05, "....x...x.o.", {"f4": "....x.o.x.xx", "f8": "xxx.xxx.xxxx"}],
+      ["hut", "kampf", 0.28, 0.35, "x.x.x.x.x.x.|x.x.x.x.x.O."],
+      ["tomt", "kampf", 0.33, -0.2, "x.......x.x.|x.....x.x.x."],
+      ["chug", "kampf", 0.34, 0.3, "g...g.g.g...", {"ab": 40}],
+      ["celli", "kampf", 0.3, -0.3, "0.1.2.1.2.1.|0.1.2.3.2.1.", {"ab": 45}],
+      ["posaun", "kampf", 0.31, 0.2, "x.......x...|x...x...x.x.", {"ab": 48}],
+      ["tromp", "hitze", 0.34, -0.2, "x...x...x.x.|x.x.x...x...", {"ab": 62}],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxxox"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]
+    ]},
     "himmel": {"takt": 8, "spuren": [
       ["kick", "immer", 0.59, 0, "x...x...x...x...|x...x...x.x.x...", {"f8": "x...x...x.x.x.x.", "still": true}],
       ["snare", "immer", 0.44, 0.05, "....x.......x..o", {"f4": "....x..o....x.xx", "f8": "x.xxx.x.x.xxxxxx"}],
@@ -1106,6 +1125,23 @@
       "C": {
         "melodie": "a5 - a5 - f5 ~ d5 - | a5 - c#6 - e6.2 -.2 | d6 - d6 - a5 ~ f5 - | e5 - a5 - c#6.2 -.2 | bb5.2 d6 bb5 g5 ~ d5.2 | c6.2 e6 c6 g5 ~ e5.2 | a5 c6 f6 c6 a5 f5 a5 c6 | bb5 g5 e5 g5 c6.2 -.2 |",
         "akkorde": "Dm A Dm A Gm C F C"
+      }
+    }
+  },
+  "vogelzug": {
+    "tempo": 178, "takt": 6, "tonart": 0, "stil": "schwinge", "stimme": "floete geigenl", "kampfstimme": "trompl-12 fiedel", "folge": "A A B A C B A+2 B+2", "eile": 0.06, "pegel": 0.92,
+    "teile": {
+      "A": {
+        "melodie": "g5.2 b5 d6.2 b5 | c6.2 e6 g5.2 e5 | d5.2 f#5 a5.2 d6 | b5.3 d6.2 - | g5.2 b5 e6.2 b5 | c6.2 a5 e6.2 c6 | a5 d6 f#6 d6 a5 f#5 | g5.3 d6.2 - |",
+        "akkorde": "G C D G Em Am D G"
+      },
+      "B": {
+        "melodie": "e6.2 c6 g5.2 c6 | d6.2 b5 g5.2 b5 | c6.2 a5 e5.2 a5 | b5.3 f#5.2 - | e6.2 g6 e6.2 c6 | d6.2 g6 d6.2 b5 | a5 c6 e6 a5 c6 e6 | d6.3 a5.2 - |",
+        "akkorde": "C G Am Bm C G Am D"
+      },
+      "C": {
+        "melodie": "e5.2 g5 b5.2 e6 | d6.2 b5 g5.2 d5 | c6.2 e6 c6.2 a5 | b5.3 d#6.2 - | e6.2 b5 g5.2 b5 | c6.2 g5 e5.2 g5 | a5 c6 e6 c6 a5 e5 | f#5 a5 d6.2 d6.2 |",
+        "akkorde": "Em G Am B7 Em C Am D"
       }
     }
   }

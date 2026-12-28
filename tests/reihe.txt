@@ -89,6 +89,7 @@ test_haenger 1 9-5
 test_haenger 1 W-1
 test_haenger 1 W-2
 test_haenger 1 W-3
+test_haenger 1 W-4
 test_haenger weg 8-1
 test_haenger weg 8-2
 test_haenger weg 8-3
@@ -102,6 +103,7 @@ test_haenger weg 9-5
 test_haenger weg W-1
 test_haenger weg W-2
 test_haenger weg W-3
+test_haenger weg W-4
 test_hof
 test_kanonen 3
 test_katapult
@@ -159,6 +161,7 @@ test_pilze
 test_wolke
 test_donner
 test_hagel
+test_vogelzug
 test_grube
 test_pst
 test_granit
@@ -212,6 +215,7 @@ zufall 25 9-5
 zufall 25 W-1
 zufall 25 W-2
 zufall 25 W-3
+zufall 25 W-4
 zufall 25 A
 zufall 25 S-1
 zufall 25 S-2

@@ -5072,10 +5072,56 @@ def hagel():
     bau('hg_ruestung', L)
 
 
+def vogelzug():
+    """W-4: Gans mit Flügeln, Schal und Sattel, Ganter Gustav, Papierdrache mit Schleifen, Papierflieger und der goldene Helm. Vorderseite nach +z"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, G1, G2, G3, OR, DU = (255, 252, 246), (222, 214, 214), (176, 164, 172), (120, 108, 124), (250, 158, 62), (52, 40, 66)
+    GO, GD, GH, RO = (255, 206, 92), (216, 150, 52), (255, 238, 170), (228, 84, 88)
+    def dreieck(a, b, c, f, dick=.03):  # dünnes Blatt mit zwei Seiten
+        a, b, c = (np.array(q, float) for q in (a, b, c)); n = np.cross(b - a, c - a); n = n / np.linalg.norm(n) * dick
+        return [np.array(q) for q in (a + n, b + n, c + n, a - n, c - n, b - n)], [n / dick] * 3 + [-n / dick] * 3, [tuple(f) + (255,)] * 6
+    # Fliegende Gans: von oben gesehen, langer Hals nach vorn, runder Po
+    L = [ei((0, 0, -.12), (.46, .36, .74), G1, 16), ei((0, .12, -.2), (.4, .3, .62), G2, 14), ei((0, -.08, .2), (.38, .3, .48), WE, 13)]
+    L += [ast((0, .06, .46), (0, .2, .98), .2, .13, WE, 10), ei((0, .24, 1.12), (.2, .19, .25), WE, 13), ei((0, .2, 1.36), (.1, .06, .16), OR, 9)] + [q for v in (-1, 1) for q in (ei((v * .15, .32, 1.18), (.055, .06, .06), DU, 7), ei((v * .14, .355, 1.2), (.02, .02, .02), WE, 5))]
+    L += [ei((v * .13 * abs(v), .1, -.84 - .05 * (2 - abs(v))), (.11, .05, .26), G3 if v % 2 else WE, 8) for v in (-2, -1, 0, 1, 2)] + [ei((v * .14, -.24, -.62), (.07, .05, .2), OR, 7) for v in (-1, 1)]
+    bau('vz_gans', L)
+    # Ein Flügel, nach +x ausgebreitet, Gelenk im Nullpunkt
+    L = [ei((.3, .02, .0), (.42, .09, .34), WE, 13), ei((.74, .02, -.04), (.42, .07, .29), WE, 13)]  # weich und hell, nur die Spitzen sind grau
+    for q in range(6): x = .16 + q * .2; L.append(ei((x, -.02 - .006 * q, -.26 - .02 * q + .012 * q * q), (.135, .045, .3), G1 if q < 4 else G3, 9))
+    bau('vz_fluegel', L)
+    # Decke und Schal, weiß: Das Bild färbt sie in der Farbe des Reiters
+    L = [ei((0, .2, -.14), (.41, .26, .36), WE, 13), ei((0, .13, .66), (.21, .19, .12), WE, 12), ast((.12, .16, .56), (.3, .2, .1), .075, .06, WE, 7), ast((.3, .2, .1), (.42, .16, -.42), .06, .04, WE, 7)]
+    bau('vz_schal', L)
+    # Gans im Stehen. Gustav ist runder, hat buschige Brauen, einen Bart und Tränensäcke
+    def steht(alt):
+        a, b = (WE, G1) if not alt else (G1, G2); d = 1.18 if alt else 1
+        L = [ei((0, .62, -.1), (.46 * d, .42 * d, .62 * d), a, 16), ei((0, .55, .16), (.4 * d, .4 * d, .42 * d), WE, 13)] + [ei((v * .44 * d, .68, -.16), (.1, .26, .46), b, 11) for v in (-1, 1)] + [ast((v * .44 * d, .7, -.4), (v * .3, .78, -.88), .09, .03, G3, 7) for v in (-1, 1)]
+        L += [ast((0, .8, .26), (0, 1.42, .38), .2, .14, WE, 10), ei((0, 1.58, .42), (.25, .24, .25), WE, 14), ei((0, 1.53, .7), (.14, .08, .16), OR, 10), ei((0, 1.47, .67), (.11, .04, .12), (222, 124, 48), 8)]
+        L += [ast((v * .18, .3, 0), (v * .19, .06, .04), .06, .05, OR, 7) for v in (-1, 1)] + [ei((v * .2, .05, .16), (.16, .04, .2), OR, 9) for v in (-1, 1)] + [ei((0, .82, -.78), (.16, .12, .2), WE, 9)]
+        L += augen(.115, 1.66, .6, .085, 'müde' if alt else '')
+        if alt: L += [ast((v * .04, 1.8, .64), (v * .27, 1.78, .5), .055, .045, G3, 7) for v in (-1, 1)] + [ei((x, 1.36 - abs(x) * .5, .6), (.08, .13, .07), G2, 8) for x in (-.13, 0, .13)] + [ei((0, 1.8, .3), (.1, .1, .16), G2, 8)]
+        return L
+    bau('vz_steht', steht(False)); bau('vz_gustav', steht(True))
+    # Papierdrache: steht aufrecht, Gesicht nach +z, vier Felder, Leisten, Fransen an den Seiten
+    E = [(0, 1.15, 0), (.95, .2, 0), (0, -1.25, 0), (-.95, .2, 0)]; M = (0, .2, .1); F = [(250, 108, 96), (255, 212, 96), (250, 108, 96), (255, 212, 96)]
+    L = [dreieck(M, E[q], E[(q + 1) % 4], F[q]) for q in range(4)] + [ast(E[q], E[(q + 1) % 4], .035, .035, (255, 246, 230), 5) for q in range(4)] + [ast(E[0], E[2], .03, .03, (170, 116, 74), 5), ast(E[1], E[3], .03, .03, (170, 116, 74), 5)]
+    L += augen(.27, .32, .1, .19) + mund(-.12, .12, .24, 'froh') + [ei((v * .52, .06, .06), (.1, .07, .04), (255, 150, 150), 8) for v in (-1, 1)]
+    L += [dreieck((v * .95, .2, 0), (v * 1.3, .2 + q * .16 + .06, .02), (v * 1.3, .2 + q * .16 - .06, .02), ((96, 190, 240), (120, 214, 140), (190, 140, 240))[q + 1]) for v in (-1, 1) for q in (-1, 0, 1)]
+    bau('vz_drache', L)
+    bau('vz_schleife', [t for v in (-1, 1) for t in (dreieck((0, 0, 0), (v * .42, .24, .02), (v * .42, -.24, .02), WE, .05),)] + [ei((0, 0, 0), (.11, .11, .09), GO, 8)])
+    # Papierflieger: Knick in der Mitte, Spitze nach +z
+    bau('vz_papier', [dreieck((0, .02, .75), (.5, .12, -.5), (.06, .02, -.5), WE), dreieck((0, .02, .75), (-.06, .02, -.5), (-.5, .12, -.5), (232, 238, 255)), dreieck((0, .02, .75), (.05, .02, -.5), (0, -.24, -.5), (200, 208, 240)), dreieck((0, .02, .75), (0, -.24, -.5), (-.05, .02, -.5), (200, 208, 240))])
+    # Der goldene Helm mit zwei Gänseflügeln. Nullpunkt: Mitte des Kopfes
+    L = [ei((0, .13, -.02), (.5, .46, .5), GO, 18), ei((0, .36, .04), (.3, .24, .32), GH, 13)] + [ast((math.sin(w) * .5, .02, math.cos(w) * .5), (math.sin(w + .42) * .5, .02, math.cos(w + .42) * .5), .06, .06, GD, 7) for w in np.arange(0, 6.2, math.tau / 16)]
+    L += [ast((0, .1, .5), (0, .58, .1), .045, .045, GD, 7), ast((0, .58, .1), (0, .3, -.46), .045, .045, GD, 7), ei((0, .62, .02), (.09, .09, .09), RO, 9)] + [ei((v * .5, .12, 0), (.09, .13, .13), GD, 9) for v in (-1, 1)]
+    for v in (-1, 1): L += [ast((v * .54, .12 + .05 * q, -.02), (v * (.72 + .05 * q), .24 + .17 * q, -.12 - .05 * q), .075, .035, (WE, GH, WE, GH)[q], 7) for q in range(4)]
+    bau('vz_helm', L)
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); ruestkammer(); sturm()

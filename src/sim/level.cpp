@@ -233,7 +233,7 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         for (auto& x : j.value("zwei", json::array())) {
             ZweiPlan z;
             const std::string was = x.value("was", "tor");
-            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : was == "waage" ? 9 : was == "kette" ? 10 : was == "kanone" ? 11 : was == "zugbruecke" ? 12 : 0;
+            z.art = was == "platten" ? 1 : was == "wurf" ? 2 : was == "korb" ? 3 : was == "wippe" ? 4 : was == "echo" ? 5 : was == "riesenpilz" ? 6 : was == "fracht" ? 7 : was == "decke" ? 8 : was == "waage" ? 9 : was == "kette" ? 10 : was == "kanone" ? 11 : was == "zugbruecke" ? 12 : was == "flug" ? 13 : 0;
             z.griff[0] = ort(x.at("griffe").at(0)), z.griff[1] = ort(x.at("griffe").at(1)), z.ort = ort(x.at("ort"));
             if ((z.art != 12 && !frei(z.griff[0])) || (z.art < 11 && !frei(z.griff[1])) || laenge(z.griff[0] - z.griff[1]) < 2.6f) throw std::runtime_error("zwei: Griffe liegen falsch " + x.dump());
             if (const V2 l = z.ort * 2.f - z.griff[0]; (z.art == 2 || z.art == 4) && (!frei(l) || laenge(l - z.griff[1]) > 7 || laenge(l - z.griff[0]) > 13)) throw std::runtime_error("wurf: Der Freund landet nicht auf dem Boden " + x.dump());
@@ -256,6 +256,26 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
             if (z.art == 11)
                 for (V2 q : {V2{-2.1f, 0}, V2{-.5f, -2.1f}, V2{-.5f, 2.1f}, V2{-6, -3}, V2{-6, 3}})
                     if (!frei(z.griff[0] + q)) throw std::runtime_error("kanone: Rundherum fehlt Platz " + x.dump());
+            if (z.art == 13) {  // was unterwegs kommt: [so weit nach dem Abflug, was, z, wie groß oder wie viele]
+                if (std::fabs(z.griff[1].x - z.griff[0].x - VZ_WEG) > .01f || std::fabs(z.griff[1].z - z.griff[0].z) > .01f || !frei(z.griff[1]) || !frei(z.griff[0] - V2{2, 0})) throw std::runtime_error("flug: Start und Landung liegen 52 m auseinander, auf festem Boden " + x.dump());
+                FlugPlan f;
+                f.lang = x.at("lang"), f.drache = x.value("drache", 0.f);
+                for (auto& d : x.at("kommt")) {
+                    const std::string wer = d.at(1);
+                    const float s = d.at(0), quer = d.size() > 2 ? d.at(2).get<float>() : 0.f, r = d.size() > 3 ? d.at(3).get<float>() : 1.3f;
+                    if (wer == "tor") {  // eine Wand aus Wolken mit einer Lücke bei z, r breit
+                        for (float w = -6.6f; w <= 6.7f; w += 1.65f)
+                            if (std::fabs(w - quer) > r / 2 + .75f) f.dinge.push_back({s + .35f * sinus(w * 2.1f), w, 1.12f, VD_WOLKE});
+                    } else if (wer == "stern")
+                        for (int n = 0; n < int(r); n++) f.dinge.push_back({s + 1.5f * float(n), quer, .5f, VD_STERN});
+                    else if (wer == "wolke" || wer == "schwarm" || wer == "boe")
+                        f.dinge.push_back({s, quer, r, wer == "wolke" ? VD_WOLKE : wer == "boe" ? VD_BOE : VD_SCHWARM});
+                    else throw std::runtime_error("flug: unbekannt " + wer);
+                    if (s < 26 || s > f.lang - 20) throw std::runtime_error("flug: Beim Starten und Landen ist der Himmel frei " + d.dump());
+                }
+                std::stable_sort(f.dinge.begin(), f.dinge.end(), [](auto& a, auto& b) { return a.s < b.s; });
+                z.flug = int(p.flug.size()), p.flug.push_back(f);
+            }
             p.zwei.push_back(z);
         }
         p.moor = j.value("moor", false);
@@ -808,7 +828,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
-    tuerme.assign(plan.tuerme.size(), {}), kanone = {}, turmDran = turmLetzt = -1, turmUhr = 60;
+    tuerme.assign(plan.tuerme.size(), {}), kanone = {}, turmDran = turmLetzt = -1, turmUhr = 60, zug = {}, schnur = {1, 1, 1, 1};
     for (size_t t = 0; t < tuerme.size(); t++) tuerme[t].heil = plan.tuerme[t].haelt;
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
     for (auto& q : sp) q.stemmt = 0;
@@ -1041,6 +1061,7 @@ void Welt::holen(int i, V2 nach) {
 
 // Die Gruppe bleibt in einem Bild. Wer weiter will, zieht nach kurzem Drücken alle nach, die gerade stillstehen.
 void Welt::zusammen() {
+    if (vzFliegt()) return;  // auf den Gänsen bleibt sowieso jeder im Bild
     if (zusammenPause > 0) zusammenPause--;
     for (int& r : holRuhe) r = std::max(0, r - 1);
     const Ding* wen = fehlender();

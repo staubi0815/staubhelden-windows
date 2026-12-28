@@ -22,7 +22,7 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2)
 uniform mat4 vp; uniform vec4 ort; uniform float skal; uniform vec4 form; uniform vec2 rand; uniform vec4 kn[72]; uniform vec4 gold; uniform mat4 lvp; out vec3 ls; out vec2 u; out vec3 n; out vec3 p; out vec4 c; out float st;
 void main(){ st=0.; vec4 v=vec4(aP,1.); vec3 q=vec3(0.),m=vec3(0.);
  for(int i=0;i<4;i++){ int b=int(aB[i]+.5)*3; vec4 x=kn[b],y=kn[b+1],z=kn[b+2]; q+=aW[i]*vec3(dot(x,v),dot(y,v),dot(z,v)); m+=aW[i]*vec3(dot(x.xyz,aN),dot(y.xyz,aN),dot(z.xyz,aN)); }
- q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.,1.,1.,gold.x*step(12.5,aB.x)*(1.-smoothstep(.17,.25,aP.y))+gold.z*step(.5,aB.x)*step(aB.x,8.5)*step(abs(aP.x),.47)*step(abs(aP.z),.42)*smoothstep(.55,.62,aP.y)+gold.y*step(2.5,aB.x)*step(aB.x,11.5)*step(.7,abs(aP.x))*step(abs(aP.x),.99)*step(abs(aP.z),.15)*step(.94,aP.y)*step(aP.y,1.27)); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
+ q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.,1.,1.,gold.x*step(12.5,aB.x)*(1.-smoothstep(.17,.25,aP.y))+gold.z*step(.5,aB.x)*step(aB.x,8.5)*step(abs(aP.x),.47)*step(abs(aP.z),.42)*smoothstep(.55,.62,aP.y)+gold.y*step(2.5,aB.x)*step(aB.x,11.5)*step(.7,abs(aP.x))*step(abs(aP.x),.99)*step(abs(aP.z),.15)*step(.94,aP.y)*step(aP.y,1.27)+gold.w*step(abs(aP.x),.6)*smoothstep(1.72,1.78,aP.y)); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
 // Teile mit eigener Lage: ort = Platz und Drehung, kipp = Neigung nach vorn (Truhendeckel: negativ), form = Streckung
 // je Achse und Neigung zur Seite. st = Staubschleier
 static const char* V_FEST = R"(#version 330
@@ -156,8 +156,8 @@ static std::string himmelProgramm() {
                             {"s-=.035*smoothstep(.5,.95,sin(p.z*4.6+1.5*sin(p.x*.8)+2.*k));", "s-=vec3(.085,.065,.02)*smoothstep(.1,1.5,sin(p.x*.8+1.4*sin(p.z*.7))+sin(p.z*1.05+1.2*sin(p.x*.6))+.9*k);"},
                             {"vec3(.60,.92,.86),vec3(.17,.66,.80)", "vec3(.50,.73,.95),vec3(.42,.67,.93)"}, {"vec3(.11,.50,.74)", "vec3(.36,.61,.91)"}, {"vec3(.15,.13,.09)*li", "vec3(0.)*li"},
                             {"m=mix(m,du,wu);",
-                             "vec2 tf=(auge.xz+(p.xz-auge.xz)*(1.+34./max(auge.y,1.)))*.30; float la=sin(tf.x*.31+1.9*sin(tf.y*.23))+sin(tf.y*.37+1.6*sin(tf.x*.19)); vec3 fe=mix(vec3(.45,.70,.55),vec3(.66,.78,.52),smoothstep(-.2,.6,sin(tf.x*1.9)*sin(tf.y*2.3)));"
-                             " m=mix(m,vec3(.62,.84,.93),.6*smoothstep(.10,.45,la)); m=mix(m,fe,.62*smoothstep(.40,.55,la)); vec2 th=(auge.xz+(p.xz-auge.xz)*(1.+13./max(auge.y,1.)))*.42+vec2(zeit.x*.35,0.);"
+                             "vec2 tf=(auge.xz+(p.xz-auge.xz)*(1.+34./max(auge.y,1.))+vec2(zeit.y,0.))*.30; float la=sin(tf.x*.31+1.9*sin(tf.y*.23))+sin(tf.y*.37+1.6*sin(tf.x*.19)); vec3 fe=mix(vec3(.45,.70,.55),vec3(.66,.78,.52),smoothstep(-.2,.6,sin(tf.x*1.9)*sin(tf.y*2.3)));"
+                             " m=mix(m,vec3(.62,.84,.93),.6*smoothstep(.10,.45,la)); m=mix(m,fe,.62*smoothstep(.40,.55,la)); vec2 th=(auge.xz+(p.xz-auge.xz)*(1.+13./max(auge.y,1.))+vec2(zeit.y*1.6,0.))*.42+vec2(zeit.x*.35,0.);"
                              " float wo=sin(th.x*.55+1.8*sin(th.y*.6))+sin(th.y*.9+1.5*sin(th.x*.4))+.35*sin(th.x*2.1+1.2*sin(th.y*1.7)); m=mix(m,vec3(.90,.94,1.),.78*smoothstep(.55,1.5,wo));"},
                             {"s=mix(g.rgb,s,", "s=mix(vec3(.92,.94,1.)+k*.06,s,"},
                             {"e=mix(e,vec3(1.),.85*ufer*(1.-wu));", "e=mix(e,vec3(.66,.72,.93),.62*smoothstep(.50,.02,d)*smoothstep(-.05,.03,d));"}}) {
@@ -226,6 +226,7 @@ struct Figur {
     int finde(const char* n) const {
         for (size_t i = 0; i < a.size(); i++)
             if (!strncmp(a[i].name, n, 31)) return int(i);
+        if (!strcmp(n, "Spellcast_Raise")) return finde("Blocking");  // Runa zaubert nicht, sie hält den Schild fest
         TraceLog(LOG_WARNING, "Animation fehlt: %s", n);
         return 0;
     }
@@ -618,7 +619,7 @@ enum {
     T_BU_1, T_BU_2, T_BU_3, T_BU_4, T_BU_GEM, T_BU_HINTEN, T_BU_PLATTE, T_BU_RAND, T_BU_RISS, T_BU_STEIN, T_HL_DRUSE1, T_HL_DRUSE2, T_HL_DRUSE3, T_HL_FLUEGEL, T_HL_KRISTALL, T_HL_MAUS, T_HL_MAUSWEG, T_HL_OLLI, T_HL_SOCKEL, T_HL_STEIN, T_HL_STUMPF,
     T_PG_DICK, T_PG_GROSS1, T_PG_GROSS2, T_PG_HUT1, T_PG_HUT2, T_PG_HUT3, T_PG_HUT4, T_PG_HUTPLATT, T_PG_KIND, T_PG_KINDERHAUS, T_PG_KINDFLIEGT, T_PG_KINDSCHLAF, T_PG_MOOS, T_PG_MORCHEL, T_PG_RIESENHUT, T_PG_RIESENSTIEL, T_PG_BETT, T_PG_SCH_AUF, T_PG_SCH_ZU, T_PG_SCHIRM, T_PG_SN_HAUS, T_PG_SN_LEIB, T_PG_SN_WACH, T_PG_SN_WIRR, T_PG_STEG, T_PG_STIEL, T_PG_TRAGHUT,
     T_PS_AUGEAUF, T_PS_AUGEBLINZELT, T_PS_AUGEZU, T_PS_EIS, T_PS_FLICKEN1, T_PS_FLICKEN2, T_PS_FLICKEN3, T_PS_FLICKEN4, T_PS_GESICHT, T_PS_HAND, T_PS_HASE, T_PS_IGEL, T_PS_IGELKLEID, T_PS_IGELKUGEL, T_PS_IGELNACKT, T_PS_KOPFKISSEN, T_PS_MOOS, T_PS_MUNDAUF, T_PS_MUNDZU, T_PS_SAUM, T_PS_SCHAF, T_PS_SCHAFSEE, T_PS_STACHEL, T_PS_TEDDY, T_PS_WAERMFLASCHE, T_PS_Z, T_PS_ZIPFEL,
-    T_HG_ARM, T_HG_BRUECKE, T_HG_FAHNE, T_HG_GRAF, T_HG_GRAFARM, T_HG_KLAPPE, T_HG_KORN, T_HG_LAFETTE, T_HG_LUKE, T_HG_MAUER, T_HG_NACKT, T_HG_RISS, T_HG_RITTER, T_HG_ROHR, T_HG_RUESTUNG, T_HG_TURM, T_HG_ZIEL, T_DO_ARM, T_DO_BLITZ, T_DO_GABEL, T_DO_KUGEL, T_DO_NOTE, T_DO_RUMMS, T_DO_SCHLAEGEL, T_DO_TASTE, T_DO_TASTE2, T_DO_WOLKE, T_WO_BALLON, T_WO_FADEN, T_WO_FEDER, T_WO_FLITZ, T_WO_FLUEGEL, T_WO_SPINNE, T_WO_WATTE1, T_WO_WATTE2, T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
+    T_VZ_DRACHE, T_VZ_FLUEGEL, T_VZ_GANS, T_VZ_GUSTAV, T_VZ_HELM, T_VZ_PAPIER, T_VZ_SCHAL, T_VZ_SCHLEIFE, T_VZ_STEHT, T_HG_ARM, T_HG_BRUECKE, T_HG_FAHNE, T_HG_GRAF, T_HG_GRAFARM, T_HG_KLAPPE, T_HG_KORN, T_HG_LAFETTE, T_HG_LUKE, T_HG_MAUER, T_HG_NACKT, T_HG_RISS, T_HG_RITTER, T_HG_ROHR, T_HG_RUESTUNG, T_HG_TURM, T_HG_ZIEL, T_DO_ARM, T_DO_BLITZ, T_DO_GABEL, T_DO_KUGEL, T_DO_NOTE, T_DO_RUMMS, T_DO_SCHLAEGEL, T_DO_TASTE, T_DO_TASTE2, T_DO_WOLKE, T_WO_BALLON, T_WO_FADEN, T_WO_FEDER, T_WO_FLITZ, T_WO_FLUEGEL, T_WO_SPINNE, T_WO_WATTE1, T_WO_WATTE2, T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
     T_GB_BOHRER, T_GB_BROCKEN, T_GB_BRUMMEL, T_GB_BRUMMELBRILLE, T_GB_BT_BOESE, T_GB_BT_KLAPPE, T_GB_BT_LEIB, T_GB_BT_WACH, T_GB_BT_WIRR, T_GB_BT_ZU, T_GB_FELS, T_GB_FUHRE, T_GB_GLOCKE, T_GB_GLOCKEPLATT, T_GB_HEBELFUSS, T_GB_HEBELGRIFF, T_GB_HEU, T_GB_HUEGEL, T_GB_KARRE, T_GB_KARRELEER, T_GB_MW_LEIB, T_GB_MW_WIRR, T_GB_MW_ZU, T_GB_PFEIL, T_GB_RAHMEN, T_GB_SCHILD, T_GB_TOR, T_GB_TRUEMMER,
     T_QK_ARM, T_QK_BACKE, T_QK_BOESE, T_QK_GROSS, T_QK_HALM, T_QK_LEIB, T_QK_MAUL, T_QK_OMA, T_QK_PULT, T_QK_RIESE, T_QK_RUND, T_QK_SCHILD, T_QK_STEIN, T_QK_TON, T_QK_UNKE, T_QK_WACH, T_QK_WIRR, T_QK_ZU,
     T_HB_AUSLEGER, T_HB_FUSS, T_HB_GAEHN, T_HB_KNIE, T_HB_LEIB, T_HB_QUASTE, T_HB_SCHNUR, T_HB_SESSEL, T_HB_SOCKE, T_HB_SPUR, T_HB_STUBE, T_HB_WACH, T_HB_ZU, T_RP_FROH, T_RP_HAMMER, T_RP_LEIB, T_RP_SPITZE, T_RP_WACH, T_RP_WIRR, T_RP_ZEIGER, T_KN_BOESE, T_KN_GLIED, T_KN_KNOTEN, T_KN_KOPF, T_KN_MAUL, T_KN_RING, T_KN_SCHWANZ, T_KN_WACH, T_KN_WIRR, T_KN_ZU, T_KN_ZUNGE, T_NB_BLAU, T_NB_G_AUGEN, T_NB_G_BUH, T_NB_G_SCHRECK, T_NB_G_WACH, T_NB_GEIST, T_NB_GLUT, T_NB_GRUEN, T_NB_LATERNE, T_NB_MUHME, T_NB_ROSA,
@@ -1491,7 +1492,7 @@ static void ladeDinge() {
                              "bu_1", "bu_2", "bu_3", "bu_4", "bu_gem", "bu_hinten", "bu_platte", "bu_rand", "bu_riss", "bu_stein", "hl_druse1", "hl_druse2", "hl_druse3", "hl_fluegel", "hl_kristall", "hl_maus", "hl_mausweg", "hl_olli", "hl_sockel", "hl_stein", "hl_stumpf",
                              "pg_dick", "pg_gross1", "pg_gross2", "pg_hut1", "pg_hut2", "pg_hut3", "pg_hut4", "pg_hutplatt", "pg_kind", "pg_kinderhaus", "pg_kindfliegt", "pg_kindschlaf", "pg_moos", "pg_morchel", "pg_riesenhut", "pg_riesenstiel", "pg_bett", "pg_sch_auf", "pg_sch_zu", "pg_schirm", "pg_sn_haus", "pg_sn_leib", "pg_sn_wach", "pg_sn_wirr", "pg_steg", "pg_stiel", "pg_traghut",
                              "ps_augeauf", "ps_augeblinzelt", "ps_augezu", "ps_eis", "ps_flicken1", "ps_flicken2", "ps_flicken3", "ps_flicken4", "ps_gesicht", "ps_hand", "ps_hase", "ps_igel", "ps_igelkleid", "ps_igelkugel", "ps_igelnackt", "ps_kopfkissen", "ps_moos", "ps_mundauf", "ps_mundzu", "ps_saum", "ps_schaf", "ps_schafsee", "ps_stachel", "ps_teddy", "ps_waermflasche", "ps_z", "ps_zipfel",
-                             "hg_arm", "hg_bruecke", "hg_fahne", "hg_graf", "hg_grafarm", "hg_klappe", "hg_korn", "hg_lafette", "hg_luke", "hg_mauer", "hg_nackt", "hg_riss", "hg_ritter", "hg_rohr", "hg_ruestung", "hg_turm", "hg_ziel", "do_arm", "do_blitz", "do_gabel", "do_kugel", "do_note", "do_rumms", "do_schlaegel", "do_taste", "do_taste2", "do_wolke", "wo_ballon", "wo_faden", "wo_feder", "wo_flitz", "wo_fluegel", "wo_spinne", "wo_watte1", "wo_watte2", "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
+                             "vz_drache", "vz_fluegel", "vz_gans", "vz_gustav", "vz_helm", "vz_papier", "vz_schal", "vz_schleife", "vz_steht", "hg_arm", "hg_bruecke", "hg_fahne", "hg_graf", "hg_grafarm", "hg_klappe", "hg_korn", "hg_lafette", "hg_luke", "hg_mauer", "hg_nackt", "hg_riss", "hg_ritter", "hg_rohr", "hg_ruestung", "hg_turm", "hg_ziel", "do_arm", "do_blitz", "do_gabel", "do_kugel", "do_note", "do_rumms", "do_schlaegel", "do_taste", "do_taste2", "do_wolke", "wo_ballon", "wo_faden", "wo_feder", "wo_flitz", "wo_fluegel", "wo_spinne", "wo_watte1", "wo_watte2", "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
                              "gb_bohrer", "gb_brocken", "gb_brummel", "gb_brummelbrille", "gb_bt_boese", "gb_bt_klappe", "gb_bt_leib", "gb_bt_wach", "gb_bt_wirr", "gb_bt_zu", "gb_fels", "gb_fuhre", "gb_glocke", "gb_glockeplatt", "gb_hebelfuss", "gb_hebelgriff", "gb_heu", "gb_huegel", "gb_karre", "gb_karreleer", "gb_mw_leib", "gb_mw_wirr", "gb_mw_zu", "gb_pfeil", "gb_rahmen", "gb_schild", "gb_tor", "gb_truemmer",
                              "qk_arm", "qk_backe", "qk_boese", "qk_gross", "qk_halm", "qk_leib", "qk_maul", "qk_oma", "qk_pult", "qk_riese", "qk_rund", "qk_schild", "qk_stein", "qk_ton", "qk_unke", "qk_wach", "qk_wirr", "qk_zu",
                              "hb_ausleger", "hb_fuss", "hb_gaehn", "hb_knie", "hb_leib", "hb_quaste", "hb_schnur", "hb_sessel", "hb_socke", "hb_spur", "hb_stube", "hb_wach", "hb_zu", "rp_froh", "rp_hammer", "rp_leib", "rp_spitze", "rp_wach", "rp_wirr", "rp_zeiger", "kn_boese", "kn_glied", "kn_knoten", "kn_kopf", "kn_maul", "kn_ring", "kn_schwanz", "kn_wach", "kn_wirr", "kn_zu", "kn_zunge", "nb_blau", "nb_g_augen", "nb_g_buh", "nb_g_schreck", "nb_g_wach", "nb_geist", "nb_glut", "nb_gruen", "nb_laterne", "nb_muhme", "nb_rosa",
@@ -1813,6 +1814,7 @@ static void ogKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float
 static void abKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float& hoch);
 static void gwKamera(const Welt& w, V2& ziel, float& weit, float& steil);
 static void gaKamera(const Welt& w, V2& ziel, float& weit, float& steil);
+static void vzKamera(const Welt& w, V2& ziel, float& weit, float& steil);  // vogelzug.h
 static float kSteil = 0;  // 1: fast senkrecht von oben
 static bool hgFaelltJetzt(const Welt& w, V2& wo);  // hagel.h
 static void skKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float& hoch);
@@ -1929,7 +1931,7 @@ void viewKamera(const Welt& w, bool sofort) {
     gwKamera(w, ziel, weit, steil);
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Loecher) ziel = w.plan.kampf[0].f.mitte() + V2{0, .9f}, weit = 43;
     if (!w.plan.kampf.empty() && w.plan.kampf[0].spiel == SA::Mauer) ziel = w.plan.kampf[0].f.mitte() + V2{0, .5f}, weit = 45, steil = .55f;
-    gaKamera(w, ziel, weit, steil);
+    gaKamera(w, ziel, weit, steil), vzKamera(w, ziel, weit, steil);
     strandKamera(w, ziel, weit), tiefeKamera(w, ziel, weit), turmKamera(w, ziel, weit), sfKamera(w, ziel, weit), sandburgKamera(w, ziel, weit), glKamera(w, ziel, weit), wsKamera(w, ziel, weit, steil, hoch), moKamera(w, ziel, weit, steil), nbKamera(w, ziel, weit), hsKamera(w, ziel, weit), qkKamera(w, ziel, weit), hlKamera(w, ziel, weit), gmKamera(w, ziel, weit);
     if (w.spiel.art == SA::Teller) steil = -.45f;
     if (w.spiel.art == SA::Jux) ziel = w.feldMitte() + V2{0, w.jux.art == JU_HUEPFEN ? -.6f : .2f}, weit = 45;
@@ -3568,6 +3570,7 @@ static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade
 #include "wolken.h"
 #include "donner.h"
 #include "hagel.h"
+#include "vogelzug.h"
 #include "ansturm.h"
 #include "moor.h"
 #include "nebel.h"
@@ -3854,7 +3857,7 @@ static void effekte(const Welt* w) {
         for (auto& g : w->ge)
             if (g.lebt && !g.riese && !steht(g.art) && g.z == GZ::Ansage && g.art != Art::Schleim &&
                 g.art != Art::Flatterling && g.art != Art::Pustepilz && g.art != Art::Wurzel && g.art != Art::Robbe &&
-                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Hagelritter)) {
+                g.art != Art::Wicht && !(g.art >= Art::Lunte && g.art <= Art::Papierdrache)) {
                 float v = float(g.t) / g.dauer;
                 auto& q = w->w.gegner[int(g.art)];
                 float r = g.art == Art::Zauberer ? 1.f : q.reichweite + .3f;
@@ -4205,6 +4208,7 @@ static void strandMalen(const Matrix& vp, bool schatten, const float* staub, con
     strandFlut(w, flut);
     if (glut) glLava(w, flut, zeit);
     if (duenen) wsFlut(w, flut, zeit);
+    if (himmel) zeit[1] = w && w->vzFliegt() ? w->zug.zog * .6f : 0;  // unter dem Vogelzug zieht das Land vorbei
     rlSetUniform(uKarte[2 + nr], &t3, RL_SHADER_UNIFORM_INT, 1);
     rlSetUniform(uFlut[nr], flut, RL_SHADER_UNIFORM_VEC4, 1);
     rlSetUniform(uZeit[nr], zeit, RL_SHADER_UNIFORM_VEC3, 1);

@@ -497,6 +497,8 @@ static Eingabe spieler(const Welt& w, int i, float k) {
     if (w.juComputer(i, k, e) || w.klComputer(i, k, e) || w.koenigComputer(i, k, e)) return e;
     if (w.sturmComputer(i, k, e)) return e;
     if (w.spiel.art == SA::Keins && w.klangComputer(i, k, e)) return e;
+    if (w.vzFliegt()) return w.vzComputer(i, k, e), e;
+    if (w.plan.wolke && w.drachenComputer(i, k, e)) return e;
     if (w.level && w.kampf < 0 && p.z != SZ::Blase && !w.gegnerBei(p.pos, 11, true)) return w.zweiComputer(i, k, e) ? e : laufen(w, i);
     if (w.spiel.art == SA::Krake && w.wellenPause <= 0 && !w.gegnerBei(p.pos, 3.2f, true) && w.krakeComputer(i, k, e))
         return e;
@@ -623,6 +625,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         if (loeweSitzt(q)) s += 40;  // prallt alles ab
         if (w.starkSchild(q)) s += 3.f * k;
         if (q.art == Art::Hagelritter) s += imPanzer(q) ? 6.f * k : -4.f * k;  // ohne Panzer gleich drauf
+        if (q.art == Art::Papierdrache) s += drachenHaengt(q) ? -5.f * k : 9.f;  // oben trifft ihn keiner
         if (q.art == Art::Kessel) s -= 3.f * k;  // erst die Quelle
         if (q.art == Art::Schuetz || q.art == Art::Schatz) s -= 2.f * k;
         if (q.art == Art::Trommelmaus) s += q.bange ? 3.f : -4.f * k;

@@ -64,6 +64,8 @@ void LevelPlan::teichNetz() {
             else if ((q.pilz && l <= SPRUNG_PILZ) || (q.wind && l <= SPRUNG_WIND)) netz[size_t(a)][size_t(n + f.ufer)] = 1;
         }
     }
+    for (auto& z : zwei)  // die Gänse tragen alle hinüber
+        if (z.art == 13) nah(n + std::max(0, uferBei(z.griff[0])), n + std::max(0, uferBei(z.griff[1])));
     for (int m = 0; m < alle; m++)  // kürzeste Wege zwischen allen
         for (int a = 0; a < alle; a++)
             for (int b = 0; b < alle; b++)
@@ -85,7 +87,7 @@ int Welt::blattBei(V2 p, float rand) const {  // welches Blatt hier gerade träg
 }
 int Welt::blattTraegt() const { return BLATT_TRAEGT[int(stufe)]; }
 void Welt::teichTakt() {
-    if (plan.blatt.empty() || gewonnen || wahlZeit) return;
+    if (plan.blatt.empty() || gewonnen || wahlZeit || vzFliegt()) return;
     std::array<int, MAX_SPIELER> auf{-1, -1, -1, -1};
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[size_t(i)];

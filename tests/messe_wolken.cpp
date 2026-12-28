@@ -27,7 +27,7 @@ int main(int n, char** a) {
         for (int stein = 0; stein < 2; stein++)
             for (float k : {.8f, .95f})
                 for (int viele = 3; viele <= 4; viele++) {
-                    struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; };
+                    struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; std::array<int, 18> ort{}; };
                     std::vector<R> r(static_cast<size_t>(runden));
                     std::vector<std::thread> faden;
                     const int kerne = std::max(1, std::min(4, int(std::thread::hardware_concurrency())));
@@ -49,7 +49,8 @@ int main(int n, char** a) {
                                     std::array<Eingabe, 4> e;
                                     for (int i = 0; i < viele; i++) e[size_t(i)] = computerspieler(x, i, k);
                                     x.tick(e);
-                                    for (auto& z : x.ereignisse) q.blasen += z.art == EA::Blase;
+                                    for (auto& z : x.ereignisse)
+                                        if (z.art == EA::Blase) q.blasen++, q.ort[size_t(x.kampf >= 0 ? std::min(x.kampf, 5) : x.zug.k >= 0 ? 6 + std::min(x.zug.k, 5) : 12 + std::min(x.kampfZahl, 5))]++;
                                 }
                                 q.gut = x.gewonnen, q.weit = x.wolkeWeit(), q.kampf = x.kampfZahl;
                             }
@@ -60,6 +61,15 @@ int main(int n, char** a) {
                     for (auto& q : r) gut += q.gut, weit += q.weit, zeit += q.t / TAKT, blasen += q.blasen, wo[size_t(q.gut ? 7 : std::min(q.kampf, 6))]++;
                     printf("  Steine %d Können %.2f zu %d: %3d%% geschafft, weit %3d%%, %4d s, %.1f Blasen | verloren nach 0 bis 6 Kämpfen: %d %d %d %d %d %d %d\n", stein, double(k), viele, gut * 100 / runden, weit / runden, zeit / runden,
                            double(blasen) / runden, wo[0], wo[1], wo[2], wo[3], wo[4], wo[5], wo[6]);
+                    if (getenv("WO")) {  // wo die Blasen herkommen: im Kampf, im Flug, unterwegs nach so vielen Kämpfen
+                        std::array<int, 18> o{};
+                        for (auto& q : r)
+                            for (size_t j = 0; j < 18; j++) o[j] += q.ort[j];
+                        printf("    Blasen je Runde:");
+                        for (size_t j = 0; j < 18; j++)
+                            if (o[j]) printf(" %s%d %.2f", j < 6 ? "K" : j < 12 ? "F" : "U", int(j % 6) + (j < 12), double(o[j]) / runden);
+                        puts("");
+                    }
                     fflush(stdout);
                 }
     }

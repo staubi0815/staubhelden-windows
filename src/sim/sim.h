@@ -78,6 +78,7 @@ enum class Art : uint8_t {
     Spinne,      // Ballonspinne: schwebt am Faden, sinkt herab und wickelt ein. Aus der Luft oder mit einem Schuss plumpst sie auf den Rücken
     Kugelblitz,  // schwebt, springt einen Helden an und gleich zum Nächsten. Hiebe schubsen ihn nur, am Ableiter entlädt er sich
     Hagelritter,  // Panzer aus Eis. Nur ein zurückgeschlagenes Hagelkorn knackt ihn, danach friert er wieder zu
+    Papierdrache,  // schwebt zu hoch. Einer hält seine Schnur fest, dann hängt er unten
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -86,7 +87,7 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 40;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 41;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
@@ -1778,6 +1779,50 @@ struct Hagelkanone {
     std::array<bool, MAX_SPIELER> traegt{}, haelt{}, druck{};
     std::array<HagelKorn, 6> korn{};
 };
+// W-4, vogelzug.cpp: Vorn fliegen macht müde. Alles von der Mitte des Schwarms aus, die Welt zieht vorbei
+constexpr float VZ_WEG = 52, VZ_TEMPO = 7, VZ_FERN = 15.5f, VZ_SAMMELT = 3.6f, VZ_HINTEN = 7.6f, VZ_VORN = 6, VZ_QUER = 5.4f;  // WEG: so weit liegen Start und Landung auseinander. FERN: so weit ist das Gewitter höchstens weg
+constexpr float VZ_WARN = .34f, VZ_DICK = .42f, VZ_BAHN = 1.25f, VZ_HALB = 40;  // DICK: kleiner als die Gans aussieht. HALB: so weit vor dem Ziel wartet der lange Drache
+constexpr int VZ_AB = 80, VZ_ROLLE = 20, VZ_BOE_SAGT = 80, VZ_BOE = 130, VZ_SCHLEIFEN = 3, VZ_ZIELT = 74, VZ_FEGT = 40, VZ_WECKT = 480, VZ_MEINT = 44;
+enum { VD_WOLKE, VD_SCHWARM, VD_BOE, VD_STERN };
+struct FlugDing {
+    float s = 0, z = 0, r = 1.2f;  // so weit nach dem Abflug. r: Halbmesser, beim Schwarm wie viele
+    int art = VD_WOLKE;
+};
+struct FlugPlan {
+    float lang = 240, drache = 0;  // drache: ab hier kommt der lange Drache, 0 nie
+    std::vector<FlugDing> dinge;
+};
+struct VzFeind {
+    bool lebt = false, papier = false;  // papier: ein Papierflieger, sonst eine Staubfledermaus
+    V2 o, v;
+    int t = 0;
+};
+struct VzSchuss {
+    bool lebt = false, heim = false;  // heim: Klappers Arm kommt zurück
+    V2 o, v;
+    int wer = 0, t = 0, traf = 0;
+    float r = .3f;
+};
+enum { VK_FEHLT, VK_KOMMT, VK_SCHWEBT, VK_HAENGT, VK_ZIELT, VK_FEGT, VK_WEG };
+struct VzDrache {
+    int z = VK_FEHLT, t = 0, leben = 0, schleifen = VZ_SCHLEIFEN, haelt = -1, wurf = 0, wen = -1, frei = 0;  // frei: so lange hält ihn schon keiner
+    V2 o{15, 0}, ende{9, 0};
+    float bahn = 0;
+};
+struct Vogelzug {
+    int k = -1, t = 0, bereit = 0, vorn = -1, vornT = 0;  // k: dieser Flug läuft gerade
+    float s = 0, zog = 0, tempo = 1, sturm = VZ_FERN;     // zog: so weit ist die Welt schon vorbeigezogen, auch wenn der Drache den Landeplatz versperrt
+    int boe = 0, blitz = 0;
+    size_t naechst = 0;
+    std::array<V2, MAX_SPIELER> o{}, v{}, roll{};
+    std::array<float, MAX_SPIELER> puste{1, 1, 1, 1};
+    std::array<bool, MAX_SPIELER> matt{};
+    std::array<int, MAX_SPIELER> schatten{}, rolle{}, rollRuhe{}, rollMerk{}, schussRuhe{}, weckt{}, wer{};  // schatten: so lange zählt er noch als geschützt
+    std::array<VzFeind, 12> feind{};
+    std::array<VzSchuss, 16> schuss{};
+    std::vector<uint8_t> weg;  // eingesammelte Sterne
+    VzDrache drache;
+};
 struct Waage {
     std::array<int, 3> wer{-1, -1, -1};
     float kipp = 0, seite = 1, stoss = 0;
@@ -1812,6 +1857,8 @@ struct Pst {
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 13 Vogelzug: griff[0] Startplatz, griff[1] Landeplatz 52 m dahinter, flug: was unterwegs kommt
+    int flug = -1;
     // 12 Zugbrücke: griffe die beiden Tortürme, ort Mitte der Brücke
     // 11 Hagelkanone: griff[0] die Kanone, griff[1] die mittlere Luke, ort Mitte der Mauer, die als Brücke herunterfällt
     // 10 Blitzkette: griffe und dritte die drei Plätze der Gewitterwolke, tor die Lampen, ort Mitte der Notenbrücke
@@ -2219,6 +2266,7 @@ struct LevelPlan {
     std::vector<Blitzfeld> blitz;
     std::vector<V2> ableiter;
     std::vector<Hagelturm> tuerme;
+    std::vector<FlugPlan> flug;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
     std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
@@ -2496,6 +2544,10 @@ bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
 bool knotenFest(const Gegner& g);
 float knotenHaelt(const Gegner& g);
+constexpr int PD_ZIELT = 52, PD_SAUST = 26;
+constexpr float PD_OBEN = 2.7f;
+inline bool drachenHaengt(const Gegner& g) { return g.art == Art::Papierdrache && g.zahl == 3; }
+float drachenHoch(const Gegner& g);
 inline bool imPanzer(const Gegner& g) { return g.art == Art::Hagelritter && g.hilfe <= 0; }
 inline bool nebelFest(const Gegner& g) { return g.zahl >= NEBEL_FEST; }
 inline bool nurLuft(const Gegner& g) { return g.lebt && g.trug && g.art != Art::Magus; }                // Trugbild der Wüste
@@ -3263,6 +3315,9 @@ enum class EA : uint16_t {
     HagelSagt, HagelWirft, HagelZurueck, HagelPlatzt, TurmRiss, TurmFaellt,  // Sagt: wert = Turm, nach.x = wen. Wirft: wert = Turm, -1 ein Ritter. Zurueck, Riss, Faellt: wert = Held
     RitterHebt, RitterKlonk, RitterKnackt, RitterZu,  // wert = Gegner, bei Klonk der Held. Knackt: nach.x = Held
     KornLiegt, KornNimmt, KornLaedt, KanoneKlack, KanoneBumm, KanoneTrifft, KanoneDaneben, LukeAuf, LukeZu,  // wert = Held. Klack: nach.x 1 leer, 2 keiner zielt. Trifft: wert = der wievielte, nach.x = Held. Luke: wert = welche
+    VzAlleDa, VzAb, VzDa, VzVorn, VzMatt, VzRolle, VzNein, VzBums, VzSchuss, VzTrifft, VzStern,  // Vogelzug. wert = Held. Vorn: nach.x 1 gut abgelöst, nach.z wen. Nein: nach.x 1 keine Puste, 2 zu weit weg. Trifft: nach.x 1 Papierflieger
+    VzBoeSagt, VzBoe, VzNah, VzBlitz, VzBefreit, VzDraKommt, VzDraFasst, VzDraLos, VzDraTrifft, VzSchleife, VzDraZielt, VzDraFegt, VzDraWirft, VzDraMeint, VzDraWeg,  // Fasst: nach.x 1 abgelöst. Schleife: wert = so viele noch, nach.x = Held
+    PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
     KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
     SpinneSinkt, SpinnePlumpst, SpinneSteigt, SpinneZuHoch,  // wert = Gegner, SpinneZuHoch: Held
     WindTraegt, FederWeg, FederDa,  // Wolken. wert = Held, nach.x = welcher Aufwind. FederWeg: nach.x = so viele noch, FederDa: wert = so viele
@@ -3516,6 +3571,17 @@ struct Welt {
     V2 hkPlatz(int k, int r) const, hkLuke(int k, float g) const;
     bool hkTrifft() const, kanoneHeld(int i, const Eingabe& e, bool neuY), kanoneComputer(int i, int k, float koennen, Eingabe& e) const, zugbrueckeComputer(int i, int k, Eingabe& e) const;
     void hagelTakt(), kanoneTakt(int k), zugbrueckeTakt(int k), hkKorn(V2 o);
+    // vogelzug.cpp
+    Vogelzug zug;
+    std::array<float, MAX_SPIELER> schnur{1, 1, 1, 1};  // Papierdrache: so frisch sind die Hände noch
+    bool vzFliegt() const { return zug.k >= 0; }
+    const FlugPlan& vzPlan() const { return plan.flug[size_t(plan.zwei[size_t(zug.k)].flug)]; }
+    V2 vzMitte() const, vzPlatz(int n) const;
+    bool vzWach(int i) const, vzImSchatten(int i) const, vzBoe() const { return zug.boe > 0 && zug.boe <= VZ_BOE; }
+    bool vzHeld(int i, const Eingabe& e, bool neuRolle, bool neuY), vzComputer(int i, float koennen, Eingabe& e) const;
+    bool drachenHeld(int i, const Eingabe& e, bool neuY), drachenComputer(int i, float koennen, Eingabe& e) const;
+    int schnurBei(V2 p, float r) const;  // welcher Papierdrache dort seine Schnur schleifen lässt
+    void vzTakt(int k), vzLos(int k), schnurTakt();
     // wolke.cpp
     int federn = FEDERN, federRuhe = 0;
     bool gold(int i, Gold t) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold >> int(t) & 1); }  // die eine Stelle, die fragt, ob ein goldenes Teil wirkt
@@ -4746,6 +4812,8 @@ private:
     void hagelritter(int i, int ziel, float weit), ritterKnackt(int i, int held), turmTrifft(int t, int held);  // hagel.cpp
     void kornTakt(Geschoss& s), kornZurueck(Geschoss& s, int held), kornWerfen(V2 von, V2 nach, int schaden, float mal = 1);
     bool ritterTrifft(int i, int held, Ha art);
+    void papierdrache(int i, int ziel, float weit), drachenLos(int i, bool platsch), vzSchiesst(int i), vzDrache(), vzSchuesse(), vzFeindeTakt(), vzDa(), vzStoss(int i, V2 von, int schaden);  // vogelzug.cpp
+    bool drachenTrifft(int i, int held, Ha art);
     bool kugelblitzTreffer(int i, V2 richtung, float stoss, int held, Ha art);
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp

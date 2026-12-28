@@ -475,6 +475,16 @@ void takt(const Welt& w) {
             case EA::KbEntlaedt: rings(e.pos, 5.f, .2f, .4f, 14); break;
             case EA::KetteGut: alle(.3f, .4f, 16); break;
             case EA::KetteReisst: if (e.wert > 0) alle(.4f, .1f, 12); break;
+            case EA::VzAb: case EA::VzDa: alle(.25f, .2f, 16); break;
+            case EA::VzVorn: if (e.nach.x > .5f) nur(e.wert, .1f, .3f, 10), nur(e.nach.z, .1f, .3f, 10); break;
+            case EA::VzMatt: nur(e.wert, .35f, .05f, 16); break;
+            case EA::VzRolle: nur(e.wert, .05f, .2f, 6); break;
+            case EA::VzBums: nur(e.wert, .4f, .15f, 10); break;
+            case EA::VzBlitz: nur(e.wert, .5f, .3f, 14); break;
+            case EA::VzBoe: alle(.2f, .1f, 24); break;
+            case EA::VzDraFasst: case EA::PdFasst: nur(e.wert, .1f, .3f, 10); break;
+            case EA::VzSchleife: alle(.3f, .3f, 14); break;
+            case EA::VzDraFegt: alle(.35f, .1f, 14); break;
             case EA::HagelZurueck: nur(e.wert, .3f, .3f, 9); break;
             case EA::TurmRiss: rings(e.pos, 16.f, .25f, .15f, 9); break;
             case EA::TurmFaellt: rings(e.pos, 18.f, .45f, .2f, 16); break;
