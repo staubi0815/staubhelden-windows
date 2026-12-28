@@ -75,7 +75,7 @@ static void seerosen() {
             if (zaehl(x, EA::BlattWackelt)) wackelt = t;
             if (zaehl(x, EA::BlattTaucht)) taucht = t;
             if (zaehl(x, EA::TeichPlumps)) plumps = t;
-            spuckt += zaehl(x, EA::TeichSpuckt);
+            spuckt += zaehl(x, EA::WiederDa);
         }
         PRUEFE(wackelt && taucht > wackelt + 50 && plumps > taucht && plumps < taucht + 20, "Stufe %d: wackelt %d, taucht %d, plumpst %d", st, wackelt, taucht, plumps);
         for (; t < 14 * TAKT && x.hopser.fliegt[0]; t++) x.tick(E4{});
@@ -94,7 +94,7 @@ static void seerosen() {
     for (int t = 0; t < 30; t++) x.tick(E4{});
     x.sp[0].pos = plan.blatt[2].pos + V2{0, 3.4f};
     for (int t = 0; t < 3 * TAKT; t++) x.tick(E4{});
-    PRUEFE(laenge(x.sp[0].pos - plan.blatt[2].pos) < 1.4f, "Der Frosch spuckt ihn nach %.1f/%.1f", x.sp[0].pos.x, x.sp[0].pos.z);
+    PRUEFE(laenge(x.sp[0].pos - plan.blatt[2].pos) < 1.4f, "Er taucht wieder auf bei %.1f/%.1f", x.sp[0].pos.x, x.sp[0].pos.z);
     // Jeder Held kommt mit Laufen und einem Sprung über jede Lücke, ohne Doppelsprung
     for (int h = 0; h < HELDEN; h++)
         for (size_t a = 0; a < plan.blatt.size(); a++)

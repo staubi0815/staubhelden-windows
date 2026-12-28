@@ -142,7 +142,7 @@ void Welt::skStarten() {
 void Welt::skFaellt(int i) {
     auto& r = steinkugel.reiter[size_t(i)];
     auto& p = sp[i];
-    r.faellt = BLASE[int(stufe)], r.u = {}, r.kippt = 0;
+    r.faellt = BLASE[int(stufe)], r.weg = 0, r.u = {}, r.kippt = 0;
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = p.hMerken = 0, p.rennt = false;
     melde(EA::SkFaellt, sp[i].pos, float(i));
 }
@@ -162,20 +162,15 @@ void Welt::skHeld(int i, const Eingabe& e, bool huepft) {
         return;
     }
     if (r.schutz > 0) r.schutz--;
-    if (r.faellt > 0) {  // die Blase schwebt hinterher
+    if (r.faellt > 0) {  // weg, bis er oben blinkend wieder auftaucht
+        r.weg++;
         const V2 dort = skSteht(i);
         if (s.alle) r.faellt = std::max(r.faellt, SK_HOLT + 1);
-        if (r.faellt > SK_HOLT)
-            {  // neben der Kugel, dort sieht man ihn
-            V2 hin = s.pos + V2{2.f - i / 2 * 1.9f, (i % 2 ? 1.f : -1.f) * (s.r + 1.3f)};
-            hin.z = std::clamp(hin.z, feldMitte().z - SK_BREIT / 2 + .8f, feldMitte().z + SK_BREIT / 2 - .8f);
-            p.pos = p.pos + (hin - p.pos) * .08f;
-        } else  // und am Ende im Bogen wieder hinauf
-            p.pos = p.pos + s.v * DT + (s.pos + dort - p.pos) * (1.f / float(r.faellt));
+        if (r.weg > WEG_SINKT) p.pos = p.pos + s.v * DT + (s.pos + dort - p.pos) * (r.faellt > SK_HOLT ? .08f : 1.f / float(r.faellt));
         p.y = 0, p.blick = {1, 0};
         if (s.alle || --r.faellt) return;
         r.o = dort, r.schutz = 70;
-        p.z = SZ::Luft, p.y = 1.1f, p.vy = 0, p.luft = 1, p.kante = 0, p.schlag = false;
+        p.z = SZ::Frei, p.y = p.vy = 0, p.luft = 0, p.kante = 0, p.schlag = false;
         p.pos = s.pos + r.o;
         melde(EA::SkZurueck, p.pos, float(i));
         return;

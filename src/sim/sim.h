@@ -574,26 +574,28 @@ struct Drehscheibe {
 };
 // S-2 Staubgeschwader. Orte von der Mitte des Wehrgangs aus: z < 0 ist draußen über dem Tal
 constexpr float GW_BREIT = 11, GW_AB = -14.5f, GW_WALL = -2.9f, GW_HEU = -1.55f, GW_VORN = -.6f;  // Seite, Start oben, Mauerkante, Heuballen, so weit vor dürfen die Helden
-constexpr int GW_HEUBALLEN = 3, GW_HEUVOLL = 6;
+constexpr int GW_HEUBALLEN = 3, GW_HEUVOLL = 6, GW_LAEDT = 45, GW_FORMEN = 6;  // LAEDT: so lange A halten für den dicken Schuss
 struct GwFlieger {
     V2 o, platz;               // platz: in der Formation, von deren Mitte aus
     int art = 0;               // 0 klein, 1 dick, 2 Anführer
+    int gruppe = 0;            // zwei Schwärme: -1 links, 1 rechts. Anführer: in welchem Ring, Schlange: der wievielte
     int z = 1, t = 0, leben = 1, wer = -1, seit = -999, wirft = 0;  // z: 0 weg, 1 fliegt, 2 getroffen. wirft: gleich fällt Staub
 };
 struct GwBolzen {
     V2 o;
     float quer = 0;
     int wer = 0;
-    bool lebt = true;
+    bool lebt = true, voll = false;  // voll: aufgeladen, fliegt durch die Kleinen hindurch
 };
 struct Geschwader {
     std::vector<GwFlieger> flieger;
     std::vector<GwBolzen> bolzen;
     std::vector<V2> staub;     // fällt nach unten
     std::array<int, GW_HEUBALLEN> heu{GW_HEUVOLL, GW_HEUVOLL, GW_HEUVOLL};
-    std::array<int, 4> ruht{}, niest{}, steht{}, drauf{};  // steht: so lange läuft er schon nicht. drauf: Pause, bis wieder einer auf ihn zielt
+    std::array<int, 4> ruht{}, niest{}, steht{}, drauf{}, laedt{}, will{};  // laedt: so lange hält er A. will: gedrückt, aber die Armbrust ist noch nicht gespannt. steht: so lange läuft er schon nicht. drauf: Pause, bis wieder einer auf ihn zielt
     V2 mitte;                  // der Formation
-    float richtung = 1, dreht = 0, gold = 0, goldAb = 1;
+    float richtung = 1, dreht = 0, gold = 0, goldAb = 1, kommt = 0, sinkt = 0;  // sinkt: so viel tiefer will sie noch
+    int welle = 1, form = 0;   // die wievielte, und wie sie fliegt: 0 Reihen, 1 Pfeil, 2 Anführer, 3 zwei Schwärme, 4 Schlangen, 5 Anführer mit Leibwache
     int t = 0, alle = 0, wirft = 0, pause = 0, fertig = 0, versuch = 0, dreier = 0, goldKommt = 0;
     bool goldDa = false, nah = false;
 };
@@ -686,41 +688,56 @@ struct Teller {
 constexpr float PJ_LANG = 84, PJ_QUER = 17, PJ_RAND = PJ_LANG / 2 - 4, PJ_OBEN = -2.6f, PJ_UNTEN = 5.6f, PJ_HUERDE = 1.7f, PJ_SPUR = 1.25f;
 constexpr float PJ_VORN = 2.6f, PJ_FERN = 13, PJ_NAH = 4.4f, PJ_REICHT = 3.6f, PJ_BAHN = 12;  // so weit reitet man vor und zurück, so weit reißt er aus, näher kommt man nicht, so weit reicht ein Hieb, so oft wiederholt sich die Kulisse
 constexpr float flacher(float h) { return h < 2.2f ? h : 2.2f + (h - 2.2f) * .35f; }  // der Doppelsprung auf Karren und Pony bleibt im Bild
-constexpr int PJ_RUNDEN = 4, PJ_HOPS = 36, PJ_PLUMPS = 100, PJ_HIEB = 24, PJ_FERTIG = 230;
+constexpr float PJ_SCHANZE = 1.9f, PJ_BREIT = 1.75f, PJ_KANTE = 1.05f, PJ_SATZ = 1.7f;  // Sprungschanze: halbe Länge, halbe Breite, Höhe, so viel kräftiger wirft sie
+constexpr int PJ_RUNDEN = 4, PJ_HOPS = 36, PJ_PLUMPS = 64, PJ_HIEB = 24, PJ_FERTIG = 230, PJ_REIHE = 5;  // so viele Möhren stehen hintereinander
+constexpr float pjFlug(float ab, float satz, float u) { return flacher(std::max(0.f, ab + 6.8f * u * (satz - u))); }  // Höhe im Sprung, u in Sprunglängen
 constexpr float pjVersatz(int i) { return i % 2 ? -.95f : .95f; }  // zwei reiten vorn, zwei hinten, so verdeckt keiner den anderen
 struct PjDing {
-    int art = 0;  // 0 Möhre, 1 Hürde, 2 Fass
+    int art = 0;  // 0 Möhre, 1 Hürde, 2 Fass, 3 Schanze
     V2 pos;
     float v = 0;  // das Fass rollt
     bool weg = false;
     int t = 0, wer = -1;
+    int reihe = 0;         // gehört zu dieser Möhrenreihe
+    float y = 0;           // hängt in der Luft
+    bool zurueck = false;  // Fass: fliegt zu ihm zurück
 };
 struct PjReiter {
     float x = 0, z = 0, v = 0, vx = 0;  // x: vor oder hinter seinem Platz in der Gruppe
     int hops = -1, wackelt = 0, raus = 0, hieb = -1;  // Takte im Sprung, nach dem Anstoßen, seit dem Plumps, seit A
     int merkt = 0, friss = 0;
+    int voll = 0, reihe = 0, inReihe = 0;  // Vollgalopp: so viele Takte noch. So viele aus dieser Möhrenreihe hat es schon
+    float auf = 0, satz = 1;               // so hoch steht es gerade auf der Schanze, so kräftig ist der Sprung
     bool drueber = false;  // in diesem Sprung über eine Hürde
     bool zwei = false;  // Doppelsprung, aus der Höhe ab
     float ab = 0;
-    int dauer() const { return zwei ? int(PJ_HOPS * (.5f + std::sqrt(.25f + ab / 6.8f))) : PJ_HOPS; }
-    float hoch() const { const float u = float(hops) / PJ_HOPS; return hops < 0 ? 0 : flacher(std::max(0.f, (zwei ? ab : 0) + 6.8f * u * (1 - u))); }
+    int dauer() const { return int(PJ_HOPS * (satz + std::sqrt(satz * satz + 4 * ab / 6.8f)) / 2); }
+    float hoch() const { return hops < 0 ? auf : pjFlug(ab, satz, float(hops) / PJ_HOPS); }
 };
 struct Ponyjagd {
     std::array<PjReiter, 4> r;
     std::vector<PjDing> dinge;
     float x = 0, fahrt = 0, tempo = 0;  // Ort auf dem Platz, Weg auf der Bahn
     float fern = 0;                     // so weit ist er ihnen voraus, 0: Jetzt kommt man an ihn heran
+    float zug = 0;                      // so viel holen sie gleich noch auf, nicht in einem Ruck
     float ritter = 0, hin = 0;          // seine Bahn, dorthin will er
+    std::array<float, 4> ab{-1e6f, 1e6f, 1e6f, 1e6f};  // einmal um die Burg: Ab hier läuft die Landschaft jeder Runde
+    int reihen = 0;
     float naechst = 0, halt = 0;        // bis hierher liegt schon etwas, dort bleiben sie am Ende stehen
     float spur = 0;                     // hierhin wirft er
     int wirft = -1, wurfIn = 0;         // Takte seit der Ansage
     int treffer = 0, autsch = 0, dran = 0, nr = 0;
     int z = 0, t = 0, fertig = 0;  // z: 0 bereit, 1 Jagd, 2 er reißt aus, 3 er liegt, 4 zum Ausgang
     float kulisse() const { return fahrt - PJ_RAND - x; }  // so weit ist die Bahn unter ihnen durchgelaufen
+    int land(float d) const {  // 0 Turnierplatz, 1 Wiese, 2 Dorf
+        int k = 0;
+        for (int j = 0; j < 4; j++)
+            if (ab[size_t(j)] <= d) k = j;
+        return k % 3;
+    }
 };
 // 5-1 Plankenhüpfen. x vom linken Rand des Platzes, z von seiner Mitte
 constexpr float PL_RUNDE = 28, PL_UFER = 4.6f, PL_LANG = 3 * PL_RUNDE + 5, PL_QUER = 16;
-constexpr int PL_HOLT = 80;  // so lange treibt einer in der Blase zurück
 struct PlPlanke {
     int runde = 0, reihe = 0;
     V2 o, halb;
@@ -731,7 +748,9 @@ struct PlPlanke {
 };
 struct Planken {
     std::vector<PlPlanke> p;
-    std::array<int, 4> faellt{}, nass{}, letzte{-1, -1, -1, -1}, nachP{-1, -1, -1, -1}, still{}, oben{};  // faellt: Takte in der Blase. nass: so oft schon. oben: Takte seit dem Landen
+    std::array<int, 4> faellt{}, nass{}, letzte{-1, -1, -1, -1}, nachP{-1, -1, -1, -1}, still{}, oben{};  // faellt: Takte im Wasser. nass: so oft schon. oben: Takte seit dem Landen
+    std::array<int, 4> ueber{};  // so lange steht er schon über der Kante
+    std::array<bool, 4> knapp{};  // mit den Fersen gelandet: zieht sich gerade hinauf
     std::array<V2, 4> von{}, nach{};
     std::array<bool, 4> huepft{}, steht{true, true, true, true};  // huepft: seit dem letzten Platscher gesprungen. steht: auf letzte, -1 ist Sand
     int hat = 0, alle = 0, t = 0, uhr = 0, versuch = 0, fertig = 0;
@@ -922,7 +941,7 @@ struct Schlot {
 };
 // 6-1 Lauf! Orte: x vom linken Rand des Platzes, z von seiner Mitte. Die Lava kommt von links
 constexpr float FU_LANG = 150, FU_QUER = 14, FU_AB = 9, FU_RUNDE = 44, FU_BREIT = 4.8f, FU_SPALT = 2.1f, FU_VOR = 1.4f, FU_BROCKEN = 3.5f;
-constexpr int FU_RUNDEN = 3, FU_FLIEGT = 54, FU_FERTIG = 230;
+constexpr int FU_RUNDEN = 3, FU_FERTIG = 230;
 enum { FU_SPALTE, FU_GEROELL, FU_MAUS };
 struct FuDing {
     int art = 0;
@@ -1048,6 +1067,7 @@ struct Drachenflug {
     float weg = 0, kitzel = 0;                                       // Strecke dieser Runde, Kitzelbalken
     int uhr = 0, art = 0, t = 0, nr = 0, zuletzt = 0, warte = 0, seite = 1, kommt = 0;  // art: was gerade läuft
     int niest = 0, zurueck = 0, wand = 0, fertig = 0, versuch = 0, fort = 0, gefallen = 0, still = 0;  // still: so lange kitzelt schon keiner
+    std::array<V2, 4> taucht{};  // wer herunterfällt, taucht dort wieder auf
 };
 std::vector<Flaeche> fuSpalten(const Flaeche& feld);  // hier ist immer eine Spalte, von Rand zu Rand
 struct Flucht {
@@ -1124,9 +1144,17 @@ struct Kruste {
     void takt();
     V2 naechster(V2 o, float hoechstens) const;  // sicherer Fleck, x höchstens so weit rechts
 };
-struct Hopser {  // mit heißem Po im Bogen zurück auf den Stein
+struct Hopser {  // im hohen Bogen geworfen, oder kurz weg und gleich blinkend wieder da
     std::array<int, 4> fliegt{}, dauer{};
     std::array<V2, 4> von{}, nach{};
+    std::array<uint8_t, 4> weg{};  // 0 fliegt sichtbar, 1 verschwindet, 2 versinkt erst: im Wasser, in der Glut, im Abgrund
+};
+constexpr int WEG_SINKT = 12, WEG_DAUER = 42, WEG_BLINKT = 70;  // so lange sieht man ihn versinken, dann ist er weg, danach blinkt er. Niemand wird übers Bild gezogen
+struct Fort {  // seit so vielen Takten, wo er wieder auftaucht, und ob man ihn erst versinken sieht
+    int t = 0;
+    V2 nach;
+    bool sinkt = false;
+    explicit operator bool() const { return t > 0; }
 };
 // Eimerkette: Hahn links, dahinter ein oder zwei Gräben, dann der Glutstrom
 constexpr float EI_LANG = 38, EI_QUER = 18, EI_G1 = 11, EI_G2 = 18, EI_GRABEN = 2, EI_STROM = 25, EI_STEG = 2.8f;
@@ -1177,7 +1205,7 @@ struct Frost {
 // 4-1 Steinkugel: die Helden stehen oben, o ist ihr Platz von der Mitte aus
 constexpr float SK_LANG = 220, SK_BREIT = 22, SK_AB = 10, SK_RUNDE = 60, SK_SAEULE = 1.1f;
 constexpr int SK_KRUMM = 185;  // so lange rollt sie nach dem letzten Tor noch durch die Kegel, dann zerbröselt sie
-constexpr int SK_HOLT = 40;  // so viele Takte schwebt die Blase zurück nach oben
+constexpr int SK_HOLT = 40;  // so viele Takte vorher zeigt sich, wo er oben wieder auftaucht
 constexpr float SK_TEIL = .82f, SK_REIHE = 1.75f, SK_SEITE = .35f;  // so breit ist, was in der Kugel steckt, Abstand in der Reihe, so weit wandert es beim Schwenken mit
 enum class SkArt : uint8_t { Teil, Saeule, Topfling, Note, Kegel };
 struct SkDing {
@@ -1189,7 +1217,7 @@ struct SkDing {
 };
 struct SkReiter {
     V2 o, u;
-    int faellt = 0, schutz = 0, kippt = 0;  // faellt: so lange noch in der Blase. kippt: so lange rudert er schon ganz unten an der Kante
+    int faellt = 0, schutz = 0, kippt = 0, weg = 0;  // faellt: so lange noch weg. weg: so lange schon. kippt: so lange rudert er schon ganz unten an der Kante
 };
 struct Steinkugel {
     bool da = false, platzt = false;
@@ -2943,6 +2971,7 @@ enum class EA : uint16_t {
     Saft,        // wert = Radius
     Platte,      // betreten, wert = Nummer der Platte
     Tor,         // geht auf
+    WiederDa,  // aufgetaucht, wert = Held
     Geholt,      // wert = Spieler, nach = Landeplatz
     Laterne,     // angezündet, wert = Umkreis des Lichtblitzes, am Weg 0
     Wind,        // pustet alle Laternen des Platzes aus
@@ -3184,7 +3213,7 @@ enum class EA : uint16_t {
     PjRumpelt, PjPlumps,
     PjTrifft,      // wert = Held, nach.x: so viele Hiebe fehlen noch
     PjKracht,      // ein Stück Rüstung fliegt weg. wert = Runde
-    PjEntwischt, PjFertig,
+    PjEntwischt, PjVoll, PjDurch, PjSchanze, PjZurueck, PjBumm, PjFertig,
     GwSchuss,      // Staubgeschwader. wert = Held
     GwTrifft,      // wert = Held, nach.x: 0 klein, 1 dick, 2 Anführer
     GwPlatzt,      // ein Dicker zerplatzt, nach.x: 1 zusammen geschafft
@@ -3363,7 +3392,7 @@ enum class EA : uint16_t {
     BuddlerHoch,     // wert = 1, wenn ihn jemand herausgeholt hat
     BuddlerBums,     // Kopf am Holz gestoßen
     PlPlatsch,       // wert = Held. nach.x: 1 die Freunde holen ihn hinüber
-    PlDa,            // wert = Held, wieder da
+               // wert = Held, wieder da
     PlMuschel,       // wert = Held, nach = wie viele von wie vielen
     PlSinkt, PlAuf, PlKnarrt,
     PlRunde, PlKnapp, PlNochmal, PlFertig,
@@ -3404,7 +3433,7 @@ enum class EA : uint16_t {
     LuftWeg, OaseLuft, OaseEcht,                 // wert = Sorte des Trugbilds, -1 ein Gegner, 9 eine Oase
     LoeweGraebt, SogAnsage, SogZieht, Schnapp, KlumpenWurf, KlumpenDa, LoeweKlonk, LoeweRaus,  // wert = Gegner, Klonk und Schnapp: Held
     MumieHolt, MumieBand, MumieArme, MumieRennt, MumieStolpert, MumieZieht, MumieDreht, MumieFrei, MumieWickelt, WurfHebt, WurfFliegt, WurfAb, KurbelDreht, KeRollt, KeTrifft, KeWackelt, KeAlle, KeWelle, KeDrueckt, KeRunde, KeFertig, SxTafel, SxZu, SxDreht, SxFast, SxRichtig, SxDieb, SxVerdreht, SxDiebWeg, SxFertig,  // wert = Gegner, Zieht: Held
-    TeichPlumps, TeichSpuckt, BlattWackelt, BlattTaucht, BlattHoch, WippeFliegt, WippeLeer,  // wert = Held oder Blatt, Spuckt: nach = wohin
+    TeichPlumps, BlattWackelt, BlattTaucht, BlattHoch, WippeFliegt, WippeLeer,  // wert = Held oder Blatt
     KrokoStamm, KrokoRollt, KrokoSteht, KrokoAuf, KrokoSchnapp, KrokoZu, KrokoHaelt, KrokoLos, KrokoFrueh,  // wert = Gegner, Hält, Los und Früh: Held
     FmRunde, FmSchnappt, FmHapps, FmDaneben, FmKlebt, FmPlumps, FmRutscht, FmSatt, FmFertig,  // wert = Held, Happs: nach.x = Art
     IrrNah, IrrFalsch, IrrRichtig,  // wert = Gabelung, sonst Gasse, nach.x = Held. Richtig: nach.y = so oft falsch
@@ -3462,7 +3491,7 @@ enum class EA : uint16_t {
     MurmelTeilt, MurmelKlebt,              // wert = neue Größe
     KaeferGlueht, KaeferKalt, KaeferHeiss, // Heiss: wert = Held, der sich die Finger verbrannt hat
     KaeferWelle,
-    FuLos, FuHaut, FuBricht, FuMaus, FuFaellt, FuHeiss, FuLandet, FuStein, FuTrifft,  // wert = Held, Maus: nach.x = so viele
+    FuLos, FuHaut, FuBricht, FuMaus, FuFaellt, FuHeiss, FuStein, FuTrifft,  // wert = Held, Maus: nach.x = so viele
     FuKnapp, FuRunde, FuNochmal, FuFertig,
     LrWechselt, LrHuepft, LrLandet, LrSchlag, LrBricht, LrStein, LrRumst,  // wert = Held, Stein: nach = wie viele von wie vielen
     LrZerfaellt, LrNeu, LrFledermaus, LrKlaut, LrMausWeg, LrSchleife, LrRunde, LrNochmal, LrSprung, LrFertig,
@@ -3555,6 +3584,7 @@ struct Ball {  // im Dorf zum gemeinsamen Spielen
     int wer = -1, ruhe = 0, paesse = 0, best = 0, still = 0;  // ruhe: gerade erst getreten
 };
 enum class DorfOrt { Nichts, Kammer, Uhr, Nachbar, Laden };
+V2 wandert(V2 von, V2 nach, int t, int dauer, bool sinkt);
 struct Welt {
     Werte w;
     Stufe stufe = Stufe::Mittel;
@@ -3931,7 +3961,7 @@ struct Welt {
     float flutFront(const Flaeche& f, float wie) const;  // so weit ist die Welle auf dieser Fläche schon
     void flutComputer(int i, float k, Eingabe& e) const;
     bool plLaeuft() const;                          // Plankenhüpfen
-    V2 plOrt(V2 o) const, plO(int i) const;         // vom Platz in die Welt, Ort eines Helden auf dem Platz
+    V2 plOrt(V2 o) const, plO(int i) const, plNach(int i) const;  // plNach: dort taucht er gleich wieder auf. Vom Platz in die Welt, Ort eines Helden auf dem Platz
     int plAuf(V2 o, float rand = 0) const;
     bool plComputer(int i, float koennen, Eingabe& e) const;
     bool flLaeuft() const;                          // Floßfahrt
@@ -3996,10 +4026,10 @@ struct Welt {
     float dfWelle() const;
     bool fuLaeuft() const;                          // Lauf vor der Lava
     V2 fuOrt(V2 o) const, fuO(int i) const;
-    float fuBogen(int i) const;                     // so hoch fliegt er gerade
     bool fuComputer(int i, float koennen, Eingabe& e) const;
     V2 lavaOrt(V2 o) const, lavaO(int i) const;         // Eimerkette und Kalte Füße
     float hopsBogen(int i) const;
+    Fort fort(int i) const;  // gerade nicht zu sehen: Er taucht gleich woanders wieder auf
     bool eiLaeuft() const, frLaeuft() const;
     int eiTraegt(int i) const, frWarm(int i) const;  // Eimer oder -1, so kalt sind die Schuhe noch in Prozent
     V2 eiAsche(int graben) const, eiHeim(int k) const;
@@ -4638,6 +4668,7 @@ private:
     // geschwader.cpp
     void gwStarten();
     void gwRunde();
+    V2 gwPlatz(const GwFlieger& f) const;  // von der Mitte der Formation aus
     bool gwTrifft(GwBolzen& b);
     void gwWeg(GwFlieger& f, int wer);
     void gwHeld(int i, Eingabe& e);
@@ -4915,7 +4946,8 @@ private:
     void kaefer(int i, int ziel, float weit), kaeferKalt(int i, int benommen);
     void fuStarten(), fuStrecke(), fuHeiss(int i, bool spalte), fuSchlag(int i), fuRand(V2& p, float r) const;
     bool fuSpiel(), fuHeld(int i);
-    void hopsen(int i, V2 nach, int dauer);
+    void hopsen(int i, V2 nach, int dauer);     // im Bogen, nur wenn ihn wirklich etwas wirft
+    void auftauchen(int i, V2 nach, bool sinkt);  // sonst: weg und blinkend wieder da
     bool hopsHeld(int i);
     void eiStarten(), eiRunde(), eiZurueck(int k), eiWirft(int i), eiHeld(int i, bool neuA, bool neuY), eiRand(V2& p, float r) const;
     bool eiSpiel(), eiBruecke() const;

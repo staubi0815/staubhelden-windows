@@ -1,6 +1,6 @@
 // 6-1 „Lauf!": Von links wälzt sich die Lava heran, alle rennen nach rechts. Spalten überspringen (B), über die breiten hilft ein
 // Dampfschlot, Geröll weghauen (A), Grubenmäuse antippen, dann laufen sie mit. Wen die Lava erwischt oder wer in eine Spalte tritt, der hüpft
-// mit heißem Po im Bogen nach vorn. Niemand bleibt zurück, weh tut es nicht. Zu oft: dieselbe Strecke noch einmal, etwas ruhiger.
+// mit einem „Autsch" weg und taucht vorn blinkend wieder auf. Niemand bleibt zurück, weh tut es nicht. Zu oft: dieselbe Strecke noch einmal, etwas ruhiger.
 // Orte: x vom linken Rand des Platzes, z von seiner Mitte
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@ namespace sim {
 namespace {
 constexpr float TEMPO[STUFEN] = {2.3f, 3.4f, 4, 4.6f}, WEIT = 13;
 constexpr int DARF[STUFEN] = {12, 5, 3, 1}, HAELT[STUFEN] = {2, 3, 4, 5}, BROCKEN_ALLE[STUFEN] = {150, 105, 75, 50};
-constexpr int WARTE = 130, PAUSE = 130, FLIEGEN = FU_FLIEGT;
+constexpr int WARTE = 130, PAUSE = 130;
 constexpr const char* PLAN[FU_RUNDEN] = {"SGSBG", "GSBSG", "SBGBS"};
 const char* plan3(int r) { return PLAN[r % FU_RUNDEN]; }  // wird es länger, wechseln sie sich ab
 int teileVon(const Flaeche& f) { return FU_RUNDEN + int(std::lround((f.b.x - f.a.x - FU_LANG) / FU_RUNDE)); }
@@ -31,10 +31,6 @@ std::vector<Flaeche> fuSpalten(const Flaeche& feld) {
 bool Welt::fuLaeuft() const { return spiel.art == SA::Flucht && kampf >= 0 && !gewonnen; }
 V2 Welt::fuOrt(V2 o) const { return V2{feldMitte().x - feldHalb().x, feldMitte().z} + o; }
 V2 Welt::fuO(int i) const { return sp[size_t(i)].pos - fuOrt({}); }
-float Welt::fuBogen(int i) const {
-    const float u = float(flucht.fliegt[size_t(i)]) / float(std::max(1, flucht.dauer[size_t(i)]));
-    return u > 0 ? 13.5f * u * (1 - u) : 0;
-}
 static bool inSpalte(const Flucht& s, float x, float rand = 0) {
     return std::any_of(s.dinge.begin(), s.dinge.end(), [&](auto& d) { return d.art == FU_SPALTE && std::fabs(x - d.o.x) < d.halb + rand; });
 }
@@ -96,7 +92,7 @@ void Welt::fuStarten() {
         if (sp[i].aktiv && (haltepunkt || fuO(i).x > FU_AB)) sp[i].pos = fuOrt({ab - 1.5f, -2.4f + i * 1.6f});
     melde(EA::FuLos, fuOrt({ab, 0}), float(spiel.runde));
 }
-// Mit heißem Po nach vorn: aus einer Spalte hinüber, von der Lava zu den anderen
+// Nach vorn: aus einer Spalte hinüber, von der Lava zu den anderen
 void Welt::fuHeiss(int i, bool spalte) {
     auto& s = flucht;
     auto& p = sp[i];
@@ -119,7 +115,7 @@ void Welt::fuHeiss(int i, bool spalte) {
         x += .4f;
     }
     s.von[n] = o, s.nach[n] = {x, std::clamp(o.z, -5.5f, 5.5f)};
-    s.fliegt[n] = 1, s.dauer[n] = FLIEGEN, s.heiss[n]++, s.patzer += keinerDa() ? 3 : 1;
+    s.fliegt[n] = 1, s.dauer[n] = WEG_DAUER, s.heiss[n]++, s.patzer += keinerDa() ? 3 : 1;
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = p.ladung = 0, p.schlag = p.rennt = p.puff = false, p.schub = {}, p.blick = {1, 0};
     melde(spalte ? EA::FuFaellt : EA::FuHeiss, p.pos, float(i));
     melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(spalte ? WK_SPALTE : WK_LAVA), 0});
@@ -130,12 +126,12 @@ bool Welt::fuHeld(int i) {
     auto& p = sp[i];
     const size_t n = size_t(i);
     if (!s.fliegt[n]) return false;
-    const float u = std::min(1.f, float(++s.fliegt[n]) / float(s.dauer[n]));
-    p.pos = fuOrt(s.von[n] + (s.nach[n] - s.von[n]) * u);
+    ++s.fliegt[n];
+    p.pos = fuOrt(wandert(s.von[n], s.nach[n], s.fliegt[n], s.dauer[n], s.dauer[n] <= WEG_DAUER));
     p.z = SZ::Frei, p.y = 0, p.t = 0, p.laeuft = p.rennt = false, p.ladung = 0;
     if (s.fliegt[n] < s.dauer[n]) return true;
-    s.fliegt[n] = 0, p.schutz = 40;
-    melde(EA::FuLandet, p.pos, float(i));
+    s.fliegt[n] = 0, p.schutz = WEG_BLINKT;
+    melde(EA::WiederDa, p.pos, float(i));
     return true;
 }
 void Welt::fuSchlag(int i) {
@@ -256,7 +252,7 @@ bool Welt::fuSpiel() {
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && sp[i].z != SZ::Blase) {
                 const size_t k = size_t(i);
-                s.von[k] = fuO(i), s.nach[k] = {ab - 1.5f, -2.4f + i * 1.6f}, s.fliegt[k] = 1, s.dauer[k] = 2 * FLIEGEN;  // weit zurück, darum langsamer
+                s.von[k] = fuO(i), s.nach[k] = {ab - 1.5f, -2.4f + i * 1.6f}, s.fliegt[k] = 1, s.dauer[k] = WEG_DAUER + 20;  // weit zurück, darum langsamer: Die Kamera muss mit
                 sp[i].z = SZ::Frei, sp[i].y = sp[i].vy = 0, sp[i].schub = {}, sp[i].puff = sp[i].schlag = false, sp[i].luft = 0;
             }
         melde(EA::FuNochmal, fuOrt({ab, 0}), float(s.versuch));

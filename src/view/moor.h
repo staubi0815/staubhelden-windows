@@ -4,10 +4,6 @@ static const Color MOGRUEN{150, 226, 120, 255}, MOHELL{206, 244, 160, 255}, MOWA
 static std::array<float, 48> moTief{};  // je Blatt: so weit ist es untergetaucht
 static std::array<float, 8> moBrett{};  // je Wippe: 1 hohes Ende oben, -1 heruntergeschlagen
 static std::array<float, 8> moSteg{};   // je Wippe: so weit ist die Knüppelbrücke aufgetaucht
-static float moZug(const Welt& w, int i) {  // so weit hinten sitzt er gerade im Froschmaul: 0 draußen, 1 verschluckt
-    const int n = w.nass[size_t(i)];
-    return n ? std::min(1.f, float(n) / 8) : 0;
-}
 static bool moReitet(const Welt& w) { return w.fmLaeuft() && w.spiel.t > 0; }
 static float moDeck(const Welt& w, int i) {
     if (!w.plan.moor) return 0;
@@ -18,7 +14,7 @@ static float moDeck(const Welt& w, int i) {
         const float u = float(t) / float(std::max(1, w.hopser.dauer[size_t(i)]));
         return w.wurfHoch(i) + (b >= 0 && w.plan.blatt[size_t(b)].r > 5 ? u * qkHoch(w, w.sp[size_t(i)].pos) : 0);
     }
-    if (w.nass[size_t(i)]) return w.plan.hoehle ? 0 : -2.4f * moZug(w, i);
+    if (w.nass[size_t(i)]) return 0;
     const auto& p = w.sp[size_t(i)];
     if (const int b = p.z == SZ::Luft ? -1 : w.blattBei(p.pos); b >= 0) return w.plan.blatt[size_t(b)].r > 5 ? qkHoch(w, p.pos) : .1f - .9f * moTief[size_t(b) % moTief.size()];
     return 0;
@@ -108,20 +104,6 @@ static void moTeich(const Welt& w) {
         auto& l = stelle(b.bluete ? T_MO_BBLATT : T_MO_BLATT, b.pos, y, float(k) * 2.1f + .05f * sinf(T * .013f + k), b.r * 1.04f, .13f * zit * sinf(T * .55f), voll > .6f && w.takt / 6 % 2 ? Color{255, 226, 120, 255} : WHITE, voll > .6f ? .3f : 0);
         l.form[1] = .8f / b.r, l.form[3] = .13f * zit * cosf(T * .47f);
         if (b.bluete) stelle(T_MO_BLUETE, b.pos + V2{-.62f, -.72f} * b.r, y + .06f, .2f * sinf(T * .02f + k), 1.f + .03f * sinf(T * .05f + k));
-    }
-    if (w.plan.hoehle) return;  // dort trägt Olli
-    for (int i = 0; i < MAX_SPIELER; i++) {  // wer hineinplumpst, sitzt im Froschmaul
-        const auto& p = w.sp[size_t(i)];
-        const int n = w.nass[size_t(i)];
-        if (!p.aktiv || !n) continue;
-        const V2 hin = w.sicher[size_t(i)] - p.pos;
-        const float dreh = laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0, da = stGlatt(std::min(1.f, float(n) / 12)), maul = n < 10 ? 1.f : n > 35 ? .6f : 0;
-        moFrosch(T_MO_FROSCH, p.pos, -1.05f + .8f * da + .05f * sinf(n * .5f), dreh, 1.25f, maul, n > 9 && n < 36 ? 1.f + .3f * sinf(n * .7f) : 0);
-    }
-    for (int i = 0; i < MAX_SPIELER; i++) {  // nach dem Spucken taucht er wieder unter
-        const int seit = w.takt - moSpuck[size_t(i)].seit;
-        if (seit < 0 || seit > 40) continue;
-        moFrosch(T_MO_FROSCH, moSpuck[size_t(i)].pos, -.25f - 1.2f * stGlatt(std::max(0.f, float(seit - 14) / 26)), moSpuck[size_t(i)].dreh, 1.25f, seit < 14 ? 1.f : 0, 0);
     }
 }
 static void moWippe(const Welt& w) {
@@ -248,7 +230,7 @@ static void moBoden(const Welt& w) {
 }
 static void moTakt(const Welt& w) {
     if (!w.plan.moor) return;
-    if (w.takt < 3) moTief = {}, moSteg = {}, moBrett.fill(1), moSpuck = {};
+    if (w.takt < 3) moTief = {}, moSteg = {}, moBrett.fill(1);
     if (w.plan.wolke) return woTakt(w);
     for (size_t k = 0; k < w.blatt.size() && k < moTief.size(); k++) moTief[k] = std::clamp(moTief[k] + (w.blatt[k].weg > 8 ? .14f : -.12f), 0.f, 1.f);
     for (size_t k = 0; k < w.zwei.size() && k < moBrett.size(); k++) {
@@ -283,10 +265,7 @@ static void moTasten(const Welt& w) {
         const Vector2 m = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
         const Vector2 o{std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 20, 190.f, 560.f)};
         const bool quer = viewArt[i] == 2;
-        if (w.nass[size_t(i)]) {
-            if (w.nass[size_t(i)] > 8) viewText(w.plan.hoehle ? "" : "Mmpf!", o.x, o.y, 30, MOHELL, 1);
-            continue;
-        }
+        if (w.fort(i)) continue;
         if (w.kampf >= 0) {
             if (w.spiel.art != SA::Keins) continue;
             for (auto& g : w.ge) {
@@ -363,12 +342,6 @@ static bool moEreignis(const Welt& w, const Ereignis& e) {
     auto platsch = [&](float gr, int n) { ringsum(FA::Funke, o, .2f, n, .45f * gr, 26, MOWASSER, .07f * gr, .1f), plus(FA::Ring, o, .07f, 2.2f * gr, 26, MOHELL), plus(FA::Ring, o, .07f, 1.2f * gr, 18, WHITE); };
     switch (e.art) {
         case EA::TeichPlumps: platsch(1, 14), sagtEinmal("Plumps!", o, SPF[i]); return true;
-        case EA::TeichSpuckt: {
-            const V2 hin = e.nach - o;
-            moSpuck[size_t(i)] = {w.takt, laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0, o};
-            ringsum(FA::Funke, o, .8f, 10, .4f, 24, MOWASSER, .08f, .08f), sagtEinmal("Ptuuh!", o, MOHELL);
-            return true;
-        }
         case EA::BlattWackelt: plus(FA::Ring, o, .07f, 2.4f, 22, MOHELL); return true;
         case EA::BlattTaucht: platsch(.7f, 8), sagtEinmal("Blubb!", o, MOWASSER); return true;
         case EA::BlattHoch: plus(FA::Ring, o, .07f, 1.8f, 22, MOHELL); return true;

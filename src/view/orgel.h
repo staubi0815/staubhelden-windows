@@ -72,7 +72,7 @@ static void krZeichen(const Welt& w) {  // so viele Schritte sind es, so viele s
         const float r = da ? 14 : dran ? 12 + 2 * sinf(w.takt * .15f) : zeigt ? 14 : 9;
         DrawCircleV({X + k * 42, Y}, r, da ? GOLDGELB : zeigt ? WHITE : dran ? Color{226, 214, 255, 255} : Color{112, 96, 146, 255});
     }
-    viewText(TextFormat("Runde %d von %d", w.spiel.runde, KR_RUNDEN), 640, Y + 30, 24, GOLDGELB, 1);
+    viewText(rundenText(w, "Runde", KR_RUNDEN), 640, Y + 30, 24, GOLDGELB, 1);
 }
 static bool krEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;

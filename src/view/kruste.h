@@ -196,10 +196,6 @@ static void lvTakt(const Welt& w) {
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv) continue;
-        if ((w.eiLaeuft() || w.frLaeuft()) && w.hopser.fliegt[size_t(i)] && w.takt % 2 == 0) {  // heißer Po
-            const float y = .5f + w.hopsBogen(i);
-            plus(FA::Staub, p.pos, y, .5f, 30, ASCHE, {0, .01f, 0}, zf() * 360), plus(FA::Funke, p.pos, y, .3f, 18, LAVA, {0, .01f, 0});
-        }
         if (w.eiLaeuft() && !w.eimer.e.empty())
             if (const int k = w.eiTraegt(i); k >= 0 && w.eimer.e[size_t(k)].fuellt > 0 && w.takt % 3 == 0) plus(FA::Funke, p.pos + V2{(zf() - .5f) * .5f, (zf() - .5f) * .5f}, 2.7f, .3f, 18, WASSER, {(zf() - .5f) * .04f, .05f, 0});
         if (w.frLaeuft() && w.frost.zellen[size_t(i)] && p.laeuft && w.takt % 4 == 0) plus(FA::Funke, p.pos + V2{(zf() - .5f) * .8f, (zf() - .5f) * .8f}, .1f, .28f, 26, EISHELL, {0, .035f, 0});

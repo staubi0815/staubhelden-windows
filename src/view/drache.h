@@ -244,12 +244,6 @@ static void dfBild(const Welt& w) {
         auto& l = stelle(T_DF_FLUSE, m + f.o + V2{7 * r * r, -2 * r}, dfDeckBei(f.o) + 5 * r + .08f * fabsf(sinf(T * .14f + f.o.x)), .5f * sinf(T * .05f + f.o.x) + 6 * r, f.gr * 1.15f, 0, WHITE, .7f * zuckt);
         l.form[1] = 1 - .35f * zuckt, l.form[0] = l.form[2] = 1 + .25f * zuckt;
     }
-    for (int i = 0; i < 4; i++)  // auf dieser kleinen Wolke landet man weich
-        if (w.sp[size_t(i)].aktiv && s.wolke[size_t(i)]) {
-            const bool fliegt = w.hopser.fliegt[size_t(i)];
-            const V2 o = fliegt ? w.hopser.nach[size_t(i)] : w.sp[size_t(i)].pos;
-            stelle(T_DF_WOLKCHEN, o, -.95f + .06f * sinf(T * .1f + float(i)), 0, 1.15f);
-        }
     if (s.wand || (s.fertig && s.fertig < 70)) {  // die Staubwand
         const float da = s.wand ? std::min(1.f, float(s.wand) / 60) : 1, weg = s.fertig ? float(s.fertig) / 70 : 0;
         for (int k = 0; k < 17; k++) {
@@ -265,7 +259,6 @@ static void dfBild(const Welt& w) {
 static float dfDeck(const Welt& w, int i) {
     const auto& s = w.flug;
     if (w.hopser.fliegt[size_t(i)] || !dfFliegt(w)) return w.hopsBogen(i);
-    if (s.wolke[size_t(i)]) return .02f + .06f * sinf(float(w.takt) * .1f + float(i));
     return dfDeckBei(w.dfO(i));
 }
 static void drSicher(const Welt& w) {  // liegt über der roten Fläche: Hinter diesen Felsen ist man sicher

@@ -16,9 +16,6 @@ static float skDeck(const Welt& w, int i) {
     const float f = std::clamp((weit - l) / (weit - s.r * .98f), 0.f, 1.f);
     return s.r * 1.19f * f * f * (3 - 2 * f);
 }
-static bool skBlase(const Welt& w, int i) {
-    return w.steinkugel.da && w.spiel.art == SA::Kugel && w.steinkugel.reiter[size_t(i)].faellt > 0;
-}
 static void skKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float& hoch) {
     const auto& s = w.steinkugel;
     if (!s.da) return;

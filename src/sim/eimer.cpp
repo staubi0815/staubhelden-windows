@@ -244,8 +244,8 @@ bool Welt::eiSpiel() {
             else if (s.e[k].z != 1 && !s.kr.fest(s.e[k].o)) s.e[k].o = s.kr.naechster(s.e[k].o, EI_STROM - 1);  // hier ist jetzt ein neuer Graben
         for (int i = 0; i < MAX_SPIELER; i++) {
             if (!sp[size_t(i)].aktiv || hopser.fliegt[size_t(i)]) continue;
-            if (const V2 o = lavaO(i); o.x > EI_STROM - .3f) hopsen(i, lavaOrt({EI_STROM - 2.5f, -3 + 2.f * float(i)}), 54);
-            else if (!s.kr.fest(o) || !s.kr.fest(o - sp[size_t(i)].blick * .3f)) hopsen(i, lavaOrt(s.kr.naechster(o, EI_STROM - 1)), 44);
+            if (const V2 o = lavaO(i); o.x > EI_STROM - .3f) auftauchen(i, lavaOrt({EI_STROM - 2.5f, -3 + 2.f * float(i)}), false);
+            else if (!s.kr.fest(o) || !s.kr.fest(o - sp[size_t(i)].blick * .3f)) auftauchen(i, lavaOrt(s.kr.naechster(o, EI_STROM - 1)), true);
         }
         melde(EA::EiRunde, lavaOrt({EI_STROM, 0}), float(spiel.runde));
         return true;
@@ -258,7 +258,7 @@ bool Welt::eiSpiel() {
         if (s.kr.fest(o) || s.kr.fest(o - p.blick * .3f)) continue;
         if (const int k = eiTraegt(i); k >= 0) eiZurueck(k);
         melde(EA::KrHeiss, p.pos, float(i));
-        hopsen(i, lavaOrt(s.kr.naechster(o, o.x + .3f)), 44);
+        auftauchen(i, lavaOrt(s.kr.naechster(o, o.x + .3f)), true);
     }
     // Lavablasen fressen Löcher in die Brücke
     auto& b = s.blase;
@@ -294,7 +294,7 @@ bool Welt::eiSpiel() {
     s.kr.flaeche(EI_G1, EI_STROM + eiBreit(3), EI_STEG + .3f, KR_FEST);  // hier geht es weiter
     for (int i = 0; i < MAX_SPIELER; i++)  // wer weiter außen auf der Brücke steht, kommt auf den breiten Steg
         if (sp[size_t(i)].aktiv && !hopser.fliegt[size_t(i)] && lavaO(i).x > EI_STROM && lavaO(i).x < EI_STROM + eiBreit(3) && std::fabs(lavaO(i).z) > EI_STEG - .4f)
-            hopsen(i, lavaOrt({lavaO(i).x, std::clamp(lavaO(i).z, -EI_STEG + 1, EI_STEG - 1)}), 40);
+            auftauchen(i, lavaOrt({lavaO(i).x, std::clamp(lavaO(i).z, -EI_STEG + 1, EI_STEG - 1)}), false);
     melde(EA::EiFertig, lavaOrt({EI_STROM + 3.5f, 0}), float(s.maeuse));
     return true;
 }

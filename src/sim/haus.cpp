@@ -101,7 +101,7 @@ void Welt::kzHinein() {  // die Tür geht auf, alle purzeln in die Stube
         if (!p.aktiv) continue;
         const V2 hin = feldMitte() + V2{(float(i) - 1.5f) * 1.9f, 2.6f};
         if (p.z == SZ::Blase) p.pos = hin;
-        else hopsen(i, hin, 36);
+        else auftauchen(i, hin, false);
     }
     melde(EA::KzHinein, feldMitte());
 }

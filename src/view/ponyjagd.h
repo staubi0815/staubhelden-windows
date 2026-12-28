@@ -25,9 +25,10 @@ static PjPferd pjPony(const Welt& w, int i) {
     p.o = w.feldMitte() + V2{s.x + pjVersatz(i) + r.x, r.z};
     if (r.wackelt) p.o.x -= 1.1f * float(r.wackelt) / 40;
     const float lauf = std::min(1.f, s.tempo / 9);
-    p.dreh = PI / 2 - .06f * r.v;
-    p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(pjGang[i])) : 0);
-    p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / float(r.dauer())) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : .07f * lauf * cosf(pjGang[i]);
+    const float voll = r.voll ? std::min(1.f, float(r.voll) / 12) : 0;
+    p.dreh = PI / 2 - .075f * r.v;
+    p.y = r.hoch() + (r.hops < 0 ? (.17f + .1f * voll) * lauf * fabsf(sinf(pjGang[i])) : 0);
+    p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / float(r.dauer())) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : (.09f + .07f * voll) * lauf * cosf(pjGang[i]) - (r.auf > .05f ? .4f : 0);
     return p;
 }
 static float pjSchaden(const Welt& w) {  // so viele Stücke Rüstung fehlen ihm schon
@@ -35,8 +36,8 @@ static float pjSchaden(const Welt& w) {  // so viele Stücke Rüstung fehlen ihm
 }
 static float pjUeberHuerde(const Welt& w, float x) {  // so hoch springt sein Gaul gerade
     for (auto& q : w.jagd.dinge)
-        if (q.art == 1 && !q.weg)
-            if (const float u = (w.pjOrt(q).x - x) / 2.4f; fabsf(u) < 1) return 1.5f * (1 - u * u);
+        if ((q.art == 1 || q.art == 3) && !q.weg)
+            if (const float u = (w.pjOrt(q).x + (q.art == 3 ? 1.2f : 0) - x) / (q.art == 3 ? 4.2f : 2.4f); fabsf(u) < 1) return (q.art == 3 ? 2.6f : 1.5f) * (1 - u * u);
     return 0;
 }
 static PjPferd pjGaul(const Welt& w) {
@@ -104,19 +105,16 @@ static bool pjRitterFigur(const Welt& w) {
     riJetzt = riPose(bRitter, p.o, p.y + PJ_SITZ + (s.autsch ? .2f * sinf(PI * float(s.autsch) / 16) : 0), {sinf(p.dreh), cosf(p.dreh)}, RI_GROSS, h, WHITE, s.autsch > 9 ? .6f : 0);
     return true;
 }
-// Wo der Held sitzt. Nach dem Plumps rennt er seinem Pony hinterher und springt wieder auf
+// Wo der Held sitzt. Er federt dem Pony einen Augenblick hinterher. Nach dem Plumps ist er kurz weg und sitzt gleich blinkend wieder oben
 static void pjSitzt(const Welt& w, int i, float& y) {
     if (!w.pjLaeuft() || w.spiel.t <= 0) return;
     const auto& r = w.jagd.r[size_t(i)];
     const float sitz = pjPony(w, i).y + .93f * PJ_GROSS;
-    if (!r.raus) {
-        y += sitz + (r.wackelt ? .25f * fabsf(sinf(float(r.wackelt) * .3f)) : 0);
-        return;
-    }
-    const float u = 1 - float(r.raus) / PJ_PLUMPS;
-    y += u < .25f ? sitz * (1 - u * 4) + 3 * u * (1 - u * 4) : u > .82f ? sitz * (u - .82f) / .18f + 1.6f * sinf(PI * (u - .82f) / .18f) * .6f : 0;
+    const float lauf = std::min(1.f, w.jagd.tempo / 9);
+    y += sitz + (r.wackelt ? .25f * fabsf(sinf(float(r.wackelt) * .3f)) : r.hops < 0 && !r.raus ? (r.voll ? .13f : .09f) * lauf * fabsf(sinf(pjGang[i] - .7f)) : 0);
 }
-// Mauer, Tribünen und Zäune wiederholen sich alle PJ_BAHN Meter und ziehen vorbei, wenn sie galoppieren
+// Einmal um die Burg: Turnierplatz, Wiese, Dorfstraße und durchs Tor zurück. Alles wiederholt sich alle PJ_BAHN Meter und zieht vorbei, wenn sie galoppieren
+static int pjLand(const Welt& w, float x) { return w.pjLaeuft() ? w.jagd.land(w.jagd.kulisse() + x) : 0; }
 static void pjKulisse(const Welt& w, V2 m, bool an) {
     const float T = w.takt, schub = an ? fmodf(w.jagd.kulisse(), PJ_BAHN) : 0, L = PJ_LANG / 2;
     auto reihe = [&](float je, auto&& tu) {
@@ -126,10 +124,39 @@ static void pjKulisse(const Welt& w, V2 m, bool an) {
             if (fabsf(x) < L - je / 2 && imBlick(m + V2{x, 0}, 34)) tu(x, k);
         }
     };
-    reihe(6, [&](float x, int) { stelle(T_PJ_MAUER, m + V2{x, -8.1f}, 0, 0, 1); });
-    reihe(4, [&](float x, int) { stelle(T_LZ_SCHRANKE, m + V2{x, PJ_OBEN - 1.5f}, 0, 0, 1), stelle(T_LZ_SCHRANKE, m + V2{x, PJ_UNTEN + 1.7f}, 0, 0, .8f); });
+    auto nr = [&](float x, float je) { return int(floorf(((an ? w.jagd.kulisse() : 0) + x) / je + .01f)) + 4000; };  // bleibt am selben Baum, während er vorbeizieht
+    reihe(6, [&](float x, int) {
+        const V2 o = m + V2{x, 0};
+        const int n = nr(x, 6), land = pjLand(w, x);
+        if (!land) stelle(T_PJ_MAUER, o + V2{0, -8.1f}, 0, 0, 1);
+        if (land == 1) {  // Wiese: Bäume, Büsche, Heu und Schafe, die hochhüpfen
+            const float s = float(n * 37 % 10) / 10;
+            stelle(T_LA_BAUM, o + V2{-1.6f + s, -7.9f}, 0, float(n), 1.05f + .35f * s), stelle(T_LA_BAUM, o + V2{1.7f, -8.7f + s}, 0, float(n) * 2.3f, 1.3f - .3f * s);
+            stelle(T_LA_BUSCH, o + V2{.4f - s, -6.1f}, 0, s * 6, 1.1f), stelle(T_LA_BLUMEN, o + V2{-2 + s, -5.2f}, 0, s * 9, 1.4f), stelle(T_LA_BLUMEN, o + V2{s, 8.3f}, 0, s * 5, 1.4f);
+            if (n % 3 == 0) stelle(T_HEU, o + V2{1.6f, -5.6f}, 0, s * 4, 1.1f);
+            if (n % 3 == 1) stelle(T_PS_SCHAF, o + V2{1.2f, -5.4f}, .5f * std::max(0.f, sinf(T * .14f + float(n))), .6f * sinf(float(n)), .85f);
+        }
+        if (land == 2) {  // Dorf: Häuser, Stände, Brunnen, Hühner
+            stelle(n % 3 == 0 ? T_LA_HAUS1 : n % 3 == 1 ? T_LA_HAUS2 : T_LA_HAUS3, o + V2{0, -8.3f}, 0, .06f * float(n % 3 - 1), 1.12f);
+            if (n % 4 == 1) stelle(T_LA_BRUNNEN, o + V2{3, -5.7f}, 0, 0, .8f);
+            if (n % 4 == 3) stelle(n % 8 == 3 ? T_OA_STAND1 : T_OA_STAND2, o + V2{3, -5.6f}, 0, 0, 1);
+            if (n % 2 == 0) stelle(T_LO_HUHN, o + V2{-2.6f, -5.1f}, .3f * std::max(0.f, sinf(T * .2f + float(n))), sinf(float(n)) * 1.4f + .4f * sinf(T * .06f), .6f);
+            stelle(T_LA_BLUMEN, o + V2{1.4f, -5.9f}, 0, float(n), 1.2f);
+        }
+    });
+    if (an)
+        for (int j = 1; j < 4; j++)  // Wo eine neue Landschaft beginnt, geht es durch ein Tor
+            if (const float x = w.jagd.ab[size_t(j)] - w.jagd.kulisse(); fabsf(x) < L - 2 && imBlick(m + V2{x, 0}, 34)) {
+                stelle(T_LA_TURM, m + V2{x, PJ_OBEN - 3.1f}, -.6f, 0, .8f), stelle(T_LA_TURM, m + V2{x, PJ_UNTEN + 3}, -4.4f, 0, .8f);  // vorn niedrig, damit er niemanden verdeckt
+            }
+    reihe(4, [&](float x, int) {
+        if (!pjLand(w, x)) stelle(T_LZ_SCHRANKE, m + V2{x, PJ_OBEN - 1.5f}, 0, 0, 1), stelle(T_LZ_SCHRANKE, m + V2{x, PJ_UNTEN + 1.7f}, 0, 0, .8f);
+        else
+            for (float q : {-1.f, 1.f}) stelle(T_LA_ZAUN, m + V2{x + q, PJ_OBEN - 1.5f}, 0, 0, 1), stelle(T_LA_ZAUN, m + V2{x + q, PJ_UNTEN + 1.7f}, 0, 0, .8f);
+    });
     const int lief = an ? int(floorf(w.jagd.kulisse() / PJ_BAHN)) : 0;
     reihe(PJ_BAHN, [&](float x, int k) {  // Tribünen voller Knochlinge
+        if (pjLand(w, x)) return;
         const V2 o = m + V2{x, -5.7f};
         stelle(T_LZ_TRIBUENE, o, 0, 0, 1);
         for (int q = 0; q < 5; q++) {
@@ -171,7 +198,7 @@ static void pjBild(const Welt& w) {
         const auto& r = s.r[size_t(i)];
         const auto p = pjPony(w, i);
         pjPonyBild(p, i, r.hops >= 0 ? 1.2f : pjGang[i], r.hops >= 0 ? .9f : lauf, T);
-        if (r.raus) continue;
+        if (r.raus > PJ_PLUMPS / 2) continue;
         if (r.friss) {  // Mampf: Die Möhre steckt noch im Maul
             const Vector3 q = p.da({0, 1.34f, 1.25f});
             stelle(T_PJ_MOEHRE, {q.x, q.z}, q.y, p.dreh, .85f * float(r.friss) / 16, 1.3f);
@@ -191,10 +218,15 @@ static void pjBild(const Welt& w) {
         if (q.art == 0) {
             if (q.weg) continue;
             const float ph = T * .09f + q.pos.x;
-            stelle(T_PJ_MOEHRE, o, .75f + .1f * sinf(ph), ph * .5f, 1.15f, .5f, WHITE, .1f);
+            stelle(T_PJ_MOEHRE, o, .75f + q.y + .1f * sinf(ph), ph * .5f, 1.15f, .5f, WHITE, .1f);
         } else if (q.art == 1) {
+            if (q.weg && q.wer >= 0) continue;  // im Vollgalopp zersplittert
             const float u = q.weg ? std::min(1.f, float(q.t) / 10) : 0;
             if (const float da = q.weg ? 1 - std::clamp(float(q.t - 14) / 12, 0.f, 1.f) : 1; da > 0) stelle(T_LZ_HUERDE, o + V2{.5f * u, 0}, .12f * u, 0, da).form[3] = 1.35f * u;  // kippt um und verschwindet
+        } else if (q.art == 3) {
+            stelle(T_RAMPE, o + V2{-.12f, 0}, 0, PI / 2, PJ_BREIT / 2.4f);
+        } else if (q.zurueck) {  // kein rotes Fass mehr: Es saust zu ihm zurück
+            if (!q.weg) stelle(T_TREIBFASS, o, 1.6f + .3f * sinf(T * .5f), T * .3f, 1, T * .4f);
         } else if (!q.weg)
             sigAn(stelle(T_TREIBFASS, o, .75f + .25f * fabsf(sinf(T * .2f)), PI / 2, 1, -T * .3f), {SIG_ROT, .25f});
     }
@@ -212,19 +244,33 @@ static void pjBoden(const Welt& w) {
         if (x1 > x0) viereck(m + V2{x0, z0}, m + V2{x0, z1}, m + V2{x1, z1}, m + V2{x1, z0}, y, c);
     };
     // Der ganze Platz wird übermalt: Der Boden des Levels steht still, dieser hier läuft mit
-    band(-L, L, -8.2f, PJ_OBEN - 1.4f, .024f, {112, 108, 150, 255}), band(-L, L, PJ_UNTEN + 1.6f, 8.6f, .024f, {112, 108, 150, 255});
-    band(-L, L, PJ_OBEN - 1.4f, PJ_UNTEN + 1.6f, .024f, {226, 182, 122, 255});
+    static const Color RAND[3] = {{112, 108, 150, 255}, {122, 186, 96, 255}, {150, 176, 104, 255}}, RAND2[3] = {{98, 94, 136, 255}, {134, 198, 104, 255}, {162, 186, 114, 255}},
+                       WEG[3] = {{226, 182, 122, 255}, {204, 164, 112, 255}, {190, 176, 164, 255}}, WEG2[3] = {{234, 194, 136, 255}, {212, 174, 122, 255}, {200, 187, 174, 255}};
+    for (int k = -8; k < 9; k++) {
+        const float x = float(k) * 6 - fmodf(schub, 6);
+        if (!imBlick(m + V2{x + 3, 0}, 36)) continue;
+        const int l = pjLand(w, x + 3);
+        band(x, x + 6, l ? -11.f : -8.2f, PJ_OBEN - 1.4f, .024f, RAND[l]), band(x, x + 6, PJ_UNTEN + 1.6f, 8.6f, .024f, RAND[l]), band(x, x + 6, PJ_OBEN - 1.4f, PJ_UNTEN + 1.6f, .024f, WEG[l]);
+    }
     for (int k = -8; k < 9; k++) {  // Platten, helle Streifen im Sand, Steinchen und alte Hufspuren
         const float x = float(k) * 6 - fmodf(schub, 6);
         if (!imBlick(m + V2{x, 0}, 34)) continue;
-        band(x, x + 3, PJ_OBEN - 1.4f, PJ_UNTEN + 1.6f, .027f, {234, 194, 136, 255});
-        for (float z : {-8.2f, -6.1f, PJ_UNTEN + 1.6f}) band(x + (z < -7 ? 1.5f : 0), x + (z < -7 ? 4.5f : 3), z, z + 2.1f, .027f, {98, 94, 136, 255});
+        const int l = pjLand(w, x + 3);
+        band(x, x + 3, PJ_OBEN - 1.4f, PJ_UNTEN + 1.6f, .027f, WEG2[l]);
+        for (float z : {-8.2f, -6.1f, PJ_UNTEN + 1.6f}) band(x + (z < -7 ? 1.5f : 0), x + (z < -7 ? 4.5f : 3), z, z + 2.1f, .027f, RAND2[l]);
         for (int q = 0; q < 6; q++) {
             const float a = x + float((q * 37 + 11) % 60) / 10, z = PJ_OBEN + float((q * 53 + 7) % 80) / 10;
-            if (fabsf(a) < L) kreis(m + V2{a, z}, .03f, .1f + .05f * float(q % 3), {190, 142, 88, 200}, .06f, .8f);
+            if (fabsf(a) < L) kreis(m + V2{a, z}, .03f, .1f + .05f * float(q % 3), l == 2 ? Color{164, 150, 142, 200} : Color{190, 142, 88, 200}, .06f, .8f);
         }
     }
-    for (float z : {PJ_OBEN - 1, PJ_UNTEN + 1}) band(-L, L, z, z + .12f, .031f, {255, 246, 220, 190});
+    if (an)
+        for (int j = 1; j < 4; j++) {  // Schwelle aus Stein unter dem Tor
+            const float x = s.ab[size_t(j)] - s.kulisse();
+            band(x - .9f, x + .9f, PJ_OBEN - 1.8f, PJ_UNTEN + 2, .029f, {132, 128, 160, 255}), band(x - .1f, x + .1f, PJ_OBEN - 1.8f, PJ_UNTEN + 2, .03f, {112, 108, 142, 255});
+        }
+    for (int k = -8; k < 9; k++)
+        if (const float x = float(k) * 6 - fmodf(schub, 6); !pjLand(w, x + 3))
+            for (float z : {PJ_OBEN - 1, PJ_UNTEN + 1}) band(x, x + 6, z, z + .12f, .031f, {255, 246, 220, 190});
     if (!an || w.spiel.t <= 0) return;
     if (s.wirft >= 0) {  // hier rollt gleich ein Fass
         const float rest = float(w.pjAnsage() - s.wirft), a = s.x - 9, b = w.pjRitter().x - m.x;
@@ -239,10 +285,17 @@ static void pjBoden(const Welt& w) {
         if (!w.sp[size_t(i)].aktiv) continue;
         const auto& r = s.r[size_t(i)];
         const V2 o = m + V2{s.x + pjVersatz(i) + r.x, r.z};
-        kreis(o, .05f, 1.05f, r.hops >= 0 ? Color{40, 30, 62, 150} : mitA(SPF[i], .9f), .1f, r.hops >= 0 ? .45f : .12f);
+        if (r.voll) {  // Windstreifen hinter dem Pony in seiner Farbe
+            const float da = std::min(1.f, float(r.voll) / 15);
+            for (int q = 0; q < 5; q++) {
+                const float z = o.z + (float(q) - 2) * .34f, x = o.x - .9f - fmodf(w.takt * .3f + float(q) * 1.7f, 2.2f), l = 1.6f + .5f * float(q % 3);
+                viereck({x, z - .05f}, {x, z + .05f}, {x - l, z + .02f}, {x - l, z - .02f}, .5f + .22f * float(q % 3), mitA(q % 2 ? WHITE : SPF[i], .75f * da));
+            }
+        }
+        kreis(o, .05f + r.auf, r.voll ? 1.2f : 1.05f, r.hops >= 0 ? Color{40, 30, 62, 150} : r.voll ? GOLDGELB : mitA(SPF[i], .9f), .1f, r.hops >= 0 ? .45f : r.voll ? .3f : .12f);
     }
     for (auto& q : s.dinge)
-        if (q.art == 0 && !q.weg) kreis(w.pjOrt(q), .04f, .4f, {150, 98, 54, 150}, .05f, .7f);
+        if (q.art == 0 && !q.weg) kreis(w.pjOrt(q), .04f, q.y > 0 ? .28f : .4f, {150, 98, 54, q.y > 0 ? uint8_t(110) : uint8_t(150)}, .05f, .7f);
 }
 static void pjTakt(const Welt& w) {
     pjJubel = std::max(0.f, pjJubel - .008f);
@@ -259,7 +312,9 @@ static void pjTakt(const Welt& w) {
     for (int i = 0; i < 4; i++) {
         const auto& r = s.r[size_t(i)];
         if (!w.sp[size_t(i)].aktiv) continue;
-        if (s.tempo > .5f && r.hops < 0) pjGang[i] += gang * (1 + .03f * i);
+        if (s.tempo > .5f && r.hops < 0) pjGang[i] += gang * (1 + .03f * i) * (r.voll ? 1.25f : 1);
+        if (r.voll && r.hops < 0 && w.takt % 3 == 0) plus(FA::Staub, w.feldMitte() + V2{s.x + pjVersatz(i) + r.x - 1.1f, r.z + (zf() - .5f) * .8f}, .2f, .8f + .5f * zf(), 30, {244, 220, 176, 230}, {.05f, .03f, 0}, zf() * 360);
+        if (r.raus == PJ_PLUMPS / 2) daSeit[i] = w.takt;  // sitzt wieder oben und blinkt
         if (s.tempo > 4 && r.hops < 0 && w.takt % 6 == i % 6) plus(FA::Staub, w.feldMitte() + V2{s.x + pjVersatz(i) + r.x - .9f, r.z + (zf() - .5f) * .7f}, .15f, .5f + .35f * zf(), 26, sand, {.04f, .02f, 0}, zf() * 360);
     }
     if (s.z || s.fertig) {
@@ -289,18 +344,21 @@ static void pjZeichen(const Welt& w) {
 }
 static void pjZeile(const Welt& w) {
     const auto& s = w.jagd;
-    bool rot = false, huerde = false;
+    bool rot = false, huerde = false, schanze = false, voll = false;
     for (int i = 0; i < 4; i++) rot |= w.sp[size_t(i)].aktiv && w.pjRot(s.r[size_t(i)].z);
-    for (auto& q : s.dinge) huerde |= !q.weg && q.art == 1 && q.pos.x > s.fahrt && q.pos.x < s.fahrt + 18;
+    for (auto& q : s.dinge) huerde |= !q.weg && q.art == 1 && q.pos.x > s.fahrt && q.pos.x < s.fahrt + 18, schanze |= q.art == 3 && q.pos.x > s.fahrt && q.pos.x < s.fahrt + 18;
+    for (int i = 0; i < 4; i++) voll |= w.sp[size_t(i)].aktiv && s.r[size_t(i)].voll > 0;
     const bool viele = w.spielerzahl() > 1;
     viewText(s.fertig                              ? s.z == 4 ? "Hüa! Auf zu seinem Saal!" : "Sieg! Er sitzt im Sand!"
              : w.wellenPause > 0 || w.spiel.t <= 0 ? "Ponyjagd"
              : s.z == 0                            ? "Auf die Plätze ..."
              : s.z == 2                            ? "Er reißt aus! Hinterher!"
-             : rot                                 ? "Raus aus der roten Bahn!"
+             : rot                                 ? "Ein Fass! Hau es mit A zurück!"
              : pjOffen(w)                       ? viele ? "Ihr seid dran! Reitet vor und haut mit A drauf!" : "Du bist dran! Reite vor und hau mit A drauf!"
              : huerde                              ? "Spring mit B über die Hürden!"
-                                                   : "Möhren machen die Ponys schnell. Holt ihn ein!",
+             : schanze                             ? "Auf die Schanze!"
+             : voll                                ? "Vollgalopp!"
+                                                   : "Eine ganze Reihe Möhren gibt Vollgalopp!",
              640, 8, 30, WHITE, 1);
 }
 static bool pjEreignis(const Welt& w, const Ereignis& e) {
@@ -323,6 +381,31 @@ static bool pjEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Funke, o, 1.1f, 5, .3f, 20, {255, 160, 60, 255}, .06f, .06f), plus(FA::Ring, o, 1.f, 1.2f, 12, SPF[i]);
             if (e.nach.x < .5f) sagtEinmal("Mampf!", o, {255, 196, 110, 255});
             return true;
+        case EA::PjVoll:
+            ringsum(FA::Stern, o, 1.6f, 8, .5f, 30, GOLDGELB, .12f, .08f), plus(FA::Ring, o, .8f, 3.f, 20, SPF[i]), ringsum(FA::Staub, o, .3f, 8, .9f, 30, sand, .1f, .04f);
+            wackel = std::max(wackel, .15f);
+            sagtEinmal("Vollgalopp!", o, GOLDGELB);
+            return true;
+        case EA::PjDurch:
+            wackel = std::max(wackel, .4f);
+            ringsum(FA::Staub, o, .8f, 8, .9f, 28, sand, .12f, .05f), ringsum(FA::Funke, o, 1.f, 8, .4f, 22, {255, 120, 110, 255}, .14f, .1f);
+            for (int q = 0; q < 3; q++) fliegt(e.nach.x > 1.5f ? T_TREIBFASS : T_LZ_HUERDE, {o.x, .8f, o.z + float(q - 1) * .7f}, {.16f + .05f * zf(), .16f + .06f * zf(), float(q - 1) * .07f}, .38f);
+            sagtEinmal("Krach!", o, GOLDGELB);
+            return true;
+        case EA::PjSchanze:
+            ringsum(FA::Staub, o, 1.f, 6, .7f, 26, sand, .07f, .04f), ringsum(FA::Stern, o, 1.6f, 5, .36f, 26, SPF[i], .08f, .08f);
+            sagtEinmal("Hui!", o, WHITE);
+            return true;
+        case EA::PjZurueck:
+            wackel = std::max(wackel, .3f);
+            plus(FA::Funke, o, 1.4f, 2.2f, 9, WHITE), ringsum(FA::Stern, o, 1.4f, 6, .42f, 26, SIG_GRUEN, .1f, .08f);
+            tasteJa(w, i, 'A', "Zurück!");
+            return true;
+        case EA::PjBumm:
+            wackel = std::max(wackel, .5f), pjJubel = std::max(pjJubel, .8f);
+            plus(FA::Funke, o, 3.2f, 3.4f, 10, WHITE), ringsum(FA::Funke, o, 3.f, 10, .45f, 26, {206, 146, 92, 255}, .16f, .1f), ringsum(FA::Stern, o, 3.2f, 6, .42f, 28, GOLDGELB, .1f, .08f);
+            melden("KLONG! Sein eigenes Fass!", GOLDGELB, 80);
+            return true;
         case EA::PjDran:
             pjJubel = std::max(pjJubel, .8f);
             melden(w.spielerzahl() > 1 ? "Eingeholt! Haut drauf!" : "Eingeholt! Hau drauf!", SIG_GRUEN, 80);
@@ -338,7 +421,7 @@ static bool pjEreignis(const Welt& w, const Ereignis& e) {
         case EA::PjPlumps:
             wackel = std::max(wackel, .5f);
             ringsum(FA::Staub, o, .4f, 10, 1.f, 34, sand, .1f, .04f), ringsum(FA::Stern, o, 1.8f, 5, .4f, 30, WHITE, .06f, .07f);
-            sagtEinmal("Plumps!", o, {255, 170, 150, 255});
+            antwortMensch(w, i) ? tasteNein(w, i, 'A', "Plumps!") : sagtEinmal("Plumps!", o, {255, 170, 150, 255});
             return true;
         case EA::PjTrifft:
             wackel = std::max(wackel, .2f);

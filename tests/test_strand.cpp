@@ -118,23 +118,27 @@ static void planken() {
         for (int t = 0; t < 30 * TAKT; t++) x.tick(NIX);
         for (int i = 0; i < n; i++) PRUEFE(x.plO(i).x < PL_UFER + .1f && x.planken.nass[size_t(i)] == 0, "%d ist von allein losgelaufen: %.1f", i, x.plO(i).x);
     }
-    for (V2 hin : {V2{1, 0}, V2{1, .5f}, V2{.3f, 1}, V2{-1, 0}})  // An der Kante bleibt er stehen, am Ufer und auf jeder Planke, laufend und rollend
-        for (int wo = -1; wo < 24; wo += 5)
-            for (bool rollt : {false, true}) {
-                Welt x = neu(1, Stufe::Leicht, 1);
-                auto& s = x.planken;
-                if (wo >= 0) x.sp[0].pos = x.plOrt(s.p[size_t(wo)].o), x.sp[0].y = 0, s.steht[0] = false;
-                int nass = 0;
-                const int bis = wo >= 0 && s.p[size_t(wo)].sinkt ? 4 * TAKT : 6 * TAKT;
-                for (int t = 0; t < bis; t++) {
-                    E4 e{};
-                    e[0].weg = hin, e[0].renn = rollt && t % 40 < 3;
-                    x.tick(e), nass += war(x, EA::PlPlatsch);
-                }
-                const V2 o = x.plO(0);
-                PRUEFE(!nass && (wo < 0 ? o.x < PL_UFER : std::fabs(o.x - s.p[size_t(wo)].o.x) < s.p[size_t(wo)].halb.x && std::fabs(o.z - s.p[size_t(wo)].o.z) < s.p[size_t(wo)].halb.z), "Planke %d, rollt %d: %d-mal im Wasser, steht bei %.1f %.1f", wo, rollt, nass, o.x, o.z);
+    for (V2 hin : {V2{1, 0}, V2{1, .5f}, V2{.3f, 1}, V2{-1, 0}})  // Nichts hält ihn an der Kante: Wer weiterläuft, fällt hinein, aber erst, wenn man es auch sieht
+        for (int wo = -1; wo < 24; wo += 5) {
+            if (wo < 0 && hin.x < 1) continue;
+            Welt x = neu(1, Stufe::Leicht, 1);
+            auto& s = x.planken;
+            if (wo >= 0) x.sp[0].pos = x.plOrt(s.p[size_t(wo)].o), x.sp[0].y = 0, s.steht[0] = false;
+            int nass = 0;
+            V2 o, q;
+            for (int t = 0; t < 6 * TAKT && !nass; t++) {
+                E4 e{};
+                e[0].weg = hin;
+                o = x.plO(0), q = wo < 0 ? V2{PL_UFER, o.z} : V2{std::fabs(o.x - s.p[size_t(wo)].o.x) - s.p[size_t(wo)].halb.x, std::fabs(o.z - s.p[size_t(wo)].o.z) - s.p[size_t(wo)].halb.z};
+                x.tick(e), nass += war(x, EA::PlPlatsch);
             }
-    {  // zu kurz gesprungen: Blase, zurück, kein Herz weg
+            const float ueber = wo < 0 ? o.x - PL_UFER : std::max(q.x, q.z);
+            PRUEFE(nass == 1 && ueber > .05f && ueber < 1.1f, "Planke %d nach %.1f/%.1f: nass %d, %.2f über der Kante", wo, hin.x, hin.z, nass, ueber);
+            PRUEFE(x.fort(0) && x.sp[0].z == SZ::Frei, "er müsste gerade versinken");
+            for (int t = 0; t < WEG_DAUER + 2; t++) x.tick(NIX);
+            PRUEFE(!x.fort(0) && x.sp[0].schutz > 40 && x.plLaeuft() && !s.faellt[0], "taucht nicht blinkend wieder auf");
+        }
+    {  // zu kurz gesprungen: weg, am Ufer wieder da, kein Herz verloren
         Welt x = neu(1, Stufe::Leicht, 1);
         auto& p = x.sp[0];
         const int voll = p.leben;
@@ -143,7 +147,7 @@ static void planken() {
         for (int t = 0; t < 400 && !da; t++) {
             E4 e{};
             if (!nass) e[0].weg = {1, 0}, e[0].hoch = t == 5;
-            x.tick(e), nass += war(x, EA::PlPlatsch), da += war(x, EA::PlDa);
+            x.tick(e), nass += war(x, EA::PlPlatsch), da += war(x, EA::WiederDa);
         }
         for (int t = 0; t < 40; t++) x.tick(NIX), nass += war(x, EA::PlPlatsch);
         PRUEFE(nass == 1 && da == 1 && p.leben == voll && x.plO(0).x < PL_UFER, "nass %d, da %d, Leben %d von %d, x %.1f", nass, da, p.leben, voll, x.plO(0).x);
@@ -170,7 +174,7 @@ static void planken() {
         }
         PRUEFE(sinkt == 1 && nass == 1 && t > 2 * TAKT, "gesunken %d, nass %d nach %d Takten", sinkt, nass, t);
     }
-    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})  // Die Walze trägt nach hinten. Bis Mittel hält die Kante, ab Schwer wirft sie ab. Dagegen anlaufen geht immer
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})  // Die Walze trägt nach hinten und wirft ab. Dagegen anlaufen geht immer
         for (bool laeuft : {false, true}) {
             Welt x = neu(1, st, 1);
             const auto& q = x.planken.p[18];
@@ -180,11 +184,11 @@ static void planken() {
             float weit = 0;
             for (int t = 0; t < 5 * TAKT && !nass; t++) {
                 E4 e{};
-                if (laeuft) e[0].weg = {1, 0};
+                if (laeuft) e[0].weg = {std::clamp((x.planken.p[18].o.x + 1.35f - x.plO(0).x) * 4, 0.f, 1.f), 0};
                 x.tick(e), nass += war(x, EA::PlPlatsch);
                 if (!nass) weit = x.plO(0).x - x.planken.p[18].o.x;
             }
-            PRUEFE(nass == (!laeuft && st >= Stufe::Schwer) && (laeuft ? weit > 1.5f : weit < -1.5f), "Stufe %d, läuft %d: nass %d, steht bei %.2f", int(st), laeuft, nass, weit);
+            PRUEFE(nass == !laeuft && (laeuft ? weit > 1.2f : weit < -1.2f), "Stufe %d, läuft %d: nass %d, steht bei %.2f", int(st), laeuft, nass, weit);
         }
     {  // Knapp auf der Hinterkante gelandet und gleich weitergelaufen: Er fängt sich
         Welt x = neu(1, Stufe::Hardcore, 1);
@@ -193,7 +197,7 @@ static void planken() {
         int nass = 0;
         for (int t = 0; t < 2 * TAKT; t++) {
             E4 e{};
-            if (t > 6) e[0].weg = {1, 0};
+            if (t > 6) e[0].weg = {std::clamp((q.o.x + 1.35f - x.plO(0).x) * 4, 0.f, 1.f), 0};
             x.tick(e), nass += war(x, EA::PlPlatsch);
         }
         PRUEFE(!nass && x.plO(0).x > q.o.x + 1, "knapp gelandet: nass %d, x %.1f", nass, x.plO(0).x - q.o.x);

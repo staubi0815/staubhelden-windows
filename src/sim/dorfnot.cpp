@@ -25,7 +25,7 @@ void Welt::dnStarten() {
     }
     int nr = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[size_t(i)].aktiv) hopsen(i, feldMitte() + V2{(float(nr++) - float(spielerzahl() - 1) / 2) * 1.4f, 0}, 44);
+        if (sp[size_t(i)].aktiv) auftauchen(i, feldMitte() + V2{(float(nr++) - float(spielerzahl() - 1) / 2) * 1.4f, 0}, false);
     spiel.runde = std::min(haltepunkt, 2) + 1;
     dnRunde();
 }
