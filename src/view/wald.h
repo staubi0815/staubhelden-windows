@@ -77,10 +77,10 @@ static void waldBoden(const Welt& w) {
         if (d.art != DA::Glocke || w.kampf >= 0 || !imBlick(d.pos)) continue;
         V2 o = glockeOrt(d, w.takt);
         bool still = d.nr > 0;
-        Color c = still ? Color{190, 200, 220, 110} : Color{255, 206, 80, 255};
-        kreis(o, .05f, GLOCKE_R + (still ? 0 : .05f * sinf(w.takt * .09f + d.pos.x)), c, .1f, still ? .08f : .24f);
+        Color c = still ? Color{190, 200, 220, 110} : SIG_LEISE;
+        kreis(o, .05f, GLOCKE_R, c, .1f, still ? .08f : .24f);
         if (d.pendelt)  // so weit wandert der Käfer
-            for (V2 e : {d.pos, d.loch}) kreis(e, .045f, .34f, {255, 206, 80, 130}, .08f, .1f);
+            for (V2 e : {d.pos, d.loch}) kreis(e, .045f, .34f, mitA(SIG_LEISE, .5f), .08f, .1f);
     }
     if (w.kampf >= 0 && w.fahnenZahl()) {
         bool eilig = false;

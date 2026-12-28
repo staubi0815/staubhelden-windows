@@ -1,0 +1,23 @@
+Aufbau: Jede Strecke lässt sich schaffen
+Sie rollt von selbst, gleich schnell, egal wo jemand steht. In der Kurve zieht es nach außen
+Säulen: Die Kugel findet allein daran vorbei
+Von weit unten kommt man mit Rennen immer wieder hoch, auch in der schärfsten Kurve, mit R und am kleinen Controller mit Y
+Zum Schluss rollt sie schneller und schwenkt schärfer: Zu Fuß trägt es einen dort hinaus, rennend hält man die Mitte. Auf Leicht reicht Gehen
+  Stufe 0: Tempo 3.2, am Ende 4.4. In der letzten Kurve gehend 0.1 m neben der Mitte, rennend 0.1 m
+  Stufe 1: Tempo 3.7, am Ende 5.5. In der letzten Kurve gehend 0.4 m neben der Mitte, rennend 0.3 m
+  FEHLER Zeile 149: gehend 0.4, rennend 0.3
+  Stufe 2: Tempo 4.1, am Ende 6.4. In der letzten Kurve gehend 1.5 m neben der Mitte, rennend 0.4 m
+  Stufe 3: Tempo 4.5, am Ende 7.3. In der letzten Kurve gehend 1.7 m neben der Mitte, rennend 0.4 m
+Ohne Kurve kommt man auf Leicht und Mittel auch zu Fuß hoch. Rennend schießt niemand gleich über die Kante, und vor jedem Sturz rudert er
+Springen wie überall: sofort, gleich hoch, zweimal, und in der Luft lenkt man
+Ein breites Loch: Ein Sprung reicht nicht, der Doppelsprung trägt hinüber
+Knapp am Rand gelandet zählt auf Leicht und Mittel als oben. Am Bild hängt keine Taste mehr
+Der Stick gilt vom Bild aus: rechts hält nach +z dagegen, hoch geht ein wenig nach vorn
+Wer nichts tut, rutscht ab, schwebt in der Blase und kommt von selbst zurück. Ohne Schaden
+Loch: Stehen wirft herunter, Springen nicht, und wer daneben steht, bleibt oben
+Fallen alle, rollt sie zum letzten Tor zurück. Auf Leicht nur ein Stück. Nichtstun hilft nirgends
+Stufe 0, Sekunden / gefallen / alle gefallen / Neustarts / ohne Zurückrollen bei 1-4 Spielern:   54/0.0/0.0/0.0/100%   54/0.0/0.0/0.0/100%   54/0.0/0.0/0.0/100%   54/0.0/0.0/0.0/100%
+Stufe 1, Sekunden / gefallen / alle gefallen / Neustarts / ohne Zurückrollen bei 1-4 Spielern:   55/0.8/0.8/0.0/25%   45/0.5/0.0/0.0/100%   45/0.8/0.0/0.0/100%   47/1.5/0.2/0.0/75%
+Stufe 2, Sekunden / gefallen / alle gefallen / Neustarts / ohne Zurückrollen bei 1-4 Spielern:   41/0.0/0.0/0.0/100%   41/0.2/0.0/0.0/100%   41/0.2/0.0/0.0/100%   41/1.5/0.0/0.0/100%
+Stufe 3, Sekunden / gefallen / alle gefallen / Neustarts / ohne Zurückrollen bei 1-4 Spielern:   51/1.0/1.0/0.2/75%   37/2.8/0.0/0.0/100%   61/7.5/1.8/0.2/25%   49/5.8/1.8/0.0/0%
+14178 Prüfungen, 1 Fehler

@@ -8,13 +8,6 @@ static float schlNick(const Welt& w, int i) {  // in der Luft geht die Nase erst
     const auto& p = w.sp[i];
     return p.z == SZ::Luft ? -(w.schlitten.r[i].flug ? .55f : .34f) * std::clamp(p.vy / 9, -1.f, 1.f) : 0;
 }
-// Rot: Hier muss man springen. Der Stamm blinkt immer schneller, bis der Vorderste da ist
-static SigTon schlStammTon(const Welt& w, const SchlDing& d) {
-    float rest = 1e9f;
-    for (int i = 0; i < 4; i++)
-        if (const float dx = d.pos.x - w.schlitten.r[i].pos.x; w.sp[i].aktiv && !w.schlitten.r[i].kugel && dx > -.7f) rest = std::min(rest, std::max(0.f, dx) / std::max(4.f, w.schlitten.tempo) * TAKT);
-    return rest < 100 && !w.schlitten.aus ? sigKnalltTon(rest) : SigTon{};
-}
 // Wo und wie hoch der Held sitzt. Falsch: gerade unter der Kugel, dann zeichnet ihn niemand
 static bool schlSitzt(const Welt& w, int i, V2& wo, float& y) {
     if (!schlLaeuft(w)) return true;
@@ -89,10 +82,7 @@ static void schlBild(const Welt& w) {
                     stelle(T_EISFELS, d.pos, 0, nr * 1.7f, 1.05f * auf);
                 break;
             case SD::Stamm:
-            {
-                auto& l = stelle(T_STAMMQUER, d.pos, 0, PI / 2, 1.f * auf);
-                l.form[0] = 1.18f, sigAn(l, schlStammTon(w, d));
-            }
+                stelle(T_STAMMQUER, d.pos, 0, PI / 2, 1.f * auf).form[0] = 1.18f;  // blinkt nicht: Dass man darüber springt, sieht man
                 break;
             case SD::Robbe: {
                 auto& l = stelle(T_ROBBE, d.pos, 0, d.v > 0 ? 0 : PI, 1.35f * auf);

@@ -177,8 +177,6 @@ static void lzBild(const Welt& w) {
             const float u = q.weg ? std::min(1.f, float(q.t) / 10) : 0;
             auto& l = stelle(T_LZ_HUERDE, o + V2{float(s.richtung) * .5f * u, 0}, .12f * u, float(s.richtung) * PI / 2 - PI / 2, 1, 0);
             l.form[3] = 1.35f * u;
-            const float rest = (q.pos.x - s.x) * float(s.richtung) / std::max(4.f, s.tempo) * TAKT;  // rot, und immer schneller: springen!
-            if (s.z == 1 && !q.weg && rest > 0 && rest < 100) sigAn(l, sigKnalltTon(rest));
         }
     }
 }

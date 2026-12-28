@@ -1,6 +1,7 @@
 // Die fünf Zeichen der Farbsprache (docs/FARBEN.md). Jedes hat Farbe, Form UND Bewegung. Nur von hier nehmen, nirgends eigene Farben mischen. Teil von view.cpp
 //   …Boden: beim Malen des Bodens rufen · …Ton: Färbung für ein Bauteil, mit sigAn(lage, ton) · …Funken: einmal je Takt in den Effekten · …Schild: im flachen Bild obendrauf
 static const Color SIG_GELB{255, 206, 48, 255};    // hier kannst du etwas tun
+static const Color SIG_LEISE{232, 92, 78, 235};   // geh da nicht hin, zum Beispiel Glocken: ruhiger Rand, blinkt nie
 static const Color SIG_ROT{240, 58, 46, 255};      // weg da, gleich knallt es
 static const Color SIG_GRUEN{118, 236, 108, 255};  // jetzt draufhauen
 static const Color SIG_GRAU{134, 152, 188, 255};   // geht gerade nicht

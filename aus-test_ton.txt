@@ -1,0 +1,48 @@
+Schlaflied 69 s, Spitze 0.54, -20.2 dB
+Weg 104 s, Spitze 0.81, -20.5 dB
+Kampf, Spitze 0.82, -17.8 dB
+Nacht 102 s, Spitze 0.79, -20.6 dB
+Wald 116 s, Spitze 0.58, -20.2 dB
+weg         104 s  Weg -20.5  Kampf -17.7  heiß -17.3 dB, Spitze 0.94
+nacht       102 s  Weg -20.7  Kampf -18.1  heiß -17.4 dB, Spitze 0.88
+apfel        90 s  Weg -20.2  Kampf -17.8  heiß -16.4 dB, Spitze 0.93
+karren       97 s  Weg -20.3  Kampf -17.7  heiß -16.9 dB, Spitze 0.78
+schleim     129 s  Weg -20.0  Kampf -18.4  heiß -18.0 dB, Spitze 0.93
+wald        116 s  Weg -20.3  Kampf -17.3  heiß -16.8 dB, Spitze 0.95
+fahnen      105 s  Weg -20.3  Kampf -17.4  heiß -16.1 dB, Spitze 0.93
+suche        93 s  Weg -20.4  Kampf -18.1  heiß -17.6 dB, Spitze 0.87
+tor         103 s  Weg -20.2  Kampf -17.6  heiß -16.8 dB, Spitze 0.82
+riese       112 s  Weg -20.7  Kampf -18.7  heiß -17.6 dB, Spitze 0.93
+schnee      107 s  Weg -20.0  Kampf -17.9  heiß -16.5 dB, Spitze 0.86
+burg         99 s  Weg -19.4  Kampf -17.7  heiß -17.0 dB, Spitze 0.91
+arena       105 s  Weg -20.0  Kampf -17.5  heiß -16.5 dB, Spitze 0.80
+boss         93 s  Weg -18.8  Kampf -17.0  heiß -16.1 dB, Spitze 0.88
+bosskoenig   97 s  Weg -19.7  Kampf -17.9  heiß -16.3 dB, Spitze 0.95
+bossriese    79 s  Weg -19.1  Kampf -17.1  heiß -15.9 dB, Spitze 0.95
+bossyeti     98 s  Weg -20.0  Kampf -17.3  heiß -16.2 dB, Spitze 0.92
+turnier     102 s  Weg -20.9  Kampf -18.1  heiß -17.3 dB, Spitze 0.82
+bossritter   96 s  Weg -18.9  Kampf -16.7  heiß -16.0 dB, Spitze 0.94
+strand       75 s  Weg -20.0  Kampf -17.4  heiß -16.7 dB, Spitze 0.91
+glut         96 s  Weg -20.0  Kampf -17.7  heiß -17.0 dB, Spitze 0.91
+wueste      102 s  Weg -20.7  Kampf -18.6  heiß -17.7 dB, Spitze 0.90
+hoehle      104 s  Weg -20.7  Kampf -18.1  heiß -17.6 dB, Spitze 0.89
+wolken       97 s  Weg -20.1  Kampf -17.5  heiß -16.9 dB, Spitze 0.91
+donner      128 s  Weg -20.7  Kampf -18.1  heiß -17.5 dB, Spitze 0.89
+hagel       116 s  Weg -21.0  Kampf -18.7  heiß -17.9 dB, Spitze 0.76
+vogelzug     65 s  Weg -20.7  Kampf -17.8  heiß -16.9 dB, Spitze 0.89
+auge         94 s  Weg -21.2  Kampf -18.2  heiß -17.4 dB, Spitze 0.86
+nimbus      114 s  Weg -20.1  Kampf -17.3  heiß -16.7 dB, Spitze 0.79
+still        76 s  Weg -19.9  Kampf -16.5  heiß -14.9 dB, Spitze 0.93
+Orchester 0: -17.8 dB, Spitze 0.68
+Orchester 1: -17.5 dB, Spitze 0.75
+Orchester 2: -17.6 dB, Spitze 0.84
+Orchester 3: -16.4 dB, Spitze 0.88
+Orchester 4: -16.4 dB, Spitze 0.89
+Orchester 5: -15.8 dB, Spitze 0.92
+Orchester 6: -14.9 dB, Spitze 0.94
+Dorf 129 s, Spitze 0.64, -20.5 dB
+Spieluhrlied 55 s, Spitze 0.56, -20.1 dB
+Spieluhrlied 48 s, Spitze 0.62, -18.3 dB
+Boss 93 s, Spitze 0.78, -17.0 dB
+Getümmel, Spitze 0.96, -13.6 dB. Aufbau 0.54 s, Mischen 1.0 % eines Kerns
+Ton: 714 Prüfungen, 0 Fehler

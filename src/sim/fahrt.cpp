@@ -26,6 +26,7 @@ V2 Welt::fahrtSitz(int i) const {
 }
 void Welt::fahrtStarten() {
     fahrt = Fahrt{};
+    karren.rad = 0;
     fahrt.strecke.reserve(160);
     const auto& f = plan.kampf[kampf].f;
     const float mitte = f.mitte().z;
@@ -153,6 +154,8 @@ bool Welt::talfahrt() {
     r.seit++;
     if (r.ruhe > 0) r.ruhe--;
     r.schwung = std::max(0.f, r.schwung - .012f);
+    if (s.runde == teile() && !k.rad) k.rad = 1;
+    if (k.rad == 1 && k.pos.x > f.a.x + FAHRT_AB + (float(s.runde) - .5f) * FAHRT_RUNDE) k.rad = 2, melde(EA::KarrenKuchenrad, k.pos);  // auf halbem Weg hat Oma eine Idee
     // Tempo und Lenkung
     float soll = (fahrtTempo(s.runde - 1) + r.schwung) * eilig() * (r.wackelt > 30 ? stufe == Stufe::Leicht ? .6f : .35f : 1.f), lenk = 0;
     if (r.merkt > 0 && r.hops < 0 && r.ruhe <= 0 && !r.aus) melde(EA::KarrenHuepft, k.pos, float(r.bereit)), r.hops = 0, r.merkt = 0, r.zwei = false;
@@ -169,7 +172,7 @@ bool Welt::talfahrt() {
     if (r.aus && r.hops < 0) soll = std::max(1.6f, (xe - k.pos.x) * 1.1f);
     r.tempo += std::clamp(soll - r.tempo, r.aus ? -.4f : -.2f, .11f);
     float hin =
-        lenk * 6.8f + (s.runde == teile() ? (stufe == Stufe::Leicht ? 1.f : 1.7f) : 0);  // ein Rad fehlt: es zieht zur Seite
+        lenk * 6.8f + (s.runde == teile() ? (stufe == Stufe::Leicht ? 1.f : 1.7f) * (k.rad == 2 ? .5f : 1.f) : 0);  // ein Rad fehlt: es zieht zur Seite, mit dem Kuchenrad nur noch halb so stark
     if (r.aus || k.pos.x > rampe - 13)
         hin = (mitte - k.pos.z) * (r.aus ? 1.6f : 2.6f);  // die Rampe fängt den Karren ein
     r.quer += (hin - r.quer) * (r.hops >= 0 && !r.aus ? .05f : .11f);

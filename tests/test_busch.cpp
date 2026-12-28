@@ -45,7 +45,7 @@ static Welt wald(std::array<int, 4> h, Stufe st, uint32_t saat, int runde = 0) {
     PRUEFE(x.kampf == nr && x.spiel.art == SA::Busch && x.spiel.runde == runde + 1);
     return x;
 }
-static void leer(Welt& x) { x.busch.happen.clear(), x.busch.waechter.clear(); }
+static void leer(Welt& x) { x.busch.happen.clear(), x.busch.waechter.clear(), x.busch.glocken.clear(); }
 struct Lauf {
     int takte = 0, neu = 0, erwischt = 0, happen = 0, glaubt = 0;
     bool fertig = false;
@@ -128,6 +128,62 @@ int main() {
         for (int t = 0; t < 120 && !happs; t++) x.tick(e), happs = gab(x, EA::BuschNascht);
         PRUEFE(happs && x.busch.satt == 1 && x.busch.eule == EU::Weg);
     }
+    puts("Glocken: Wer daran stößt, macht die Eule sofort neugierig. Wer stillhält, dem tut der Käfer nichts, und an jeder kommt man vorbei");
+    for (int st = 0; st < 4; st++) {
+        auto x = wald({0, -1, -1, -1}, Stufe(st), 21 + st);
+        PRUEFE(x.busch.glocken.size() == (st ? 8u : 5u));
+        for (auto& g : x.busch.glocken) {
+            PRUEFE(std::fabs(g.a.z - x.feldMitte().z) < 3.7f && x.plan.kampf[size_t(nr)].f.drin(g.a) && x.plan.kampf[size_t(nr)].f.drin(g.b));
+            if (!g.laeuft())  // oben oder unten bleibt genug Platz für den Busch
+                PRUEFE(std::max(x.plan.kampf[size_t(nr)].f.b.z - 1.6f - g.a.z, g.a.z - x.plan.kampf[size_t(nr)].f.a.z - 1.6f) > BG_R + .4f);
+            for (auto& q : x.busch.happen) PRUEFE(g.laeuft() || laenge(q.pos - g.a) > BG_R + 1);
+        }
+        leer(x);
+        x.busch.dauer = 99999;
+        const V2 da = x.busch.pos + V2{4, 0};
+        x.busch.glocken.push_back({da, da});
+        E4 e{};
+        e[0].weg = {1, 0};
+        int klingelt = 0, dreht = 0;
+        for (int t = 0; t < 90 && x.busch.eule == EU::Weg; t++) x.tick(e), klingelt += gab(x, EA::Glocke), dreht += gab(x, EA::EuleDreht);
+        PRUEFE(klingelt == 1 && dreht == 1 && x.busch.eule == EU::Ansage);
+        const int zeit = x.busch.dauer;
+        for (int t = 0; t < 400; t++) {  // wer gleich loslässt, fliegt nicht auf, auch wenn die nächste Glocke mitten durch ihn läuft
+            if (x.busch.eule == EU::Schaut) x.busch.glocken[0] = {x.busch.pos, x.busch.pos};
+            const bool schaut = x.busch.eule == EU::Schaut;
+            x.tick({});
+            PRUEFE(!gab(x, EA::BuschErwischt) && !(schaut && gab(x, EA::Glocke)));
+        }
+        PRUEFE(zeit >= 25);
+    }
+    puts("Mit R schiebt es sich schneller, aber die Eule dreht sich eher um. Links und rechts passt jede gleich weit auf");
+    {
+        float weit[2] = {};
+        int bis[2] = {};
+        for (int r = 0; r < 2; r++) {
+            auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 9);
+            leer(x);
+            const float von = x.busch.pos.x;
+            E4 e{};
+            e[0].weg = {1, 0}, e[0].renn = r;
+            for (int t = 0; t < 120; t++) x.tick(e);
+            weit[r] = x.busch.pos.x - von;
+            for (bis[r] = 0; bis[r] < 900 && x.busch.eule == EU::Weg; bis[r]++) x.tick(e);
+        }
+        printf("  2 s: %.1f m, mit R %.1f m. Eule nach %d und %d Takten\n", weit[0], weit[1], bis[0] + 120, bis[1] + 120);
+        PRUEFE(weit[1] > weit[0] * 1.3f && bis[1] < bis[0] - 20);
+        auto x = wald({0, -1, -1, -1}, Stufe::Mittel, 9);
+        leer(x);
+        float links = 0, rechts = 0;
+        for (float s = 0; s < 80; s += .5f) {
+            x.busch.pos.x = p.kampf[size_t(nr)].f.a.x + BUSCH_AB + s, x.spiel.runde = 1 + int(s / BUSCH_RUNDE), x.busch.eule = EU::Weg, x.busch.t = 0, x.busch.dauer = 999;
+            x.tick({});
+            const float d = x.busch.pos.x - x.buschEule(x.busch.wo).x;
+            if (s > 9 && s < 79) links = std::min(links, d), rechts = std::max(rechts, d);
+        }
+        printf("  Blick von %.1f bis %.1f m\n", links, rechts);
+        PRUEFE(std::fabs(links + rechts) < 1.2f && rechts > 5);
+    }
     puts("Miaut einer, dreht sich die Eule früher weg. Es geht aber auch ganz ohne");
     for (int rufer : {2, 1, 0}) {
         auto x = wald({0, 1, -1, -1}, Stufe::Mittel, 7, 1);
@@ -191,6 +247,7 @@ int main() {
             puts("");
         }
     puts("Einfach durchrennen dauert länger als schleichen, auch auf Leicht. Zurück geht es nur bis zum Anfang");
+    for (bool mitR : {false, true})
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel}) {
         int rennt = 0, leise = 0;
         for (int r = 0; r < 20; r++) {
@@ -198,7 +255,7 @@ int main() {
             leise += schleiche(x, .6f).takte;
             for (int i = 0; i < 2; i++) x.sp[i].computer = false;
             E4 e{};
-            e[0].weg = e[1].weg = {1, 0};
+            e[0].weg = e[1].weg = {1, 0}, e[0].renn = e[1].renn = mitR;
             for (; x.kampf == nr && !x.busch.fertig && rennt < 60 * 9000; rennt++) x.tick(e);
         }
         printf("  %d: rennen %d s, schleichen %d s\n", int(st), rennt / 1200, leise / 1200);

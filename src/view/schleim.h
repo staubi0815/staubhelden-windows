@@ -69,14 +69,19 @@ static void schleimBild(const Welt& w, int i) {
                .08f * sinf(w.takt * .3f));
 }
 // ---------- Omas Karren ----------
-static Lage& karrenBild(V2 p, V2 blick, float strecke, int kuchen, float ruck, const float S = 1.12f) {
+static Lage& karrenBild(V2 p, V2 blick, float strecke, int kuchen, float ruck, const float S = 1.12f, int rad = 0) {  // rad: siehe Karren
     float dreh = atan2f(blick.x, blick.z);
     V2 quer{blick.z, -blick.x};
     auto bei = [&](float x, float z) { return p + quer * x + blick * z; };
     const size_t nr = lagen.size();
     stelle(T_KARREN, p, ruck, dreh, S);
-    for (float s : {-1.f, 1.f})
-        stelle(T_RAD, bei(s * .88f * S, -.2f * S), .52f * S + (S > 1.2f ? ruck : 0), dreh, S, strecke / (.52f * S));
+    if (rad == 2) ruck += .05f * fabsf(sinf(strecke * 1.6f));  // ein Kuchen rollt nicht ganz rund
+    for (float s : {-1.f, 1.f}) {
+        auto& r = stelle(T_RAD, bei(s * .88f * S, -.2f * S), .52f * S + (S > 1.2f ? ruck : 0), dreh, S, strecke / (.52f * S));
+        if (s > 0 || !rad) continue;
+        if (rad == 1) r.skal = 0;
+        else r.was = T_KUCHEN, r.skal = 1.35f * S, r.form[3] = PI / 2;  // hochkant, die Kirsche nach außen
+    }
     static const float O[KUCHEN][2] = {{-.36f, -.72f}, {.36f, -.72f}, {-.36f, .08f}, {.36f, .08f}, {0, .62f}};
     for (int k = 0; k < kuchen; k++)
         stelle(T_KUCHEN, bei(O[k][0] * S, (O[k][1] - .1f) * S), .7f * S + ruck, dreh + k, .82f * std::min(S, 1.25f));
@@ -87,7 +92,7 @@ static void karrenLage(const Welt& w) {
     if (!k.da) return;
     bool faehrt = k.tempo > .1f, angst = k.halt == KH::Kampf || k.halt == KH::Gegner;
     karrenBild(k.pos, k.blick, k.strecke, std::max(0, k.kuchen - int(kuchenFlug.size())),
-               faehrt ? .025f * fabsf(sinf(k.strecke * 5)) : 0);
+               faehrt ? .025f * fabsf(sinf(k.strecke * 5)) : 0, 1.12f, k.rad);
     // Oma Hild zieht. Wird gekämpft, duckt sie sich unter ihren Topf, sonst schaut sie sich nach den Helden um.
     V2 o = k.pos + k.blick * 2.7f;
     float d = faehrt ? atan2f(k.blick.x, k.blick.z) : .35f * sinf(w.takt * .02f);

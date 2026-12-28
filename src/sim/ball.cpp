@@ -319,7 +319,7 @@ void Welt::spielEnde() {
 // Wer R hält, treibt an (quer die linke Taste). Sitzen alle im selben Gefährt, zählt jeder Mensch gleich viel
 void Welt::eilen() {
     auto& s = spiel;
-    const bool gibt = s.art == SA::Talfahrt || s.art == SA::Loren || s.art == SA::Teppich || s.art == SA::Lanze;
+    const bool gibt = s.art == SA::Talfahrt || s.art == SA::Loren || s.art == SA::Teppich || s.art == SA::Lanze || s.art == SA::Busch;
     int da = 0, drueckt = 0;
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = sp[size_t(i)];
