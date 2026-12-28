@@ -46,7 +46,7 @@ void Welt::sandTakt() {
         if (p.z == SZ::Angriff || ++p.sinkTief < SINKT_NACH) continue;  // wer zuschlägt, sinkt nicht tiefer
         p.sinkTief = 0, p.sinkt = 1, p.sinkAus = sandAus(k), p.schutz = std::max(p.schutz, 3);  // sonst trifft ihn noch im selben Takt etwas
         for (int o = 0; o < MAX_SPIELER; o++)  // sind die Freunde drüben schon zu weit weg, kommt er hier wieder heraus
-            if (o != i && sp[size_t(o)].aktiv && kampf < 0)
+            if (o != i && sp[size_t(o)].aktiv && !sp[size_t(o)].computer && kampf < 0)  // Computerfreunde tauchen hinterher
                 if (const V2 d = sp[size_t(o)].pos - plan.treibsand[size_t(p.sinkAus)].pos; std::fabs(d.x) > WEITE_X - 1 || std::fabs(d.z) > weiteZ()) p.sinkAus = k;
         p.pos = plan.treibsand[size_t(k)].pos;
         melde(EA::SandSinkt, p.pos, float(i));

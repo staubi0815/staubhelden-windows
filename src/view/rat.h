@@ -2,6 +2,7 @@
 // Rot: ausweichen, Gold: der Trick, Grün: draufhauen.
 // Dazu ein Pfeil auf die Stelle und ein B über jedem, der gleich springen muss. Abschaltbar unter „Erklärungen". Teil von view.cpp
 bool viewRat = true;
+int viewHilfen = 0;
 bool viewSpringt = false;
 enum class RA : uint8_t { Nichts, Weg, Trick, Drauf };
 struct Rat {

@@ -239,9 +239,10 @@ int main() {
             const int a = setze(x, Art::Krieger, {-6, 1.3f});
             x.ge[a].leben = 300;
             const int vor = x.ge[a].leben;
-            lauf(x, 9, [](int t, auto& e) { e[0].hoch = t < 8; });
-            PRUEFE(p.z == SZ::Luft && p.y > .4f);
-            auto z = lauf(x, 12, [](int t, auto& e) { e[0].renn = t < 2; });
+            auto zweimal = [](int t, auto& e) { e[0].hoch = t < 8 || (t > 11 && t < 16); };
+            lauf(x, 16, zweimal);
+            PRUEFE(p.z == SZ::Luft && p.luft == 2 && p.y > .4f);
+            auto z = lauf(x, 18, [](int t, auto& e) { e[0].renn = t < 2; });
             const int welle = x.ge[a].leben;
             PRUEFE(z[EA::KnGraebt] >= 3 && z[EA::Luftsprint] == 0 && p.graebt > 0 && welle < vor);
             x.ge[a].schub = {};
@@ -251,8 +252,18 @@ int main() {
             z = lauf(x, 30, [](int t, auto& e) { e[0].renn = t < 2; });
             PRUEFE(z[EA::Rolle] == 1 && z[EA::KnGraebt] == 0);
             z = lauf(x, 60, [](int t, auto& e) { e[0].hoch = t < 8, e[0].renn = t > 9 && t < 12; });
-            PRUEFE(z[EA::Luftsprint] == 1 && z[EA::KnGraebt] == 0);  // in der Pause der gewöhnliche Luftsprint
+            PRUEFE(z[EA::Luftsprint] == 1 && z[EA::KnGraebt] == 0);  // einmal B, dann R: der Luftsprint wie bei allen
+            lauf(x, 16, zweimal);
+            PRUEFE(p.luft == 2 && p.grabPause > 0);
+            z = lauf(x, 60, [](int t, auto& e) { e[0].renn = t < 2; });
+            PRUEFE(z[EA::Luftsprint] == 0 && z[EA::KnGraebt] >= 4 && p.graebt == 0);  // zweimal B, dann R: kopfüber hinein, auch in der Pause
             lauf(x, 180, [](int, auto&) {});
+            z = lauf(x, 60, [](int t, auto& e) { e[0].hoch = t < 8, e[0].renn = t > 9 && t < 12; });
+            PRUEFE(z[EA::Luftsprint] == 1 && z[EA::KnGraebt] == 0 && p.grabPause == 0);  // auch ohne Pause saust er nach einem B immer
+            lauf(x, 16, [](int t, auto& e) { e[0].hoch = t < 8, e[0].renn = t > 9 && t < 12; });
+            z = lauf(x, 60, [](int t, auto& e) { e[0].hoch = t < 3, e[0].renn = t > 4 && t < 7; });
+            PRUEFE(z[EA::KnGraebt] >= 4 && p.graebt == 0);  // B, R, B, R: erst sausen, dann hinein
+            lauf(x, 200, [](int, auto&) {});
             z = lauf(x, 30, [](int t, auto& e) { e[0].renn = t < 2; });
             PRUEFE(z[EA::KnGraebt] == 2 && z[EA::Rolle] == 0);
         }

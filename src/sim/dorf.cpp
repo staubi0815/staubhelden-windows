@@ -21,24 +21,27 @@ std::pair<DorfOrt, int> Welt::dorfOrt(int i) const {
     return was;
 }
 
-// Die Übungspuppe aus Stroh: ein Gegner, der nur dasteht. So zeigen Zahlen, Eis und Feuer genau das, was sie im Kampf auch tun
-void Welt::puppeTakt() {
-    if (!plan.puppeDa) return;
-    if (puppe < 0 || !ge[size_t(puppe)].lebt) {
-        puppe = erzeuge(Art::Knochling, plan.puppe);
-        if (puppe < 0) return;
+// Die Übungspuppen aus Stroh: Gegner, die nur dastehen. So zeigen Zahlen, Eis und Feuer genau das, was sie im Kampf auch tun
+// Jeder Schlag zählt für sich: So sieht man, welche Attacke sich lohnt
+void Welt::puppenTakt() {
+    for (size_t n = 0; n < plan.puppen.size() && n < puppen.size(); n++) {
+        auto& q = puppen[n];
+        if (q.ge < 0 || !ge[size_t(q.ge)].lebt) {
+            q.ge = erzeuge(Art::Knochling, plan.puppen[n]);
+            if (q.ge < 0) continue;
+        }
+        auto& g = ge[size_t(q.ge)];
+        if (g.leben < g.maxLeben) q.schlag = float(g.maxLeben - g.leben), q.ruhe = 0;
+        if (++q.ruhe > 4 * TAKT) q.schlag = 0;
+        g.pos = plan.puppen[n], g.schub = {}, g.hops = 0;
+        g.maxLeben = g.leben = PUPPE_LEBEN, g.z = GZ::Pause, g.t = 0, g.dauer = 99;
     }
-    auto& g = ge[size_t(puppe)];
-    if (g.leben < g.maxLeben) puppeHin += float(g.maxLeben - g.leben), puppeRuhe = 0;
-    if (++puppeRuhe > 3 * TAKT) puppeHin = 0;
-    g.pos = plan.puppe, g.schub = {}, g.hops = 0;
-    g.maxLeben = g.leben = PUPPE_LEBEN, g.z = GZ::Pause, g.t = 0, g.dauer = 99;
 }
 void Welt::dorfTakt() {
-    puppeTakt();
+    puppenTakt();
     auto feste = [&](auto f) {
         f(plan.kammer, KAMMER_R), f(plan.uhrOrt, UHR_R);
-        if (plan.puppeDa) f(plan.puppe, PUPPE_R);
+        for (V2 o : plan.puppen) f(o, PUPPE_R);
         if (plan.ladenDa) f(plan.laden, LADEN_R);
         for (auto& n : plan.leute) f(n.pos, n.r);
     };

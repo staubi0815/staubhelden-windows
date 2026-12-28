@@ -260,7 +260,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::RiWache:
-            if (!viewRat) sagtEinmal(riTipp < 3 ? w.spielerzahl() > 1 ? "Lauft hinter ihn!" : "Lauf hinter ihn!" : "Hier kommt keiner vorbei!", o, GOLDGELB);
+            if (viewHilfen == 1) sagtEinmal(riTipp < 3 ? w.spielerzahl() > 1 ? "Lauft hinter ihn!" : "Lauf hinter ihn!" : "Hier kommt keiner vorbei!", o, GOLDGELB);
             break;
         case EA::RiKling:
             ringsum(FA::Funke, o, 1.7f, e.nach.x > .5f ? 7 : 4, .3f, 16, stahl, .09f, .05f);
@@ -291,7 +291,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
         case EA::RiStolpert:
             riTipp++, wackel = std::max(wackel, .8f);
             ringsum(FA::Staub, o, .3f, 14, 1.2f, 34, {236, 224, 206, 255}, .12f, .03f);
-            if (!viewRat && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
+            if (viewHilfen == 1 && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Er stolpert! Alle drauf!" : "Er stolpert! Los, drauf!", GOLDGELB, 110);
             break;
         case EA::RiRuft: {
             static const char* const T[4] = {"Links! Nein, das andere Links!", "Da drüben! Lauf, Körper, lauf!", "Hinter dir! Äh, vor dir!", "Ich seh alles! Du nichts!"};
@@ -299,7 +299,7 @@ static bool ritterEreignis(const Welt& w, const Ereignis& e) {
             break;
         }
         case EA::RiWirbelt:
-            if (riTipp < 2 && !viewRat && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
+            if (riTipp < 2 && viewHilfen == 1 && !w.zielFest()) melden(w.spielerzahl() > 1 ? "Haut auf den Kopf, dann stolpert er!" : "Hau auf den Kopf, dann stolpert er!", GOLDGELB, 130);
             break;
         default:
             return false;

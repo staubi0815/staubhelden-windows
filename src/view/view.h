@@ -141,13 +141,13 @@ extern int viewPlus;             // Starttaste im Bild: 1 Plus, 2 Minus (linker 
 extern bool viewSchlaeft[4];      // drückt schon lange nichts mehr, der Computer spielt für ihn
 extern int viewArt[4];            // je Spieler: 0 Computer, 1 voller Controller, 2 halber Controller
 struct OptBild {
-    int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1, zahlen = 1;
-    bool zeichen = false, tafeln = true, aufnahme = true, imSpiel = false, hart = false;  // imSpiel: ohne Spielstand und Zurücksetzen
+    int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1, zahlen = 1, hilfen = 0;
+    bool zeichen = false, aufnahme = true, imSpiel = false, hart = false;  // imSpiel: ohne Spielstand und Zurücksetzen
     std::array<Platz, 4> platz;
     std::string konto, stand;      // Name und was darin geschafft ist
     bool anderes = false, leer = false, test = false;  // anderes: gerade nicht geladen. test: der Stand zum Ausprobieren
 };
-enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_TAFELN, O_ZAHLEN, O_AUFNAHME, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
+enum { O_MUSIK, O_KLANG, O_WACKELN, O_RUETTEL, O_ZEICHEN, O_HILFEN, O_ZAHLEN, O_AUFNAHME, O_ENGEL, O_STAND, O_NEU, OPTIONEN };  // Zeilen der Optionen, die letzten zwei nur im Menü
 void viewOptionen(const OptBild& o, float zeit);
 // Testmodus: L und R halten, dann X X A A B B Y Y
 enum { T_HEIL, T_STARK, T_ITEMS, T_STERNE, T_ZAHLEN, T_OFFEN, T_KAMPF, T_BOSS, T_ZIEL, T_AUS, TESTZEILEN };
@@ -180,6 +180,7 @@ int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Min
 bool viewTafel(const sim::Welt& w, int nr, float zeit);
 void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
                 bool fehlt, bool musik, float bHalten, float zeit, bool tauschen = false);  // tauschen: A Waffe tauschen steht dabei
+extern int viewHilfen;               // 0 Kind, 1 Jugendlich, 2 Erwachsen: wie viel erklärt wird
 extern bool viewRat;                 // Hinweise im Bosskampf: was gerade zu tun ist
 extern int viewAntwort;  // Antwort auf eine Taste, für den Klang: 1 geklappt, 2 nicht
 extern bool viewSpringt;             // über jemandem steht gerade „Spring!"

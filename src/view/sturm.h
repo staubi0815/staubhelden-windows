@@ -317,7 +317,7 @@ static bool stEreignis(const Welt& w, const Ereignis& e) {
         case EA::RuPatsch: ringsum(FA::Staub, o, .2f, 20, 1.1f, 34, WSSAND, .13f, .05f), plus(FA::Ring, o, .08f, 3.2f, 16, SANDHELL), wackel = std::max(wackel, .55f); return true;
         case EA::RuSchaut:
             sagtEinmal("Ooooh!", o, ROSA), ringsum(FA::Staub, o, .2f, 16, 1, 34, WSSAND, .1f, .1f), ruAus = std::max(ruAus, .5f);
-            if (w.spielerzahl() > 1 && !viewRat && w.eigenRatlos() > 25 * TAKT) melden(e.wert > 3.5f ? "Trudi hüpft! Werft ihm eine Melone ins Maul" : "Weiterhüpfen! Ein anderer wirft die Melone", GOLDGELB, 150);
+            if (w.spielerzahl() > 1 && viewHilfen == 1 && w.eigenRatlos() > 25 * TAKT) melden(e.wert > 3.5f ? "Trudi hüpft! Werft ihm eine Melone ins Maul" : "Weiterhüpfen! Ein anderer wirft die Melone", GOLDGELB, 150);
             return true;
         case EA::RuGelangweilt: sagtEinmal("Gähn…", o, {190, 210, 240, 255}); return true;
         case EA::RuHapps:

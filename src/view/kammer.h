@@ -1,24 +1,28 @@
 // Rüstkammer: das Zelt im Dorf und die Seite, auf der sich alle gleichzeitig ausrüsten. Plan in docs/RUESTKAMMER.md. Teil von view.cpp.
 #pragma once
 static void uhr();
-static void kammerLage(const Welt& w) {  // im Dorf: Zelt mit Kleiderschrank, Waffenständer und Truhe, davor die Übungspuppe
+static void kammerLage(const Welt& w) {  // im Dorf: Zelt mit Kleiderschrank, Waffenständer und Truhe, davor die Übungspuppen
     const V2 o = w.plan.kammer;
     stelle(T_RK_ZELT, o, 0, 0, 1);
     stelle(T_SCHRANK, o + V2{-1.25f, -.5f}, 0, .06f, .82f);
     stelle(T_RK_STAENDER, o + V2{1.2f, -.45f}, 0, -.1f, .98f);
     stelle(T_TRUHE, o + V2{.02f, -.55f}, 0, 0, .55f), stelle(T_DECKEL, o + V2{.02f, -.55f}, 0, 0, .55f);
-    if (!w.plan.puppeDa) return;
-    const float stoss = w.puppeRuhe < 40 ? expf(-float(w.puppeRuhe) * .09f) : 0;  // wackelt nach jedem Treffer
-    auto& l = stelle(T_RK_PUPPE, w.plan.puppe, 0, .25f * stoss * sinf(float(w.puppeRuhe) * .7f), 1.08f, .22f * stoss * cosf(float(w.puppeRuhe) * .55f));
-    l.form[1] = 1 - .1f * stoss * fabsf(cosf(float(w.puppeRuhe) * .5f));
+    for (size_t n = 0; n < w.plan.puppen.size(); n++) {
+        const float t = float(w.puppen[n].ruhe), stoss = t < 40 ? expf(-t * .09f) : 0;  // wackelt nach jedem Treffer
+        auto& l = stelle(T_RK_PUPPE, w.plan.puppen[n], 0, .25f * stoss * sinf(t * .7f), 1.08f, .22f * stoss * cosf(t * .55f));
+        l.form[1] = 1 - .1f * stoss * fabsf(cosf(t * .5f));
+    }
 }
-static void puppeZahl(const Welt& w) {  // so viel hat sie gerade abbekommen
-    if (!w.plan.puppeDa || w.puppeHin <= 0) return;
-    const Vector2 m = bildOrt({w.plan.puppe.x, 0, w.plan.puppe.z + 1.f}, kam);
-    const std::string t = TextFormat("Zusammen: %d", int(std::lround(w.puppeHin * 10)));
-    const float b = MeasureTextEx(schrift, t.c_str(), 30, 0).x, a = std::min(1.f, float(3 * TAKT - w.puppeRuhe) / 25);
-    DrawRectangleRounded({m.x - b / 2 - 14, m.y, b + 28, 40}, .5f, 8, mitA({40, 30, 62, 220}, a));
-    viewText(t.c_str(), m.x, m.y + 4, 30, mitA({255, 238, 170, 255}, a), 1);
+static void puppenZahl(const Welt& w) {  // so viel machte der letzte Schlag
+    for (size_t n = 0; n < w.plan.puppen.size(); n++) {
+        const auto& q = w.puppen[n];
+        if (q.schlag <= 0) continue;
+        const Vector2 m = bildOrt({w.plan.puppen[n].x, 0, w.plan.puppen[n].z + .55f}, kam);
+        const std::string t = TextFormat("%d", int(std::lround(q.schlag * 10)));
+        const float b = MeasureTextEx(schrift, t.c_str(), 30, 0).x, a = std::min(1.f, float(4 * TAKT - q.ruhe) / 25);
+        DrawRectangleRounded({m.x - b / 2 - 12, m.y, b + 24, 36}, .5f, 8, mitA({40, 30, 62, 220}, a));
+        viewText(t.c_str(), m.x, m.y + 2, 30, mitA({255, 238, 170, 255}, a), 1);
+    }
 }
 static void kaSchloss(float x, float y, float g) { DrawTexturePro(tWelt, wfeld(11), {x - g / 2, y - g / 2, g, g}, {}, 0, WHITE); }
 constexpr int S_GOLD = 48;

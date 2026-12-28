@@ -221,7 +221,7 @@ template <class W> static void lage(const W& x, int i, std::vector<float>& s) {
             weg(r.z), weg(r.hoch()), ja(r.stoss >= 0);
             break;
         }
-        case SA::Armbrust: s.push_back(x.schanze.dreh[n] / .06f), ja(x.schanze.laed[n] > 0); break;
+        case SA::Armbrust: weg(x.schanze.ziel[n].x), weg(x.schanze.ziel[n].z), ja(x.schanze.laed[n] > 0); break;
         case SA::Tauchen: weg(x.tauchen.v[n].x * .3f), weg(x.tauchen.v[n].z * .3f); break;
         case SA::Feuerwerk: weg(x.feuerwerk.ziel[n].x), weg(x.feuerwerk.ziel[n].z), s.push_back(x.feuerwerk.vorrat[n] / .3f); break;
         case SA::Loren: {

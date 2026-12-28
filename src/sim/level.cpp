@@ -66,7 +66,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
         };
         if ((p.dorf = j.value("dorf", false))) {
             p.kammer = ort(j.at("kammer")), p.ball = ort(j.at("ball"));
-            if (j.contains("puppe")) p.puppe = ort(j.at("puppe")), p.puppeDa = true;
+            if (j.contains("puppen"))
+                for (auto& o : j.at("puppen")) p.puppen.push_back(ort(o));
             if (j.contains("laden")) p.laden = ort(j.at("laden")), p.ladenDa = true;
             for (auto& x : j.at("leute")) {
                 Nachbar n{x.at("wer"), x.at("ab"), ort(x.at("ort")), x.value("dreh", 0.f), x.value("dick", .6f), {}};
@@ -865,7 +866,7 @@ void LevelPlan::laenger(int platz, int stufe) {
     auto x = [&](float& q) { if (q > ab && q < 1e8f) q += um; };
     auto v = [&](V2& q) { x(q.x); };
     auto f = [&](Flaeche& q) { x(q.a.x), x(q.b.x); };
-    v(ziel), v(uhrOrt), v(kammer), v(puppe), v(ball), v(laden);
+    v(ziel), v(uhrOrt), v(kammer), v(ball), v(laden);
     for (float* q : {&waldAb, &schneeAb, &burgAb, &strandAb, &glutAb, &wuesteAb, &moorAb, &hoehleAb, &wolkeAb, &tischAb, &tischBis}) x(*q);
     for (auto* l : {&boden, &eis, &meer, &watt, &steg})
         for (auto& q : *l) f(q);

@@ -1,5 +1,5 @@
 // 4-3 „Die Riesenarmbrust": Jeder Held steht hinter der Mauer an seiner eigenen Armbrust, das Bild schaut von hinten über die Zinnen.
-// Links und rechts dreht, A halten spannt, loslassen schießt. Ein kurzer Schuss wirft einen um, ein voll gespannter die ganze Reihe
+// Der Stick schiebt ein Fadenkreuz frei über den Platz, A halten spannt, loslassen schießt genau dorthin. Ein kurzer Schuss wirft einen um, ein voll gespannter die ganze Reihe
 // dahinter. Schilde und die Schlösser am Rollturm gehen nur mit voller Kraft auf. Wer an der Mauer ankommt, klaut einen Stein und
 // läuft damit zurück: Wer ihn trifft, bekommt den Stein wieder. Die Figuren sind leicht wie bei der Orgel, keine echten Gegner
 #include <algorithm>
@@ -7,10 +7,11 @@
 #include <utility>
 #include "sim.h"
 namespace sim {
-constexpr float FLUG = .62f, ZEIT = 30;                                    // m je Takt. Bis hierher läuft ein Bolzen, ab der Armbrust
+constexpr float FLUG = .8f, ZEIT = 30;                                     // m je Takt. Bis hierher läuft ein Bolzen, ab der Armbrust
 constexpr float LAUF[STUFEN] = {1.8f, 2.5f, 2.85f, 2.95f}, VIEL[STUFEN] = {.8f, 1.15f, 1.3f, 1.35f};
 constexpr int SPANN[STUFEN] = {26, 32, 36, 40}, STEINE[STUFEN] = {10, 8, 7, 7}, OFFEN[STUFEN] = {1 << 28, 420, 320, 240};
-constexpr float HILFT[STUFEN] = {.13f, .085f, .05f, 0}, ROLLT[STUFEN] = {.5f, .72f, .85f, 1.f};
+constexpr float DICK[STUFEN] = {.45f, .22f, .06f, 0};  // Hilfe beim Treffen: Der Bolzen ist so viel dicker. Er fliegt nie woandershin, als das Fadenkreuz zeigt
+constexpr float ROLLT[STUFEN] = {.5f, .72f, .85f, 1.f};
 constexpr int PAUSE = 100, KLOPFT = 40;
 bool Welt::abLaeuft() const { return spiel.art == SA::Armbrust && kampf >= 0 && !gewonnen; }
 int Welt::abSpann() const { return SPANN[int(stufe)]; }
@@ -134,7 +135,7 @@ bool Welt::abSpiel() {
         if (!b.lebt) continue;
         b.pos = b.pos + b.d * FLUG, b.t++;
         for (auto& m : s.mann) {
-            if (!b.lebt || !(m.z == 1 || m.z == 3 || m.z == 4) || laenge(m.o - b.pos) > (m.art == AM::Fass ? 1.05f : .85f)) continue;
+            if (!b.lebt || !(m.z == 1 || m.z == 3 || m.z == 4) || laenge(m.o - b.pos) > (m.art == AM::Fass ? 1.05f : .85f) + DICK[int(stufe)]) continue;
             if (m.schild && !b.voll) {  // das hält der Schild zweimal aus, er rutscht nur ein Stück zurück
                 b.lebt = false, m.stockt = 16, m.o.x = std::min(AB_WEIT, m.o.x + .7f);
                 if (++m.klopfer > 2) m.schild = false;  // beim dritten Mal zerbricht er
@@ -240,26 +241,14 @@ bool Welt::abSpiel() {
     s.pause = PAUSE, s.stein = std::min(s.voll, s.stein + 2);
     return true;
 }
-// Zielhilfe: Steht jemand fast in der Schusslinie, fliegt der Bolzen genau dorthin, wo er dann sein wird
-float Welt::abHilfe(int i, float dreh, bool voll) const {
-    const V2 von = abPlatz(i) - abOrt({});
-    float best = HILFT[int(stufe)], w = dreh;
-    auto pruefe = [&](V2 o, float v) {
-        for (int k = 0; k < 2; k++) o.x -= v * laenge(o - von) / FLUG * (k ? 0.f : 1.f);
-        const float a = arctan2(o.z - von.z, o.x - von.x);
-        if (std::fabs(a - dreh) < best) best = std::fabs(a - dreh), w = a;
-    };
-    for (auto& m : schanze.mann)
-        if (m.z == 1 || m.z == 3 || m.z == 4) pruefe(m.o, m.z == 1 ? m.v : m.z == 4 ? -m.v * 1.15f : 0.f);
-    if (voll && schanze.turm.da && !schanze.turm.faellt)
-        for (int k = 0; k < abSchloesser(); k++)
-            if (!schanze.turm.schloss[size_t(k)]) pruefe(abSchloss(k), 0);
-    return w;
+float Welt::abDreh(int i) const {  // immer genau aufs Fadenkreuz
+    const V2 d = schanze.ziel[size_t(i)] - (abPlatz(i) - abOrt({}));
+    return schanze.ziel[size_t(i)].x > 0 ? arctan2(d.z, d.x) : 0;
 }
 void Welt::abHeld(int i, Eingabe& e) {
     auto& s = schanze;
     auto& p = sp[i];
-    const V2 quer = e.weg;
+    const V2 stick = laenge(e.ziel) > laenge(e.weg) ? e.ziel : e.weg;
     const bool haelt = e.angriff;
     e = Eingabe{};
     if (s.fertig > 40) return;
@@ -268,13 +257,20 @@ void Welt::abHeld(int i, Eingabe& e) {
         e.weg = laenge(weg) > .7f ? norm(weg) : weg * 1.2f;
     else
         p.pos = abPlatz(i);
-    auto &dreh = s.dreh[size_t(i)], &tempo = s.tempo[size_t(i)];
+    auto& kreuz = s.ziel[size_t(i)];
+    auto& tempo = s.tempo[size_t(i)];
+    if (kreuz.x <= 0) kreuz = abPlatz(i) - abOrt({}) + V2{11, 0};
     if (s.fertig || wellenPause > 0) return;
-    if (std::fabs(quer.x) > .25f) {  // erst langsam, dann schneller: So trifft man auch weit weg
-        tempo = std::min(1.f, tempo * (tempo > 0 ? 1.f : 0.f) + .045f);
-        dreh = std::clamp(dreh + quer.x * (.007f + .024f * tempo), -AB_DREH, AB_DREH);
+    if (const float stark = std::min(1.f, laenge(stick)); stark > .2f) {  // Das Bild schaut von hinten: rechts ist +z, oben +x. Erst langsam, dann schneller
+        tempo = std::min(1.f, tempo + .05f);
+        float v = stark * (.08f + .24f * tempo);
+        // Über einem Gegner gleitet es etwas langsamer: So bleibt man leichter auf ihm. Gezogen wird nichts
+        if (!hart() && std::any_of(s.mann.begin(), s.mann.end(), [&](auto& m) { return (m.z == 1 || m.z == 3 || m.z == 4) && laenge(m.o - kreuz) < 1.2f; })) v *= .65f;
+        kreuz = kreuz + V2{-stick.z, stick.x} * (v / std::max(.2f, laenge(stick)));
+        kreuz = {std::clamp(kreuz.x, AB_MAUER + 1.5f, AB_WEIT - .5f), std::clamp(kreuz.z, -10.3f, 10.3f)};
     } else
         tempo = 0;
+    const float dreh = abDreh(i);
     if (laenge(weg) <= .2f) p.blick = {kosinus(dreh), sinus(dreh)};
     auto& laed = s.laed[size_t(i)];
     auto& will = s.will[size_t(i)];  // kurz getippt, während sie noch ruht: Der Schuss kommt gleich danach
@@ -287,8 +283,7 @@ void Welt::abHeld(int i, Eingabe& e) {
     if (haelt || !laed) return;
     AbBolzen b;
     b.voll = laed >= abSpann(), b.wer = i, b.pos = abPlatz(i) - abOrt({});
-    const float a = abHilfe(i, dreh, b.voll);
-    b.d = {kosinus(a), sinus(a)};
+    b.d = {kosinus(dreh), sinus(dreh)};
     b.pos = b.pos + b.d * 1.4f;
     s.bolzen.push_back(b);
     laed = 0, s.ruht[size_t(i)] = (b.voll ? 14 : stufe == Stufe::Leicht || p.computer ? 9 : 18) + (p.computer ? 26 : 0);  // Computerfreunde lassen den anderen etwas übrig
@@ -323,9 +318,9 @@ bool Welt::abComputer(int i, float koennen, Eingabe& e) const {
     if (!da) return e.angriff = s.laed[size_t(i)] > 0, true;
     hin.x -= v * laenge(hin - ich) / FLUG;
     const float zittert = (1 - koennen) * .2f * sinus(float(takt) * .021f + float(i) * 2.1f);
-    const float soll = std::clamp(arctan2(hin.z - ich.z, hin.x - ich.x) + zittert, -AB_DREH, AB_DREH), d = soll - s.dreh[size_t(i)];
-    if (std::fabs(d) > .02f) e.weg = {std::clamp(d * 9, -1.f, 1.f), 0};
-    if (std::fabs(e.weg.x) < .3f && std::fabs(d) > .02f) e.weg.x = d > 0 ? .3f : -.3f;
+    const V2 zu = hin - ich, dort = {std::clamp(hin.x - zu.z * zittert, AB_MAUER + 1.5f, AB_WEIT - .5f), std::clamp(hin.z + zu.x * zittert, -10.3f, 10.3f)}, d2 = dort - s.ziel[size_t(i)];
+    if (const float weit = laenge(d2); weit > .3f) e.weg = V2{d2.z, -d2.x} * (std::clamp(weit * .45f, .25f, 1.f) / weit);
+    const float d = arctan2(dort.z - ich.z, dort.x - ich.x) - abDreh(i);
     const bool passt = std::fabs(d) < .04f + .03f * (1 - koennen), fertig = s.laed[size_t(i)] >= (voll ? abSpann() + int(14 * (1 - koennen)) : 5);
     e.angriff = !(passt && fertig) || !s.laed[size_t(i)];
     return true;

@@ -492,7 +492,7 @@ static bool esEreignis(const Welt& w, const Ereignis& e) {
                     }
             return true;
         case EA::EsKette: sagtEinmal("Rassel, rassel!", o, {214, 224, 244, 255}); return true;
-        case EA::EsWirbel: if (!viewRat) melden(w.spielerzahl() > 1 ? "Springt über den Anker!" : "Spring über den Anker!", GOLDGELB, 80); return true;
+        case EA::EsWirbel: if (viewHilfen == 1) melden(w.spielerzahl() > 1 ? "Springt über den Anker!" : "Spring über den Anker!", GOLDGELB, 80); return true;
         case EA::EsArm: if (esTipp < 1) melden("Der Moorkrake hilft!", {255, 190, 210, 255}, 100); return true;
         case EA::EsWurf: esTipp++, plus(FA::Ring, o, .2f, 1.8f, 16, WHITE), sagtEinmal("Huiii!", o, {255, 206, 226, 255}); return true;
         case EA::EsDach:

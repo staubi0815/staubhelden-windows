@@ -107,9 +107,10 @@ void Welt::kegeln(int i, const Eingabe& e, bool schluss) {
     melde(EA::KnZusammen, p.pos, float(i), El::Kein, p.ziel);
 }
 // Graben: R lässt ihn in der Erde verschwinden, woanders springt er heraus. Danach muss er verschnaufen, so lange ist R die normale Rolle
-bool Welt::darfGraben(int i) const {
+bool Welt::darfGraben(int i) const { return sp[i].grabPause == 0 && kannGraben(i) && unter(sp[i].pos, sp[i].y) < .05f; }
+bool Welt::kannGraben(int i) const {  // die Pause gilt nur am Boden, kopfüber aus dem Doppelsprung geht es immer
     const auto& p = sp[i];
-    return p.held == Held::Klapper && p.grabPause == 0 && p.last < 0 && !p.stein && p.fest <= 0 && p.kraft != Kr::Riese && (spiel.art == SA::Keins || (spiel.art == SA::Jux && jux.art == JU_KRUEGE)) && unter(p.pos, p.y) < .05f;
+    return p.held == Held::Klapper && p.last < 0 && !p.stein && p.fest <= 0 && p.kraft != Kr::Riese && (spiel.art == SA::Keins || (spiel.art == SA::Jux && jux.art == JU_KRUEGE));
 }
 void Welt::eingraben(int i, V2 weg) {
     auto& p = sp[i];

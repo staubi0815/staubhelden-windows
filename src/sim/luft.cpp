@@ -89,7 +89,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         p.taucht = p.schlag = false;
         melde(EA::KnGraebt, p.pos, float(i), El::Kein, {2, w.k.luft_radius});
         grabStoss(i, w.k.luft_radius, w.k.grab_welle, 5);
-        if (darfGraben(i)) eingraben(i, p.rolle);
+        if (kannGraben(i) && boden < .05f) eingraben(i, p.rolle);
         else p.grabPause = int(w.k.grab_pause * (1 - .15f * float(ksStufe(i, KS::Wind))));
     }
     p.schlag = p.puff = p.gesaust = p.gehagelt = false, p.sturz = 0, p.hagel = p.huepf = p.schwebt = p.traegt = 0;

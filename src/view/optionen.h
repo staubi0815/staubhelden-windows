@@ -13,7 +13,7 @@ void viewOptionen(const OptBild& o, float zeit) {
     arenaHimmel(zeit);
     viewText("Optionen", 640, 8, 62, {255, 238, 170, 255}, 1);
     static const char* WAS[OPTIONEN] = {"Musik", "Geräusche", "Bildwackeln", "Vibration", "Zeichen über den Helden",
-                                        "Erklärungen", "Schadenszahlen", "Aufnahme", "Schutzengel", "Spielstand", "Spiel zurücksetzen"};
+                                        "Hilfen", "Schadenszahlen", "Aufnahme", "Schutzengel", "Spielstand", "Spiel zurücksetzen"};
     const int n = o.imSpiel ? OPTIONEN - 2 : OPTIONEN;
     const Color ruhig{200, 192, 220, 255};
     for (int i = 0; i < n; i++) {
@@ -35,8 +35,8 @@ void viewOptionen(const OptBild& o, float zeit) {
             wert(o.ruettel == 2 ? "normal" : o.ruettel ? "schwach" : "aus");
         else if (i == O_ZEICHEN)
             wert(o.zeichen ? "immer groß" : "normal");
-        else if (i == O_TAFELN)
-            wert(o.tafeln ? "an" : "aus");
+        else if (i == O_HILFEN)
+            wert(o.hilfen == 2 ? "Erwachsen" : o.hilfen ? "Jugendlich" : "Kind");
         else if (i == O_ZAHLEN)
             wert(o.zahlen == 2 ? "immer" : o.zahlen ? "in den Wellen" : "nie");
         else if (i == O_AUFNAHME)
@@ -68,7 +68,11 @@ void viewOptionen(const OptBild& o, float zeit) {
             a = "Findest du deine Figur manchmal nicht? Dann stell das Zeichen auf immer groß.";
             b = "Normal wird es nur im Gewusel groß.";
             break;
-        case O_TAFELN: a = o.tafeln ? "Vor jedem neuen Spiel steht kurz da, was zu tun ist." : "Es geht gleich los. In der Pause steht trotzdem, was zu tun ist."; break;
+        case O_HILFEN:
+            a = o.hilfen == 2 ? "Fast keine Hinweise, auch nicht bei Bossen. Alle Tasten stehen in der Pause: Plus drücken."
+              : o.hilfen      ? "Neue Spiele werden kurz erklärt. Die Tasten verschwinden, wenn ihr sie kennt."
+                              : "Alles wird erklärt: vor jedem Spiel, bei Bossen und an allem, was man anfassen kann.";
+            break;
         case O_ZAHLEN:
             a = "Über den Gegnern steht, wie viel ein Treffer ausmacht. Gelb: aufgeladen oder Spezial.";
             b = "Normal nur bei den Gegnerwellen. Dort werdet ihr mit jeder Welle stärker.";
