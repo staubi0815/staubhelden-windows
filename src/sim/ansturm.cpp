@@ -38,7 +38,7 @@ std::vector<Art> Welt::schar(int n, float mal) {
         if (Art(a) == Art::Loewe) m = std::min(m, 3);        // jeder braucht Platz für seinen Trichter
         if (Art(a) == Art::Kroko || Art(a) == Art::Kroete || Art(a) == Art::Schwarm || Art(a) == Art::Schnecke || Art(a) == Art::Maulwurf || Art(a) == Art::Igel || Art(a) == Art::Spinne || Art(a) == Art::Kugelblitz) m = std::min(m, 4);
         if (Art(a) == Art::Hagelritter) m = std::min(m, 3);  // sonst fliegt zu viel zugleich
-        if (Art(a) == Art::Papierdrache) m = std::min(m, 2);  // für jede Schnur braucht es zwei
+        if (Art(a) == Art::Papierdrache) m = std::min(m, (mitspieler() + 1) / 2);  // für jede Schnur braucht es zwei
         if (Art(a) == Art::Knoten) m = std::min(m, 3);  // jede ist 13 m lang
         if (Art(a) == Art::Mumie) m = std::min(m, 4);   // sonst sieht man die Bänder nicht mehr auseinander
         r.insert(r.end(), size_t(m), Art(a));
