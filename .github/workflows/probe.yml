@@ -1,0 +1,56 @@
+name: Probe
+on:
+  push:
+    branches: ['probe-**']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        if: hashFiles('probe-tests.txt') != ''
+        with: {path: ~/.cache/ccache, key: 'tests-${{ github.run_id }}', restore-keys: tests-}
+      - if: hashFiles('probe-tests.txt') != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache > /dev/null
+          cmake -G Ninja -B bau-regeln -DNUR_REGELN=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build bau-regeln --target $(cut -d' ' -f1 probe-tests.txt | sort -u) 2>&1 | tee bau.txt | grep -aE "error|FAILED" || true
+          test ${PIPESTATUS[0]} -eq 0
+          mkdir -p aus
+          xargs -a probe-tests.txt -P4 -d '\n' -I{} bash -c 't="{}"; f="aus/${t// /_}.txt"; timeout 1500 ./bau-regeln/$t > "$f" 2>&1; echo "$t exit $? $(tail -n1 "$f" | cut -c1-140)" >> aus/kurz.txt' || true
+          cat aus/kurz.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: tests, path: 'aus', retention-days: 1, if-no-files-found: ignore}
+  bilder:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq g++ cmake ninja-build libsdl2-dev libgl-dev libgl1-mesa-dri xvfb xauth git ca-certificates ccache > /dev/null
+        if: hashFiles('probe-bilder.txt') != ''
+      - uses: actions/cache@v4
+        if: hashFiles('probe-bilder.txt') != ''
+        with: {path: /root/.ccache, key: 'bilder-${{ github.run_id }}', restore-keys: bilder-}
+      - if: hashFiles('probe-bilder.txt') != ''
+        shell: bash
+        run: |
+          export CCACHE_DIR=/root/.ccache
+          cmake -G Ninja -B bau-pc -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache > /dev/null
+          cmake --build bau-pc --target staubhelden > bau.txt 2>&1 || { grep -aE -A4 "error" bau.txt | head -60; exit 1; }
+          mkdir -p ausgabe; set -a; . ./probe-umgebung.txt; set +a
+          cat > /tmp/z.sh <<'Z'
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./bau-pc/staubhelden --$1 $2 > "ausgabe/z-$1-$2.txt" 2>&1; echo "$1 $2 exit $?"
+          Z
+          xargs -a probe-bilder.txt -P4 -L1 bash /tmp/z.sh || true
+          ls ausgabe | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: bilder, path: ausgabe, retention-days: 1, if-no-files-found: ignore}

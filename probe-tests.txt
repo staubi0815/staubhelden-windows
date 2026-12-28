@@ -1,0 +1,20 @@
+test_gleich neu
+test_sim
+test_hoehle
+test_boss 1
+test_haenger weg 8-5
+test_haenger weg 9-1
+test_haenger 1 9-1
+zufall 25 9-1
+zufall 25 9-5
+zufall 25 7-3
+zufall 25 8-5
+balance 20 9-1
+balance 20 9-5
+zufall 25 1-1
+zufall 25 2-3
+zufall 25 5-2
+zufall 25 6-3
+test_wolke
+test_koenig 6
+test_fuss
