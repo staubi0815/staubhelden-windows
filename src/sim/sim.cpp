@@ -191,6 +191,7 @@ void Welt::gegner(int i) {
     g.t++;
     if (g.blitz > 0) g.blitz--;
     if (g.frost > 0) g.frost--;
+    if (g.muerbe > 0) g.muerbe--;
     if (g.stinkt > 0) g.stinkt--;
     if (g.munter > 0) {  // die Trommel verkürzt Pausen, aber nie die Ansage
         g.munter--;
@@ -476,6 +477,7 @@ void Welt::geschosseUndZonen() {
                 if (!p.aktiv || p.z == SZ::Blase || p.y > 1 || laenge(p.pos - s.pos) >= .6f) continue;
                 if (p.z == SZ::Schild && punkt(norm(s.v * -1.f), p.blick) > -.35f) {  // Schild wirft zurück
                     bool perfekt = p.t < w.k.schild_fenster;
+                    if (!perfekt) schildTraegt(k, float(s.schaden));
                     s.art = GA::Zauber;
                     s.v = (p.anvisiert >= 0 ? norm(zielOrt(k) - s.pos) : norm(s.v * -1.f)) * 10.f;
                     s.besitzer = k;
@@ -647,7 +649,7 @@ void Welt::neuerVersuch() {
     for (auto& h : ha) h.lebt = false;
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) {
-            sp[i].z = SZ::Frei, sp[i].voll = false, sp[i].ladung = 0, sp[i].wiederAuf = 0;
+            sp[i].z = SZ::Frei, sp[i].voll = false, sp[i].ladung = 0, sp[i].wiederAuf = stufe == Stufe::Schwer ? sp[i].wiederAuf : 0, sp[i].schildWeg = 0, sp[i].schildAus = 0;
             sp[i].rettung = 0, sp[i].blasen = 0, sp[i].rettet = sp[i].oeffnet = -1;
             sp[i].leben = sp[i].maxLeben, sp[i].herzVorrat = int(w.k.herz_vorrat), sp[i].herzUhr = 0;
             sp[i].schutz = 120, sp[i].gleit = {};

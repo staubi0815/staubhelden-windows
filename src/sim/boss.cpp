@@ -216,7 +216,7 @@ void Welt::bossStarten(BA a) {
     boss.maxLeben = std::max(2, int(std::lround(b.leben * w.stufe[int(stufe)].leben * w.br.stufe[int(stufe)] *
                                                 (stufe == Stufe::Leicht ? w.br.mehrLeicht : w.br.mehrLeben)[n] *
                                                 (helfer ? .75f : 1.f) * magier * zielLeben() * arenaStark(1) * pfadGegner() *
-                                                (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
+                                                (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f) * (arenaDa() ? 1.35f : 1.f))));  // im Wellenmodus soll auch der Meister eine Weile halten
     if (a == BA::Granit) boss.maxLeben = int(float(boss.maxLeben) * std::array{1.f, .62f, .72f, .8f}[size_t(n)]);  // einer kitzelt immer und haut nicht mit
     if (a == BA::DreiWinde && plan.kampf[size_t(kampf)].winde.size() == 1) boss.maxLeben = std::max(2, boss.maxLeben / 8);  // einer allein ist nur zum Üben da
     boss.leute = n;

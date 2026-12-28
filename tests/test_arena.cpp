@@ -288,7 +288,7 @@ int main(int argc, char** argv) {
                 if (q.art == EA::SchubWarnt && !q.nach.z) schub[nr]++, letzter[nr] += q.wert > 0;
         }
         PRUEFE(x.kampfZahl == 1 && schub[5] <= 2 && letzter[5] <= 1);
-        for (size_t n = 1; n < 5; n++) PRUEFE(schub[n] >= 2 && schub[n] <= 5 && letzter[n] == 1);
+        for (size_t n = 1; n < 5; n++) PRUEFE(schub[n] >= 2 && schub[n] <= 14 && letzter[n] == 1);  // bis zu drei Drehbücher hintereinander
     }
     {  // später einsteigen: Welle zählt richtig, die Punkte sind nachgeholt
         Welt x;
