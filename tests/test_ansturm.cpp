@@ -68,7 +68,7 @@ struct Wacht {  // schaut nach jedem Takt hin
             if (!kam[size_t(i)]) continue;
             const bool drin = f.drin(g.pos, -.05f);
             aussen[size_t(i)] = drin ? 0 : aussen[size_t(i)] + !x.zeitlupe();
-            if (int(g.art) < ARTEN) pruefe(drin || g.kommt, "steht draußen", wer);
+            if (int(g.art) < ARTEN) pruefe(drin || g.kommt || g.steckt, "steht draußen", wer);  // im Schneehaufen am Rand darf er stecken
             pruefe(aussen[size_t(i)] < 150, "bleibt draußen hängen", wer);
         }
         leer = !x.gegnerzahl() && x.kommtNoch() && x.wellenPause <= 0 && !anders && !chef && x.torKaputt <= 0 && !x.wahlZeit ? leer + 1 : 0;

@@ -7,7 +7,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int TON_LANG[STUFEN] = {40, 36, 30, 26}, ECHO_LANG[STUFEN] = {2, 3, 4, 5}, ECHO_RUNDEN = 3, ECHO_GEDULD = 40 * TAKT, ECHO_NOCHMAL = 11 * TAKT, ECHO_WACH = 25 * TAKT;  // wer so lange nichts drückt, zählt auf dem Stein nicht mit
+constexpr int TON_LANG[STUFEN] = {40, 36, 30, 26}, ECHO_LANG[STUFEN] = {2, 3, 4, 5}, ECHO_RUNDEN = 3, ECHO_GEDULD = 40 * TAKT, ECHO_NOCHMAL = 11 * TAKT, ECHO_WACH = 25 * TAKT;  // wer so lange nichts drückt und zweimal nicht geantwortet hat, zählt auf dem Stein nicht mit
 constexpr int ZUNGE_RUHE[STUFEN] = {150, 120, 95, 75}, RUND_LANG[STUFEN] = {380, 330, 280, 240};
 constexpr float ZUNGE_WEIT = 6.4f, ZUNGE_BREIT = .55f, KEGELT_WEIT = 9, KEGELT_TEMPO = 9.5f;
 constexpr int BS_RUHE[STUFEN] = {130, 105, 85, 68}, BS_DUCKT[STUFEN] = {52, 44, 37, 31}, BS_FERTIG = 200, BS_FLIEGT = 15, STEHT = 5 * TAKT;
@@ -28,6 +28,11 @@ void Welt::echoWuerfeln(int k) {
         q.folge[size_t(n)] = int8_t(s);
     }
 }
+bool Welt::echoErsatz(int i) const {  // stehen zwei andere bereit, die wach sind? Sonst behält auch ein Eingeschlafener seinen Stein, und der Frosch hilft
+    int n = 0;
+    for (int k = 0; k < MAX_SPIELER; k++) n += k != i && da(sp[size_t(k)]) && (sp[size_t(k)].computer || takt - sp[size_t(k)].regt < ECHO_WACH);
+    return n > 1;
+}
 void Welt::echoTakt(int k) {
     auto& z = zwei[size_t(k)];
     auto& q = quak[size_t(k)];
@@ -37,7 +42,7 @@ void Welt::echoTakt(int k) {
     for (int g = 0; g < 2; g++) {
         z.wer[size_t(g)] = -1;
         for (int i = 0; i < MAX_SPIELER; i++)
-            if (const auto& p = sp[size_t(i)]; da(p) && laenge(p.pos - pl.griff[g]) < ECHO_R && i != z.wer[0] && (p.computer || takt - p.regt < ECHO_WACH)) {
+            if (const auto& p = sp[size_t(i)]; da(p) && laenge(p.pos - pl.griff[g]) < ECHO_R && i != z.wer[0] && (p.computer || takt - p.regt < ECHO_WACH || q.stumm[size_t(g)] < 2 || !echoErsatz(i))) {
                 z.wer[size_t(g)] = i;
                 break;
             }
@@ -73,7 +78,7 @@ void Welt::echoTakt(int k) {
     }
     const int dran = q.folge[size_t(q.an)];
     if (z.wer[size_t(dran)] < 0 && q.t > 34) echoDrueckt(k, dran, -1);  // der Frosch quakt mit
-    else if (q.t > ECHO_NOCHMAL) q.z = EZ_VOR, q.t = 0, q.an = 0;       // keiner traut sich: noch einmal vorquaken
+    else if (q.t > ECHO_NOCHMAL) q.stumm[size_t(dran)]++, q.z = EZ_VOR, q.t = 0, q.an = 0;  // keiner traut sich: noch einmal vorquaken
 }
 void Welt::echoDrueckt(int k, int s, int held) {
     auto& q = quak[size_t(k)];
@@ -83,7 +88,7 @@ void Welt::echoDrueckt(int k, int s, int held) {
         if (held >= 0 && q.z == EZ_VOR) melde(EA::EchoHoer, pl.griff[s], float(held));
         return;
     }
-    q.hell[size_t(s)] = 22, q.t = 0;
+    q.hell[size_t(s)] = 22, q.t = 0, q.stumm[size_t(s)] = 0;
     if (q.folge[size_t(q.an)] != s) {
         q.z = EZ_PAUSE, q.fehler++;
         return melde(EA::EchoNein, pl.griff[s], float(held), El::Kein, {float(s), float(q.an)});

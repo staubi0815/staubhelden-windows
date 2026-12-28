@@ -74,7 +74,9 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         auto& p = x.sp[i];
         if (!p.aktiv) continue;
         if (!std::isfinite(p.pos.x + p.pos.z + p.blick.x + p.blick.z + p.schub.x + p.rettung)) return "Zahl kaputt";
-        if (!x.begehbar(p.pos, -.02f) && x.wurfHoch(int(&p - x.sp.data())) <= 0) return "Held steht nicht auf dem Weg";
+        if (x.amArm(i)) {  // Granits Arm führt über den Rand hinaus. Dort muss er wirklich auf dem Arm sein
+            if (x.granit.auf[size_t(i)] > 0 && laenge(p.pos - x.grAufArm(x.granit.auf[size_t(i)])) > 2.2f) return "Held schwebt neben Granits Arm";
+        } else if (!x.begehbar(p.pos, -.02f) && x.wurfHoch(int(&p - x.sp.data())) <= 0) return "Held steht nicht auf dem Weg";
         if (p.leben < 0 || p.leben > p.maxLeben) return "Leben falsch";
         if (p.leben == 0 && p.z != SZ::Blase) return "ohne Leben, aber keine Blase";
         if (p.energie < 0 || p.energie > 100) return "Energie falsch";
@@ -130,7 +132,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
                  (std::fabs(x.sp[k].pos.z - p.pos.z) > x.weiteZ() + 3 &&
                   std::fabs(x.sp[k].pos.z - p.pos.z) > std::fabs(vor.sp[k].pos.z - vor.sp[i].pos.z) + .02f)))
                 return "Gruppe zu weit auseinander";
-        if (x.kampf >= 0 && !x.plan.kampf[x.kampf].f.drin(p.pos, -.3f)) return "Held außerhalb des Kampfplatzes";
+        if (x.kampf >= 0 && !x.amArm(i) && !x.plan.kampf[x.kampf].f.drin(p.pos, -.3f)) return "Held außerhalb des Kampfplatzes";
     }
     for (auto& g : x.ge) {
         if (!g.lebt) continue;

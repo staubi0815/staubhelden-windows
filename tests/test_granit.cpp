@@ -133,7 +133,9 @@ static void faust() {
             for (float k : x.granit.kiesel) e[0].hoch |= k > x.granit.auf[0] && k - x.granit.auf[0] < .16f;
             if (x.granit.auf[0] >= 1) e[0] = Eingabe{}, e[0].angriff = t % 20 < 3;
             heil(x), x.tick(e), hoch += zaehl(x, EA::GrHoch), oben += zaehl(x, EA::GrOben), haut += zaehl(x, EA::GrHaut), runter += zaehl(x, EA::GrRutscht), drueber += zaehl(x, EA::GrDrueber);
-            PRUEFE(x.sp[0].pos.z > plan.kampf[4].f.a.z - 1.7f, "er bleibt auf dem Platz (%.1f)", double(x.sp[0].pos.z));
+            if (x.granit.auf[0] > 0) PRUEFE(laenge(x.sp[0].pos - x.grAufArm(x.granit.auf[0])) < 2.2f, "er bleibt auf dem Arm (%.1f)", double(laenge(x.sp[0].pos - x.grAufArm(x.granit.auf[0]))));
+            else if (!x.amArm(0)) PRUEFE(x.sp[0].pos.z > plan.kampf[4].f.a.z - 1.7f, "er bleibt auf dem Platz (%.1f)", double(x.sp[0].pos.z));
+            if (x.granit.auf[0] >= 1 && haut > 4) PRUEFE(laenge(x.sp[0].pos - x.grSchulter()) < 1.6f, "oben steht er am Ohr (%.1f)", double(laenge(x.sp[0].pos - x.grSchulter())));
         }
         PRUEFE(hoch == 1 && oben == 1 && haut > 8 && runter == 1, "Moos %d: hoch %d, oben %d, haut %d, rutscht %d", m, hoch, oben, haut, runter);
         PRUEFE(vorher - x.boss.leben > x.boss.maxLeben / 12, "oben tut es: %d von %d", vorher - x.boss.leben, x.boss.maxLeben);

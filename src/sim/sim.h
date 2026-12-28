@@ -1966,7 +1966,8 @@ enum { EZ_WARTET, EZ_VOR, EZ_NACH, EZ_PAUSE };
 struct Quaktor {
     int z = EZ_WARTET, t = 0, runde = 0, an = 0, lang = 0, fehler = 0;
     std::array<int8_t, 8> folge{};
-    std::array<int, 2> hell{};  // so lange leuchtet der Stein noch
+    std::array<int, 2> hell{};    // so lange leuchtet der Stein noch
+    std::array<int, 2> stumm{};   // so oft kam von hier keine Antwort
 };
 struct Sumoblatt {
     V2 kipp;  // Neigung, Länge höchstens 1
@@ -3725,6 +3726,7 @@ struct Welt {
     int dnSoll() const;
     // granit.cpp
     Granit granit;
+    bool amArm(int i) const { return boss.art == BA::Granit && (granit.auf[size_t(i)] > 0 || granit.fiel[size_t(i)] > 0); }  // dort und beim Herunterfliegen gilt der Rand des Platzes nicht
     V2 grMoos(int k) const, grRuht(int hand) const, grSchulter() const, grDaumen() const, grGelenk() const, grAufArm(float u) const;
     int grMoosBei(V2 p, float weit) const;
     bool grSteckt() const, grComputer(int i, float koennen, Eingabe& e) const;
@@ -4721,7 +4723,6 @@ private:
     void spieler(int i, const Eingabe& e);
     void angriffStarten(int i, V2 weg);
     void koerperTrennen();
-    bool amArm(int i) const { return boss.art == BA::Granit && granit.auf[size_t(i)] > 0; }
     void gegner(int i);
     void schadeGegner(int g, int schaden, V2 richtung, float stoss, int vonSpieler, Ha art, El el = El::Kein);
     float kombi(int g, int von, Ha art, El el);
@@ -4922,6 +4923,7 @@ private:
     bool gkHeld(int i, const Eingabe& e, bool neu), gkSpiel();
     void buStarten(), buAbschnitt(), buWeg(int x, int y, int held), buFaellt();  // buddeln.cpp
     bool buHeld(int i, const Eingabe& e, bool neuA, bool neuB), buSpiel();
+    bool echoErsatz(int i) const;
     void echoWuerfeln(int k), echoTakt(int k), echoDrueckt(int k, int s, int held);  // quaken.cpp
     bool echoHeld(int i, bool neuY), kroeteTreffer(int i, int held, V2 richtung, Ha art), bsTreffer(int i, int schaden, V2 richtung, int held, Ha art), bsSpiel();
     void kroete(int i, int ziel, float weit), kroeteSagtAn(int i), kroeteRollt(int i), bsStarten(), bsRunde(), bsKroete(int i, int ziel, float weit), bsSprung(int i);
