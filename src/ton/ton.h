@@ -169,6 +169,7 @@ enum class M {
     Hagel,
     Vogelzug,
     Auge,
+    Nimbus,
     Still,
     Orchester,
     Jux,

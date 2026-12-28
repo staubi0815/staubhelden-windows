@@ -246,6 +246,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Berta) btStarten();
     if (a == BA::Granit) grStarten();
     if (a == BA::DreiWinde) windeStarten();
+    if (a == BA::Nimbus) nimbusStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -317,6 +318,8 @@ bool Welt::zielpunkt(int nr, V2& ort) const {
         eigenZiele(v);
     else if (boss.art == BA::DreiWinde && panzerDa())
         wiPunkte(v);
+    else if (boss.art == BA::Nimbus && panzerDa())
+        niPunkte(v);
     else if (panzerDa()) {
         const ZS a = aufgabe();  // Nur was man trifft. Torten und Fässer hebt man auf, Krone, Seil und Feuer sind zum Hinlaufen
         const bool holen = a == ZS::Torte || a == ZS::Helm || a == ZS::Knallfass || a == ZS::Funkenfass || a == ZS::Krone || a == ZS::Seil || a == ZS::Falle || a == ZS::Schneekugel || a == ZS::Feuer || a == ZS::Zapfen || a == ZS::Baum || a == ZS::Dach;
@@ -454,6 +457,7 @@ void Welt::bossTakt() {
         if (b.z != vorher) return;
     }
     if (b.art == BA::DreiWinde) windeTakt();
+    if (b.art == BA::Nimbus) nimbusTakt();
     if (b.art == BA::Wichtelturm) turmTakt();
     if (b.art == BA::Brummelyeti) yetiTakt();
     if (b.art == BA::Knochenritter) ritterTakt();
@@ -524,7 +528,7 @@ void Welt::bossTakt() {
             if (b.ziel < 0 || !sp[b.ziel].aktiv || sp[b.ziel].z == SZ::Blase) bossZiel();
             if (b.art == BA::Grossmaul) gmLauert();
             if (b.ziel < 0) break;
-            if (b.art == BA::Grossmaul || b.art == BA::Granit || b.art == BA::DreiWinde) {  // er liegt fest im Moor, und Opa Granit sitzt
+            if (b.art == BA::Grossmaul || b.art == BA::Granit || b.art == BA::DreiWinde || b.art == BA::Nimbus) {  // er liegt fest im Moor, und Opa Granit sitzt
                 if (b.t >= b.dauer) bossZiel(), bossWeg();
                 break;
             }
@@ -590,6 +594,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::DreiWinde:
                     fertig = windeAngriff();
+                    break;
+                case BA::Nimbus:
+                    fertig = nimbusAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();

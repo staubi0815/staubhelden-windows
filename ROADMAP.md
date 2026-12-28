@@ -3,8 +3,9 @@
 Was wir vorhaben, in dieser Reihenfolge. Termine gibt es keine, es ist ein Feierabendprojekt.
 
 ## Als Nächstes
-1. **Vier weitere Wolkenlevel und das große Finale:** für alle, die es wirklich schwer mögen
-2. **Version 1.0**
+1. **Der Lohn für das Finale:** Was bekommt, wer Nimbus geholfen hat?
+2. **Eine große Schlussprüfung** aller Level, Bosse und Minispiele
+3. **Version 1.0**
 
 ## Dabei könnt ihr helfen
 - Mitspielen und melden, wo es hakt, zu leicht oder zu schwer ist oder wo man nicht versteht, was zu tun ist

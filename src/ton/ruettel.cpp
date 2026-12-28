@@ -492,6 +492,13 @@ void takt(const Welt& w) {
             case EA::WiRutscht: nur(e.wert, .3f, .05f, 12); break;
             case EA::WiAuf: alle(.3f, .3f, 14); break;
             case EA::WiPustet: alle(.3f, .15f, 20); break;
+            case EA::NiHicks: alle(.8f, .4f, 26); break;
+            case EA::NiSteckt: alle(.35f, .35f, 18); break;
+            case EA::NiFest: nur(e.wert, .1f, .4f, 8); break;
+            case EA::NiSchluck: nur(e.wert, .4f, .3f, 14); break;
+            case EA::NiPrustet: alle(.35f, .15f, 22); break;
+            case EA::NiTrifft: rings(e.pos, 2.4f, .1f, .2f, 5); break;
+            case EA::NiZerplatzt: rings(e.pos, 7.f, .35f, .35f, 14); break;
             case EA::WiKnufft: nur(e.wert, .05f, .15f, 5); break;
             case EA::WiSaust: rings(e.pos, 6.f, .25f, .1f, 10); break;
             case EA::VzDraFegt: alle(.35f, .1f, 14); break;

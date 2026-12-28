@@ -132,6 +132,7 @@
     "grossmaul": {"name": "König Großmaul", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 1.0, "dick": 1.9},
     "granit": {"name": "Opa Granit", "leben": 640, "schaden": 1, "punkte": 40, "tempo": 0, "dick": 1.45},
     "dreiwinde": {"name": "Die drei Winde", "leben": 200, "schaden": 1, "punkte": 40, "tempo": 0, "dick": 0.6, "wucht": [1.0, 1.0, 1.0, 0.5], "gruppe": 0.5},
+    "nimbus": {"name": "Nimbus", "leben": 260, "schaden": 1, "punkte": 60, "tempo": 0, "dick": 1.5, "wucht": [1.0, 1.0, 1.0, 1.0], "gruppe": 0.5},
     "berta": {"name": "Bohrmaschine Berta", "leben": 700, "schaden": 1, "punkte": 36, "tempo": 1.6, "dick": 1.55},
     "_meister": "Die Meister der Arena, siehe docs/ARENA.md",
     "kettenkarl":    {"name": "Kettenkarl", "leben": 230, "schaden": 1, "punkte": 10, "tempo": 2.0, "dick": 0.35},

@@ -100,6 +100,7 @@ int Welt::koZeit() const {
 std::vector<ZielOrt> Welt::zielOrte() const {
     if (eigenerBoss()) return eigenOrte();
     if (boss.art == BA::DreiWinde) return wiOrte();
+    if (boss.art == BA::Nimbus) return niOrte();
     std::vector<ZielOrt> o;
     switch (aufgabe()) {
         case ZS::Apfel:
@@ -212,6 +213,9 @@ std::vector<ZielOrt> Welt::zielOrte() const {
         case ZS::Windsack:
         case ZS::Kissen:
         case ZS::Band:  // siehe wiOrte
+        case ZS::Luft:
+        case ZS::Schluck:
+        case ZS::Schatten:  // siehe niOrte
         case ZS::Keine: break;
     }
     return o;
@@ -220,6 +224,7 @@ std::vector<ZielOrt> Welt::zielOrte() const {
 bool Welt::zielTeil(int i) const {
     if (aufgabe() == ZS::Kristall) return std::find(koenig.kristall.begin(), koenig.kristall.end(), i) != koenig.kristall.end();
     if (klStein(i)) return true;
+    if (boss.art == BA::Nimbus) return niSchattenVon(i) >= 0;
     if (boss.art == BA::DreiWinde) {
         for (int k = 0; k < winde.zahl; k++)
             if (boss.teil[size_t(k)] == i) return wiMuede(k);
@@ -237,6 +242,7 @@ bool Welt::zielTeil(int i) const {
 void Welt::zielBereit() {
     auto& p = boss.panzer;
     if (boss.art == BA::DreiWinde) wiBereit();
+    if (boss.art == BA::Nimbus) niBereit();
     if (boss.art == BA::Einsiedler) esBereit();
     if (boss.art == BA::Baumriese) {  // so viele Äste, wie noch abzuhauen sind. Der rechte bleibt bis zuletzt
         int rest = 0;
@@ -288,6 +294,7 @@ bool Welt::panzerHaelt(int i, int held, Ha art, V2 richtung) {
     auto& p = boss.panzer;
     if (art == Ha::Neben) return true;
     if (boss.art == BA::DreiWinde && wiHieb(i, held, richtung)) return true;
+    if (boss.art == BA::Nimbus && niHieb(i, held, richtung)) return true;
     if (boss.art == BA::Staubkoenig && stkHieb(i, held, richtung)) return true;
     if (boss.art == BA::Klunkerkoenig && klHieb(i, held, richtung)) return true;
     if (leuchterHieb(i, held, richtung) || ritterKopfHieb(i, held, richtung, art) || esHieb(i, held, richtung)) return true;
@@ -306,7 +313,7 @@ bool Welt::panzerHaelt(int i, int held, Ha art, V2 richtung) {
         return true;
     }
     // Ein Riese oder ein voll geladener Schlag bricht einmal je Runde ein Stück heraus, nie das letzte
-    if (held >= 0 && !p.kraft && (ksVoll || sp[size_t(held)].kraft == Kr::Riese) && zielFertig() + 1 < zielStuecke() && aufgabe() != ZS::Ast && boss.art != BA::DreiWinde) {
+    if (held >= 0 && !p.kraft && (ksVoll || sp[size_t(held)].kraft == Kr::Riese) && zielFertig() + 1 < zielStuecke() && aufgabe() != ZS::Ast && boss.art != BA::DreiWinde && boss.art != BA::Nimbus) {
         p.kraft = true, g.blitz = 8;
         return panzerAb(aufgabe(), g.pos, held);
     }
@@ -362,6 +369,7 @@ int Welt::zielAngriff() {
     const int dran = angriffFuer(a);
     if (fallensteller() >= 0) return dran;
     if (b.art == BA::DreiWinde) return wiWahl();
+    if (b.art == BA::Nimbus) return niWahl();
     const auto& f = zielHier()->fuellt[size_t(b.phase)];
     if (b.art == BA::Knochenritter) return ritterWahl();
     if (a == ZS::Funkenfass) return dran;  // die Fässer liegen schon da, nur er muss noch hinauf

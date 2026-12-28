@@ -902,6 +902,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (plan.wolke && drachenHeld(i, e, neuY)) return;
     if (boss.art == BA::DreiWinde && wiHeld(i, e, neuY)) return;
+    if (boss.art == BA::Nimbus && niHeld(i, e, neuY)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
     if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e) || ketteHeld(i, e) || kanoneHeld(i, e, neuY))) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;

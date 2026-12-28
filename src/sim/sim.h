@@ -1371,13 +1371,13 @@ struct Staubkoenig {
 };
 // ---------- Bosse ----------
 enum class BA : uint8_t { Keiner, Schuettelbaum, Schleimkoenig, Anklopfer, Baumriese, Wichtelturm, Brummelyeti, Knochenritter, Kanonengolems, Einsiedler, Drache, Staubkoenig,
-                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul, Berta, Granit, DreiWinde };  // ab hier: Meister der Arena, siehe meister.cpp
-constexpr int BOSSE = 23;
+                          Kettenkarl, Hammerhans, BumerangBert, Goldritter, Klunkerkoenig, Ruediger, Rasselina, Knarz, Grossmaul, Berta, Granit, DreiWinde, Nimbus };  // ab hier: Meister der Arena, siehe meister.cpp
+constexpr int BOSSE = 24;
 extern const char* const BOSS_NAMEN[BOSSE];  // so heißen sie in den Daten
 inline bool istMeister(BA a) { return a >= BA::Kettenkarl && a <= BA::Klunkerkoenig; }
 // Boss mit Ziel: erst die Aufgabe, dann liegt er K.O. Regeln in ziel.cpp, Texte und Bilder in view/ziel.h, Anleitung in docs/BOSSBAUSTEIN.md
-enum class ZS : uint8_t { Keine, Apfel, Baum, Ast, Wurzel, Knallfass, Funkenfass, Kristall, Faust, Rassel, Helm, Torte, Klunker, Pilz, Krone, Seil, Falle, Schneekugel, Feuer, Zapfen, Leuchter, Kopf, Kugel, Turm, Dach, Schloss, Anker, Windsack, Kissen, Band };  // Aufgaben. Neue hier anhängen
-constexpr int ZIELARTEN = 30, ZIEL_RUNDEN = 3, ZIEL_STUECKE = 4;
+enum class ZS : uint8_t { Keine, Apfel, Baum, Ast, Wurzel, Knallfass, Funkenfass, Kristall, Faust, Rassel, Helm, Torte, Klunker, Pilz, Krone, Seil, Falle, Schneekugel, Feuer, Zapfen, Leuchter, Kopf, Kugel, Turm, Dach, Schloss, Anker, Windsack, Kissen, Band, Luft, Schluck, Schatten };  // Aufgaben. Neue hier anhängen
+constexpr int ZIELARTEN = 33, ZIEL_RUNDEN = 3, ZIEL_STUECKE = 4;
 enum class ZM : uint8_t { Aus, Leicht, Voll };  // Aus: direkter Kampf (Arena). Leicht: kurze Aufgabe, danach verwundbar (große Bosse der Arena). Voll: Abenteuer
 struct ZielPlan {
     BA art;
@@ -1457,6 +1457,7 @@ struct Flaeche {  // begehbares Rechteck
     V2 a, b;
     bool nachPlatten = false;
     bool nass = false;  // Wasser: nur auf den Seerosen geht es hinüber
+    int wal = 0;        // W-6: 1 Nimbus' Haut, 2 sein Bauch. Nur für das Bild
     int ufer = -1;      // welches Stück festes Land, siehe teichNetz
     int nachZwei = -1;  // erst, wenn dieser Zweier offen ist
     int nachKampf = 0;  // erst, wenn so viele Kampfplätze geschafft sind
@@ -1553,6 +1554,7 @@ struct Kampfplatz {
     std::vector<int> luft;      // je Welle: so viele Knochlinge sind nur Trugbilder
     BA boss = BA::Keiner;
     std::vector<int> winde{0, 1, 2};  // W-5: welche der drei Winde hier sind, siehe winde.cpp
+    int nimbus = 0;  // W-6: 0 auf dem Rücken, 1 vor dem Maul, 2 im Bauch
     int fahnen = 0;     // so viele stehen im Lager der Kobolde. Sind alle daheim, ist der Platz geschafft
     bool zwillinge = false;  // aus den Spiegeln steigen Helden aus Staub
     bool raub = false;  // Kobolde holen sie sich auch vom Mast zurück
@@ -1803,7 +1805,7 @@ struct VzFeind {
 };
 // W-5: die drei Winde, siehe winde.cpp
 enum { WI_HUSCH, WI_PUSTA, WI_WIRBEL, WINDE };
-constexpr int WI_SAECKE = 3, WI_KISSEN = 3;
+constexpr int WI_SAECKE = 3, WI_KISSEN = 4;  // die vierte Regenwolke gibt es nur bei Nimbus
 struct WiSack {
     V2 ort;
     int wer = -1;   // hält ihn auf
@@ -1823,6 +1825,20 @@ struct Winde {
     std::array<int, MAX_SPIELER> haelt{}, ruhe{};  // so lange hält er das Band schon. Ruhe: es ist ihm gerade durchgerutscht
     int zug = 0, letzt = -1, bahn = 0, dauer = 1, ab = 0;
     bool gehalten = false;
+};
+// W-6 Nimbus, der Himmelswal: auf dem Rücken, vor dem Maul, im Bauch
+enum { NI_RUECKEN, NI_MAUL, NI_BAUCH, NI_TEILE };
+enum { NI_HOLT, NI_WELLE, NI_REGEN, NI_REIHEN };  // Angriffe. Holt: der große Hicks oder tief Luft holen, die Gelegenheit zur Aufgabe
+constexpr int NI_SEILE = 4;
+struct NiSchatten {
+    int ge = -1, wem = 0, leben = 0, z = 0, t = 0, dauer = 0, ruhe = 0;  // ge: sein Körper, -1 zerplatzt. wem: So sieht er aus, und der trifft ihn nicht. z 1: holt aus
+};
+struct Nimbus {
+    int teil = 0, bahn = 0, frei = 0;
+    std::array<V2, NI_SEILE> seil{};
+    std::array<int, NI_SEILE> wer{-1, -1, -1, -1};  // wer sich dort festhält
+    std::array<NiSchatten, MAX_SPIELER> schatten{};
+    int uhr = 0, dran = -1, tausch = 0, dreh = 0;
 };
 struct VzSchuss {
     bool lebt = false, heim = false;  // heim: Klappers Arm kommt zurück
@@ -3346,6 +3362,7 @@ enum class EA : uint16_t {
     VzAlleDa, VzAb, VzDa, VzVorn, VzMatt, VzRolle, VzNein, VzBums, VzSchuss, VzTrifft, VzStern,  // Vogelzug. wert = Held. Vorn: nach.x 1 gut abgelöst, nach.z wen. Nein: nach.x 1 keine Puste, 2 zu weit weg. Trifft: nach.x 1 Papierflieger
     VzBoeSagt, VzBoe, VzNah, VzBlitz, VzBefreit, VzDraKommt, VzDraFasst, VzDraLos, VzDraTrifft, VzSchleife, VzDraZielt, VzDraFegt, VzDraWirft, VzDraMeint, VzDraWeg,  // Fasst: nach.x 1 abgelöst. Schleife: wert = so viele noch, nach.x = Held
     WiMuede, WiWach, WiGleich, WiKnufft, WiSack, WiAnlauf, WiSaust, WiFaengt, WiSaugt, WiPustet, WiKissen, WiNimmt, WiWirft, WiPuff, WiHatschi, WiDreht, WiPrallt, WiBand, WiRutscht, WiAuf, WiHose,  // Die drei Winde. Muede, Wach, Gleich: wert = welcher. Sonst wert = Held
+    NiHolt, NiFest, NiHicks, NiSteckt, NiFliegt, NiKlein, NiRegen, NiReihen, NiSaugt, NiPrustet, NiSchluck, NiSchatten, NiHoltAus, NiTrifft, NiZerplatzt, NiFlackert, NiTausch,  // Nimbus. Fest, Fliegt, Schluck: wert = Held. Schatten: wert = wen er nachmacht
     GoldPrallt, GoldFunke,  // die erwachte Rüstung: Ein Treffer prallt ab. Statt in der Blase steht er gleich wieder. wert = Held
     PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
     KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
@@ -3618,6 +3635,13 @@ struct Welt {
     int wiKoerper(int wind) const, wiTraegt(int i) const, wiHaelt(int i) const, wiAmBand() const, wiHalten() const, wiAn() const, wiLang() const;
     bool wiMuede(int k) const, wiSaugt() const, wiDreht() const, wiAussen(V2 p) const, wiComputer(int i, float koennen, Eingabe& e) const;
     bool wiHeld(int i, const Eingabe& e, bool neuY);
+    bool kissenNimmt(int i);
+    // nimbus.cpp
+    Nimbus nimbus;
+    const ZielPlan* niPlan() const;
+    bool niDa(int teil) const, niHolt() const, niSaugt() const, niTrifft(int k, int held) const, niComputer(int i, float koennen, Eingabe& e) const;
+    int niAn() const, niStehen() const, niFest() const, niHerzen() const, niSchattenVon(int g) const;
+    bool niHeld(int i, const Eingabe& e, bool neuY);
     // wolke.cpp
     int federn = FEDERN, federRuhe = 0;
     bool erwacht(int i) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold & GOLD_ALLE) == GOLD_ALLE; }  // trägt er alle fünf?
@@ -4138,7 +4162,7 @@ struct Welt {
     float eilig() const { return 1 + .35f * spiel.eile; }
     bool bossSchild() const, starkSchild(const Gegner& g) const;  // gerade prallt alles ab
     // Boss mit Ziel, ziel.cpp
-    const ZielPlan* zielHier() const { return boss.art == BA::Keiner ? nullptr : boss.art == BA::DreiWinde ? wiPlan() : zielPlan(boss.art, plan.arena ? ZM::Leicht : ZM::Voll); }
+    const ZielPlan* zielHier() const { return boss.art == BA::Keiner ? nullptr : boss.art == BA::DreiWinde ? wiPlan() : boss.art == BA::Nimbus ? niPlan() : zielPlan(boss.art, plan.arena ? ZM::Leicht : ZM::Voll); }
     bool hatZiel() const { return zielHier(); }
     ZM zielArt() const { return !hatZiel() ? ZM::Aus : plan.arena ? ZM::Leicht : ZM::Voll; }
     bool zielFest() const { return hatZiel() && !boss.panzer.offen; }  // gerade gilt: erst die Aufgabe, dann das K.O.
@@ -4854,6 +4878,10 @@ private:
     void papierdrache(int i, int ziel, float weit), drachenLos(int i, bool platsch), vzSchiesst(int i), vzDrache(), vzSchuesse(), vzFeindeTakt(), vzDa(), vzStoss(int i, V2 von, int schaden);  // vogelzug.cpp
     bool drachenTrifft(int i, int held, Ha art);
     void windeStarten(), windeTakt(), kissenTakt(), wiWirft(int i), wiBereit(), wiPunkte(std::vector<V2>& v) const;  // winde.cpp
+    void nimbusStarten(), nimbusTakt(), niBereit(), schattenTakt(), schattenHolt(int k), niPunkte(std::vector<V2>& v) const;  // nimbus.cpp
+    bool nimbusAngriff(), niHieb(int g, int held, V2 richtung);
+    int niWahl(), niZiel(const NiSchatten& q) const;
+    std::vector<ZielOrt> niOrte() const;
     bool windeAngriff(), wiHieb(int i, int held, V2 richtung);
     int wiWahl(), wiStueck(int k) const;
     V2 wiHeim(int k) const, wiKissenOrt(int k) const;

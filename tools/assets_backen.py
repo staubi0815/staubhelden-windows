@@ -5175,10 +5175,85 @@ def winde():
     bau('wi_hose', L + [ei((.75, .5, .1), (.1, .06, .16), (126, 190, 110), 6), ei((-.5, 1.1, .5), (.14, .05, .09), (126, 190, 110), 6)])
 
 
+def nimbus():
+    """W-6: Nimbus, der Himmelswal. Haut und Bauch als Boden, Blasloch, Pfropf, Kopf, Augen, Maul, Regenwolke, Urstaub, Boot, Tau. Vorderseite nach +z, unten ist y = 0"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, DU, GO = (255, 252, 246), (52, 40, 66), (255, 206, 92)
+    B1, B2, B3, BA = (104, 146, 214), (142, 184, 238), (74, 110, 180), (232, 240, 255)
+    def platte(name, hx, hz, farbe, unten):  # der Boden: ein flaches Oval mit runden Ecken, am Rand geht es hinab
+        R = [.0, .12, .24, .36, .48, .6, .7, .8, .88, .94, 1., 1.05, 1.09, 1.12]; Y = [.02] * 10 + [-.02, -.35, -1.1, -2.6]; M = 72; q = []; f = []
+        for r, y in zip(R, Y):
+            for k in range(M):
+                w = math.tau * k / M; c, si = math.cos(w), math.sin(w); g = (abs(c) ** 5 + abs(si) ** 5) ** -.2
+                q.append(np.array((c * g * hx * r, y, si * g * hz * r))); f.append(farbe(q[-1][0], q[-1][2], r))
+        P, N, C = [], [], []
+        for a in range(len(R) - 1):
+            for k in range(M):
+                i = [a * M + k, a * M + (k + 1) % M, (a + 1) * M + (k + 1) % M, (a + 1) * M + k]
+                for t in ((0, 1, 2), (0, 2, 3)):
+                    v = [q[i[u]] for u in t]; n = np.cross(v[1] - v[0], v[2] - v[0]); l = np.linalg.norm(n)
+                    if l < 1e-9: continue
+                    n = n / l
+                    if n[1] < 0: v = [v[0], v[2], v[1]]; t = (t[0], t[2], t[1]); n = -n
+                    P += v; N += [np.array((0, 1., 0)) if a < 9 else n] * 3; C += [tuple(int(z) for z in f[i[u]]) + (255,) for u in t]
+        return [(P, N, C)]
+    def misch(a, b, u): u = max(0., min(1., u)); return tuple(a[k] + (b[k] - a[k]) * u for k in range(3))
+    z = np.random.default_rng(6); FL = [(z.uniform(-13, 13), z.uniform(-10, 10), z.uniform(.7, 1.9)) for _ in range(26)]
+    def haut(x, y, r):
+        f = misch((112, 154, 220), (94, 136, 206), .5 + .5 * math.sin(y * 1.9 + .6 * math.sin(x * .5)))
+        for a, b, g in FL: f = misch(f, (164, 200, 246), .75 * (1 - ((x - a) ** 2 + (y - b) ** 2) / g ** 2))
+        return misch(f, B3, (r - .9) * 5)
+    def innen(x, y, r):
+        f = misch((196, 104, 142), (172, 82, 128), .5 + .5 * math.sin(x * 1.5 + .8 * math.sin(y * .7)))
+        for a, b, g in FL: f = misch(f, (222, 134, 164), .55 * (1 - ((x - a) ** 2 + (y - b) ** 2) / g ** 2))
+        return misch(f, (112, 48, 92), (r - .85) * 5)
+    bau('ni_haut', platte('ni_haut', 14.6, 11.6, haut, 0)); bau('ni_bauch', platte('ni_bauch', 14.6, 11.6, innen, 0))
+    ring = lambda r, y, d, f, n=18: [ast((math.sin(math.tau * q / n) * r, y, math.cos(math.tau * q / n) * r), (math.sin(math.tau * (q + 1) / n) * r, y, math.cos(math.tau * (q + 1) / n) * r), d, d, f, 7) for q in range(n)]
+    bau('ni_blas', ring(1.75, .12, .3, B2) + ring(1.42, .3, .17, B3) + [ei((0, .02, 0), (1.5, .1, 1.5), (44, 34, 74), 16)])
+    # Der Pfropf: ein grummeliger Staubklumpen, steckt im Blasloch
+    S1, S2, S3 = (150, 132, 172), (182, 166, 204), (118, 100, 146)
+    bau('ni_pfropf', [ei((0, .95, 0), (1.2, 1.15, 1.2), S1, 18)] + [ei((math.sin(w) * r, y, math.cos(w) * r), (g, g * .92, g), f, 11) for w, r, y, g, f in ((.9, .8, 1.5, .55, S2), (2.4, .85, 1.2, .6, S3), (3.9, .8, 1.6, .5, S2), (5.3, .85, 1.35, .58, S3), (0, .1, 2.05, .5, S2), (1.6, .95, .55, .5, S3), (4.7, .95, .6, .52, S2), (3.1, .9, .6, .55, S1))]
+        + augen(.42, 1.3, 1., .27, 'böse') + mund(.72, 1.16, .36, 'böse'))
+    # Der Kopf, das Maul liegt offen (dunkler Schlund) hinter einem Lippenpaar
+    K = [ei((0, 2.7, -2.4), (3.7, 2.9, 3.6), B1, 26), ei((0, 1.05, -1.9), (3.4, 1.35, 3.3), BA, 22), ei((0, 4.4, -2.9), (2.6, 1.5, 2.7), B2, 18)]
+    K += [ei((v * 3.35, 1.5, -2.6), (.9, .35, 1.5), B3, 12) for v in (-1, 1)] + [ei((v * 2.05, 2.55, .5), (.42, .28, .18), (255, 176, 186), 10) for v in (-1, 1)]
+    K += [ast((x, .5 + .28 * abs(x) / 3, 1.2 - .1 * x * x), (x * 1.02, -.1, .2 - .1 * x * x), .07, .05, (190, 206, 240), 6) for x in (-2, -1.2, -.4, .4, 1.2, 2)]
+    K += [ei((x, 4.7 + .2 * (x == 0), -1.2 - .5 * abs(x)), (g, g * .5, g), (176, 208, 250), 9) for x, g in ((-1.1, .4), (0, .28), (1.3, .33))]
+    bau('ni_kopf', K)
+    bau('ni_auge', augen(1.72, 3.5, .52, .52, '')); bau('ni_auge_wirr', augen(1.72, 3.5, .52, .56, 'schwindlig')); bau('ni_auge_froh', augen(1.72, 3.4, .92, .6, 'froh')); bau('ni_auge_eng', augen(1.72, 3.5, .52, .5, 'müde'))
+    bau('ni_maul_zu', [ast((x, 1.72 + .13 * abs(x) ** 1.4, 1.26 - .11 * x * x), (x + .5, 1.72 + .13 * abs(x + .5) ** 1.4, 1.26 - .11 * (x + .5) ** 2), .1, .1, (58, 64, 120), 7) for x in np.arange(-2.25, 2.2, .5)])
+    bau('ni_maul_auf', [ei((0, 1.5, .8), (2.35, 1.4, .62), B2, 20), ei((0, 1.5, 1.02), (2.08, 1.18, .55), (92, 30, 66), 18), ei((0, .82, 1.3), (1.25, .38, .4), (240, 112, 138), 13), ei((0, 1.6, 1.4), (1.2, .62, .24), (58, 18, 48), 14)])
+    bau('ni_schwanz', [ast((0, 0, 0), (0, 1.9, -.5), 1.0, .55, B1, 12)] + [ei((v * 1.35, 2.75, -.7), (1.55, .75, .32), B1, 14) for v in (-1, 1)] + [ei((v * 2.35, 3.15, -.75), (.75, .5, .22), B2, 11) for v in (-1, 1)] + [ei((0, 2.3, -.5), (.8, .7, .42), B2, 11)])
+    bau('ni_flosse', [ei((0, 0, 1.9), (1.15, .26, 2.5), B1, 16), ei((0, .1, 2.1), (.8, .22, 1.9), B2, 13), ei((.1, 0, 4.1), (.6, .18, .9), B3, 11)])
+    # Regenwolke: guckt freundlich, tropft
+    G1, G2, G3 = (150, 176, 224), (192, 212, 246), (112, 138, 196)
+    bau('ni_regen', [ei((0, .42, 0), (.6, .36, .4), G1, 14)] + [ei((x, y, q), (r, r * .9, r), f, 11) for x, y, q, r, f in ((-.42, .38, .02, .27, G1), (.44, .4, 0, .28, G3), (-.16, .66, 0, .3, G2), (.22, .62, -.02, .27, G2), (0, .3, .2, .3, G1))]
+        + augen(.15, .46, .43, .075, '') + mund(.3, .5, .1, 'froh') + [ei((x, .02, q), (.05, .1, .05), (96, 176, 250), 7) for x, q in ((-.3, .1), (0, .18), (.3, .06))])
+    # Der Urstaub: ein Klumpen mit vielen Augen
+    U1, U2, U3 = (104, 78, 150), (138, 108, 188), (74, 52, 114)
+    L = [ei((0, 1.4, 0), (1.75, 1.6, 1.55), U1, 22)] + [ei((math.sin(w) * r, y, math.cos(w) * r), (g, g * .9, g), f, 12) for w, r, y, g, f in ((1.4, 1.35, .7, .8, U3), (4.9, 1.35, .75, .85, U3), (3.1, 1.2, .8, .9, U3), (1.1, .9, 2.4, .7, U2), (5.1, .95, 2.3, .75, U2), (2.9, .8, 2.3, .8, U1), (0, .1, 2.9, .55, U2), (.2, 1.25, .5, .7, U1))]
+    for x, y, q, r in ((-.72, 1.75, 1.3, .36), (.62, 1.95, 1.25, .44), (-.12, 2.45, 1.05, .28), (.05, 1.45, 1.5, .25), (-1.3, 1.1, 1.0, .24), (1.25, 1.2, 1.0, .27), (-.95, 2.55, .75, .2)):
+        L += [ei((x, y, q), (r, r * 1.05, r * .7), (255, 255, 246), 11), ei((x, y, q + r * .52), (r * .5, r * .56, r * .32), DU, 8), kugel((x - r * .2, y + r * .26, q + r * .78), r * .17, WE, 1, 5)]
+    bau('ni_urstaub', L + mund(.82, 1.62, .62, 'böse') + [ei((v * .3, .86, 1.6), (.09, .15, .06), WE, 6) for v in (-1, 1)])
+    bau('ni_rippe', [ast((0, 0, 0), (0, 2.3, -.5), .34, .32, (255, 224, 226), 9), ast((0, 2.3, -.5), (0, 4.6, -.1), .32, .28, (250, 210, 216), 9), ast((0, 4.6, -.1), (0, 6.4, 1.2), .28, .2, (244, 196, 206), 9), ei((0, .1, 0), (.62, .3, .6), (206, 116, 150), 10)])
+    # Ein verschlucktes Ruderboot, fährt nach +z
+    H1, H2, H3 = (196, 128, 78), (228, 168, 108), (140, 88, 58)
+    bau('ni_boot', [ei((0, .36, 0), (.86, .42, 1.5), H1, 16), ei((0, .62, 0), (.68, .22, 1.24), H3, 14)] + [ast((v * .84, .62, -.7), (v * .84, .62, .7), .08, .08, H2, 7) for v in (-1, 1)] + [ast((v * .84, .62, .7), (0, .74, 1.62), .08, .08, H2, 7) for v in (-1, 1)] + [ast((v * .84, .62, -.7), (0, .7, -1.55), .08, .08, H2, 7) for v in (-1, 1)]
+        + [ast((-.7, .66, q), (.7, .66, q), .1, .1, H2, 7) for q in (-.45, .4)] + [ast((0, .7, .1), (.06, 2.1, .1), .06, .05, H3, 7), ast((.06, 2.05, .1), (.06, 1.5, -.75), .035, .035, WE, 5)] + [ei((.06, 1.72, -.32), (.05, .3, .36), (240, 96, 100), 9)])
+    bau('ni_schwall', [ei((x, .42 + .1 * math.sin(x * 3), 0), (.55, .7, .62), ((120, 196, 250), (168, 222, 255))[int(abs(x * 2)) % 2], 11) for x in (-1.6, -.8, 0, .8, 1.6)] + [ei((x, 1.0 + .08 * math.cos(x * 4), .22), (.36, .24, .3), WE, 9) for x in (-1.7, -1, -.3, .4, 1.1, 1.7)])
+    # Tau zum Festhalten: Pflock mit goldenem Knauf und aufgerolltem Seil
+    T1, T2 = (232, 190, 120), (206, 156, 90)
+    bau('ni_tau', [ast((0, 0, 0), (0, .95, 0), .2, .15, (170, 112, 74), 9), ei((0, 1.05, 0), (.24, .22, .24), GO, 11)] + ring(.52, .09, .1, T1, 14) + ring(.44, .25, .1, T2, 14) + ring(.24, .62, .075, T1, 10) + [ast((.2, .62, .1), (.5, .3, .25), .06, .06, T2, 6)])
+    # Ganz Nimbus fürs Buch, schwimmt nach +z
+    G = [ei((0, 1.5, 0), (1.5, 1.3, 2.5), B1, 22), ei((0, 1.02, .15), (1.32, 1.0, 2.3), BA, 18), ei((0, 1.7, -2.3), (.6, .55, 1.0), B1, 13), ei((0, 2.72, .3), (.34, .12, .34), B3, 9)] + [ei((v * .85, 2.0, -3.3), (.85, .16, .5), B2, 11) for v in (-1, 1)] + [ei((v * 1.6, .75, .4), (.75, .14, .5), B3, 11) for v in (-1, 1)]
+    G += [ei((x, 2.55 - .1 * abs(x) * 2, q), (g, g * .4, g), (176, 208, 250), 8) for x, q, g in ((-.5, -.6, .24), (.4, -1, .2), (.1, 1.1, .18))] + mund(1.15, 2.42, .5, 'froh', (58, 64, 120)) + [ei((v * .95, 1.35, 2.0), (.24, .15, .12), (255, 176, 186), 8) for v in (-1, 1)]
+    bau('ni_ganz', G + augen(.62, 1.75, 2.14, .24, '')); bau('ni_ganz_m', G + augen(.62, 1.75, 2.22, .26, 'froh'))
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); nimbus(); ruestkammer(); sturm()

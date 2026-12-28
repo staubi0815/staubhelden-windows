@@ -1808,6 +1808,23 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::VzSchleife: s(K::Plopp, .9f, .8f), s(K::Klangstab, .7f, 2.f - .25f * e.wert), s(K::Rascheln, .6f, .8f); break;
             case EA::GoldPrallt: s(K::Klangstab, .5f, 1.7f * z), s(K::Block, .5f, 1.4f); break;
             case EA::GoldFunke: s(K::Voll, 1.f, .7f), s(K::Aufstieg, .7f, 1.2f); break;
+            case EA::NiHolt: s(K::Wind, .6f, .5f), s(K::Frage, .6f, .55f); break;
+            case EA::NiFest: s(K::Knarren, .4f, 1.4f), s(K::Klangstab, .6f, 1.f + .2f * e.wert); break;
+            case EA::NiHicks: s(K::Sturm, 1.f, .6f), s(K::Kick, 1.f, .6f), s(K::Plopp, 1.f, .5f); break;
+            case EA::NiSteckt: s(K::Plopp, .9f, .6f), s(K::Richtig, .8f), s(K::Puuuh, .6f, .7f); break;
+            case EA::NiFliegt: s(K::Schwung, .7f, .8f * z); break;
+            case EA::NiKlein: s(K::Plopp, .6f, .7f * z), s(K::Frage, .3f, .8f); break;
+            case EA::NiRegen: s(K::Pfft, .6f, .7f), s(K::Schwung, .4f, .7f); break;
+            case EA::NiReihen: s(K::Wind, .6f, .8f), s(K::Frage, .4f, .7f); break;
+            case EA::NiSaugt: s(K::Wind, .8f, .5f), s(K::Frage, .5f, .6f); break;
+            case EA::NiPrustet: s(K::Sturm, 1.f, .7f), s(K::Pfft, .8f, .5f); break;
+            case EA::NiSchluck: s(K::Plopp, .9f, .55f), s(K::Richtig, .6f), s(K::Plopp, .6f, .8f); break;
+            case EA::NiSchatten: s(K::Puff, .8f, .7f), s(K::Frage, .5f, .6f); break;
+            case EA::NiHoltAus: s(K::Schwung, .35f, .7f * z); break;
+            case EA::NiTrifft: s(K::Kick, .5f, 1.2f * z), s(K::Puff, .35f, 1.3f * z); break;
+            case EA::NiZerplatzt: s(K::Puff, .9f, 1.1f), s(K::Klangstab, .7f, 1.3f), s(K::Plopp, .5f); break;
+            case EA::NiFlackert: s(K::Frage, .6f, 1.3f), s(K::Rascheln, .5f, 1.3f); break;
+            case EA::NiTausch: s(K::Puff, .5f, 1.4f * z); break;
             case EA::VzDraZielt:
             case EA::PdZielt: s(K::Rascheln, .5f, .6f), s(K::Frage, .4f, .8f); break;
             case EA::VzDraFegt: s(K::Sturm, .7f, 1.4f), s(K::Schwung, .7f, .6f); break;

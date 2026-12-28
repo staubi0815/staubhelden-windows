@@ -392,7 +392,7 @@ static void bossLeiste(const Welt& w) {
     if (b.z == BZ::Zieht && b.art != BA::Knarz) return b.art == BA::Drache ? drLeiste(w) : b.art == BA::Staubkoenig ? stkLeiste(w) : tauLeiste(w);
     const float X = 380, Y = 44, B = 520, H = 24;
     float v = std::clamp(float(b.leben) / b.maxLeben, 0.f, 1.f);
-    viewText(b.art == BA::Knarz && w.knarz.innen ? "Rappel, der Wecker" : b.art == BA::DreiWinde && w.winde.zahl == 1 ? wiName(w) : w.bossWerte().name.c_str(), 640, 4, 34, {255, 238, 170, 255}, 1);
+    viewText(b.art == BA::Knarz && w.knarz.innen ? "Rappel, der Wecker" : b.art == BA::DreiWinde && w.winde.zahl == 1 ? wiName(w) : b.art == BA::Nimbus && w.nimbus.teil == NI_BAUCH ? "Der Urstaub" : w.bossWerte().name.c_str(), 640, 4, 34, {255, 238, 170, 255}, 1);
     DrawRectangleRounded({X - 5, Y - 5, B + 10, H + 10}, 1, 10, {40, 30, 62, 235});
     DrawRectangleRounded({X, Y, B, H}, 1, 10, {92, 76, 122, 255});
     auto balken = [&](float f, Color c) {
@@ -477,7 +477,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
         {"Opa Granit!", "Lockt die Faust ins Moos, dann den Arm hinauf", "Hatschi! Jetzt wackelt der Berg!",
          "Einer kitzelt den Daumen, die anderen klettern", "Endlich ist es still!"},
         {"Die drei Winde!", "Nur wenn alle drei zugleich müde sind, schlafen sie ein", "Der Sturm dreht sich!",
-         "Außen zieht jetzt der Wind im Kreis", "Pssst! Alle drei schlafen!"}};
+         "Außen zieht jetzt der Wind im Kreis", "Pssst! Alle drei schlafen!"},
+        {"Nimbus, der Himmelswal!", "Vor dem großen Hicks halten sich alle fest", "Der sitzt aber fest!",
+         "Jetzt kommen die Hickse schneller", "Der Pfropf ist draußen!"}};
     auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);
@@ -490,6 +492,8 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
             {
                 static const char* const WIE[WINDE][2] = {{"Husch!", "Haltet ihm einen Windsack hin"}, {"Pusta!", "Holt sie Luft, werft ihr ein Kissen in den Mund"}, {"Wirbel!", "Haltet sein Band zu zweit fest"}};
                 if (w.boss.art == BA::DreiWinde && w.winde.zahl == 1) gross(WIE[size_t(w.winde.wer[0])][0], WIE[size_t(w.winde.wer[0])][1], 210);
+                else if (w.boss.art == BA::Nimbus && w.nimbus.teil == NI_MAUL) gross("Er hat Durst!", "Holt er Luft, werft ihm Regenwolken ins Maul", 210);
+                else if (w.boss.art == BA::Nimbus && w.nimbus.teil == NI_BAUCH) gross("Der Urstaub!", "Deinen eigenen Schatten triffst du nicht: Tauscht!", 210);
                 else gross(t.da, t.wie, 210);
             }
             bLeiste = 1;
@@ -514,6 +518,8 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
             else if (w.boss.art == BA::Knochenritter && w.boss.phase > 1) gross("Jetzt ist er wütend!", "Leuchter und Kopf, beides hilft", 150);
             else if (w.boss.art == BA::Einsiedler && w.boss.phase > 1) gross("Er zieht noch einmal um!", "Ein Schiff! Der Anker sitzt locker", 150);
             else if (w.boss.art == BA::DreiWinde && w.boss.phase > 1) gross("Noch einmal, ihr drei!", "Husch rennt jetzt zweimal", 150);
+            else if (w.boss.art == BA::Nimbus && w.nimbus.teil == NI_MAUL) gross("Noch mehr Durst!", "Einen Schluck mehr als eben", 150);
+            else if (w.boss.art == BA::Nimbus && w.nimbus.teil == NI_BAUCH) gross("Die Schatten sind wieder da!", "Jetzt tauschen sie untereinander", 150);
             else gross(t.halb, t.halb2, 150);
             wackel = std::max(wackel, .5f);
             break;
@@ -522,7 +528,7 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
             wackel = 1;
             bannerZeit = 0;
             worte.clear();
-            gross(w.boss.art == BA::DreiWinde && w.winde.zahl == 1 ? "Gääähn! Aber die anderen pusten noch!" : t.frei, "", 170);
+            gross(w.boss.art == BA::DreiWinde && w.winde.zahl == 1 ? "Gääähn! Aber die anderen pusten noch!" : w.boss.art == BA::Nimbus && w.nimbus.teil ? w.nimbus.teil == NI_MAUL ? "Schluck! Hinein mit euch!" : "Huuuch! Der Schluckauf ist weg!" : t.frei, "", 170);
             plus(FA::Funke, e.pos, 1.5f, 11, 40, {255, 250, 220, 255});
             for (int i = 0; i < 4; i++) plus(FA::Ring, e.pos, .07f, 4.f + i * 3, 30 + i * 9.f, {255, 244, 190, 255});
             for (int k = 0; k < 3; k++) {

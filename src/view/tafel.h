@@ -11,6 +11,7 @@ int tafelNr(const Welt& w) {
     if (w.tauLaeuft()) return 120;
     if (w.bossKampf() && w.boss.art == BA::Schleimkoenig && w.krone.z != KZ::Sitzt) return 121;
     if (w.bossKampf() && w.boss.art == BA::DreiWinde && w.winde.zahl == 1) return 122 + w.winde.wer[0];
+    if (w.bossKampf() && w.boss.art == BA::Nimbus && w.nimbus.teil) return 124 + w.nimbus.teil;
     if (w.bossKampf()) return 80 + int(w.boss.art);
     if (w.spiel.art != SA::Keins) return int(w.spiel.art);
     return w.dunkel() ? 60 : w.fahnenZahl() ? 61 : w.amTor() ? 62 : 0;
@@ -394,7 +395,10 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"S", "Dich meint er? Lauf auf ein Moos und dann schnell weg"}, {"Y", "Die Faust steckt: Einer hält Y und kitzelt den Daumen"}, {"A", "Die anderen laufen den Arm hinauf und hauen oben auf den Staub"}}},
         {"Die drei Winde!",
          "Bringt alle drei zugleich zum Schlafen!",
-         {{"Y", "Husch in den Windsack locken, Wirbel zu zweit am Band festhalten"}, {"A", "Pusta ein Kissen in den Mund werfen"}, {"A", "Einer schläft: kitzelt ihn, sonst wacht er wieder auf"}}}};
+         {{"Y", "Husch in den Windsack locken, Wirbel zu zweit am Band festhalten"}, {"A", "Pusta ein Kissen in den Mund werfen"}, {"A", "Einer schläft: kitzelt ihn, sonst wacht er wieder auf"}}},
+        {"Luft anhalten!",
+         "Nimbus hat Schluckauf. Haltet ihn an!",
+         {{"Y", "Die Seile leuchten: Jeder hält sich an einem fest"}, {"B", "Kleine Hickse: über die Welle springen"}, {"A", "Der Pfropf ist locker: alle draufhauen!"}}}};
     static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
         {"Tauziehen!",
          "Zieht den Baumriesen um!",
@@ -410,7 +414,13 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"Y", "Ein Federkissen holen"}, {"A", "Saugt sie alles an: Kissen in den Mund werfen"}, {"A", "Hatschi! Jetzt alle draufhauen!"}}},
         {"Wirbel!",
          "Er dreht sich, bis allen schwindlig ist!",
-         {{"S", "Aus der roten Bahn laufen"}, {"Y", "Zu zweit sein Band festhalten"}, {"A", "Ist er aufgedreht: alle draufhauen!"}}}};
+         {{"S", "Aus der roten Bahn laufen"}, {"Y", "Zu zweit sein Band festhalten"}, {"A", "Ist er aufgedreht: alle draufhauen!"}}},
+        {"Trinken!",
+         "Ein großer Schluck hilft gegen Schluckauf!",
+         {{"Y", "Eine Regenwolke holen"}, {"A", "Er holt tief Luft: Wolke ins offene Maul werfen"}, {"S", "Dann schnell zur Seite: Gleich prustet er!"}}},
+        {"Erschrecken!",
+         "Der Urstaub macht euch nach!",
+         {{"S", "Den eigenen Schatten triffst du nicht: Tauscht!"}, {"A", "Haut auf die Schatten der anderen"}, {"A", "Alle weg? Jetzt auf den Urstaub!"}}}};
     const bool allein = w.spielerzahl() < 2;
     if (allein && nr == int(SA::Licht)) return &ALLEIN[0];
     if (allein && nr == int(SA::Schlacht)) return &ALLEIN[1];

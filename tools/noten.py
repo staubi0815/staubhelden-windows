@@ -169,6 +169,21 @@ S["strudel"]=st(8,
  ("celli",K,.26,-.3,"0.1.2.1.0.1.2.1.",dict(ab=43)),
  ("posaun",K,.28,.2,"x.......x..x....|x..x..x.....x...",dict(ab=46)),
  ("tromp",H,.28,-.2,"x..x..x...x.x...|x.x.x.x.....x.x.",dict(ab=60)),*KR)
+S["wal"]=st(8,
+ ("kick",I,.80,0,"x.....x.x.....x.|x.....x.x..x..x.",dict(f8="x...x...x.x.x.x.",still=True)),
+ ("snare",I,.46,.05,"....x.......x..o",dict(f4="....x.......x.xx",f8="x.xxx.xxx.xxxxxx")),
+ ("pauke",I,.40,0,"0.......0.0.....|0.......2...0...",dict(ab=38)),
+ ("rassel",I,.16,.4,"o.xoo.xoo.xoo.xo",dict(still=True)),
+ ("bass",I,.68,-.04,"0..0..0.5..5..0.|0..0..5.8..5..n.",dict(ab=28,bass=True,still=True)),
+ ("geigen",I,.20,-.3,"0.1.2.1.3.2.1.2.",dict(ab=57)),
+ ("horn",I,.22,.25,"x_______x_______",dict(ab=50,teile="BC")),
+ ("glockspl",I,.13,.4,"0...1...2...3...|4...3...2...1...",dict(ab=74,teile="B")),
+ ("hut",K,.20,.35,"xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."),
+ ("tomt",K,.32,-.2,"x..x..x.x..x..x.|x..x..x.x.x.x.x."),
+ ("chug",K,.28,.3,"g.ggg.gg..g.g.g.",dict(ab=38)),
+ ("celli",K,.27,-.3,"0.012.012.012.01",dict(ab=45)),
+ ("posaun",K,.28,.2,"x.......x..x....|x..x..x.x.......",dict(ab=46)),
+ ("tromp",H,.28,-.2,"x.xxx...x.......|x..x..x.x.xxx.x.",dict(ab=62)),*KR)
 S["himmel"]=st(8,
  ("kick",I,.74,0,"x...x...x...x...|x...x...x.x.x...",dict(f8="x...x...x.x.x.x.",still=True)),
  ("snare",I,.40,.05,"....x.......x..o",dict(f4="....x..o....x.xx",f8="x.xxx.x.x.xxxxxx")),
@@ -558,6 +573,11 @@ lied("auge",164,"strudel","fiedel glockspl","trompl-12 geigen","A A B A C B* A+2
 A=("d5 a5 f5 a5 d6 a5 f5 a5 | c6 a5 f5 a5 c6.2 -.2 | bb5 g5 d5 g5 bb5 d6 bb5 g5 | a5 e5 c#5 e5 a5.2 -.2 | d6 a5 f5 a5 d6 f6 d6 a5 | c6 g5 e5 g5 c6 e6 c6 g5 | bb5 d6 f6 d6 bb5 f5 bb5 d6 | c#6 a5 e5 g5 a5.2 -.2 |","Dm F Gm A7 Dm C Bb A7"),
 B=("a5.3 c6.3 f6.2 | e6.3 c6.3 g5.2 | d6.3 a5.3 f5.2 | bb5.4 d6.2 -.2 | a5.3 c6.3 f6.2 | g6.3 e6.3 c6.2 | bb5 d6 g6 d6 ~ bb5 d6.2 | c#6.3 e6.3 a5.2 |","F C Dm Bb F C Gm A7"),
 C=("f5 f5 - a5 ~ d6 a5.2 | e5 e5 - g5 ~ c6 g5.2 | d5 d5 - f5 ~ bb5 f5.2 | c#5 e5 a5 c#6 ~.2 -.2 | f6 d6 a5 f5 ~ a5 d6.2 | e6 c6 g5 e5 ~ g5 c6.2 | d6 bb5 g5 d5 ~ g5 bb5.2 | a5 c#6 e6 g6 e6.2 -.2 |","Dm C Bb A Dm C Gm A7")),eile=.06)
+# Nimbus: Jede Zeile fängt mit einem Hicks an, eine Oktave nach oben. Und der Refrain ist das Lied der Spieluhr aus Lichtental, ganz groß
+lied("nimbus",152,"wal","horn geigenl","trompl-12 geigen","A A B A C B A+2 B+2 B+2",dict(
+A=("a4 a5 - e5 ~ a5 c6.2 | e6.3 c6.3 a5.2 | f4 f5 - c5 ~ f5 a5.2 | d6.3 b5.3 g5.2 | a4 a5 - e5 ~ a5 c6.2 | g6.3 e6.3 c6.2 | f6 c6 a5 f5 ~ a5 c6.2 | b5.2 g#5.2 e5.2 -.2 |","Am Am F G Am C F E"),
+B=("c5.2 e5.2 g5.4 | c6.6 g5.2 | a5.2 f5.2 a5.4 | g5.6 -.2 | c5.2 e5.2 g5.4 | c6.4 e6.4 | d6.2 c6.2 a5.4 | c6.6 -.2 |","C C F C C C F C"),
+C=("d6.2 a5 f5 ~ a5 d6.2 | c6.2 a5 e5 ~ a5 c6.2 | b5.2 g#5 e5 ~ g#5 b5.2 | c6 a5 e5 a5 c6.2 -.2 | f6.2 d6 a5 ~ d6 f6.2 | e6.2 c6 a5 ~ c6 e6.2 | a5 c6 f6 c6 a5 f5 a5 c6 | b5 g#5 e5 b4 e5.2 -.2 |","Dm Am E Am Dm Am F E")),eile=.06)
 DR={"kick","snare","hut","hutauf","ride","crash","tomh","tomm","tomt","klatsch","stampf","rand","marsch","conga","djembe","bongo","glocke","rassel","klave","guiro","schlitz","rahmen","amboss","schellen"}
 for v in S.values():
     for q in v["spuren"]:
@@ -569,7 +589,7 @@ for v in S.values():
         if v is S["dorf"] and k==1.75: k=2.6
         if v is S["krimi"] and n in("gitarre","xylo"): k=3
         q[2]=round(q[2]*k,2)
-Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,jux=.9,bossritter=.88,strand=.92,glut=.92,wueste=.92,hoehle=.95,wolken=.92,donner=.9,hagel=.9,vogelzug=.92,auge=.9,lied=.62,glockenlied=.62,schlaflied=.8)
+Z=dict(dorf=1.0,weg=.93,nacht=1.12,apfel=.98,karren=.85,schleim=1.0,wald=1.02,fahnen=1.05,suche=.78,tor=.87,riese=.88,schnee=.95,burg=.95,arena=.87,boss=.84,bosskoenig=1.02,bossriese=.88,bossyeti=.95,turnier=.85,jux=.9,bossritter=.88,strand=.92,glut=.92,wueste=.92,hoehle=.95,wolken=.92,donner=.9,hagel=.9,vogelzug=.92,auge=.9,nimbus=.9,lied=.62,glockenlied=.62,schlaflied=.8)
 for n,v in L.items(): v["pegel"]=Z[n]
 for n in ("wander","pop"):
     for q in S[n]["spuren"]:

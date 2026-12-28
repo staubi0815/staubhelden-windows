@@ -2535,6 +2535,46 @@ static int wolkenBilder(const char* nr) {
         stelle({300, 3}), laufe(60, {}, false), zeige("w2-ende");
         return 0;
     }
+    if (!strcmp(nr, "W-6")) {  // Nimbus
+        const auto& b = w.boss;
+        auto spiele = [&](int takte, auto bis) {
+            for (auto& q : w.sp) q.computer = true;
+            for (int t = 0; t < takte && !bis(); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 4; i++)
+                    if (w.sp[size_t(i)].aktiv) ein[size_t(i)] = computerspieler(w, i, .95f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+                for (auto& q : w.sp) q.leben = q.maxLeben;
+            }
+            for (auto& q : w.sp) q.computer = false;
+        };
+        auto hin = [&](size_t k) {
+            stelle(p.kampf[k].f.mitte() + V2{-14.6f, 0}), w.kampfZahl = int(k), laufe(20, {}, false), zeige((std::string("w6-vor-") + std::to_string(k)).c_str());
+            stelle(p.kampf[k].f.mitte() + V2{0, 4}), w.kampfZahl = int(k);
+            spiele(500, [&] { return w.panzerDa(); });
+        };
+        stelle({4, 2}), laufe(60, {}, false), zeige("w6-start");
+        hin(1), laufe(20, {}, false), zeige("w6-ruecken");
+        spiele(1500, [&] { return w.niHolt() && b.t > 40; }), zeige("w6-holt");
+        spiele(1500, [&] { return w.niHolt() && w.niFest() == w.niStehen() && b.t > b.ansage - 12; }), zeige("w6-alle-fest");
+        spiele(1500, [&] { return w.niAn() == NI_REIHEN && b.t > b.ansage + 60; }), zeige("w6-schwall");
+        spiele(6000, [&] { return b.z == BZ::Wanken && b.t > 30; }), zeige("w6-pfropf-ko");
+        spiele(9000, [&] { return b.phase == 1 && w.niHolt() && b.t > 60; }), laufe(120, {}, false), zeige("w6-hicks");
+        hin(3), laufe(60, {}, false), zeige("w6-maul");
+        spiele(3000, [&] { return w.niSaugt() && b.t > 40 && (w.sp[0].zielt > 6 || w.sp[1].zielt > 6 || w.sp[2].zielt > 6 || w.sp[3].zielt > 6); }), zeige("w6-saugt");
+        spiele(3000, [&] { return w.niAn() == NI_HOLT && b.t > b.ansage + 8; }), zeige("w6-prustet");
+        spiele(3000, [&] { return w.niAn() == NI_REIHEN && b.t > b.ansage + 60; }), zeige("w6-boote");
+        spiele(9000, [&] { return b.z == BZ::Wanken && b.t > 40; }), zeige("w6-maul-ko");
+        spiele(9000, [&] { return b.z == BZ::Befreit && b.t > 30; }), zeige("w6-maul-frei");
+        stelle({203, 2}), w.kampfZahl = 4, laufe(90, {}, false), zeige("w6-schlund");
+        hin(4), laufe(30, {}, false), zeige("w6-schatten");
+        for (int n = 0; n < 3; n++) spiele(200, [&] { return false; }), zeige((std::string("w6-schatten-") + std::to_string(n)).c_str());
+        spiele(9000, [&] { return b.z == BZ::Wanken && b.t > 30; }), zeige("w6-urstaub-ko");
+        spiele(9000, [&] { return b.phase == 1 && w.nimbus.tausch > 9 * 60 - 30; }), zeige("w6-tausch");
+        spiele(9000, [&] { return b.z == BZ::Befreit && b.t > 25; }), zeige("w6-befreit");
+        stelle({316, 3}), w.kampfZahl = 5, laufe(200, {}, false), zeige("w6-ende");
+        return 0;
+    }
     if (!strcmp(nr, "W-5")) {  // die drei Winde
         auto spiele = [&](int takte, auto bis) {
             for (auto& q : w.sp) q.computer = true;
@@ -3674,7 +3714,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3", "W-4", "W-5"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3", "W-4", "W-5", "W-6"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3708,7 +3748,7 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWerfen) return werfenBilder();
-    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3") + wolkenBilder("W-4") + wolkenBilder("W-5");
+    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3") + wolkenBilder("W-4") + wolkenBilder("W-5") + wolkenBilder("W-6");
     if (!willFilm.empty()) return filmBilder(willFilm);
     if (!willAnsturm.empty()) return ansturmBilder(willAnsturm);
 #ifdef PRUEFSTAND

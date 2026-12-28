@@ -28,15 +28,16 @@ void Welt::windeStarten() {
     const V2 m = feldMitte(), h = feldHalb();
     if (wiKoerper(WI_HUSCH) >= 0) s.sack = {{{{m.x - h.x * .58f, m.z - h.z * .18f}}, {{m.x + h.x * .58f, m.z - h.z * .18f}}, {{m.x, m.z + h.z * .55f}}}};
     if (wiKoerper(WI_PUSTA) >= 0)
-        for (int k = 0; k < WI_KISSEN; k++) s.kissen[size_t(k)].z = 1, s.kissen[size_t(k)].t = 25 - 12 * k, s.kissen[size_t(k)].o = wiKissenOrt(k);
+        for (int k = 0; k < WINDE; k++) s.kissen[size_t(k)].z = 1, s.kissen[size_t(k)].t = 25 - 12 * k, s.kissen[size_t(k)].o = wiKissenOrt(k);
 }
 V2 Welt::wiHeim(int k) const {
     const float a = float(k) * 2.0944f + float(takt) * .0045f, f = winde.zahl == 1 ? .22f : .4f;
     return feldMitte() + V2{sinus(a) * feldHalb().x * f, kosinus(a) * feldHalb().z * f - .6f};
 }
 V2 Welt::wiKissenOrt(int k) const {
-    constexpr V2 O[WI_KISSEN] = {{-.34f, -.62f}, {.34f, -.62f}, {.55f, .5f}};
-    return feldMitte() + V2{O[k].x * feldHalb().x, O[k].z * feldHalb().z};
+    constexpr V2 O[2][WI_KISSEN] = {{{-.34f, -.62f}, {.34f, -.62f}, {.55f, .5f}}, {{-.72f, -.6f}, {-.72f, .6f}, {.02f, -.72f}, {.02f, .72f}}};
+    const int w = boss.art == BA::Nimbus;
+    return feldMitte() + V2{O[w][k].x * feldHalb().x, O[w][k].z * feldHalb().z};
 }
 int Welt::wiKoerper(int wind) const {
     for (int k = 0; k < winde.zahl; k++)
@@ -59,8 +60,8 @@ int Welt::wiHalten() const {  // so viele braucht es am Band
     for (auto& p : sp) n += p.aktiv && p.z != SZ::Blase;
     return std::clamp(n, 1, 2);
 }
-int Welt::wiTraegt(int i) const {
-    if (boss.art != BA::DreiWinde) return -1;
+int Welt::wiTraegt(int i) const {  // ein Federkissen, bei Nimbus eine Regenwolke
+    if (boss.art != BA::DreiWinde && !niDa(NI_MAUL)) return -1;
     for (int k = 0; k < WI_KISSEN; k++)
         if (winde.kissen[size_t(k)].z == 3 && winde.kissen[size_t(k)].wer == i) return k;
     return -1;
@@ -153,10 +154,12 @@ bool Welt::wiAussen(V2 p) const {
 }
 void Welt::kissenTakt() {
     auto& s = winde;
-    const int pk = wiKoerper(WI_PUSTA);
-    for (int n = 0; n < WI_KISSEN; n++) {
+    const bool ni = niDa(NI_MAUL);
+    const int pk = ni ? 0 : wiKoerper(WI_PUSTA);
+    if (pk < 0) return;
+    const bool offen = ni ? niSaugt() : wiSaugt();
+    for (int n = 0; n < (ni ? WI_KISSEN : WINDE); n++) {
         auto& q = s.kissen[size_t(n)];
-        if (pk < 0) continue;
         q.t++;
         if (q.z == 0 && q.t >= KISSEN_NEU) q.z = 1, q.t = 0, q.o = wiKissenOrt(n), melde(EA::WiKissen, q.o);
         else if (q.z == 1 && q.t >= 50) q.z = 2, q.t = 0;
@@ -167,14 +170,19 @@ void Welt::kissenTakt() {
         } else if (q.z == 4) {
             const auto& g = ge[size_t(boss.teil[size_t(pk)])];
             const V2 zu = g.pos - q.o;
-            if (wiSaugt() && laenge(zu) < 4.5f && punkt(zu, q.v) > 0) q.v = norm(q.v + norm(zu) * 1.1f) * laenge(q.v);  // sie zieht ja alles zu sich heran
+            if (offen && laenge(zu) < 4.5f && punkt(zu, q.v) > 0) q.v = norm(q.v + norm(zu) * 1.1f) * laenge(q.v);  // sie zieht ja alles zu sich heran
             const float f = float(q.t) / float(q.dauer);
             q.o = q.o + q.v * DT, q.h = 1.5f * (1 - f) + 3.2f * f * (1 - f);
             if (laenge(g.pos - q.o) < 1.f + g.dick && boss.z != BZ::Wanken) {
                 const int wer = q.wer;
                 const V2 o = q.o, r = norm(q.v);
                 q = {};
-                if (wiSaugt() && !wiMuede(pk)) {
+                if (ni && offen) {
+                    melde(EA::NiSchluck, g.pos, float(wer));
+                    gutschrift(wer, 8);
+                    panzerAb(ZS::Schluck, g.pos, wer);
+                    if (!panzerDa()) return;
+                } else if (!ni && offen && !wiMuede(pk)) {
                     melde(EA::WiHatschi, g.pos, float(wer));
                     bahnenWeg(gf, boss.teil[size_t(pk)]);
                     gutschrift(wer, 8);
@@ -196,6 +204,15 @@ void Welt::wiWirft(int i) {
 }
 
 // ---------- Die Helden ----------
+bool Welt::kissenNimmt(int i) {
+    for (auto& q : winde.kissen)
+        if (q.z == 2 && laenge(q.o - sp[size_t(i)].pos) < 1.35f) {
+            q.z = 3, q.wer = i, q.t = 0;
+            melde(EA::WiNimmt, q.o, float(i));
+            return true;
+        }
+    return false;
+}
 // Y halten: den Windsack aufhalten oder das Band festhalten. Y tippen: ein Kissen aufheben. Wahr: Mehr passiert nicht
 bool Welt::wiHeld(int i, const Eingabe& e, bool neuY) {
     auto& p = sp[size_t(i)];
@@ -210,13 +227,7 @@ bool Welt::wiHeld(int i, const Eingabe& e, bool neuY) {
     if (p.z != SZ::Frei || !drueckt || !panzerDa() || wiTraegt(i) >= 0) return los();
     if (neuY && blaseBei(i) >= 0) return los();  // einen Freund wecken geht vor
     const int hat = wiHaelt(i);
-    if (hat < 0 && neuY)
-        for (int k = 0; k < WI_KISSEN; k++)
-            if (auto& q = s.kissen[size_t(k)]; q.z == 2 && laenge(q.o - p.pos) < 1.35f) {
-                q.z = 3, q.wer = i, q.t = 0;
-                melde(EA::WiNimmt, q.o, float(i));
-                return true;
-            }
+    if (hat < 0 && neuY && kissenNimmt(i)) return true;
     auto fest = [&](V2 schau) {
         p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1, p.stemmt = 2, p.blick = norm(schau - p.pos + V2{0, .01f});
         return true;
