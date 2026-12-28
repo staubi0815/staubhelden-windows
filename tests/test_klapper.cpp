@@ -35,7 +35,7 @@ static int setze(Welt& x, Art a, V2 p) {
     return i;
 }
 struct Zaehler {
-    int e[1024] = {};
+    int e[2048] = {};
     int operator[](EA a) const { return e[int(a)]; }
 };
 template <class F>

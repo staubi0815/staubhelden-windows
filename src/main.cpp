@@ -3025,15 +3025,21 @@ static int smileyBilder() {
     rechne(w, 200);
     viewKamera(w, true);
     SmileyBild b;
-    b.art = int(SA::Kugel), b.dabei = {true};
-    const auto zeige = [&](const char* n, float zeit) { zweimal(n, [&] { viewRuhig = true, viewZeichne(w, {}, true), viewRuhig = false, viewSmiley(b, zeit); }); };
+    b.art = int(SA::Kugel), b.dabei = {true}, b.held = {0, 1, 2, 3};
+    const auto zeige = [&](const char* n, float zeit) { zweimal(n, [&] { viewSmiley(b, {}, zeit); }); };
+    const auto geh = [&](std::array<V2, 4> hin, int takte) {
+        for (int t = 0; t < takte; t++) {
+            std::array<V2, 4> weg{};
+            for (size_t i = 0; i < 4; i++)
+                if (laenge(hin[i] - b.ort[i]) > .2f) weg[i] = norm(hin[i] - b.ort[i]);
+            smileyTakt(b, weg, {}, 1 / 60.f);
+        }
+    };
     b.uebrig = .9f, zeige("smiley-1-anfang", .8f);
-    b.wahl[0] = 0, b.fertig[0] = true, b.uebrig = .6f, zeige("smiley-1-fertig", 3.1f);
-    b.dabei = {true, true, true, true}, b.fertig = {}, b.uebrig = .95f, b.wahl = {1, 1, 1, 1}, zeige("smiley-4-anfang", .5f);
-    b.wahl = {0, 0, 2, 1}, b.fertig = {true, false, true, false}, b.uebrig = .5f, zeige("smiley-4-mitte", 4);
-    b.wahl = {0, 0, 0, -1}, b.fertig = {true, true, true, true}, zeige("smiley-4-fertig", 5);
-    for (int& q : viewArt) q = 2;
-    b.art = 0, b.dabei = {true, true, false, false}, b.wahl = {2, 1, 1, 1}, b.fertig = {}, zeige("smiley-2-quer", 2);
+    geh({smKreis(0)}, 200), b.uebrig = .6f, zeige("smiley-1-fertig", 3.1f);
+    b = {}, b.dabei = {true, true, true, true}, b.held = {0, 1, 2, 3}, b.art = int(SA::Hof), zeige("smiley-4-anfang", .5f);
+    geh({smKreis(0) + V2{-.6f, 0}, smKreis(0) + V2{.7f, .4f}, smKreis(2), V2{0, 4}}, 68), b.uebrig = .5f, zeige("smiley-4-mitte", 4);
+    geh({smKreis(0) + V2{-.6f, 0}, smKreis(0) + V2{.7f, .4f}, smKreis(2), smKreis(1)}, 200), zeige("smiley-4-fertig", 5);
     return 0;
 }
 // Die drei Wege der Arena: Karten, Zahlen und alles, was jede dritte Stufe sichtbar macht
@@ -5057,31 +5063,38 @@ int main(int c, char** v) {
             if (smileyAb > 1.2 && !smileyFrage && !pause && !hilfe && !frage && !tafel && w.kampf < 0) {
                 smileyFrage = true, smileyAb = jetzt, smileyFertig = 0, smileyFrei = {}, smiley = {};
                 smiley.art = int(plan.kampf[size_t(smileyPlatz)].spiel);
-                for (int i = 0; i < 4; i++) smiley.dabei[size_t(i)] = platz[i].dabei && !platz[i].computer && !w.sp[i].computer;
+                for (int i = 0; i < 4; i++) smiley.dabei[size_t(i)] = platz[i].dabei && !platz[i].computer && !w.sp[i].computer, smiley.held[size_t(i)] = int(w.sp[i].held), smiley.waffe[size_t(i)] = std::max(0, w.sp[i].wahl);
                 aufnahme::merkeGefragt(rolle, PF_FASSUNG, aufnahme::spielVon(plan, smileyPlatz));
                 ton::spiel(ton::K::Frage);
             }
             if (smileyFrage && !pause) {
                 bool alle = true;
+                std::array<V2, 4> weg{};
+                std::array<bool, 4> sofort{};
+                const auto war = smiley.wahl;
+                const auto fest = smiley.fertig;
                 for (int i = 0; i < 4; i++) {
                     const size_t n = size_t(i);
-                    if (!smiley.dabei[n] || smiley.fertig[n]) continue;
-                    if (jetzt - smileyAb > .4 && !A(k[i]) && !B(k[i])) smileyFrei[n] = true;  // ein A aus dem Spiel zählt nicht
-                    const auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
-                    const auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
-                    const int neuW = std::clamp(smiley.wahl[n] + neu(i, re) - neu(i, li), 0, 2);
-                    if (neuW != smiley.wahl[n]) smiley.wahl[n] = neuW, smileyFrei[n] = true, ton::spiel(ton::K::Knopf, .6f);
-                    if (smileyFrei[n] && neu(i, A)) smiley.fertig[n] = true, ton::spiel(ton::K::Bereit, .7f);
-                    else if (smileyFrei[n] && neu(i, B)) smiley.fertig[n] = true, smiley.wahl[n] = -1, ton::spiel(ton::K::Knopf, .6f);
-                    alle &= smiley.fertig[n];
+                    if (!smiley.dabei[n]) continue;
+                    if (jetzt - smileyAb > .4 && !A(k[i])) smileyFrei[n] = true;  // ein A aus dem Spiel zählt nicht
+                    const int kr = k[n].spiel.kreuz;
+                    weg[n] = kr >= 0 ? V2{kr == 1 ? 1.f : kr == 3 ? -1.f : 0.f, kr == 2 ? 1.f : kr == 0 ? -1.f : 0.f} : k[n].spiel.weg;
+                    if (jetzt - smileyAb < .4) weg[n] = {};
+                    sofort[n] = smileyFrei[n] && neu(i, A);
+                }
+                smileyTakt(smiley, weg, sofort, float(dt));
+                for (size_t n = 0; n < 4; n++) {
+                    if (smiley.dabei[n] && smiley.wahl[n] != war[n] && smiley.wahl[n] >= 0) ton::spiel(ton::K::Knopf, .6f);
+                    if (smiley.fertig[n] && !fest[n]) ton::spiel(ton::K::Bereit, .7f);
+                    alle &= !smiley.dabei[n] || smiley.fertig[n];
                 }
                 smileyFertig = alle ? smileyFertig + dt : 0;
-                smiley.uebrig = float(1 - (jetzt - smileyAb) / 8);
+                smiley.uebrig = float(1 - (jetzt - smileyAb) / SM_ZEIT);
                 if (smileyFertig > .9 || smiley.uebrig <= 0) {
                     std::array<int, 4> r{};
-                    for (size_t n = 0; n < 4; n++) r[n] = smiley.fertig[n] && smiley.wahl[n] >= 0 ? smiley.wahl[n] + 1 : 0;
+                    for (size_t n = 0; n < 4; n++) r[n] = smiley.dabei[n] && smiley.wahl[n] >= 0 ? smiley.wahl[n] + 1 : 0;
                     band.steht(aufnahme::S_LAEUFT, jetzt), band.smiley(smileyPlatz, r);
-                    smileyFrage = false, smileyAb = -1;
+                    smileyFrage = false, smileyAb = -1, viewKamera(w, true);
                     for (int n = 0; n < 4; n++) w.sp[n].vorher = k[n].spiel;
                 }
             }
@@ -5223,15 +5236,15 @@ int main(int c, char** v) {
                 seiteAb = jetzt;
             } else if (!w.level && siegZeit > 1.5f && einer(A))  // nicht aus Versehen wegdrücken
                 zumMenue();
-            viewRuhig = pause || tafel || hilfe || frage || smileyFrage;
-            viewZeichne(w, e, true);
+            viewRuhig = pause || tafel || hilfe || frage;
+            if (!smileyFrage || pause) viewZeichne(w, e, true);  // die Bewertung hat ihre eigene Bühne
             viewRuhig = false;
             if (pause) {
                 if (tauscht) viewKammer(kammer, e, float(jetzt));
                 else viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt), tauschGeht());
             }
             if (pause) frageAb = jetzt, smileyAb += smileyFrage ? dt : 0;
-            if (smileyFrage && !pause) viewSmiley(smiley, float(jetzt - smileyAb));
+            if (smileyFrage && !pause) viewSmiley(smiley, e, float(jetzt - smileyAb));
             if (frage && !pause) viewFrage(float(jetzt - frageAb));
             if (tafel && !pause) viewTafel(w, tafel, float(jetzt - tafelAb));
             if (hilfe) {

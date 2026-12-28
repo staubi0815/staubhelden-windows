@@ -175,10 +175,10 @@ void Welt::haufen(int i, bool halten) {
     p.z = SZ::Frei, p.t = 0, p.schutz = std::max(p.schutz, 14), p.abwehrPause = abwehrZeit(i);
     melde(EA::KnSpringt, p.pos, r, El::Kein, {schelm ? 1.f : 0.f, float(i)});
 }
-// Einmal je Kampfplatz, nicht auf Hardcore: Statt in der Blase landet er auf einem Haufen und steht wieder auf
+// Einmal je Kampfplatz, auf Schwer einmal je Level, auf Hardcore nie: Statt in der Blase landet er auf einem Haufen und steht wieder auf
 bool Welt::klapperFaellt(int i) {
     auto& p = sp[i];
-    if (p.held != Held::Klapper || hart() || p.wiederAuf == kampfZahl + 1 || (kampf < 0 && level)) return false;
+    if (p.held != Held::Klapper || hart() || p.wiederAuf == kampfZahl + 1 || (stufe == Stufe::Schwer && level && p.wiederAuf) || (kampf < 0 && level)) return false;
     p.wiederAuf = kampfZahl + 1;
     p.leben = 1, p.z = SZ::Haufen, p.t = p.ladung = 0, p.voll = true, p.schutz = 2, p.schub = {};
     lastFaellt(i);

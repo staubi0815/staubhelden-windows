@@ -668,7 +668,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         return e;
     }
     if (gefahr && zf < k) {
-        if (ritter) {
+        if (ritter && !p.schildAus) {
             e.abwehr = true;
             e.weg = norm(von - p.pos) * .3f;
             e.angriff = dicht >= 1 && p.z == SZ::Schild && p.t > 24 && w.takt % 8 < 4;

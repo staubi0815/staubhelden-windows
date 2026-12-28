@@ -167,13 +167,20 @@ extern int viewZahlen;         // Schadenszahlen: 0 nie, 1 in der Arena, 2 immer
 extern bool viewZeichenGross;  // Zeichen über den Helden immer groß
 std::string viewLesbar(const std::string& t);  // lässt weg, was die Schrift nicht kann
 void viewNeu(float halten);       // „Alles neu anfangen?“ halten: 0 bis 1, so voll ist der Balken
-struct SmileyBild {  // „Wie war das?“ nach einem Minispiel oder Boss
+struct SmileyBild {  // „Wie war das?“ nach einem Minispiel oder Boss: Jeder läuft mit seinem Helden in den Kreis, der passt
     int art = 0;  // SA, 0: ein Boss
-    std::array<bool, 4> dabei{}, fertig{};
-    std::array<int, 4> wahl{1, 1, 1, 1};  // 0 lacht, 1 geht so, 2 traurig, -1: hat übersprungen
-    float uebrig = 1;                     // so viel Zeit ist noch, 1 bis 0
+    std::array<bool, 4> dabei{}, fertig{}, laeuft{};
+    std::array<int, 4> wahl{-1, -1, -1, -1};  // 0 lacht, 1 geht so, 2 traurig, -1: steht in keinem
+    std::array<int, 4> held{}, waffe{};
+    std::array<sim::V2, 4> ort{sim::V2{-3.6f, 3.9f}, {-1.2f, 4.4f}, {1.2f, 4.4f}, {3.6f, 3.9f}}, blick{sim::V2{0, 1}, {0, 1}, {0, 1}, {0, 1}};
+    std::array<float, 4> steht{};  // so lange schon im Kreis, ab SM_STEHT zählt es
+    float uebrig = 1;              // so viel Zeit ist noch, 1 bis 0
 };
-void viewSmiley(const SmileyBild& b, float zeit);
+constexpr float SM_STEHT = 1.3f, SM_WEIT = 2, SM_Z = 1, SM_ZEIT = 20;
+inline sim::V2 smKreis(int k) { return {float(k - 1) * 6.2f, SM_Z}; }
+// Ein Bild lang laufen. wahl: 0 bis 2, wenn einer gerade neu in einem Kreis steht, sofort: A gedrückt
+void smileyTakt(SmileyBild& b, const std::array<sim::V2, 4>& weg, const std::array<bool, 4>& sofort, float dt);
+void viewSmiley(const SmileyBild& b, const Einstellung& e, float zeit);
 void viewNurErster(float an);     // Schild „Hier wählt nur der erste Controller“, an: 0 bis 1
 void viewFrage(float zeit);       // Glühwürmchen bieten Hilfe an
 int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Minispiel, Aufgabe oder Boss, 0: nichts
