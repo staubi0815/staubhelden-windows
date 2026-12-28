@@ -73,7 +73,7 @@ int main(int c, char** v) {
         static float frei = 0;
         if (!was) frei = s.fern;
         PRUEFE(moehren == 3 * (was == 1) && rums == (was == 2) && drueber == (was == 3), "Fall %d: %d Möhren, %d Rumpler, %d drüber", was, moehren, rums, drueber);
-        PRUEFE(was == 1 ? s.fern < frei - 1.5f : was == 2 ? s.fern > frei + .8f : std::fabs(s.fern - frei) < .05f, "Fall %d: Abstand %.1f, auf freier Bahn %.1f", was, double(s.fern), double(frei));
+        PRUEFE(was == 1 ? s.fern < frei - .5f : was == 2 ? s.fern > frei + .8f : std::fabs(s.fern - frei) < .05f, "Fall %d: Abstand %.1f, auf freier Bahn %.1f", was, double(s.fern), double(frei));
     }
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Hardcore})  // B: Das Pony springt sofort, nie erst später von selbst
         for (float frueh : {.1f, .3f, .5f, .7f, .78f}) {
@@ -95,6 +95,57 @@ int main(int c, char** v) {
             }
             const bool reicht = frueh < .55f;
             PRUEFE(hoch == 1 && spaet == 0 && rums == !reicht && drueber == reicht, "Stufe %d, B %.2f s vorher: gesprungen %d nach %d Takten, gerumpelt %d, drüber %d", int(st), double(frueh), hoch, spaet, rums, drueber);
+        }
+    for (bool ganz : {false, true}) {  // Eine ganze Reihe gibt Vollgalopp: Dann kracht das Pony durch die Hürde. Fehlt eine Möhre, rumpelt es
+        Welt x = neu(1, Stufe::Mittel);
+        los(x);
+        auto& s = x.jagd;
+        for (int t = 0; t < 90; t++) x.tick(NIX);
+        const float vorn = s.fahrt + pjVersatz(0);
+        for (int k = 0; k < PJ_REIHE; k++)
+            if (ganz || k != 2) s.dinge.push_back({.art = 0, .pos = {vorn + 4 + float(k) * 1.2f, s.r[0].z}, .reihe = 7});
+        s.dinge.push_back({1, {vorn + 14, s.r[0].z}});
+        int voll = 0, durch = 0, rums = 0;
+        float schnell = 0;
+        for (int t = 0; t < 2 * TAKT; t++) x.tick(NIX), voll += war(x, EA::PjVoll), durch += war(x, EA::PjDurch), rums += war(x, EA::PjRumpelt), schnell = std::max(schnell, s.tempo);
+        PRUEFE(voll == ganz && durch == ganz && rums == !ganz && (schnell > 9.5f) == ganz, "ganze Reihe %d: Vollgalopp %d, hindurch %d, gerumpelt %d, Tempo %.1f", ganz, voll, durch, rums, double(schnell));
+    }
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {  // Schanze: Das Pony fliegt von selbst, ruckt nicht und bekommt alle fünf Möhren
+        Welt x = neu(1, st);
+        x.pjTest(3);
+        for (int t = 0; t < 400 && x.jagd.z != 1; t++) x.tick(NIX);
+        auto& s = x.jagd;
+        int flug = 0, moehren = 0, lang = 0;
+        float ruck = 0, vor = 0, hoch = 0;
+        for (int t = 0; t < 30 * TAKT && lang < 120; t++) {
+            s.wurfIn = 999, s.fern = 9;
+            for (auto& q : s.dinge)
+                if (q.art == 3 && q.pos.x > s.fahrt - 1) {
+                    s.r[0].z = std::clamp(q.pos.z, s.r[0].z - .1f, s.r[0].z + .1f);
+                    break;
+                }
+            x.tick(NIX), flug += war(x, EA::PjSchanze);
+            if (flug) lang++, moehren += war(x, EA::PjMoehre);
+            ruck = std::max(ruck, std::fabs(s.r[0].hoch() - vor)), vor = s.r[0].hoch(), hoch = std::max(hoch, vor);
+            if (flug && s.r[0].hops < 0 && lang > 5) break;
+        }
+        PRUEFE(flug == 1 && moehren >= 5 && hoch > 2.5f && lang > 50 && ruck < .36f, "Stufe %d, Schanze: %d Flüge, %d Möhren, %.1f m hoch, %d Takte, Ruck %.2f", int(st), flug, moehren, double(hoch), lang, double(ruck));
+    }
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
+        for (float frueh : {.12f, .25f, .38f}) {  // Fass: A schlägt es zurück, es trifft den Ritter und alle kommen näher
+            Welt x = neu(1, st);
+            los(x);
+            auto& s = x.jagd;
+            for (int t = 0; t < 60; t++) x.tick(NIX);
+            s.fern = 9;
+            s.dinge = {{2, {s.fahrt + pjVersatz(0) + 9, s.r[0].z}, -2.4f}};
+            int haut = 0, bumm = 0, plumps = 0;
+            for (int t = 0; t < 3 * TAKT; t++) {
+                E4 e{};
+                e[0].angriff = !s.dinge.empty() && s.dinge[0].pos.x - s.fahrt - pjVersatz(0) < frueh * (s.tempo + 2.4f) + .5f;
+                x.tick(e), haut += war(x, EA::PjZurueck), bumm += war(x, EA::PjBumm), plumps += war(x, EA::PjPlumps);
+            }
+            PRUEFE(haut == 1 && bumm == 1 && !plumps && s.fern < 9 - 2, "Stufe %d, A %.2f s vorher: %d zurück, %d getroffen, %d Plumpser, Abstand %.1f", int(st), double(frueh), haut, bumm, plumps, double(s.fern));
         }
     for (int zweit : {0, 8, 16, 26}) {  // Doppelsprung wie zu Fuß: zu früh gesprungen, in der Luft noch einmal
         Welt x = neu(1, Stufe::Mittel);

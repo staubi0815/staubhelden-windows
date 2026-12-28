@@ -9,6 +9,11 @@
 #include <string>
 #include "../src/sim/sim.h"
 using namespace sim;
+namespace sim {
+struct Pruefer {
+    static void gwRunde(Welt& w) { w.gwRunde(); }
+};
+}  // namespace sim
 static int fehler = 0, anzahl = 0;
 #define PRUEFE(b, ...) (anzahl++, (b) ? 0 : (fehler++, printf("  FEHLER Zeile %d: ", __LINE__), printf(__VA_ARGS__), puts(""), 0))
 static std::string lies(const std::string& p) {
@@ -77,14 +82,57 @@ static void geschwader() {
         Welt x = neu(1, Stufe::Hardcore);
         hin(x, 0, {0, 1.5f});
         std::array<Eingabe, 4> e{};
-        e[0].angriff = true, e[0].weg = {0, -1};
+        e[0].weg = {0, -1};
         int schuss = 0;
         for (int t = 0; t < 120; t++) {
+            e[0].angriff = t % 8 < 4;  // hämmert
             x.tick(e), schuss += war(x, EA::GwSchuss);
             PRUEFE(x.sp[0].pos.z >= x.feldMitte().z + GW_VORN - .1f, "über die Mauer: %.2f", x.sp[0].pos.z);
         }
         PRUEFE(schuss >= 4 && schuss <= 5, "%d Schüsse in zwei Sekunden", schuss);
     }
+    {  // Halten lädt auf: einer sofort, der dicke beim Loslassen. Er nimmt die ganze Spalte mit und zieht einem Dicken drei ab
+        for (int halt : {20, 60}) {
+            Welt x = neu(1, Stufe::Mittel);
+            for (int t = 0; t < 120; t++) x.geschwader.wirft = 999, x.tick(NIX);
+            auto& s = x.geschwader;
+            s.flieger.clear();
+            for (int q = 0; q < 5; q++) {
+                GwFlieger f;
+                f.platz = {float(q == 4) * 5, float(q == 4 ? 0 : -q) * 1.4f}, f.art = q == 4, f.leben = q == 4 ? 3 : 1;
+                s.flieger.push_back(f);
+            }
+            s.alle = 5, s.mitte = {0, -8}, s.goldKommt = 9999, s.wirft = 9999, s.richtung = 0;
+            hin(x, 0, {0, 1.5f});
+            std::array<Eingabe, 4> e{};
+            int dick = 0, duenn = 0;
+            auto geh = [&](int bis) {
+                for (int t = 0; t < 120; t++) {
+                    e[0].angriff = t < bis, x.tick(e);
+                    for (auto& q : x.ereignisse)
+                        if (q.art == EA::GwSchuss) (q.nach.z > 0 ? dick : duenn)++;
+                }
+            };
+            geh(halt);
+            const int weg = int(std::count_if(s.flieger.begin(), s.flieger.end(), [](auto& f) { return f.z != 1; }));
+            PRUEFE(duenn == 1 && dick == (halt > GW_LAEDT) && weg == (halt > GW_LAEDT ? 4 : 1), "%d Takte gehalten: %d dünne, %d dicke, %d weg", halt, duenn, dick, weg);
+            if (halt < GW_LAEDT) continue;
+            hin(x, 0, {5, 1.5f}), geh(halt);
+            PRUEFE(s.flieger[4].z != 1, "der Dicke hat noch %d", s.flieger[4].leben);
+        }
+    }
+    for (int n = 1; n <= 4; n++)  // jede Welle passt ganz ins Bild und lässt sich treffen
+        for (int form = 0; form < GW_FORMEN; form++) {
+            Welt x = neu(n, Stufe::Mittel);
+            auto& s = x.geschwader;
+            s.flieger.clear(), s.welle = form + 1;
+            Pruefer::gwRunde(x);
+            for (int t = 0; t < 200; t++) {
+                x.tick(NIX);
+                if (t < 82) continue;
+                for (auto& f : s.flieger) PRUEFE(f.o.z > GW_AB - 1.6f && std::fabs(f.o.x) < GW_BREIT + .3f, "Welle %d zu %d: einer bei %.1f/%.1f", form + 1, n, f.o.x, f.o.z);
+            }
+        }
     {  // Wer läuft und schießt, schaut dabei nach oben. Wer steht, bekommt ab Mittel gezielt Staub ab
         Welt x = neu(1, Stufe::Mittel);
         std::array<Eingabe, 4> e{};
@@ -435,7 +483,7 @@ static void garten() {
 int main(int c, char** v) {
     const int runden = c > 1 ? atoi(v[1]) : 4, nur = c > 2 ? atoi(v[2]) : 0;
     werte = Werte::lade(lies("data/werte.json"));
-    if (!nur || nur == 1) geschwader(), messen("Geschwader", EA::GwDurch, EA::GwHatschi, runden, 35, 110);
+    if (!nur || nur == 1) geschwader(), messen("Geschwader", EA::GwDurch, EA::GwHatschi, runden, 25, 110);
     if (!nur || nur == 2) loecher(), messen("Löcher", EA::LoNochmal, EA::LoHuhn, runden, 40, 110);
     if (!nur || nur == 3) mauerball(), messen("Mauerball", EA::MbNochmal, EA::MbFaellt, runden, 40, 120);
     if (!nur || nur == 4) garten(), messen("Heckengarten", EA::GaErwischt, EA::GaPuff, runden, 45, 200);

@@ -6,7 +6,6 @@ static float hlLicht(const Welt& w, int k) {  // 0 aus, 1 an. In den letzten zwe
     const int t = w.brueckeRest(k);
     return t <= 0 ? 0 : t < 120 ? .45f + .4f * (sinf(t * (.35f + (120 - t) * .004f)) > 0) : 1;
 }
-static float hlDeck(const Welt& w, int i) { return w.nass[size_t(i)] ? .28f + .06f * sinf(w.takt * .15f) - .9f * std::max(0.f, 1 - float(w.nass[size_t(i)]) / 9) : 0; }  // sitzt auf Olli
 static void hlOlli(V2 p, float y, float dreh, float gr, float T, float quer = 0) {
     auto& l = stelle(T_HL_OLLI, p, y, dreh + .07f * sinf(T * .09f), gr);
     l.form[0] = 1 + .02f * sinf(T * .13f), l.form[3] = .05f * sinf(T * .07f) + quer;
@@ -74,13 +73,6 @@ static void hlBild(const Welt& w) {
     if (gkInnen(w)) return pgBild(w);
     hlKristalle(w), hlSteine(w);
     const float T = w.takt;
-    for (int i = 0; i < MAX_SPIELER; i++) {  // Olli trägt jeden heim, der hineinplumpst
-        const auto& p = w.sp[size_t(i)];
-        const V2 hin = w.sicher[size_t(i)] - p.pos;
-        if (p.aktiv && w.nass[size_t(i)]) hlOlli(p.pos, -.12f - .9f * std::max(0.f, 1 - float(w.nass[size_t(i)]) / 9) + .04f * sinf(T * .15f), laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0, 1.25f, T);
-        const int seit = w.takt - moSpuck[size_t(i)].seit;
-        if (seit >= 0 && seit < 60) hlOlli(moSpuck[size_t(i)].pos, -.12f - 1.1f * stGlatt(std::max(0.f, float(seit - 26) / 34)), moSpuck[size_t(i)].dreh, 1.25f, T);
-    }
     buAussen(w), pgBild(w), gbBild(w), psBild(w), grSzene(w);
 }
 static void hlBoden(const Welt& w) {
@@ -160,10 +152,7 @@ static void hlZeichen(const Welt& w) {
         const Vector2 m = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
         const Vector2 o{std::clamp(m.x, 90.f, 1190.f), std::clamp(m.y - 20, 190.f, 560.f)};
         const float hops = 4 * sinf(w.takt * .2f);
-        if (w.nass[size_t(i)]) {
-            viewText("Festhalten!", o.x, o.y, 28, HLSEE, 1);
-            continue;
-        }
+        if (w.fort(i)) continue;
         bool klebt = false, fliegt = false;
         for (auto& g : w.ge) {
             if (!g.lebt || g.art != Art::Schwarm || g.starr > 0 || entsteht(g)) continue;
@@ -190,12 +179,6 @@ static bool hlEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3), k = int(e.wert);
     switch (e.art) {
-        case EA::TeichSpuckt: {
-            const V2 hin = e.nach - o;
-            moSpuck[size_t(i)] = {w.takt, laenge(hin) > .3f ? atan2f(hin.x, hin.z) : 0, o};
-            ringsum(FA::Funke, o, .3f, 8, .4f, 24, HLSEE, .07f, .07f), sagtEinmal("Hopp, raus mit dir!", o, {255, 214, 210, 255});
-            return true;
-        }
         case EA::TeichPlumps: ringsum(FA::Funke, o, .2f, 14, .45f, 26, HLSEE, .07f, .1f), plus(FA::Ring, o, .07f, 2.2f, 26, HLSEE), sagtEinmal("Plumps!", o, SPF[i]); return true;
         case EA::BlattWackelt: case EA::BlattTaucht: case EA::BlattHoch: return true;  // die Lichtsteine sagen das mit ihrem Licht
         case EA::Klingt: {

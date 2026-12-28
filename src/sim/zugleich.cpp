@@ -286,7 +286,7 @@ bool Welt::zgSpiel() {
                 }
                 melde(EA::ZgPurzelt, p.pos, float(i));
                 const V2 o = lavaO(i);
-                hopsen(i, lavaOrt(zgFrei({std::max(1.f, o.x - 7), o.z}, .6f)), 46);
+                auftauchen(i, lavaOrt(zgFrei({std::max(1.f, o.x - 7), o.z}, .6f)), false);
             }
         }
         if (t > ZG_HOLT + 40) s.niest = 0;

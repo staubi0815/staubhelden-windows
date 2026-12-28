@@ -218,7 +218,6 @@ static float flHoch(const Welt& w) {  // so hoch schwimmt das Floß. Nach zu vie
     const auto& s = w.floss;
     return .04f + .035f * sinf(w.takt * .05f) + (w.flLaeuft() ? s.hoch - (s.sinkt ? .8f * std::max(0.f, float(s.sinkt - 30) / 80) : 0) : 0);
 }
-static bool plNass(const Welt& w, int i) { return w.plLaeuft() && w.planken.faellt[size_t(i)] > 0; }
 static float strandDeck(const Welt& w, int i) {  // so viel höher stehen die Helden
     if (w.flLaeuft() && w.spiel.t > 0) return flHoch(w) + .13f - .075f * w.floss.neigt * (w.sp[size_t(i)].pos.z - w.flOrt(w.floss.o).z);
     return w.plLaeuft() ? plDeckHoch[i] : 0;
@@ -284,6 +283,10 @@ static void strandBild(const Welt& w) {
             for (float teil : {-.5f, .5f}) {  // aus zwei Stücken, sonst werden die Bretter zu breit
                 auto& l = stelle(T_PLANKE, o + V2{teil * q.halb.x, 0}, y, 0, 1, knarrt, {255, 120, 90, 255}, q.last > .6f && !q.weg ? .25f + .2f * sinf(T * .4f) : 0);
                 l.form[0] = q.halb.x * 1.02f, l.form[2] = q.halb.z * 2, l.form[3] = q.treibt ? .02f * sinf(T * .04f + float(k)) : 0;
+            }
+            for (float ende : {-1.f, 1.f}) {  // vorn und hinten ein dunkler Balken quer: Dort ist Schluss
+                auto& l = stelle(T_PLANKE, o + V2{ende * (q.halb.x - .13f), 0}, y + .05f, 0, 1, knarrt, {104, 60, 40, 255}, .62f);
+                l.form[0] = .26f, l.form[2] = q.halb.z * 2.04f, l.form[3] = 0;
             }
             if (!q.treibt && !q.sinkt)  // Diese stehen fest: ein Pfosten an jeder Ecke
                 for (float u : {-1.f, 1.f})
@@ -357,23 +360,6 @@ static void strandBoden(const Welt& w) {
                     const Color c = mitA({255, 255, 255, 255}, .75f * std::min(1.f, wie * 4) * std::min(1.f, (f.b.z - z) * .8f));
                     for (float q : {-1.f, 1.f}) viereck({x, z + .5f}, {x, z + .22f}, {x + q * .5f, z - .24f}, {x + q * .5f, z + .04f}, .05f, c);
                 }
-    if (w.plLaeuft()) {  // heller Rand um jede Planke. Fliegt einer darüber, leuchtet sie
-        const auto& s = w.planken;
-        auto rahmen = [&](V2 a, V2 b, float y, float d, Color c) {
-            viereck({a.x, a.z}, {b.x, a.z}, {b.x, a.z + d}, {a.x, a.z + d}, y, c), viereck({a.x, b.z - d}, {b.x, b.z - d}, {b.x, b.z}, {a.x, b.z}, y, c);
-            viereck({a.x, a.z}, {a.x + d, a.z}, {a.x + d, b.z}, {a.x, b.z}, y, c), viereck({b.x - d, a.z}, {b.x, a.z}, {b.x, b.z}, {b.x - d, b.z}, y, c);
-        };
-        std::array<int, 4> unter{-1, -1, -1, -1};
-        for (int i = 0; i < 4; i++)
-            if (w.sp[size_t(i)].aktiv && w.sp[size_t(i)].z == SZ::Luft && !s.faellt[size_t(i)]) unter[size_t(i)] = w.plAuf(w.plO(i), .35f);
-        for (size_t k = 0; k < s.p.size(); k++) {
-            const auto& q = s.p[k];
-            if (q.weg || !imBlick(w.plOrt(q.o), 32)) continue;
-            const bool hell = std::find(unter.begin(), unter.end(), int(k)) != unter.end();
-            const Color c = q.last > .6f ? Color{255, 90, 80, 255} : hell ? GOLDGELB : Color{255, 250, 232, 255};
-            rahmen(w.plOrt(q.o - q.halb), w.plOrt(q.o + q.halb), .245f - .19f * q.last, hell ? .2f : .12f, c);
-        }
-    }
     if (const int platz = flPlatz(w); platz >= 0 && w.flLaeuft()) {
         const auto& s = w.floss;
         for (auto& d : s.dinge) {
@@ -469,7 +455,7 @@ static bool strandZeile(const Welt& w) {
         viewText(s.fertig                       ? "Alle drüben!"
                  : w.wellenPause > 0            ? "Plankenhüpfen"
                  : da && da < alle              ? TextFormat("%d von %d sind drüben. Wartet auf die anderen!", da, alle)
-                 : w.spiel.runde == 1           ? viele ? "An der Kante bleibt ihr stehen. Mit B hinüber!" : "An der Kante bleibst du stehen. Mit B hinüber!"
+                 : w.spiel.runde == 1           ? viele ? "Mit B von Planke zu Planke. Fallt nicht von der Kante!" : "Mit B von Planke zu Planke. Fall nicht von der Kante!"
                  : w.spiel.runde == 2           ? viele ? "Diese Planken treiben: Wartet, bis eine vor euch liegt!" : "Diese Planken treiben: Warte, bis eine vor dir liegt!"
                  : w.spiel.runde == 3           ? viele ? "Die Walzen rollen euch zurück: Lauft dagegen an!" : "Die Walzen rollen dich zurück: Lauf dagegen an!"
                                                 : viele ? "Diese Planken sinken: Bleibt nicht lange stehen!" : "Diese Planken sinken: Bleib nicht lange stehen!",
@@ -521,9 +507,6 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::PlPlatsch:
             platsch(1.2f), sagtEinmal(e.nach.x > 0 ? "Wir holen dich!" : "Platsch!", o, NASS);
-            return true;
-        case EA::PlDa:
-            plus(FA::Ring, o, .3f, 1.4f, 16, SPF[i]);
             return true;
         case EA::PlMuschel:
             ringsum(FA::Stern, o, .8f, 6, .4f, 30, GOLDGELB, .06f, .07f), sagtEinmal(e.nach.x >= e.nach.z ? "Alle Muscheln!" : "Muschel!", o, GOLDGELB);

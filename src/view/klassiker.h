@@ -51,9 +51,11 @@ static void gwBild(const Welt& w) {
         const float y = .5f + p.y - .25f * niest;
         stelle(T_AB_BOGEN, o, y - .5f, PI, .62f);
         stelle(T_AB_ARME, o + V2{0, -.68f}, y + .1f, PI, .62f, 0, SPF[i], .75f).form[2] = 1.5f - .8f * kick;
-        if (!niest && s.ruht[size_t(i)] < 8) stelle(T_AB_BOLZEN, o + V2{0, -.45f}, y + .2f, PI, .6f, 0, SPF[i], .3f);
+        const float laedt = std::clamp(float(s.laedt[size_t(i)] - 6) / (GW_LAEDT - 6), 0.f, 1.f), puls = laedt >= 1 ? 1 + .1f * sinf(T * .4f) : 1;
+        if (!niest && s.ruht[size_t(i)] < 8) stelle(T_AB_BOLZEN, o + V2{0, -.45f - .35f * laedt}, y + .2f, PI, (.6f + .9f * laedt) * puls, 0, laedt >= 1 ? GOLDGELB : SPF[i], .3f + .3f * laedt);
+        if (!niest && laedt > 0) leuchte(o + V2{0, -1}, 2.2f * laedt * puls, .9f * laedt);
     }
-    for (auto& b : s.bolzen) stelle(T_AB_BOLZEN, m + b.o, GW_HOCH, PI - atan2f(b.quer, .3f), 1.15f, 0, s.dreier > 0 ? GOLDGELB : SPF[b.wer], .45f);
+    for (auto& b : s.bolzen) stelle(T_AB_BOLZEN, m + b.o, GW_HOCH, PI - atan2f(b.quer, .3f), b.voll ? 2.3f : 1.15f, 0, s.dreier > 0 || b.voll ? GOLDGELB : SPF[b.wer], .45f);
     int nr = 0;
     for (auto& f : s.flieger) {
         nr++;
@@ -67,10 +69,11 @@ static void gwBild(const Welt& w) {
         }
         if (f.z != 1) continue;
         const float wackelt = f.wirft ? .12f * sinf(T * 1.1f) : 0, trifft = s.t - f.seit < 8 ? .7f : 0;
+        const int bunt = s.form == 2 || s.form == 5 ? (f.gruppe > 1 ? 1 : 2) : s.form == 3 ? (f.gruppe > 0 ? 1 : 2) : s.form == 4 ? 1 + int(-f.platz.z / 1.5f) % 2 : (nr / 5) % 3;
         if (!f.art)
-            gwKlein(o + V2{wackelt, 0}, GW_HOCH + hopst, 1.05f + (f.wirft ? .12f : 0), 0, schlag, -.75f, w.spiel.runde == 3 ? GW_BUNT[f.platz.z > 3 ? 1 : 2] : GW_BUNT[(nr / 5) % 3], w.spiel.runde == 3 ? .3f : (nr / 5) % 3 ? .3f : 0.f);
+            gwKlein(o + V2{wackelt, 0}, GW_HOCH + hopst, 1.05f + (f.wirft ? .12f : 0), 0, schlag, -.75f, GW_BUNT[bunt], bunt ? .3f : 0.f);
         else {
-            const float gr = f.art == 2 ? 3.7f : 2.3f;
+            const float gr = f.art == 2 ? 3.3f : 2.3f;
             flatterlingLage(o + V2{wackelt, 0}, GW_HOCH + hopst, 0, schlag, -.75f, {trifft > 0 ? WHITE : Color{190, 150, 232, 255}, trifft > 0 ? trifft : .38f}, gr);
             if (f.art == 2) stelle(T_KRONE, o + V2{wackelt, -1.15f}, GW_HOCH + .9f + hopst, 0, .8f, -.5f);
         }
@@ -116,21 +119,19 @@ static void gwTakt(const Welt& w) {
 static void gwZeichen(const Welt& w) {
     const auto& s = w.geschwader;
     if (!w.gwLaeuft() || w.wellenPause > 0 || s.pause || (bannerZeit > 0 && bannerOben)) return;
-    if (!s.fertig) viewText(TextFormat("Runde %d von 3", w.spiel.runde), 150, 18, 26, GOLDGELB, 1);  // kein Balken: Dort oben sind die Flieger
+    if (!s.fertig) viewText(w.frist() ? TextFormat("Welle %d", s.welle) : TextFormat("Welle %d von 3", s.welle), 150, 18, 26, GOLDGELB, 1);  // kein Balken: Dort oben sind die Flieger
 }
 static void gwZeile(const Welt& w) {
     const auto& s = w.geschwader;
-    const bool viele = w.spielerzahl() > 1, niest = std::any_of(s.niest.begin(), s.niest.end(), [](int n) { return n > 0; });
+    const bool niest = std::any_of(s.niest.begin(), s.niest.end(), [](int n) { return n > 0; });
     const bool dick = std::any_of(s.flieger.begin(), s.flieger.end(), [](auto& f) { return f.z == 1 && f.art == 1; });
     viewText(s.fertig           ? "Der Himmel ist wieder klar!"
              : s.goldDa         ? "Da oben! Trefft den Goldenen!"
              : s.dreier > 0     ? "Dreierschuss!"
              : s.nah            ? "Schnell, sie sind gleich an der Mauer!"
              : niest            ? "Hatschi! Weicht dem Staub aus"
-             : dick             ? viele ? "Zielt zusammen auf die Dicken!" : "Triff die Dicken dreimal, dann platzen sie!"
-             : w.spiel.runde > 2 ? "Schießt durch die Ringe auf den Anführer!"
-             : viele            ? "Lauft und schießt nach oben! A halten"
-                                : "Lauf und schieß nach oben! A halten",
+             : dick || s.form == 2 ? "A halten und loslassen: Der dicke Schuss fliegt durch!"
+                                   : "A: schießen   A halten: dicker Schuss",
              640, 8, 30, WHITE, 1);
 }
 static bool gwEreignis(const Welt& w, const Ereignis& e) {
@@ -139,7 +140,8 @@ static bool gwEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::GwSchuss:
             gwKick[i] = 0;
-            plus(FA::Ring, o + V2{0, -1.5f}, GW_HOCH, .7f, 8, SPF[i]);
+            plus(FA::Ring, o + V2{0, -1.5f}, GW_HOCH, e.nach.z > 0 ? 1.7f : .7f, e.nach.z > 0 ? 16.f : 8.f, e.nach.z > 0 ? GOLDGELB : SPF[i]);
+            if (e.nach.z > 0) ringsum(FA::Funke, o + V2{0, -1.5f}, GW_HOCH, 8, .5f, 20, GOLDGELB, .1f, .05f), wackel = std::max(wackel, .15f);
             break;
         case EA::GwTrifft:
             ringsum(FA::Staub, o, GW_HOCH, e.nach.x > .5f ? 9 : 6, e.nach.x > .5f ? .9f : .7f, 26, {206, 180, 246, 255}, .08f, .04f);
@@ -162,15 +164,16 @@ static bool gwEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::GwDurch:
             snprintf(banner, 64, "Sie sind an der Mauer!");
-            snprintf(banner2, 64, "Diese Runde noch einmal, etwas ruhiger");
+            snprintf(banner2, 64, "Diese Welle noch einmal, etwas ruhiger");
             bannerZeit = 130, bannerOben = true;
             break;
-        case EA::GwRunde:
-            snprintf(banner, 64, "Runde %d!", int(e.wert));
-            snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Zwei Treffer kurz nacheinander, dann platzen die Dicken" : w.spielerzahl() > 1 ? "Der Anführer kommt mit drei Ringen" : "Der Anführer kommt mit zwei Ringen");
-            if (e.wert < 2.5f && w.spielerzahl() == 1) snprintf(banner2, 64, "Dicke brauchen drei Treffer");
-            bannerZeit = 120, bannerOben = true;
+        case EA::GwRunde: {
+            static const char* const NEU[GW_FORMEN] = {"In geraden Reihen", "Ein Pfeil, vorn die Dicken", "Der Anführer in seinen Ringen", "Zwei Schwärme", "Lauter Schlangen", "Der Anführer mit Leibwache"};
+            snprintf(banner, 64, "Welle %d!", int(e.nach.x));
+            snprintf(banner2, 64, "%s", NEU[size_t(std::clamp(int(e.wert), 0, GW_FORMEN - 1))]);
+            bannerZeit = 80, bannerOben = true;
             break;
+        }
         case EA::GwGold:
             ringsum(FA::Stern, o, GW_HOCH + .4f, 14, .5f, 40, GOLDGELB, .12f, .1f), jubelnAlle(w);
             melden("Dreierschuss für alle!", GOLDGELB, 100);
@@ -253,7 +256,7 @@ static void loZeichen(const Welt& w) {
     if (!w.loLaeuft() || w.wellenPause > 0 || s.pause || (bannerZeit > 0 && bannerOben)) return;
     balkenOben(s.fertig ? 1 : loBalken, GOLDGELB);
     if (s.fertig) return;
-    viewText(TextFormat("Runde %d von 3", w.spiel.runde), 640, 104, 24, GOLDGELB, 1);
+    viewText(rundenText(w, "Runde", 3), 640, 104, 24, GOLDGELB, 1);
     if (const int z = w.loZeit(); z > 0 && z - s.uhr < 15 * TAKT) uhrOben(z - s.uhr);
 }
 static void loZeile(const Welt& w) {
@@ -297,7 +300,7 @@ static bool loEreignis(const Welt& w, const Ereignis& e) {
             sagtEinmal("Ätsch!", o, {216, 196, 255, 255});
             break;
         case EA::LoRunde:
-            snprintf(banner, 64, "Runde %d!", int(e.wert));
+            snprintf(banner, 64, "Runde %d!", w.frist() ? w.rundeNr() : int(e.wert));
             snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Achtung, das Huhn nicht hauen!" : w.spielerzahl() > 1 ? "Die Dicken haut ihr am besten zu zweit" : "Die Dicken brauchen drei Schläge");
             bannerZeit = 110, bannerOben = true;
             break;
@@ -383,7 +386,7 @@ static void mbZeichen(const Welt& w) {
     if (!w.mbLaeuft() || w.wellenPause > 0 || s.pause || (bannerZeit > 0 && bannerOben)) return;
     balkenOben(1 - float(w.mbSteine()) / float(std::max(1, s.alle)), GOLDGELB);
     if (s.fertig) return;
-    viewText(TextFormat("Runde %d von 3", w.spiel.runde), 640, 104, 24, GOLDGELB, 1);
+    viewText(rundenText(w, "Runde", 3), 640, 104, 24, GOLDGELB, 1);
     if (s.vorrat > 20) return;  // auf Leicht gibt es immer neue
     const float B = s.vorrat * 32.f, X = 1238 - B;
     DrawRectangleRounded({X - 14, 60, B + 22, 40}, .5f, 8, {40, 30, 62, 215});
@@ -439,7 +442,7 @@ static bool mbEreignis(const Welt& w, const Ereignis& e) {
             bannerZeit = 120, bannerOben = true;
             break;
         case EA::MbRunde:
-            snprintf(banner, 64, "Runde %d!", int(e.wert));
+            snprintf(banner, 64, "Runde %d!", w.frist() ? w.rundeNr() : int(e.wert));
             snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Steine mit Eisen brauchen zwei Treffer" : "Die letzte Mauer!");
             bannerZeit = 110, bannerOben = true;
             break;

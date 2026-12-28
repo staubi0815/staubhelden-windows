@@ -9,7 +9,7 @@ namespace {
 constexpr float GEHT = 4.4f, RENNT = 6.6f, TEDDY = 3.4f, REGT_SICH = .45f, BREMST = .87f, BREMST_RENNT = .905f;
 constexpr int GLEICH[STUFEN] = {74, 62, 54, 48}, GNADE[STUFEN] = {34, 27, 22, 18};
 constexpr int CHRR_AB[STUFEN] = {170, 145, 120, 100}, CHRR_BIS[STUFEN] = {260, 235, 210, 190}, STILL_AB[STUFEN] = {70, 70, 74, 78}, STILL_BIS[STUFEN] = {100, 112, 124, 136};
-constexpr int JE_HELD[STUFEN] = {1, 2, 2, 3}, PUSTET = 44, HEIM = 46, RUHT = 10 * TAKT;
+constexpr int JE_HELD[STUFEN] = {1, 2, 2, 3}, PUSTET = 44, HEIM = WEG_DAUER - WEG_SINKT, RUHT = 10 * TAKT;
 }  // namespace
 bool Welt::psLaeuft() const { return spiel.art == SA::Pst && kampf >= 0 && !gewonnen; }
 int Welt::psSoll() const {
@@ -149,7 +149,7 @@ bool Welt::psHeld(int i, const Eingabe& e) {
     if (s.weg[n] > 0) {
         const float ganz = s.heim[n] ? HEIM : PUSTET, u = 1 - float(--s.weg[n]) / ganz;
         p.pos.x = m.x + s.von[n] + (s.nach[n] - s.von[n]) * u * (2 - u);
-        p.y = s.heim[n] ? 5 * u * (1 - u) : 0;
+        p.y = 0;
         if (s.heim[n]) {  // jeder landet auf seiner Bahn, sonst stehen sie aufeinander
             int nr = 0;
             for (int k = 0; k < i; k++) nr += sp[size_t(k)].aktiv;
@@ -157,7 +157,10 @@ bool Welt::psHeld(int i, const Eingabe& e) {
         }
         p.blick = {1, 0};
         s.ruht[n] = 0;
-        if (!s.weg[n]) p.y = 0, s.heim[n] = false;
+        if (!s.weg[n]) {
+            if (s.heim[n]) p.schutz = WEG_BLINKT, melde(EA::WiederDa, p.pos, float(i));
+            s.heim[n] = false;
+        }
         return true;
     }
     const float l = std::min(1.f, laenge(e.weg));

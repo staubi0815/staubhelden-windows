@@ -1,7 +1,7 @@
 // 5-2 „Schatztauchen": Mit einer Glaskugel auf dem Kopf am Meeresgrund. Alles schwebt und gleitet nach, B ist ein kräftiger Schwimmstoß.
 // Die Luft ist knapp: Aus Löchern im Sand steigen dicke Blasen, wer eine berührt, atmet auf. Mit A stupst man sie weiter, am liebsten zu
-// dem Freund mit der wenigsten Luft. Wer nah beieinander schwimmt, teilt sich die Luft. Ohne Luft treibt man als Blase zum Korb, ein Freund
-// oder eine Luftblase holt einen sofort zurück. Schätze liegen in Muscheln, die auf- und zugehen. Weh tut hier nichts.
+// dem Freund mit der wenigsten Luft. Wer nah beieinander schwimmt, teilt sich die Luft. Ohne Luft sitzt man in einer Blase fest, ein Freund
+// oder eine Luftblase holt einen sofort zurück, sonst taucht man nach einer Weile am Korb wieder auf. Schätze liegen in Muscheln, die auf- und zugehen. Weh tut hier nichts.
 // Alle Orte von der Mitte des Platzes aus, dort hängt der Korb
 #include <algorithm>
 #include <cmath>
@@ -82,19 +82,19 @@ void Welt::taHeld(int i, const Eingabe& e, bool neuA, bool neuStoss) {
     const size_t n = size_t(i);
     auto& v = s.v[n];
     p.z = SZ::Frei, p.y = p.vy = 0, p.luft = 0, p.t = 0, p.ladung = 0, p.rennt = p.voll = p.schlag = false, p.schub = {};
+    if (hopsHeld(i)) return;  // taucht gerade am Korb wieder auf
     s.seit[n]++, s.stoss[n] = std::max(0, s.stoss[n] - 1), s.stupst[n] = std::max(0, s.stupst[n] - 1);
     if (s.fertig || s.pause || wellenPause > 0) {
         v = v * .92f, p.pos = p.pos + v * DT, p.laeuft = false;
         imFeld(p.pos, .6f);
         return;
     }
-    if (s.schlapp[n]) {  // als Blase zum Korb
+    if (s.schlapp[n]) {  // er wartet, wo er ist: Man zieht niemanden durchs Bild
         s.schlapp[n]++;
-        const V2 hin = taOrt(V2{kosinus(i * 1.6f + .8f), sinus(i * 1.6f + .8f)} * (KORB + .9f)) - p.pos;
-        v = v * .9f + norm(hin) * (laenge(hin) > .3f ? .26f : 0.f);
+        v = v * .9f;
         p.pos = p.pos + v * DT, p.laeuft = false;
         imFeld(p.pos, .6f);
-        if (s.schlapp[n] > HOLT && laenge(hin) < 1.2f) taAtmet(i, .6f, -1);
+        if (s.schlapp[n] > HOLT) v = {}, taAtmet(i, .6f, -1), auftauchen(i, taOrt(V2{kosinus(i * 1.6f + .8f), sinus(i * 1.6f + .8f)} * (KORB + .9f)), false);
         return;
     }
     const int last = s.traegt[n];

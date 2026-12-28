@@ -33,7 +33,6 @@ static float glDeck(const Welt& w, int i) {
     if (w.dfLaeuft()) return dfDeck(w, i);
     if (fdLaeuft(w)) return fdDeck(w, i);
     if (w.eiLaeuft() || w.frLaeuft()) return w.hopsBogen(i);
-    if (w.fuLaeuft()) return w.fuBogen(i);
     if (!lrFaehrt(w) || w.loren.ein) return 0;
     const auto& l = w.loren.lore[size_t(i)];
     if (l.raus && l.mit < 0) return 0;
@@ -275,11 +274,6 @@ static void glTakt(const Welt& w) {
                 if (zf() < .55f) plus(FA::Funke, o, .1f, .3f + .3f * zf(), 34, k ? LAVA : LAVAHELL, {.02f + .03f * zf(), .07f + .06f * zf(), 0});
                 else if (w.takt % 3 == 0) plus(FA::Staub, o, .3f, .7f + .5f * zf(), 46, mitA({150, 124, 136, 255}, .55f), {.005f, .05f, 0}, zf() * 360);
             }
-        for (int i = 0; i < 4; i++)
-            if (s.fliegt[size_t(i)] && w.takt % 2 == 0) {  // heißer Po
-                const V2 o = w.sp[size_t(i)].pos;
-                plus(FA::Staub, o, .5f + w.fuBogen(i), .5f, 30, ASCHE, {0, .01f, 0}, zf() * 360), plus(FA::Funke, o, .5f + w.fuBogen(i), .3f, 18, LAVA, {-.02f, .01f, 0});
-            }
     }
     const float war = lrVorher;
     lrVorher = w.loren.fahrt;
@@ -459,9 +453,6 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
         case EA::FuHeiss:
             ringsum(FA::Funke, o, .3f, 14, .5f, 30, LAVA, .09f, .14f), plus(FA::Ring, o, .1f, 1.6f, 18, LAVAHELL);
             sagtEinmal(e.art == EA::FuHeiss ? "Heißer Po!" : "Hoppla!", o, LAVA), wackel = std::max(wackel, .15f);
-            return true;
-        case EA::FuLandet:
-            ringsum(FA::Staub, o, .15f, 8, .6f, 24, ASCHE, .06f, .02f);
             return true;
         case EA::FuStein:
             return true;

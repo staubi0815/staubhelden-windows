@@ -105,7 +105,7 @@ static bool dsEreignis(const Welt& w, const Ereignis& e) {
             }
             break;
         case EA::DsRunde:
-            snprintf(banner, 64, "Runde %d!", int(e.wert));
+            snprintf(banner, 64, "Runde %d!", w.frist() ? w.rundeNr() : int(e.wert));
             snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Innen und außen drehen sich gegeneinander" : "Jetzt wechselt sie auch noch die Richtung");
             bannerZeit = 110, bannerOben = true;
             break;
