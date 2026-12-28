@@ -2543,12 +2543,8 @@ def strand():
     bau('steg', [kasten((-.75 + .5 * k, .0, 0), (.235, .06, .5), H2 if k % 2 else (202, 152, 100)) for k in range(4)] + [kasten((-.75 + .5 * k, .065, v * .32), (.03, .008, .03), H3) for k in range(4) for v in (-1, 1)])
     bau('steg_pfosten', [ast((0, -.7, 0), (0, .62, 0), .13, .115, H3, 8), scheibe(.62, .07, .14, .12, H2, WE, 8), scheibe(.36, .1, .15, .15, (236, 214, 170), None, 8)])
     bau('steg_tau', [ast((-1 + .5 * k, .42 - .16 * (1 - (abs(k - 2) / 2) ** 2), 0), (-.5 + .5 * k, .42 - .16 * (1 - (abs(k - 1) / 2) ** 2), 0), .04, .04, (236, 214, 170), 5) for k in range(4)])
-    # Planke, Maße 1 × 1 (wird gestreckt), Oberseite bei y 0; Fass liegt entlang z, Achse im Nullpunkt, Länge 1
+    # Planke, Maße 1 × 1 (wird gestreckt), Oberseite bei y 0
     bau('planke', [kasten((-.375 + .25 * k, -.09, 0), (.118, .09, .5 - .02 * (k % 2)), (H2, (222, 176, 122), (202, 152, 100), H2)[k]) for k in range(4)] + [kasten((0, .012, v * .33), (.49, .014, .035), H3) for v in (-1, 1)])
-    bau('treibfass', [([np.array((p[1], p[2], p[0])) for p in P], [np.array((n[1], n[2], n[0])) for n in N], C) for P, N, C in [scheibe(-.5, .5, .82, 1.0, H1, H2, 16, 0), scheibe(0, .5, 1.0, .82, H1, H2, 16, 0)] + [scheibe(a, .06, 1.03 - abs(a + .03) * .36, 1.03 - abs(a + .03) * .36, GD, None, 16, 0) for a in (-.36, .3)] + [kasten((0, math.cos(q * .7854) * .985, math.sin(q * .7854) * .985), (.3, .05, .05), WE if q % 2 else (236, 92, 92)) for q in range(8)]])
-    # Fliegender Fisch, Blick nach +z, Flügel ausgebreitet
-    FB, FH = (92, 168, 236), (170, 220, 255)
-    bau('flugfisch', [ei((0, 0, 0), (.24, .26, .46), FB, 12), ei((0, -.08, .04), (.19, .19, .4), (240, 250, 255), 10), ei((0, .06, -.56), (.05, .26, .16), FH, 7)] + [ei((v * .42, .08, -.02), (.34, .03, .2), FH, 8) for v in (-1, 1)] + augen(.15, .08, .33, .1) + mund(-.06, .44, .08, 'offen'))
     # Floß, 7 × 4,8 m, Deck bei y .12: Stämme quer, Taue, Fähnchen am Mast, Kiste. Nullpunkt in der Mitte auf dem Wasser
     L = [([np.array((p[0], p[1], p[2])) for p in P], N, C) for k in range(12) for P, N, C in [ast((-3.2 + .582 * k, -.12, -2.22 - .12 * (k % 2)), (-3.2 + .582 * k, -.12, 2.22 + .12 * (k % 2)), .3, .3, (H1, H2, (196, 146, 98))[k % 3], 9)]]
     L += [kasten((0, .1, v * 1.75), (3.45, .06, .14), H3) for v in (-1, 1)] + [kasten((0, .13, v * 1.75), (.08, .06, .17), SH) for v in ()] + [ei((-3.2 + .582 * k, .13, v * 1.75), (.13, .07, .19), (240, 220, 176), 6) for k in range(12) for v in (-1, 1)]
