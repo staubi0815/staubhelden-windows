@@ -76,6 +76,8 @@ enum class Art : uint8_t {
     Maulwurf,    // Karrenmaulwurf: schiebt eine Schubkarre voll Steine, rennt geradeaus und kippt um
     Igel,        // Kristalligel: schießt seine Stacheln ab, danach ist er nackt
     Spinne,      // Ballonspinne: schwebt am Faden, sinkt herab und wickelt ein. Aus der Luft oder mit einem Schuss plumpst sie auf den Rücken
+    Kugelblitz,  // schwebt, springt einen Helden an und gleich zum Nächsten. Hiebe schubsen ihn nur, am Ableiter entlädt er sich
+    Hagelritter,  // Panzer aus Eis. Nur ein zurückgeschlagenes Hagelkorn knackt ihn, danach friert er wieder zu
     Haufen,
     Baum,
     Berg,  // Staubberg der Riesenparade, nur ein Riese stampft ihn platt
@@ -84,11 +86,11 @@ enum class Art : uint8_t {
     Teil,
     Wurzel
 };
-constexpr int ARTEN = 38;                      // davon sind so viele echte Gegner mit eigenen Werten
+constexpr int ARTEN = 40;                      // davon sind so viele echte Gegner mit eigenen Werten
 using Schar = std::array<int, ARTEN>;          // Zahl je Gegnerart
 extern const char* const GEGNER_NAMEN[ARTEN];  // so heißen sie in den Daten
 inline bool steht(Art a) { return a >= Art::Haufen && a <= Art::Wagen; }    // Ziel für Schläge, aber kein Gegner
-inline bool schwer(Art a) { return a == Art::Krieger || a == Art::Kipp || a == Art::Golem || a == Art::Troll || a == Art::Magus || a == Art::Kessel || a == Art::Kroko || a == Art::Knoten || a >= Art::Teil; }  // lässt sich kaum schieben und unterbrechen
+inline bool schwer(Art a) { return a == Art::Krieger || a == Art::Kipp || a == Art::Golem || a == Art::Troll || a == Art::Magus || a == Art::Kessel || a == Art::Kroko || a == Art::Knoten || a == Art::Hagelritter || a >= Art::Teil; }  // lässt sich kaum schieben und unterbrechen
 inline bool riesig(Art a) { return a >= Art::Golem && a <= Art::Schatz; }  // von Haus aus groß oder besonders
 inline bool kugelt(Art a) { return a == Art::Pustepilz || a == Art::Lunte; }  // ein Schlag schießt ihn davon
 enum class Stufe : uint8_t { Leicht, Mittel, Schwer, Hardcore };
@@ -1567,7 +1569,8 @@ struct Kampfplatz {
 // Welt 8, moor.cpp
 enum class Gold : uint8_t { Schuhe, Handschuhe, Ruestung, Helm, Waffe };  // Lohn der fünf Wolken, in ihrer Reihenfolge
 constexpr int GOLDTEILE = 5;
-constexpr float GOLD_SCHNELLER = 1.04f;
+constexpr float GOLD_SCHNELLER = 1.04f, GOLD_WECKT = 1.2f;
+constexpr int GOLD_HERZ = 1;          // die Rüstung: ein halbes Herz mehr
 constexpr int FEDERN = 5;            // wolke.cpp: so viele Fehler verzeiht eine Wolke
 constexpr float WIND_HOCH = 3.4f;   // so hoch trägt der Aufwind
 struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
@@ -1733,6 +1736,47 @@ struct Herde {
 // W-1, wolke.cpp: drei Wolken an einem Balken. kipp: -1 ganz links unten, 1 ganz rechts unten
 constexpr float WA_R = 1.35f, WA_GERADE = .3f;
 constexpr int WA_SCHWUNG = 3;
+// W-2, donner.cpp: drei Schläge zählen, beim vierten kracht es
+constexpr int DO_SCHLAG = 30, DO_LANG = 4 * DO_SCHLAG;
+struct Blitzfeld {
+    V2 pos;
+    float r = 1.7f;
+    int wann = 0;  // 0 jedes Mal, 1 und 2 im Wechsel
+};
+constexpr float KE_WEIT = 3.4f;  // so weit reicht eine Hand
+constexpr int KE_LAMPEN = 3;
+struct Kette {
+    std::array<bool, MAX_SPIELER> haelt{};
+    int drin = 0, lampen = 0;  // drin: wer von der Wolke aus angeschlossen ist, als Bits
+    bool zu = false;           // bis zum Tor geschlossen
+};
+// W-3, hagel.cpp: Was die Burg wirft, werfen wir zurück
+struct Hagelturm {
+    V2 pos;
+    int haelt = 2;      // so viele Treffer
+    bool uebt = false;  // der alte am Anfang: wirft langsam und schubst nur
+};
+struct TurmLage {
+    int heil = 2, bebt = 0;
+    V2 wo;  // hierhin zielt er
+};
+enum { HK_LADEN, HK_ZIELEN, HK_FEUERN };
+constexpr int HT_SAGT = 58, HT_FEST = 14;  // so lange zielt ein Turm. HT_FEST: so lange vor dem Wurf wandert die Linie nicht mehr
+constexpr int HK_TREFFER = 3, HK_FLUG = 26, HR_OFFEN = 420, HR_GLITZERT = 120;
+constexpr float HK_LUKEN = 4.2f, HK_GENAU = .2f, HK_NAH = 1.25f;  // so weit liegen die Luken auseinander, und so genau muss es sein (1 = eine Luke weiter)
+struct HagelKorn {
+    bool lebt = false;
+    V2 pos;
+    int t = 0;
+};
+struct Hagelkanone {
+    int t = 0, treffer = 0, auf = -1, aufT = 0, ruhe = 0, letzt = -1;  // auf: diese Luke ist offen
+    int schuss = -1, wer = -1, half = -1, wurf = 0, wen = 0;            // schuss: so lange fliegt das Korn schon
+    float zeigt = 0, hoch = 0, nach = 0;                                // zeigt: -1 obere Luke, 1 untere. hoch: 1, solange einer das Rohr hält
+    bool geladen = false;
+    std::array<bool, MAX_SPIELER> traegt{}, haelt{}, druck{};
+    std::array<HagelKorn, 6> korn{};
+};
 struct Waage {
     std::array<int, 3> wer{-1, -1, -1};
     float kipp = 0, seite = 1, stoss = 0;
@@ -1767,6 +1811,10 @@ struct Pst {
 struct ZweiPlan {
     int art = 0;  // 0 schweres Tor, beide halten Y. 1 Sonnenplatten, beide stehen darauf. 2 Freundeswurf: griff[0] Handabdruck vor dem Graben, griff[1] Kurbel dahinter, ort Mitte der Brücke. 3 Schlangenkorb: griffe Flöten davor und dahinter, ort der Korb
     V2 griff[2], ort;
+    // 12 Zugbrücke: griffe die beiden Tortürme, ort Mitte der Brücke
+    // 11 Hagelkanone: griff[0] die Kanone, griff[1] die mittlere Luke, ort Mitte der Mauer, die als Brücke herunterfällt
+    // 10 Blitzkette: griffe und dritte die drei Plätze der Gewitterwolke, tor die Lampen, ort Mitte der Notenbrücke
+    V2 dritte, tor;
     // 9 Wolkenwaage: griffe die linke und die rechte Wolke, dazwischen die mittlere, ort Mitte der Wolkenbrücke dahinter
     // 8 Decke: griffe die beiden Zipfel, ort der eisige Atem dahinter
     // 7 Fracht: griff[0] hier steht die Lore, griff[1] vor dem Felsen, ort der Fels
@@ -2167,6 +2215,9 @@ struct LevelPlan {
         int alle = 270, lang = 105, ab = 0;
     };
     std::vector<Boe> boe;
+    std::vector<Blitzfeld> blitz;
+    std::vector<V2> ableiter;
+    std::vector<Hagelturm> tuerme;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
     std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
@@ -2325,6 +2376,7 @@ struct Spieler {
     int echoArt = 0;                          // Tamo: welches Totem da nachklingt
     bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
     int gold = 0;                             // goldene Rüstung aus den Wolken: je Teil ein Bit, siehe Gold
+    int goldHerz = 0;                         // so viel davon steckt schon in maxLeben
     int huelleZeit = 0, freundZeit = 0;
     int zeiger = 0;
     bool gewaehlt = false;
@@ -2442,6 +2494,7 @@ bool krokoFest(const Gegner& g);  // Maul zu: Jetzt kann es einer zuhalten
 float krokoHaelt(const Gegner& g);
 bool knotenFest(const Gegner& g);
 float knotenHaelt(const Gegner& g);
+inline bool imPanzer(const Gegner& g) { return g.art == Art::Hagelritter && g.hilfe <= 0; }
 inline bool nebelFest(const Gegner& g) { return g.zahl >= NEBEL_FEST; }
 inline bool nurLuft(const Gegner& g) { return g.lebt && g.trug && g.art != Art::Magus; }                // Trugbild der Wüste
 inline bool unten(const Gegner& g) {  // Buddler oder Ameisenlöwe ist unter dem Sand
@@ -2465,6 +2518,8 @@ struct Geschoss {
     bool klinge = false;                 // Runas Schwertwelle, geht durch alle hindurch
     bool extra = false;  // Klapper: ein geliehener Arm vom dritten Schlag, der eigene bleibt dran
     bool gold = false;                   // dicke Zauberkugel, jeder Schlag schickt sie zurück
+    bool korn = false;                   // W-3: Hagelkorn, jeder Schlag dreht es um
+    int kornNach = -1;                   // dann fliegt es zu diesem Gegner, ab 100 zu diesem Turm
     El el = El::Kein;
     uint64_t getroffen = 0;
     bool heim = false, greift = false;  // Knochenarm: auf dem Rückweg, holt jemanden heran
@@ -2515,6 +2570,8 @@ struct Gefahr {
     bool schnee = false;          // ein Schneeball, fliegt von nach hierher
     bool zapfen = false;          // ein Eiszapfen fällt herunter
     bool tinte = false;           // ein Klecks vom Kraken, fliegt von nach hierher
+    bool hagel = false;           // W-3: ein Hagelkorn aus der Burg, fliegt von nach hierher und bleibt liegen
+    bool blitz = false;           // W-2: Blitzfeld, füllt sich in drei Schlägen
     bool haelt = false;           // Wurzeln: tut nicht weh, hält aber fest
     bool zeigt = false;           // nur die Fläche am Boden, den Schaden macht etwas anderes
     bool stern = false;           // Arena: eine Sternschnuppe fällt vom Himmel
@@ -3199,6 +3256,12 @@ enum class EA : uint16_t {
     BuRunde, BuGraebt, BuWeg, BuFund, BuKlonk, BuWackelt, BuRums, BuPlatt, BuStampft, BuBricht, BuHopp, BuLandet, BuHolt, BuFertig,  // Buddelschacht. nach.x = Höhe. Weg: wert = Farbe, nach.z = wie viele. Stampft: nach.z = wie viele zugleich, 0 = noch zu wenige Edelsteine
     PilzHuepf,  // wert = Held, nach = {1 mit B, welcher Pilz}
     WaageLos, WaageHopp, WaageFalsch, WaageSchwung, WaageKippt,  // Los: wert = Seite, sonst Held. Schwung: nach.x = der wievielte
+    DonnerTick, BlitzSchlag,  // Tick: wert = der wievielte Schlag, 1 bis 4. Schlag: wert = Radius
+    KbKnistert, KbFliegt, KbEntlaedt, KbLaedt,  // wert = Gegner. Knistert: nach = Ansage, der wievielte Sprung. Entlaedt: pos = Ableiter
+    HagelSagt, HagelWirft, HagelZurueck, HagelPlatzt, TurmRiss, TurmFaellt,  // Sagt: wert = Turm, nach.x = wen. Wirft: wert = Turm, -1 ein Ritter. Zurueck, Riss, Faellt: wert = Held
+    RitterHebt, RitterKlonk, RitterKnackt, RitterZu,  // wert = Gegner, bei Klonk der Held. Knackt: nach.x = Held
+    KornLiegt, KornNimmt, KornLaedt, KanoneKlack, KanoneBumm, KanoneTrifft, KanoneDaneben, LukeAuf, LukeZu,  // wert = Held. Klack: nach.x 1 leer, 2 keiner zielt. Trifft: wert = der wievielte, nach.x = Held. Luke: wert = welche
+    KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
     SpinneSinkt, SpinnePlumpst, SpinneSteigt, SpinneZuHoch,  // wert = Gegner, SpinneZuHoch: Held
     WindTraegt, FederWeg, FederDa,  // Wolken. wert = Held, nach.x = welcher Aufwind. FederWeg: nach.x = so viele noch, FederDa: wert = so viele
     RiesenDruck, RiesenLandet, RiesenAllein, RiesenFliegt,  // Druck: wert = Held, nach.x 1 zur rechten Zeit. Landet: wert = wie viele. Allein: wert = wer. Fliegt: nach = wohin
@@ -3388,6 +3451,8 @@ struct Welt {
     std::vector<Herde> herde;  // schaefchen.cpp
     Decke decke;
     Waage waage;
+    Kette kette;
+    std::vector<int> ableiterRuhe;  // so lange glüht er noch und nimmt keinen an
     V2 waOrt(int k, int g) const { return plan.zwei[size_t(k)].griff[0] + (plan.zwei[size_t(k)].griff[1] - plan.zwei[size_t(k)].griff[0]) * (.5f * float(g)); }
     float waHoch(int g) const { return (g == 1 ? .12f * waage.stoss : (g ? -1.f : 1.f) * .42f * waage.kipp); }  // so hoch schwebt die Wolke gerade
     bool waageHeld(int i, const Eingabe& e);
@@ -3435,6 +3500,20 @@ struct Welt {
     std::vector<KlangLage> klang;
     std::vector<int> brueckeT, brueckeNass;  // so lange leuchtet sie noch, so oft plumpste hier schon jemand hinein
     Buddel buddel;  // buddeln.cpp
+    // donner.cpp
+    int donnerIn() const, keDran() const, ableiterBei(V2 p, float r) const;
+    bool blitztNoch(const Blitzfeld& b, int durchgang) const, ketteHeld(int i, const Eingabe& e), ketteComputer(int i, int k, float koennen, Eingabe& e) const;
+    V2 keWolke(int k) const, ersterHeld() const;
+    void donnerTakt(), ketteTakt(int k);
+    // hagel.cpp
+    std::vector<TurmLage> tuerme;
+    int turmDran = -1, turmT = 0, turmUhr = 60, turmLetzt = -1, turmZuletzt = 0;  // immer nur einer zielt. turmZuletzt: auf diesen Helden
+    Hagelkanone kanone;
+    int hkDran() const, turmBei(V2 o) const, turmWen(int t) const, kornZiel(V2 von, int held) const;
+    int hkAuf() const { return 430 - 60 * kanone.treffer; }  // so lange bleibt eine Luke offen
+    V2 hkPlatz(int k, int r) const, hkLuke(int k, float g) const;
+    bool hkTrifft() const, kanoneHeld(int i, const Eingabe& e, bool neuY), kanoneComputer(int i, int k, float koennen, Eingabe& e) const, zugbrueckeComputer(int i, int k, Eingabe& e) const;
+    void hagelTakt(), kanoneTakt(int k), zugbrueckeTakt(int k), hkKorn(V2 o);
     // wolke.cpp
     int federn = FEDERN, federRuhe = 0;
     bool gold(int i, Gold t) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold >> int(t) & 1); }  // die eine Stelle, die fragt, ob ein goldenes Teil wirkt
@@ -4659,6 +4738,11 @@ private:
     void igel(int i, int ziel, float weit), igelSagtAn(int i), igelRollt(int i), igelNackt(int i);
     void spinne(int i, int ziel, float weit), spinnePlumpst(int i, int held);  // wolke.cpp
     bool spinneTreffer(int i, int held, Ha art);
+    void kugelblitz(int i, int ziel, float weit);  // donner.cpp
+    void hagelritter(int i, int ziel, float weit), ritterKnackt(int i, int held), turmTrifft(int t, int held);  // hagel.cpp
+    void kornTakt(Geschoss& s), kornZurueck(Geschoss& s, int held), kornWerfen(V2 von, V2 nach, int schaden, float mal = 1);
+    bool ritterTrifft(int i, int held, Ha art);
+    bool kugelblitzTreffer(int i, V2 richtung, float stoss, int held, Ha art);
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
     bool psHeld(int i, const Eingabe& e), psSpiel();

@@ -4936,10 +4936,146 @@ def wolken():
     bau('wo_faden', [ast((0, 0, 0), (0, 1, 0), .03, .03, (232, 228, 248), 5)])
 
 
+def donner():
+    """W-2: Gewitterwolken mit Paukenschlägeln, Frau Rumms, Kugelblitz, Stimmgabel als Ableiter, Blitz, Noten und Tasten."""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    G1, G2, G3 = (118, 108, 168), (150, 140, 200), (84, 76, 132)
+    GO, GD, GH, WE = (250, 200, 80), (206, 146, 50), (255, 236, 160), (255, 252, 244)
+    HO, RO, DU = (160, 104, 66), (226, 92, 90), (52, 40, 66)
+    def wolke(t, a=G1, b=G2, c=G3): return [ei((x, y, z), r, c if y < .1 else b if y > .5 else a, 12) for x, y, z, r in t]
+    # Gewitterwolke: schaut nach z, runde Backen, konzentrierter Blick
+    L = wolke([(0, .42, 0, (.95, .62, .7)), (-.85, .3, .02, (.6, .46, .54)), (.85, .32, 0, (.62, .48, .54)), (-.38, .82, -.1, (.56, .46, .5)), (.36, .9, -.12, (.6, .5, .5)), (0, .08, .05, (1.25, .36, .62))])
+    L += augen(.26, .5, .66, .13) + mund(.24, .74, .13, 'offen') + [ei((v * .56, .3, .58), (.13, .09, .06), (196, 130, 176), 8) for v in (-1, 1)]
+    L += [ast((v * .12, .72, .68), (v * .42, .76, .6), .045, .045, G3, 6) for v in (-1, 1)]
+    bau('do_wolke', L)
+    bau('do_schlaegel', [ast((0, 0, 0), (0, .95, 0), .055, .05, HO, 7), ei((0, 1.05, 0), (.2, .19, .2), WE, 11), ei((0, 1.05, 0), (.21, .06, .21), RO, 11), ei((0, 0, 0), (.13, .13, .13), G2, 9)])
+    # Frau Rumms: große Wolke mit Dutt, Brille, Perlen und Frack
+    HA = (244, 242, 255); R1, R2, R3 = (146, 122, 190), (186, 164, 224), (108, 88, 156)
+    L = wolke([(0, .55, 0, (1.0, .72, .72)), (-.72, .3, .05, (.62, .46, .56)), (.72, .3, .05, (.62, .46, .56)), (0, .02, .02, (1.05, .34, .66))], R1, R1, R3)
+    L += [ei((0, 1.42, 0), (.74, .66, .64), R1, 14), ei((-.52, 1.5, -.05), (.4, .42, .42), HA, 11), ei((.52, 1.5, -.05), (.4, .42, .42), HA, 11), ei((0, 1.86, -.12), (.6, .36, .48), HA, 12), ei((.02, 2.3, -.16), (.3, .28, .3), HA, 11), ast((-.42, 2.2, -.1), (.46, 2.42, -.12), .035, .035, GO, 6)]
+    L += augen(.25, 1.46, .6, .12) + mund(1.2, .68, .15, 'froh') + [ei((v * .46, 1.26, .52), (.12, .09, .06), (240, 140, 170), 8) for v in (-1, 1)]
+    for v in (-1, 1): L += [ast((v * .25 + math.cos(q) * .19, 1.46 + math.sin(q) * .19, .69), (v * .25 + math.cos(q + 1.047) * .19, 1.46 + math.sin(q + 1.047) * .19, .69), .022, .022, GO, 5) for q in np.arange(0, 6.2, 1.047)]
+    L += [ast((-.07, 1.48, .72), (.07, 1.48, .72), .02, .02, GO, 5)] + [ei((math.sin(q) * .56, .98 - .1 * math.cos(q), math.cos(q) * .52), (.075, .075, .075), WE, 8) for q in np.arange(-1.2, 1.21, .4)]
+    L += [ei((v * .2, .74, .66), (.2, .11, .08), RO, 9) for v in (-1, 1)] + [ei((0, .74, .7), (.075, .075, .06), (180, 60, 66), 8)]
+    bau('do_rumms', L)
+    bau('do_arm', [ast((0, 0, 0), (0, .62, .06), .17, .13, R1, 9), ei((0, .72, .08), (.17, .16, .16), R2, 10), ast((0, .74, .1), (.05, 1.5, .34), .035, .018, WE, 6), ei((0, .74, .1), (.07, .07, .07), HO, 7)])
+    # Kugelblitz: leuchtender Ball mit frechem Gesicht und fünf Zacken als Schopf
+    B1, B2 = (255, 226, 92), (255, 250, 210)
+    L = [ei((0, 0, 0), (.5, .5, .5), B1, 16), ei((0, .1, .1), (.42, .4, .42), B2, 14)] + augen(.17, .1, .46, .1) + mund(-.12, .47, .14, 'froh')
+    for q in range(5):
+        w = -.9 + q * .45; r = np.array((math.sin(w), math.cos(w), -.15)); k = np.array((math.cos(w), -math.sin(w), 0)); L += [ast(r * .42, r * .62 + k * .07, .1, .07, (255, 186, 60), 6), ast(r * .62 + k * .07, r * .86 - k * .05, .07, .015, (255, 186, 60), 6)]
+    bau('do_kugel', L)
+    # Ableiter: eine mannshohe Stimmgabel auf einem Wolkensockel
+    L = [ei((0, .04, 0), (.62, .2, .6), (232, 236, 252), 12), ei((0, .2, 0), (.34, .16, .34), GD, 12), ast((0, .2, 0), (0, .95, 0), .1, .09, GO, 9), ei((0, 1.0, 0), (.15, .15, .15), GH, 9)]
+    Q = [(0, 1.0), (-.2, 1.06), (-.33, 1.22), (-.36, 1.45), (-.36, 2.35)]
+    for v in (1, -1): L += [ast((a[0] * v, a[1], 0), (b[0] * v, b[1], 0), .09, .09, GO, 8) for a, b in zip(Q, Q[1:])] + [ei((v * .36, 2.4, 0), (.13, .13, .13), GH, 9)]
+    bau('do_gabel', L)
+    # Ein Stück Blitz: Zacken von oben nach unten, eine Einheit hoch
+    Z = [(0, 0), (.16, .22), (-.1, .36), (.14, .62), (-.12, .76), (0, 1)]
+    bau('do_blitz', [ast((a[0], a[1], 0), (b[0], b[1], 0), .055, .055, B2, 5) for a, b in zip(Z, Z[1:])] + [ast((a[0], a[1], -.02), (b[0], b[1], -.02), .1, .1, B1, 5) for a, b in zip(Z, Z[1:])])
+    # Note als Lampe am Tor, weiß, damit das Bild sie färben kann
+    bau('do_note', [ei((-.12, 0, 0), (.3, .22, .16), WE, 13), ast((.13, .05, 0), (.13, 1.0, 0), .05, .05, WE, 7), ast((.13, 1.0, 0), (.42, .78, 0), .08, .06, WE, 7), ast((.42, .78, 0), (.44, .52, 0), .06, .02, WE, 7)])
+    # Klaviertasten für die Notenbrücke: liegen quer, eine Einheit breit
+    bau('do_taste', [kasten((0, -.14, 0), (.47, .14, .5), (250, 250, 255)), kasten((0, -.3, 0), (.43, .06, .47), (190, 186, 220))])
+    bau('do_taste2', [kasten((0, 0, 0), (.28, .12, .5), (66, 54, 92)), kasten((0, .125, .02), (.22, .012, .44), (104, 90, 138))])
+
+
+def hagel():
+    """W-3: Hagelturm mit Gesicht, Luken mit Zielscheibe, Kanone, Hagelritter mit und ohne Panzer, Zugbrücke, Mauer, Hagelkorn und Graf Graupel. Vorderseite nach +z"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    I1, I2, I3, I4 = (206, 232, 252), (166, 204, 242), (124, 166, 220), (92, 122, 186)
+    WE, DU, NA = (252, 252, 255), (52, 40, 66), (44, 38, 78)
+    H1, H2, H3 = (178, 122, 78), (132, 88, 62), (214, 162, 104)
+    BR, BD, BH, RO, GO, GD, GH = (232, 152, 84), (184, 108, 62), (255, 206, 140), (228, 84, 88), (255, 206, 92), (216, 150, 52), (255, 238, 170)
+    def ring(m, R, d, f, n=16, achse='y', hoch=1.0):
+        o = (lambda w: np.array((math.cos(w) * R, 0, math.sin(w) * R))) if achse == 'y' else (lambda w: np.array((math.cos(w) * R, math.sin(w) * R * hoch, 0)))
+        return [tuple(x[:30] for x in ast(o(q * math.tau / n) + m, o((q + 1.06) * math.tau / n) + m, d, d, f, 5)) for q in range(n)]
+    def rund(y0, y1, r0, r1, f, n=16):  # Mantel eines Turms, oben und unten offen
+        P, N, C = [], [], []; k = [np.array((math.sin(w), 0, math.cos(w))) for w in (q * math.tau / n for q in range(n + 1))]; hoch = np.array((0, 1, 0))
+        for a, b in zip(k, k[1:]):
+            for e, m in ((a * r0 + hoch * y0, a), (b * r0 + hoch * y0, b), (b * r1 + hoch * y1, b), (a * r0 + hoch * y0, a), (b * r1 + hoch * y1, b), (a * r1 + hoch * y1, a)): P.append(e); N.append(m); C.append(tuple(f) + (255,))
+        return P, N, C
+    def platte(y, r, f, n=16):
+        P, N, C = [], [], []; k = [np.array((math.sin(w) * r, y, math.cos(w) * r)) for w in (q * math.tau / n for q in range(n + 1))]
+        for a, b in zip(k, k[1:]): P += [np.array((0, y, 0)), a, b]; N += [np.array((0, 1., 0))] * 3; C += [tuple(f) + (255,)] * 3
+        return P, N, C
+    # Hagelturm: dick, mit Zinnen und Schneehaube, der Mund steht offen. Hier kommt das Korn heraus
+    def steine(r, y0, y1, reihen, saat, f, vorn=.75):
+        z = np.random.default_rng(saat); L = []
+        for q in range(reihen):
+            y = y0 + (y1 - y0) * (q + .5) / reihen
+            for k in range(9):
+                w = k * math.tau / 9 + .35 * (q % 2)
+                if math.cos(w) > vorn or z.random() < .45: continue
+                L.append(kasten((math.sin(w) * r, y, math.cos(w) * r), (.24, .13, .05), f, w))
+        return L
+    def zinnen(r, y, n, f, weg=()): return [t for k in range(n) if k not in weg for w in [k * math.tau / n] for t in (kasten((math.sin(w) * r, y + .17, math.cos(w) * r), (.2, .2, .13), f, w), ei((math.sin(w) * r, y + .4, math.cos(w) * r), (.24, .1, .18), WE, 8))]
+    def turmleib(weg=()):
+        L = [rund(-1.6, .1, 1.0, 1.08, I4), rund(.1, 2.0, 1.02, .9, I2), rund(2.0, 2.3, .92, 1.12, I3), rund(2.3, 2.62, 1.14, 1.14, I1), platte(2.5, 1.1, I4)] + ring((0, 2.3, 0), 1.12, .06, WE) + ring((0, .1, 0), 1.06, .08, I1)
+        return L + steine(.98, .2, 1.95, 4, 3, I3) + zinnen(1.06, 2.6, 8, I1, weg) + [ast((math.sin(w) * 1.1, 2.24, math.cos(w) * 1.1), (math.sin(w) * 1.1, 2.24 - l, math.cos(w) * 1.1), .06, .01, WE, 5) for w, l in ((-.9, .4), (-.5, .26), (.45, .3), (.8, .45), (1.3, .3), (-1.4, .34), (2.2, .4), (3.4, .4))]
+    L = turmleib() + augen(.34, 1.62, .84, .19, 'böse') + [ei((0, .95, .82), (.5, .42, .26), I4, 14), ei((0, .95, .92), (.42, .34, .22), NA, 14)]
+    L += [ast((0, 2.5, 0), (0, 3.9, 0), .05, .04, H2, 6), ei((0, 3.95, 0), (.09, .09, .09), GO, 8)]
+    bau('hg_turm', L)
+    bau('hg_fahne', [([np.array(q, float) for q in (e[0], e[1], e[2])] + [np.array(q, float) for q in (e[2], e[1], e[0])], [np.array((0, 0, 1.))] * 3 + [np.array((0, 0, -1.))] * 3, [f + (255,)] * 6) for e, f in ((((0, .3, 0), (0, -.3, 0), (.95, 0, .02)), RO), (((0, .14, .01), (0, -.14, .01), (.45, 0, .03)), WE))])
+    Z = [[(-.5, 2.2), (-.34, 1.95), (-.5, 1.75), (-.3, 1.3)], [(.6, 2.1), (.44, 1.86), (.6, 1.4)], [(.1, 2.25), (.02, 2.02), (.16, 1.86)], [(-.62, .8), (-.5, .55), (-.66, .3)], [(.55, .7), (.42, .45), (.52, .2)]]
+    def aussen(x, y): r = 1.0 - .055 * y + .05; return (x, y, math.sqrt(max(0, r * r - x * x)))
+    bau('hg_riss', [ast(aussen(*a), aussen(*b), .045, .03, NA, 5) for z in Z for a, b in zip(z, z[1:])])
+    # Luke: breiter Stumpf mit Tor. Offen sieht man die Zielscheibe
+    L = [rund(-1.6, .1, 1.24, 1.3, I4), rund(.1, 1.9, 1.26, 1.2, I2), rund(1.9, 2.15, 1.22, 1.4, I3), rund(2.15, 2.4, 1.42, 1.42, I1), platte(2.3, 1.38, I4)] + ring((0, 2.15, 0), 1.4, .06, WE) + steine(1.24, .2, 1.8, 3, 7, I3, .55) + zinnen(1.32, 2.38, 9, I1)
+    L += [ei((0, 1.0, .98), (.92, .92, .34), I4, 18), ei((0, 1.0, 1.1), (.8, .8, .3), NA, 18)] + ring((0, 1.0, 1.24), .86, .09, WE, 18, 'z')
+    bau('hg_luke', L)
+    bau('hg_ziel', [ei((0, 0, -.05 * k), (r, r, .08), f, 18) for k, (r, f) in enumerate(((.24, RO), (.42, WE), (.6, RO), (.77, GO)))])
+    L = [kasten(((k - 1.5) * .4, 0, 0), (.185, .82 if k in (1, 2) else .62, .08), H1 if k % 2 else H3) for k in range(4)] + [kasten((0, v * .42, .08), (.78, .09, .05), I4) for v in (-1, 1)] + [ei((x * .6, v * .42, .14), (.06, .06, .05), WE, 7) for x in (-1, 0, 1) for v in (-1, 1)]
+    bau('hg_klappe', L)
+    # Kanone: Rohr mit Drehpunkt im Nullpunkt, Lafette mit zwei Rädern
+    L = [ast((0, 0, -.7), (0, 0, .5), .46, .4, BR, 16), ast((0, 0, .5), (0, 0, 1.45), .4, .36, BR, 16), ei((0, 0, -.95), (.4, .4, .3), BD, 14), ei((0, 0, -1.28), (.15, .15, .15), GO, 10)]
+    for z, r in ((-.55, .5), (.1, .47), (.75, .43)): L += ring((0, 0, z), r - .03, .06, BD, 16, 'z')
+    L += ring((0, 0, 1.62), .4, .12, BH, 16, 'z') + [ei((0, 0, 1.68), (.34, .34, .1), NA, 14), ast((-.56, 0, 0), (.56, 0, 0), .12, .12, BD, 8)] + augen(.17, .42, .72, .13, 'froh')
+    bau('hg_rohr', L)
+    L = [kasten((v * .56, .42, -.25), (.09, .2, .85), H1) for v in (-1, 1)] + [kasten((v * .56, .72, -.02), (.1, .2, .24), H3) for v in (-1, 1)] + [kasten((0, .3, -.8), (.5, .1, .14), H2), kasten((0, .3, .35), (.5, .1, .14), H2), ast((-.8, .46, .1), (.8, .46, .1), .07, .07, H2, 7)]
+    for v in (-1, 1): L += [t for t in [([np.array((v * .74 + p[2], p[1] + .46, p[0] + .1)) for p in P], [np.array((n[2], n[1], n[0])) for n in N], C) for P, N, C in ring((0, 0, 0), .44, .07, H2, 14, 'z')]] + [ast((v * .74, .46, .1), (v * .74, .46 + .42 * math.sin(w), .1 + .42 * math.cos(w)), .045, .045, H3, 5) for w in np.arange(0, 6.2, math.tau / 6)] + [ei((v * .8, .46, .1), (.1, .13, .13), GO, 9)]
+    bau('hg_lafette', L)
+    # Hagelkorn: ein dicker Klumpen mit Beulen und einem Ringel
+    z = np.random.default_rng(4); L = [ei((0, 0, 0), (.46, .44, .46), I1, 14)]
+    for k in range(13):
+        d = z.normal(size=3); d /= np.linalg.norm(d); L.append(ei(d * .34, (.19, .18, .19), WE if k % 3 else I2, 8))
+    bau('hg_korn', L)
+    # Hagelritter: kugelrunder Panzer aus Eis, Topfhelm mit Sehschlitz und rotem Busch
+    L = [ei((v * .26, .13, .06), (.2, .15, .28), I4, 10) for v in (-1, 1)] + [ast((v * .24, .2, 0), (v * .26, .5, 0), .15, .17, I3, 8) for v in (-1, 1)]
+    L += [ei((0, .88, 0), (.62, .55, .54), I2, 16), ei((0, .98, .1), (.5, .42, .48), I1, 14)] + ring((0, .62, 0), .52, .08, I4, 16) + [ei((0, .95, .58), (.13, .13, .06), GO, 9)] + [ei((v * .62, 1.2, 0), (.27, .22, .27), I1, 10) for v in (-1, 1)] + [ast((v * .7, 1.32, 0), (v * .84, 1.58, 0), .08, .01, WE, 5) for v in (-1, 1)]
+    L += [rund(1.3, 1.85, .42, .4, I1), ei((0, 1.84, 0), (.41, .24, .41), I1, 14), kasten((0, 1.62, .36), (.3, .075, .08), NA), kasten((0, 1.42, .4), (.05, .16, .05), I3)] + ring((0, 1.32, 0), .42, .06, I4, 14) + [ei((v * .13, 1.62, .44), (.065, .055, .03), (140, 255, 250), 8) for v in (-1, 1)]
+    L += [ei((0, 2.12 + .07 * math.sin(k), -.12 - .11 * k), (.1, .19 - .02 * k, .12), RO, 8) for k in range(5)] + [ast((0, 1.98, 0), (0, 2.16, -.1), .08, .07, GO, 7)]
+    bau('hg_ritter', L)
+    bau('hg_arm', [ast((0, 0, 0), (0, .42, .06), .13, .12, I3, 8), ei((0, .52, .08), (.17, .17, .17), I1, 9)] + ring((0, .4, .05), .13, .04, WE, 8))
+    # Ohne Panzer: ein dünner blauer Kerl in gestreifter Unterwäsche mit Zipfel am Kopf
+    B1, B2 = (150, 176, 232), (190, 210, 248); S1, S2 = (255, 246, 236), (232, 104, 108)
+    L = [ei((v * .17, .08, .07), (.13, .09, .2), B1, 8) for v in (-1, 1)] + [ast((v * .16, .1, 0), (v * .15, .48, 0), .08, .11, S1, 7) for v in (-1, 1)] + [t for v in (-1, 1) for t in ring((v * .155, .3, 0), .08, .035, S2, 8)]
+    L += [ei((0, .56 + .13 * k, 0), (.31 - .012 * abs(k - 1), .1, .27), S2 if k % 2 else S1, 12) for k in range(5)] + [ast((v * .3, 1.02, 0), (v * .34, .66, .24), .065, .06, B1, 6) for v in (-1, 1)]
+    L += [ei((0, 1.42, .02), (.36, .35, .34), B1, 14), ei((0, 1.36, .14), (.27, .25, .24), B2, 12)] + augen(.13, 1.46, .32, .1, wohin=(0, .15)) + mund(1.24, .37, .1, 'offen') + [ast((0, 1.74, 0), (.12, 1.98, -.06), .06, .02, B1, 6)] + [ei((v * .35, 1.42, 0), (.07, .1, .06), B1, 7) for v in (-1, 1)]
+    bau('hg_nackt', L)
+    # Zugbrücke: eine Einheit lang nach +z, Drehpunkt hinten. Mauerstück mit Zinnen
+    L = [kasten((0, -.05, (k + .5) / 8), (.5, .05, .056), (H1, H3, H1, H2)[k % 4]) for k in range(8)] + [kasten((v * .47, .012, .5), (.03, .03, .5), I4) for v in (-1, 1)] + [kasten((v * .47, .03, (k + .5) / 4), (.036, .03, .03), I1) for v in (-1, 1) for k in range(4)]
+    bau('hg_bruecke', L)
+    L = [kasten((0, .1, 0), (1.1, 1.3, .42), I2), kasten((0, 1.46, 0), (1.16, .1, .5), I1)] + [kasten((x, 1.72, .28), (.24, .2, .14), I1) for x in (-.74, 0, .74)] + [ei((x, 1.94, .28), (.28, .1, .2), WE, 8) for x in (-.74, 0, .74)] + [kasten((x, y, .43), (.26, .13, .03), I3) for x, y in ((-.6, 1.1), (.2, .75), (.75, 1.15), (-.35, .35), (.6, .2), (-.8, -.1))]
+    bau('hg_mauer', L)
+    # Graf Graupel: vornehmes Hagelkorn mit Zylinder, Einglas, Schnurrbart und Schärpe
+    L = [ei((0, .95, 0), (.78, .76, .7), I1, 18)] + [ei(np.array((0, .95, 0)) + np.array((x, y, zz)) * .62, (.22, .21, .2), WE if k % 2 else I2, 9) for k, (x, y, zz) in enumerate(((-1, .5, -.2), (1, .4, -.2), (-.9, -.6, .1), (.95, -.5, .1), (0, -1, .2), (-.5, .9, -.5), (.6, .8, -.5), (0, .2, -1.1), (-.8, 0, -.8), (.8, -.1, -.8)))]
+    L += [ast((-.62, 1.28, .3), (.6, .5, .42), .1, .1, RO, 8), ei((.62, .48, .4), (.17, .17, .1), GO, 10)] + [ei((v * .26, .1, .08), (.2, .12, .28), NA, 9) for v in (-1, 1)] + augen(.24, 1.14, .6, .14) + ring((.24, 1.14, .74), .2, .03, GO, 12, 'z') + [ast((.44, 1.1, .7), (.62, .74, .56), .015, .015, GO, 4)]
+    L += [ast((s * .04, .9, .74), (s * .34, .86, .7), .09, .07, DU, 7) for s in (-1, 1)] + [ast((s * .34, .86, .7), (s * .52, 1.0, .58), .07, .02, DU, 6) for s in (-1, 1)] + mund(.74, .72, .11, 'froh') + [ei((v2 * .48, .98, .56), (.12, .09, .06), (240, 150, 176), 8) for v2 in (-1, 1)]
+    L += [ei((0, 1.66, -.02), (.62, .07, .56), NA, 16), rund(1.66, 2.3, .4, .44, NA), platte(2.3, .44, (70, 62, 112)), rund(1.7, 1.84, .415, .42, RO)]
+    bau('hg_graf', L)
+    bau('hg_grafarm', [ast((0, 0, 0), (0, .5, .06), .1, .09, I2, 8), ei((0, .6, .08), (.14, .14, .13), WE, 9)])
+    # Die goldene Rüstung auf ihrem Ständer
+    L = [ast((0, 0, 0), (0, .6, 0), .07, .07, H2, 7), ei((0, .03, 0), (.42, .07, .36), H1, 12), rund(.58, .78, .46, .33, GD), rund(.78, 1.3, .33, .5, GO), ei((0, 1.28, 0), (.5, .2, .36), GO, 14), ei((-.2, 1.14, .24), (.24, .19, .2), GH, 11), ei((.2, 1.14, .24), (.24, .19, .2), GH, 11)]
+    L += ring((0, .78, 0), .34, .05, RO, 14) + ring((0, 1.47, 0), .2, .06, GD, 12) + [ast((0, .84, .36), (0, 1.3, .42), .03, .03, GD, 6), kasten((0, .78, .37), (.09, .07, .04), GH)] + [kasten((math.sin(w) * .4, .56, math.cos(w) * .4), (.09, .13, .03), GO, w) for w in np.arange(0, 6.2, math.tau / 8)]
+    for v in (-1, 1): L += [ei((v * .56, 1.28, 0), (.22, .13, .22), GH, 10), ei((v * .6, 1.18, 0), (.2, .1, .2), GD, 10), ast((v * .6, 1.14, 0), (v * .66, .78, .06), .1, .08, GO, 8), ei((v * .67, .7, .08), (.11, .1, .11), GH, 8)]
+    bau('hg_ruestung', L)
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); ruestkammer(); sturm()

@@ -1754,6 +1754,88 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::FederDa:
                 s(K::Klangstab, .6f, 1.5f), s(K::Kichern, .3f, 1.4f);
                 break;
+            case EA::DonnerTick:  // eins, zwei, drei, und die Vier kommt vom Blitz selbst
+                if (e.wert < 3.5f) s(K::Klangstab, .34f + .06f * e.wert, .5f + .125f * e.wert), s(K::Tick, .4f, .8f + .1f * e.wert);
+                break;
+            case EA::BlitzSchlag:
+                s(K::Donner, .75f, 1.f * z), s(K::Splittern, .25f, 1.6f);
+                break;
+            case EA::KbKnistert:
+                s(K::Splittern, .35f, 2.f * z), s(K::Frage, .3f, 1.4f + .15f * e.nach.z);
+                break;
+            case EA::KbFliegt:
+                s(K::Plopp, .5f, 1.2f * z), s(K::Schwung, .4f, 1.5f);
+                break;
+            case EA::KbEntlaedt:
+                s(K::Klangstab, .9f, 1.f), s(K::Klangstab, .5f, 2.f), s(K::Donner, .4f, 1.6f);
+                break;
+            case EA::KbLaedt:
+                s(K::Frage, .35f, 1.2f), s(K::Splittern, .3f, 1.5f);
+                break;
+            case EA::KetteGut:
+                s(K::Donner, .5f, 1.4f), s(K::Klangstab, .8f, .75f + .25f * e.wert), s(K::Klangstab, .5f, 1.5f + .5f * e.wert);
+                break;
+            case EA::KetteReisst:
+                s(K::Donner, .45f, 1.2f);
+                if (e.wert > 0) s(K::Frage, .5f, .6f);
+                break;
+            case EA::HagelSagt:
+                s(K::Knarren, .4f, 1.3f), s(K::Frage, .3f, .9f);
+                break;
+            case EA::HagelWirft:
+                s(K::Puff, .6f, .8f * z), s(K::Schwung, .4f, .7f);
+                break;
+            case EA::HagelZurueck:
+                s(K::Klangstab, .6f, 1.25f), s(K::Kick, .6f, 1.2f * z), s(K::Schwung, .4f, 1.5f);
+                break;
+            case EA::HagelPlatzt:
+                s(K::Splittern, .4f, 1.3f * z);
+                break;
+            case EA::TurmRiss:
+                s(K::Knack, .8f, .8f), s(K::Klonk, .5f, .7f), s(K::Klangstab, .4f, 1.f);
+                break;
+            case EA::TurmFaellt:
+                s(K::Rums, .7f, .9f), s(K::Splittern, .5f, .7f), s(K::Klangstab, .6f, 1.5f);
+                break;
+            case EA::RitterHebt:
+                s(K::Brummen, .4f, 1.4f * z), s(K::Knarren, .3f, 1.5f);
+                break;
+            case EA::RitterKlonk:
+                s(K::Klonk, .55f, 1.3f * z);
+                break;
+            case EA::RitterKnackt:
+                s(K::Splittern, .8f, .9f), s(K::Knack, .7f, 1.1f), s(K::Kichern, .4f, 1.5f), s(K::Klangstab, .5f, 1.25f);
+                break;
+            case EA::RitterZu:
+                s(K::Gefroren, .5f, 1.2f);
+                break;
+            case EA::KornLiegt:
+                s(K::Knirsch, .35f, 1.2f * z);
+                break;
+            case EA::KornNimmt:
+                s(K::Plopp, .4f, 1.4f);
+                break;
+            case EA::KornLaedt:
+                s(K::Plopp, .7f, .7f), s(K::Klangstab, .4f, 1.f);
+                break;
+            case EA::KanoneKlack:
+                s(K::Klonk, .4f, .6f), s(K::Frage, .35f, .6f);
+                break;
+            case EA::KanoneBumm:
+                s(K::Explosion, .6f, 1.2f), s(K::Rums, .5f, 1.2f);
+                break;
+            case EA::KanoneTrifft:
+                s(K::Rums, .7f, 1.f), s(K::Klangstab, .8f, .75f + .25f * e.wert), s(K::Klangstab, .5f, 1.5f + .5f * e.wert);
+                break;
+            case EA::KanoneDaneben:
+                s(K::Pfft, .5f, .8f);
+                break;
+            case EA::LukeAuf:
+                s(K::Knarren, .5f, 1.f), s(K::Glocke, .35f, 1.5f);
+                break;
+            case EA::LukeZu:
+                s(K::Klonk, .5f, .8f), s(K::Frage, .5f, .7f);
+                break;
             case EA::IgelWieder:
                 s(K::Klangstab, .35f, 1.6f);
                 break;

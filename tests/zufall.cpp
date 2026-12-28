@@ -359,14 +359,15 @@ static void sammler(int r) {
     for (int i = 1; i < n; i++) x.sp[i].computer = true;
     int truhen = 0, gibAuf = 0, letztes = -1, ziel = -1, naechst = 1 << 30;
     while (!x.gewonnen && x.takt < TAKT * 60 * (plan.arena ? 90 : 20)) {
+        if (plan.wolke) x.federn = std::max(x.federn, 3);  // hier zählt, ob alles zu finden ist, nicht wie gut er kämpft
         if (std::getenv("SPUR") && x.takt % 3600 == 0) fprintf(stderr, "  %s r%d Minute %d: Ziel %d, Kampf %d/%d, Held %.1f %.1f, %ld s\n", plan.nummer.c_str(), r, x.takt / 3600, ziel, x.kampf, x.kampfZahl, double(x.sp[0].pos.x), double(x.sp[0].pos.z), long(std::clock() / CLOCKS_PER_SEC));
         std::array<Eingabe, 4> e;
         bool wurf = false;  // an der Schlucht wirft er mit
         for (size_t k = 0; k < x.zwei.size(); k++) wurf |= ziel < 0 && (plan.zwei[k].art == 2 || plan.zwei[k].art == 4) && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 9;
         bool riese = false;  // auf dem Riesenpilz hüpft er mit den anderen im Takt
         for (size_t k = 0; k < x.zwei.size(); k++) riese |= plan.zwei[k].art == 6 && !x.zwei[k].offen && laenge(x.sp[0].pos - plan.zwei[k].griff[0]) < 12 && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
-        for (size_t k = 0; k < x.zwei.size(); k++)  // auf der Wolkenwaage ist er der Dritte
-            riese |= plan.zwei[k].art == 9 && !x.zwei[k].offen && x.sp[0].pos.x > plan.zwei[k].griff[0].x - 7 && x.sp[0].pos.x < plan.zwei[k].ort.x && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
+        for (size_t k = 0; k < x.zwei.size(); k++)  // auf der Wolkenwaage und in der Blitzkette ist er der Dritte
+            riese |= plan.zwei[k].art >= 9 && !x.zwei[k].offen && x.sp[0].pos.x > plan.zwei[k].griff[0].x - 7 && x.sp[0].pos.x < plan.zwei[k].ort.x && (ziel < 0 || x.dinge[size_t(ziel)].pos.x > plan.zwei[k].ort.x);
         wurf |= riese;
         x.sp[0].computer = x.kampf >= 0 || wurf;  // im Kampf und im Minispiel ist er ein Freund wie die anderen, sonst warten sie auf den Menschen
         for (int i = 0; i < n; i++) e[i] = computerspieler(x, i, .8f);
@@ -495,7 +496,7 @@ int main(int c, char** v) {
     int runden = c > 1 ? std::max(1, std::atoi(v[1])) : 100;
     w = Werte::lade(lies("data/werte.json"));
     for (std::string n :
-         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
+         {"1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5", "3-1", "3-2", "3-3", "3-4", "3-5", "4-1", "4-2", "4-3", "4-4", "4-5", "5-1", "5-2", "5-3", "5-4", "5-5", "6-1", "6-2", "6-3", "6-4", "6-5", "7-1", "7-2", "7-3", "7-4", "7-5", "8-1", "8-2", "8-3", "8-4", "8-5", "9-1", "9-2", "9-3", "9-4", "9-5", "W-1", "W-2", "W-3", "S-1", "S-2", "S-3", "S-4", "S-5", "A"}) {
         if (c > 2 && n != v[2]) continue;
         plan = LevelPlan::lade(lies(("data/level-" + n + ".json").c_str()), "level-" + n + ".json");
         fluten();

@@ -7,7 +7,7 @@
 namespace sim {
 const char* const GEGNER_NAMEN[ARTEN] = {"knochling", "krieger",  "zauberer",    "schleim",
                                          "kobold",    "topfling", "trommelmaus", "flatterling",
-                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete", "schwarm", "tropfschnecke", "karrenmaulwurf", "kristalligel", "ballonspinne"};
+                                         "pustepilz", "socken",   "rutschrobbe", "schneewicht", "guckguck", "schnappkrabbe", "buddler", "magmurmel", "glutkaefer", "bombentraeger", "kippstein", "golem", "troll", "grossmagier", "grossschuetze", "kesselhexe", "kessel", "schatzkobold", "rollskorpion", "ameisenloewe", "wickelmumie", "stammkrokodil", "knotenschlange", "nebelgeist", "zungenkroete", "schwarm", "tropfschnecke", "karrenmaulwurf", "kristalligel", "ballonspinne", "kugelblitz", "hagelritter"};
 
 float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
@@ -23,7 +23,7 @@ bool Welt::gesehen(const Gegner& g) const {  // schaut gerade irgendein Held zu 
 }
 bool Welt::darfAngreifen() const {  // nur wenige greifen gleichzeitig an, die anderen warten
     int n = 0;
-    for (auto& o : ge) n += o.lebt && (o.z == GZ::Ansage || ((o.art == Art::Schnecke || o.art == Art::Spinne) && o.zahl == 1)) && !o.gekickt && !o.trug && o.art != Art::Schatz;
+    for (auto& o : ge) n += o.lebt && (o.z == GZ::Ansage || ((o.art == Art::Schnecke || o.art == Art::Spinne || o.art == Art::Kugelblitz) && o.zahl == 1) || (o.art == Art::Hagelritter && o.zahl > 0)) && !o.gekickt && !o.trug && o.art != Art::Schatz;
     const auto& s = w.stufe[int(stufe)];
     return n < (arenaDa() && s.arenaAngreifer ? s.arenaAngreifer : s.angreifer) * spielerzahl();
 }
@@ -181,6 +181,10 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             return igel(i, ziel, weit), true;
         case Art::Spinne:
             return spinne(i, ziel, weit), true;
+        case Art::Kugelblitz:
+            return kugelblitz(i, ziel, weit), true;
+        case Art::Hagelritter:
+            return hagelritter(i, ziel, weit), true;
         case Art::Maulwurf:
             return maulwurf(i, ziel, weit), true;
         case Art::Lunte:
@@ -374,6 +378,8 @@ bool Welt::bandeGetroffen(int i, V2 richtung, float stoss, int held, Ha art, int
     if (g.art == Art::Loewe && loeweGetroffen(i, held, art)) return true;
     if (g.art == Art::Igel && igelTreffer(i, held, art)) return true;
     if (g.art == Art::Spinne && spinneTreffer(i, held, art)) return true;
+    if (g.art == Art::Kugelblitz && kugelblitzTreffer(i, richtung, stoss, held, art)) return true;
+    if (g.art == Art::Hagelritter && ritterTrifft(i, held, art)) return true;
     if (g.art == Art::Maulwurf && maulwurfTreffer(i, held, richtung, art)) return true;
     if (riesig(g.art) && starkGetroffen(i, held, art)) return true;
     if (g.art == Art::Kipp && !kippLiegt(g)) {  // im Stehen ist er steinhart

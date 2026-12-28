@@ -364,6 +364,7 @@ static int dorfBilder() {
     lb.held = {0, 1, 2, 3}, lb.kostuem = {}, lb.nr = 0, lb.gold = 0, viewGold[4] = 1;
     zweimal("d40-gold", [&] { viewLernt(lb, {}, 9); });
     lb.held = {4, 1, 0, 2}, lb.kostuem = {0, 3, 2, 5}, lb.gold = 3, viewGold[4] = 15;
+    for (int i = 0; i < 4; i++) viewGold[i] = 15;
     zweimal("d41-gold", [&] { viewLernt(lb, {}, 9); });
     for (int& g : viewGold) g = 0;
     {
@@ -2452,10 +2453,10 @@ static int kraftlaufBilder() {
     return 0;
 }
 // Das erste Wolkenlevel: Aufwind, Gleiten, Absturz mit Flitz, Federn
-static int wolkenBilder() {
+static int wolkenBilder(const char* nr) {
     Einstellung e;
     static Welt w;
-    waehle("W-1");
+    waehle(nr);
     const LevelPlan& p = plan;
     w.starteLevel(werte, p, Stufe::Schwer, {0, 1, 2, -1}, 5);
     richte(w, {0, 0, 0, -1});
@@ -2485,6 +2486,121 @@ static int wolkenBilder() {
             w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
         }
     };
+    if (!strcmp(nr, "W-2")) {  // Blitzfelder, Kugelblitz und Kette
+        auto bis = [&](int t) { while (w.takt % DO_LANG != t) laufe(1, {}, false); };
+        auto mitte = [&] { for (auto& q : w.sp) q.leben = q.maxLeben, q.schutz = 0; };
+        stelle({7, 2}), bis(40), zeige("w2-start");
+        stelle({15, 2}), bis(75), zeige("w2-ring-drei"), bis(118), laufe(4, {}, false), zeige("w2-kracht");
+        stelle({28, 2}), bis(80), zeige("w2-schachbrett"), laufe(120, {}, false), zeige("w2-schachbrett2");
+        stelle({88, 1}), bis(70), zeige("w2-wind-feld");
+        for (size_t k = 0; k < p.kampf.size(); k++) {
+            if (k != 0 && k != 1 && k != 4) continue;
+            stelle(p.kampf[k].f.mitte()), w.kampfZahl = int(k), rechne(w, 330);
+            bool knistert = false, fliegt = false, funke = false, glueht = false;
+            for (int t = 0; t < 2600 && !(knistert && fliegt && funke && glueht); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 3; i++) ein[size_t(i)] = computerspieler(w, i, .9f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), mitte();
+                const std::string vor = "w2-k" + std::to_string(k + 1);
+                if (t == 100) zeige((vor + "-kampf").c_str());
+                if (k == 0 && t > 100) break;
+                for (auto& g : w.ge) {
+                    if (!g.lebt || g.art != Art::Kugelblitz) continue;
+                    if (!knistert && g.zahl == 1 && g.frist * 4 > g.dauer * 3) knistert = true, zeige((vor + "-knistert").c_str());
+                    if (!fliegt && g.zahl == 2) fliegt = true, zeige((vor + "-fliegt").c_str());
+                    if (!funke && g.zahl == 3) funke = true, zeige((vor + "-funke").c_str());
+                }
+                for (int r : w.ableiterRuhe)
+                    if (!glueht && r > 30) glueht = true, zeige((vor + "-ableiter").c_str());
+            }
+        }
+        stelle({184, 4}), bis(60), zeige("w2-kette-leer");
+        const V2 a = w.keWolke(0), b = p.zwei[0].tor;
+        for (int runde = 0; runde < 2; runde++) {
+            for (int t = 0; t < 400 && w.kette.lampen < 1 + runde * 2; t++) {
+                std::array<Eingabe, 4> ein{};
+                const V2 von = w.keWolke(0);
+                for (int i = 0; i < 3; i++) w.sp[size_t(i)].pos = von + (b - von) * (float(i + 1) / 4), ein[size_t(i)].hilf = runde || i < 2, ein[size_t(i)].sprung = false;
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), mitte();
+                if (t == 80) zeige(runde ? "w2-kette-zu" : "w2-kette-offen");
+                if (!runde && t > 130) break;
+            }
+        }
+        printf("Lampen %d, Wolke %.1f %.1f\n", w.kette.lampen, double(a.x), double(a.z));
+        zeige("w2-kette-lampen");
+        w.zwei[0].offen = true, w.zwei[0].t = 0, laufe(35, {}, false), zeige("w2-bruecke-waechst"), laufe(70, {}, false), zeige("w2-bruecke");
+        stelle({300, 3}), laufe(60, {}, false), zeige("w2-ende");
+        return 0;
+    }
+    if (!strcmp(nr, "W-3")) {  // Türme, Ritter, Zugbrücke und Kanone
+        auto heile = [&] { for (auto& q : w.sp) q.leben = q.maxLeben; };
+        auto spiele = [&](int takte, auto bis) {  // drei Computerfreunde, bis etwas zu sehen ist
+            for (int t = 0; t < takte && !bis(); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 3; i++) ein[size_t(i)] = computerspieler(w, i, .9f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), heile();
+            }
+        };
+        auto warte = [&](int takte, auto bis) { for (int t = 0; t < takte && !bis(); t++) laufe(1, {}, false), heile(); };
+        auto korn = [&](bool feind, float nah) {
+            for (auto& s : w.gs)
+                if (s.lebt && s.korn && (s.art == GA::Feind) == feind)
+                    for (auto& q : w.sp)
+                        if (q.aktiv && laenge(q.pos - s.pos) < nah) return true;
+            return false;
+        };
+        stelle({14, 1}), warte(200, [&] { return w.turmDran >= 0 && w.turmT > 48; }), zeige("w3-start-turm");
+        warte(200, [&] { return korn(true, 2.4f); }), zeige("w3-korn-kommt");
+        stelle({41, 0}), warte(400, [&] { return w.turmDran >= 0 && w.turmT > 48; }), zeige("w3-feld");
+        spiele(500, [&] { return korn(false, 4); }), zeige("w3-zurueck");
+        stelle({54, 1}), laufe(30, {}, false), zeige("w3-tor-zu");
+        spiele(900, [&] { return w.tuerme[3].heil == 1 || w.tuerme[4].heil == 1; }), laufe(12, {}, false), zeige("w3-riss");
+        spiele(1500, [&] { return w.tuerme[3].heil <= 0 || w.tuerme[4].heil <= 0; }), laufe(14, {}, false), zeige("w3-turm-faellt");
+        for (int t : {3, 4}) w.tuerme[size_t(t)].heil = 0;
+        laufe(28, {}, false), zeige("w3-bruecke-faellt"), laufe(60, {}, false), zeige("w3-bruecke");
+        for (size_t k : {size_t(1), size_t(2), size_t(4)}) {
+            stelle(p.kampf[k].f.mitte()), w.kampfZahl = int(k), rechne(w, 200);
+            bool hebt = false, stampft = false, nackt = false, friert = false;
+            const std::string vor = "w3-k" + std::to_string(k + 1);
+            int t = 0;
+            spiele(4000, [&] {
+                if (++t == 160) zeige((vor + "-kampf").c_str());
+                for (auto& g : w.ge) {
+                    if (!g.lebt || g.art != Art::Hagelritter) continue;
+                    if (!hebt && g.zahl == 1 && g.frist * 4 > g.dauer * 3) hebt = true, zeige((vor + "-hebt").c_str());
+                    if (!stampft && g.zahl == 2 && g.frist * 2 > g.dauer) stampft = true, zeige((vor + "-stampft").c_str());
+                    if (!nackt && g.hilfe > 0 && g.hilfe < HR_OFFEN - 20) nackt = true, zeige((vor + "-geknackt").c_str());
+                    if (!friert && g.hilfe > 20 && g.hilfe < 60) friert = true, zeige((vor + "-friert").c_str());
+                }
+                return hebt && nackt && t > 160 && (k != 1 || (stampft && friert) || t > 2400);
+            });
+        }
+        stelle({186, 3}), laufe(20, {}, false), zeige("w3-kanone-leer");
+        auto auf = [&](bool feuert, bool laedt) {  // jeder auf seinem Platz
+            std::array<Eingabe, 4> ein{};
+            for (int r = 0; r < 3; r++) w.sp[size_t(r)].pos = w.hkPlatz(1, r);
+            if (!laedt) w.sp[0].pos = w.hkPlatz(1, 0) + V2{-2.2f, .6f};
+            ein[1].hilf = true, ein[2].hilf = feuert;
+            if (w.kanone.auf >= 0) ein[1].weg.z = std::clamp((float(w.kanone.auf - 1) - w.kanone.zeigt) * 5, -1.f, 1.f);
+            w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false), heile();
+        };
+        w.kanone.traegt[0] = true;
+        for (int t = 0; t < 40; t++) auf(false, false);
+        zeige("w3-kanone-traegt");
+        for (int t = 0; t < 200 && !(w.kanone.auf >= 0 && w.kanone.aufT > 30 && w.hkTrifft()); t++) w.kanone.geladen = true, auf(false, true);
+        zeige("w3-kanone-zielt");
+        w.kanone.druck = {}, w.sp[2].vorher.hilf = false, auf(true, true);
+        for (int t = 0; t < 13; t++) auf(false, true);
+        zeige("w3-kanone-schuss");
+        for (int t = 0; t < 18; t++) auf(false, true);
+        zeige("w3-kanone-treffer");
+        for (int t = 0; t < 400 && !std::any_of(w.gf.begin(), w.gf.end(), [](auto& f) { return f.lebt && f.hagel && f.t > 40; }); t++) auf(false, true);
+        zeige("w3-kanone-hagel");
+        w.zwei[1].offen = true, w.zwei[1].t = 0, laufe(26, {}, false), zeige("w3-mauer-faellt"), laufe(60, {}, false), zeige("w3-mauer-bruecke");
+        for (auto& q : w.sp) q.gold = 7;
+        stelle({292, 3}), laufe(60, {}, false), zeige("w3-ende");
+        return 0;
+    }
     stelle({4, 1}), laufe(60, {}, false), zeige("w1-start");
     stelle({10, -3.4f}), laufe(20, {}, false), zeige("w1-vor-dem-wind");
     laufe(30, {.7f, 0}, true), laufe(40, {}, true), zeige("w1-im-wind");
@@ -3444,7 +3560,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3478,7 +3594,7 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWerfen) return werfenBilder();
-    if (willWolken) return wolkenBilder();
+    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3");
     if (!willFilm.empty()) return filmBilder(willFilm);
     if (!willAnsturm.empty()) return ansturmBilder(willAnsturm);
 #ifdef PRUEFSTAND

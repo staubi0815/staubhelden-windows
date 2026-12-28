@@ -410,6 +410,7 @@ bool Welt::goldZurueck(Geschoss& s) {
         if (!p.aktiv || (p.z != SZ::Angriff && !stampft) || p.t > fenster + (stampft ? 14 : 0) ||
             laenge(p.pos - s.pos) > (stampft ? 3.2f : 2.1f) || (!stampft && punkt(norm(s.pos - p.pos), p.blick) < -.2f))
             continue;
+        if (s.korn) return kornZurueck(s, k), true;
         const int z = s.besitzer;
         const bool da = z >= 0 && z < MAX_GEGNER && ge[z].lebt && (ge[z].art == Art::Zauberer || ge[z].art == Art::Magus);
         s.art = GA::Zauber;
@@ -428,6 +429,10 @@ void Welt::geschosseUndZonen() {
     const bool lahm = zeitlupe() && takt % 4;
     for (auto& s : gs) {
         if (!s.lebt || (lahm && s.art == GA::Feind)) continue;
+        if (s.korn) {
+            kornTakt(s);
+            continue;
+        }
         auto platzt = [&] {  // aufgeladene Zauberkugel. Eis friert ein, alles andere knallt
             if (s.el != El::Eis)
                 knall(s.pos, (s.el == El::Feuer ? w.k.feuer_radius : s.el == El::Licht ? w.k.licht_kugel : w.k.kugel_radius), s.schaden, s.el, 5, s.besitzer);
@@ -681,7 +686,7 @@ void Welt::ablauf() {
     }
     if (andere && alleWeg && (!engel || (juengste > ENGEL_WARTEN && !rettet))) {
         const bool frei = boss.art != BA::Keiner && boss.z == BZ::Befreit;  // schon gewonnen
-        if (frei || (juengste > 100 && level && kampf < 0 && !hart())) {    // unterwegs geht es einfach weiter
+        if (frei || (juengste > 100 && level && kampf < 0 && (!hart() || plan.wolke))) {    // unterwegs geht es einfach weiter
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv && sp[i].z == SZ::Blase) befreie(i, -1);
         } else if (juengste > 100) {
@@ -1027,7 +1032,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     if (taschen) helfertierTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
-    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
+    if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), donnerTakt(), hagelTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();
     if (boss.art != BA::Keiner && wellenPause <= 0 && (!zeitlupe() || takt % 2 == 0)) bossTakt();
     if (boss.art != BA::Keiner ? !zeitlupe() || takt % 2 == 0 : !lahm) gefahrenTakt();
     for (auto& p : sp)  // Netz für seltene Fälle: getroffen und im selben Takt versunken, verschluckt oder geworfen
