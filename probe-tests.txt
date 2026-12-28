@@ -1,0 +1,9 @@
+test_gleich neu
+test_hof 6
+test_spiele
+test_tasten
+test_haenger 1 4-3
+test_haenger weg 4-3
+zufall 25 4-3
+messe_spiele 8 0 1 20
+messe_spiele 8 0 1 20 .35

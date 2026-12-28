@@ -1232,8 +1232,8 @@ struct Orgel {
 };
 // 4-3 „Unser Hof": Türme an drei Wegen, links die Torte
 enum class HT : uint8_t { Bogen, Moerser, Eis, Feuer };
-constexpr int HOF_WEGE = 3, HOF_PLAETZE = 12, HOF_RUNDEN = 4, HOF_FERTIG = 200;
-constexpr float HOF_LANG = 34, HOF_QUER = 22;
+constexpr int HOF_WEGE = 3, HOF_PLAETZE = 16, HOF_RUNDEN = 4, HOF_FERTIG = 200;
+constexpr float HOF_LANG = 44, HOF_QUER = 26;
 struct HofKiste {
     HT art = HT::Bogen;
     V2 pos;
