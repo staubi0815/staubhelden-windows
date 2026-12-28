@@ -1,5 +1,6 @@
 // „Das wandernde Gebüsch": Alle stecken unter einem Busch, schleichen an den Eulen vorbei und holen sich geklaute Leckereien
-// zurück. Schaut eine Eule her, heißt es stillhalten. Mehr muss niemand können. Mit A miaut oder quakt man, wenn man mag: Dann schaut sie eher weg
+// zurück. Schaut eine Eule her, heißt es stillhalten. Wer an eine Glocke stößt, weckt ihre Neugier sofort. R schiebt schneller, aber das
+// raschelt, und sie dreht sich eher um. Mehr muss niemand können. Mit A miaut oder quakt man, wenn man mag: Dann schaut sie eher weg
 #include "sim.h"
 #include <algorithm>
 #include <cmath>
@@ -7,6 +8,10 @@ namespace sim {
 constexpr int EULE_DREHT[STUFEN] = {110, 78, 56, 44};  // so lange kündigt sie sich an
 constexpr int EULE_RUHE[STUFEN] = {330, 270, 215, 165};  // und so lange lässt sie alle in Ruhe
 constexpr int RUF = 45;
+constexpr float RENNT = .55f;  // so viel schneller mit R
+V2 Busch::glocke(const BuschGlocke& g, int takt) const {
+    return g.laeuft() ? g.a + (g.b - g.a) * (.5f - .5f * kosinus((float(takt) + g.a.x * 40) * 6.2832f / 260)) : g.a;
+}
 static bool schleicht(const Busch& b) { return laenge(b.v) > BUSCH_STILL; }
 void Welt::buschStarten() {
     busch = Busch{};
@@ -40,9 +45,22 @@ void Welt::buschStarten() {
             b.waechter.push_back({o + V2{1.9f, .3f * v}});
             b.happen.push_back({o, HP_TORTE});
         }
+        // Glocken: erst eine am Stock, dann trägt ein Käfer eine quer über den Weg. Nie so, dass man nicht vorbeikommt
+        const int stehen = r == 1 ? 1 : st ? 2 : 1, laufen = r == 0 ? 0 : r == 1 || !st ? 1 : 2;
+        for (int k = 0, n = stehen + laufen; k < n; k++) {
+            const float x = x0 + 8 + 17.f * (n > 1 ? float(k) / float(n - 1) : .35f);
+            if (k % 2 && k / 2 < laufen) b.glocken.push_back({{x, mitte - 3.6f}, {x, mitte + 3.6f}});
+            else {
+                float z = zufall.f(-1.6f, 1.6f);
+                for (auto& q : b.happen)  // die Torte bleibt erreichbar, ohne dass es klingelt
+                    if (q.art == HP_TORTE && std::fabs(q.pos.x - x) < BG_R + 1.5f) z = q.pos.z > mitte ? -std::fabs(z) : std::fabs(z);
+                b.glocken.push_back({{x, mitte + z}, {x, mitte + z}});
+            }
+        }
         float seite = r % 2 ? 1.f : -1.f;  // Leckereien im Zickzack
         for (float x = x0 + 4; x < x0 + BUSCH_RUNDE - 2; x += 5.2f, seite = -seite) {
             const V2 o{x, mitte + seite * zufall.f(.8f, 3.2f)};
+            if (std::any_of(b.glocken.begin(), b.glocken.end(), [&](auto& g) { return !g.laeuft() && laenge(g.a - o) < BG_R + 1.5f; })) continue;
             if (std::none_of(b.happen.begin(), b.happen.end(), [&](auto& q) { return laenge(q.pos - o) < 2.6f; })) b.happen.push_back({o, int(zufall.n() % HP_TORTE)});
         }
     }
@@ -132,8 +150,9 @@ bool Welt::buschSpiel() {
     }
     if (n) hin = hin * (1.f / n);
     const float tempo[STUFEN] = {3.7f, 3.5f, 3.3f, 3.2f};
-    const bool los = laenge(hin) > laenge(b.v) / tempo[st];
-    b.v = b.v + (hin * tempo[st] - b.v) * (los ? .12f : .22f);
+    const float schnell = tempo[st] * (1 + RENNT * spiel.eile);
+    const bool los = laenge(hin) > laenge(b.v) / schnell;
+    b.v = b.v + (hin * schnell - b.v) * (los ? .12f : .22f);
     if (laenge(hin) < .01f && laenge(b.v) < .05f) b.v = {};
     b.pos = b.pos + b.v * DT;
     const float ab =
@@ -150,12 +169,23 @@ bool Welt::buschSpiel() {
             if (q.art == HP_TORTE && laenge(v.pos - q.pos) < 3) v.murmelt = 150, melde(EA::WaechterStutzt, v.pos);
     }
     for (int& q : b.ruft) q = std::max(0, q - 1);
+    for (auto& g : b.glocken) {
+        if (g.ruht > 0 && g.ruht--) continue;
+        if (b.eule == EU::Schaut || laenge(b.glocke(g, takt) - b.pos) > BG_R) continue;  // wer schon stillhält, dem tut der Käfer nichts
+        g.ruht = 150, b.geklingelt++;
+        melde(EA::Glocke, b.glocke(g, takt), 0);
+        if (b.eule != EU::Weg) continue;
+        b.finte = b.gerufen = b.getaeuscht = false;  // „Hu? Was war das?“
+        b.eule = EU::Ansage, b.t = 0, b.dauer = std::max(28, ansagezeit(EULE_DREHT[st]) * 3 / 4) + buschLuft();
+        melde(EA::EuleDreht, buschEule(b.wo), float(b.dauer));
+    }
     // Die Eule
     b.t++;
     if (b.eule == EU::Weg) {
-        int nah = 0;  // immer die nächste vor uns passt auf
+        if (spiel.eile > .3f && schleicht(b) && takt % 4 == 0) b.t++;  // es raschelt
+        int nah = 0;  // immer die nächste passt auf, ob davor oder dahinter
         for (int k = 1; k < 2 * teile(); k++)
-            if (std::fabs(buschEule(k).x - b.pos.x - 4) < std::fabs(buschEule(nah).x - b.pos.x - 4)) nah = k;
+            if (std::fabs(buschEule(k).x - b.pos.x) < std::fabs(buschEule(nah).x - b.pos.x)) nah = k;
         b.wo = nah;
         if (b.t >= b.dauer) {
             b.finte = st > 1 && s.runde > 1 && !b.getaeuscht && zufall.n() % 4 == 0;
@@ -221,6 +251,12 @@ Eingabe Welt::buschComputer(int i, float koennen) const {
         if (!q.weg && q.pos.x > b.pos.x - 1 && q.pos.x < b.pos.x + 9 && (!best || q.pos.x < best->pos.x)) best = &q;
     if (best && float(int(best->pos.x * 13) % 100) < 35 + 65 * koennen) e.weg = norm(best->pos - b.pos);
     else e.weg.z = std::clamp(feldMitte().z - b.pos.z, -.4f, .4f);
+    for (auto& g : b.glocken) {  // im Bogen um die Glocke, meistens
+        const V2 d = b.glocke(g, takt + 25) - b.pos;
+        if (g.ruht || d.x < -1 || d.x > 4.5f || std::fabs(d.z) > BG_R + .8f || float((h >> 17) % 1000) / 1000 > .5f + .6f * koennen) continue;
+        const float hin = feldMitte().z - b.glocke(g, takt + 25).z, seite = std::fabs(d.z) > .5f ? (d.z > 0 ? -1.f : 1.f) : hin > 0 ? 1.f : -1.f;
+        e.weg = norm(V2{d.x > 2.4f ? .8f : .25f, seite});
+    }
     return e;
 }
 }  // namespace sim

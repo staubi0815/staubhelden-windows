@@ -125,6 +125,29 @@ int main(int c, char** v) {
                 PRUEFE(dauer[0] > 10 && dauer[0] < 100, "Stufe %d zu %d, Art %d: rennend %d Takte", int(st), n, wie, dauer[0]);
                 PRUEFE(dauer[1] < 0 || dauer[1] > dauer[0] * 1.4f, "Stufe %d zu %d: gehend %d, rennend %d", int(st), n, dauer[1], dauer[0]);
             }
+    puts("Zum Schluss rollt sie schneller und schwenkt schärfer: Zu Fuß trägt es einen dort hinaus, rennend hält man die Mitte. Auf Leicht reicht Gehen");
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {
+        float tempo[2] = {}, wo[2] = {};
+        for (int spaet = 0; spaet < 2; spaet++) {
+            Welt x = leer(1, st);
+            if (spaet) x.steinkugel.pos.x = plan.kampf[2].f.a.x + SK_AB + 2.6f * SK_RUNDE, x.haltepunkt = 2, x.spiel.runde = 3;
+            for (int t = 0; t < 150; t++) x.steinkugel.reiter[0].o = {0, 0}, x.tick({});
+            tempo[spaet] = x.steinkugel.v.x;
+        }
+        for (int rennt = 0; rennt < 2; rennt++) {
+            Welt x = leer(1, st);
+            x.steinkugel.pos.x = plan.kampf[2].f.a.x + SK_AB + 2.6f * SK_RUNDE, x.haltepunkt = 2, x.spiel.runde = 3;
+            for (int t = 0; t < 90 && !x.steinkugel.reiter[0].faellt; t++) {
+                x.steinkugel.neigt = 1;
+                std::array<Eingabe, 4> e{};
+                e[0].weg = {x.steinkugel.reiter[0].o.z > .1f ? -1.f : 0.f, 0}, e[0].renn = rennt;
+                x.tick(e), wo[rennt] = std::max(wo[rennt], x.steinkugel.reiter[0].o.z);
+            }
+        }
+        printf("  Stufe %d: Tempo %.1f, am Ende %.1f. In der letzten Kurve gehend %.1f m neben der Mitte, rennend %.1f m\n", int(st), double(tempo[0]), double(tempo[1]), double(wo[0]), double(wo[1]));
+        PRUEFE(tempo[1] > tempo[0] * 1.2f, "wird nicht schneller");
+        PRUEFE(wo[1] < 1 && (st == Stufe::Leicht ? wo[0] < 2 : wo[0] > wo[1] + .4f), "gehend %.1f, rennend %.1f", double(wo[0]), double(wo[1]));
+    }
     puts("Ohne Kurve kommt man auf Leicht und Mittel auch zu Fuß hoch. Rennend schießt niemand gleich über die Kante, und vor jedem Sturz rudert er");
     for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})
         for (int wie = 0; wie < 3; wie++) {

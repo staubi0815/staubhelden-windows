@@ -1,0 +1,7 @@
+zufall 3 1-4
+zufall 3 2-1
+zufall 3 4-1
+test_boss ziel
+test_haenger
+test_wertung
+test_aufnahme

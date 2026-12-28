@@ -1,5 +1,5 @@
 // 4-1 „Die Steinkugel": die riesige Kugel, alles, was im Weg steht, und die Kamera von hinten. Nur für view.cpp
-static const Color SK_GOLD{255, 216, 96, 255}, SK_STAUB{214, 206, 222, 255};
+static const Color SK_GOLD{255, 216, 96, 255}, SK_STAUB{214, 206, 222, 255}, SK_RAND{236, 226, 208, 255};
 static Dreh3 skRolle;
 static V2 skOrt;
 static int skPlatz(const Welt& w) {  // Nummer des Kampfplatzes mit der Kugel
@@ -59,14 +59,10 @@ static void skBild(const Welt& w) {
                 if (d.weg || s.platzt || fabsf(dreht) > 1.6f) break;
                 const float qz = w.skLochOrt(d).z / s.r, quer = sqrtf(1 - qz * qz);
                 const Vector3 n{quer * sinf(dreht), quer * cosf(dreht), qz};
-                // Der Rand ist rot und blinkt, je näher es kommt, desto schneller. Ist es unter allen durch, wird er still
-                const float rest = std::max(0.f, ab / std::max(1.f, s.v.x) * 60);
-                const SigTon t = ab > -.6f ? sigKnalltTon(rest) : SigTon{SIG_ROT, .35f};
-                auto& u = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * (s.r - .05f), s.r + n.y * (s.r - .05f), 0, SK_LOCH * 1.24f, 0, SIG_ROT, 1);
-                sigAn(u, {t.s > .5f ? Color{255, 120, 96, 255} : SIG_ROT, 1}), gedreht(u, aufrecht(n));
-                auto& l = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH);
-                if (t.s > .5f) sigAn(l, {SIG_ROT, .55f});
-                gedreht(l, aufrecht(n));
+                // Ein ruhiger, heller Rand, damit man es kommen sieht. Er blinkt nicht: Dass man über ein Loch springt, ist klar
+                auto& u = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * (s.r - .05f), s.r + n.y * (s.r - .05f), 0, SK_LOCH * 1.2f, 0, SK_RAND, 1);
+                gedreht(u, aufrecht(n));
+                gedreht(stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH), aufrecht(n));
                 break;
             }
             case SkArt::Saeule: {

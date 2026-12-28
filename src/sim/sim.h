@@ -262,6 +262,12 @@ struct Schlaefer {  // Nachtwächter, der neben seiner Torte eingeschlafen ist
     V2 pos;
     int murmelt = 0;
 };
+constexpr float BG_R = 1.55f;  // so nah streift der Busch eine Glocke
+struct BuschGlocke {  // hängt am Stock (a = b) oder läuft mit einem Glockenkäfer von a nach b
+    V2 a, b;
+    int ruht = 0;  // klingt noch aus, so lange ist sie harmlos
+    bool laeuft() const { return a.x != b.x || a.z != b.z; }
+};
 struct Busch {
     V2 pos, v;
     float weg = 0;
@@ -277,6 +283,9 @@ struct Busch {
     int satt = 0;               // so viele Leckereien
     std::vector<Leckerei> happen;
     std::vector<Schlaefer> waechter;
+    std::vector<BuschGlocke> glocken;
+    int geklingelt = 0;
+    V2 glocke(const BuschGlocke& g, int takt) const;
 };
 // Schleimritt: alles hüpft über den Teich
 constexpr int RITT_INSELN = 7;
@@ -1525,6 +1534,7 @@ float hofWegLang(int weg);
 V2 hofWegOrt(const Flaeche& f, int weg, float s);
 float hofWegBei(const Flaeche& f, int weg, V2 p);
 V2 krOrtAuf(const Flaeche& f, int k);  // hier steht der Kristall auf diesem Platz
+// Zwei Eulen je Abschnitt, jede passt nach links und rechts gleich weit auf
 inline V2 eulenOrt(const Flaeche& f, int k) { return {f.a.x + BUSCH_AB + 9 + k * (BUSCH_RUNDE / 2), f.a.z - 1.2f}; }
 // ---------- Ansturm (ansturm.cpp) ----------
 constexpr int SEITEN = 4, SPERRE_ZU = 26;  // rechts, links, hinten, vorn. Ticks, bis eine Sperre steht
@@ -2801,6 +2811,7 @@ struct Karren {  // Oma Hild zieht ihn den Weg entlang, solange Helden dabei sin
     bool da = false;
     V2 pos, blick{1, 0};
     float tempo = 0, strecke = 0;
+    int rad = 0;  // 1: ein Rad ist ab, 2: Oma hat dafür einen Kuchen angesteckt, der bleibt dran
     int nr = 0, kuchen = KUCHEN, pause = 0;  // nächster Wegpunkt. pause: bis zum nächsten Diebstahl
     KH halt = KH::Allein;
     int allein = 0, vorher = KUCHEN;  // so lange wartet er schon, so viele Kuchen gab es vor dem Kampf
@@ -3389,6 +3400,7 @@ enum class EA : uint16_t {
     NiHolt, NiFest, NiHicks, NiSteckt, NiFliegt, NiKlein, NiRegen, NiReihen, NiSaugt, NiPrustet, NiSchluck, NiSchatten, NiHoltAus, NiTrifft, NiZerplatzt, NiFlackert, NiTausch,  // Nimbus. Fest, Fliegt, Schluck: wert = Held. Schatten: wert = wen er nachmacht
     ChTakt, ChTon, ChKlonk, ChStill, ChTeil, ChFertig,  // Zugabe. Takt: wert = Schlag, nach.x = Teil. Ton: wert = Halbton, nach.x = Platz, nach.z = genau. Klonk: wert = Held, nach.x = 1 zu früh, 2 zu spät
     WalKommt, WalWirkt,  // Walpfeife. Kommt: wert = Held
+    KarrenKuchenrad,  // Oma steckt einen Kuchen statt des Rades an
     KarrenJubelt,  // B beim großen Sprung am Ende. wert = Held
     GoldPrallt, GoldFunke,  // die erwachte Rüstung: Ein Treffer prallt ab. Statt in der Blase steht er gleich wieder. wert = Held
     PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
@@ -4271,6 +4283,7 @@ struct Welt {
     float skRuhe() const;         // so weit ist es oben flach
     static float skGross(int n);  // Radius für so viele Spieler
     float skTief(int i) const;    // so weit unten steht er: 0 oben, 1 an der Kante
+    float skWild(float x) const;  // 0 am Anfang, 1 ganz am Ende: So viel schneller und wilder rollt sie dort
     float skKante() const;            // Steinkugel: ganz unten, hier fällt man bald
     float skHoehe(V2 o) const;
     bool skComputer(int i, float koennen, Eingabe& e) const;

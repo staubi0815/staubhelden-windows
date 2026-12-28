@@ -234,6 +234,20 @@ int main() {
             if (rums != !zweit || sprung > 2) printf("  Stufe %d, zweiter Druck nach %d Takten: %d Rumse, %d Sprünge\n", st, zweit, rums, sprung);
             PRUEFE(rums == !zweit && (!zweit || sprung == 2) && sprungweit < .3f);
         }
+    puts("Das Rad fällt ab, unterwegs steckt Oma einen Kuchen an, und der bleibt bis zum Schluss dran");
+    {
+        auto x = nurStaemme(1, Stufe::Leicht, 9);
+        int neu = 0, ab = 0;
+        for (int t = 0; t < 60 * 120 && x.kampf == nr; t++) {
+            x.fahrt.strecke.clear();
+            E4 e{};
+            e[0].weg = {0, x.karren.rad == 1 ? -.15f : x.karren.rad ? -.07f : 0.f};
+            x.tick(e), neu += gab(x, EA::KarrenKuchenrad), ab += x.karren.rad == 1;
+            PRUEFE(!x.karren.rad || x.spiel.runde == x.teile() || x.fahrt.aus || x.kampf != nr);
+        }
+        for (int t = 0; t < 120; t++) x.tick({});
+        PRUEFE(neu == 1 && ab > 120 && x.karren.rad == 2 && x.kampf != nr);
+    }
     puts("Beim großen Sprung am Ende jubelt B");
     {
         auto x = nurStaemme(1, Stufe::Leicht, 9);
@@ -278,7 +292,7 @@ int main() {
         x.fahrt.strecke.push_back({FD::Stamm, {x.karren.pos.x + 8, x.karren.pos.z}});
         for (int t = 0; t < 60 * 30 && x.kampf == nr; t++) {
             E4 e{};
-            e[0].weg = {0, -.25f};  // hält dagegen
+            e[0].weg = {0, x.karren.rad == 2 && t % 2 ? 0 : -.25f};  // hält dagegen
             x.tick(e);
         }
         printf("  ab %.0f m: %d Kuchen\n", x0, x.karren.kuchen);

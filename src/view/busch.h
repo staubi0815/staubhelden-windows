@@ -11,7 +11,7 @@ static float buschWuchs(const Welt& w) {  // so weit steckt schon jemand darunte
     return w.spiel.t > 0 || w.wellenPause <= 0 ? 1 : std::clamp((70 - w.wellenPause) / 24.f, 0.f, 1.f);
 }
 // Die Eule sitzt auf einem Baumstumpf. dreht: 0 schaut weg, 1 schaut her
-static void eulenBild(const Welt& w, V2 o, bool wach, float dreht, bool weit, int nr) {
+static void eulenBild(const Welt& w, V2 o, bool wach, float dreht, bool weit, int nr, float hin) {  // hin: in diese Richtung schaut sie, links wie rechts gleich weit
     const float T = w.takt, atmet = 1 + .025f * sinf(T * .05f + nr);
     stelle(T_STUMPF, o, 0, nr * 1.7f, 1.25f);
     auto& k = stelle(T_EULE, o, 1.22f, 0, 1.25f * (1 + .06f * weit));
@@ -21,7 +21,7 @@ static void eulenBild(const Welt& w, V2 o, bool wach, float dreht, bool weit, in
         stelle(T_EULE_KOPF, o, y - .05f, .12f * sinf(T * .02f + nr), 1.25f, .12f + .06f * sinf(T * .03f + nr));
         return;
     }
-    const float dreh = PI * (1 - dreht) + .25f * sinf(T * .03f) * (1 - dreht);
+    const float dreh = (hin < 0 ? -PI : PI) * (1 - dreht) + hin * dreht + .25f * sinf(T * .03f) * (1 - dreht);
     stelle(dreht > .25f ? T_EULE_KOPF_AUF : T_EULE_KOPF, o, y, dreh, 1.25f * (1 + .1f * weit), weit ? .16f : 0,
            EULENLICHT, weit ? .12f + .08f * sinf(T * .3f) : 0);
     if (dreht > .4f) leuchte(o + V2{0, 1}, 5, .5f * dreht);
@@ -45,7 +45,13 @@ static void buschBild(const Welt& w) {
         if (!imBlick(o, 32)) continue;
         const bool wach = an && k == b.wo && w.spiel.runde > 0 && !b.fertig;
         eulenBild(w, o, wach, wach ? (b.erwischt ? 1.f : buschDreht(b)) : 0,
-                  wach && (b.erwischt || b.eule == EU::Schaut), k);
+                  wach && (b.erwischt || b.eule == EU::Schaut), k, atan2f(b.pos.x - o.x, b.pos.z - o.z));
+    }
+    static std::array<Ding, 12> schelle;  // dieselben Glocken wie vorher im Wald
+    for (size_t k = 0; an && k < std::min(b.glocken.size(), schelle.size()); k++) {
+        auto& g = b.glocken[k];
+        schelle[k].art = DA::Glocke, schelle[k].pos = b.glocke(g, w.takt), schelle[k].loch = b.glocke(g, w.takt + 1), schelle[k].pendelt = g.laeuft(), schelle[k].nr = g.ruht;
+        if (imBlick(schelle[k].pos, 30)) glockenBild(w, schelle[k]);
     }
     if (!an) {  // er liegt bereit, danach bleibt er am anderen Ende stehen
         const float x = w.kampfZahl > platz ? f.b.x - 5 : f.a.x + BUSCH_AB;
@@ -113,6 +119,14 @@ static void buschBoden(const Welt& w) {
             kreis(o + (b.pos - o) * (k / 7.f), .04f + .002f * k, (.5f + .36f * k) * an, mitA(c, .35f * an), .01f, .28f);
         kreis(b.pos, .07f, 3.f, mitA(c, an), .16f, .1f);
     }
+    for (auto& g : b.glocken) {  // wie im Wald: Hier klingelt es
+        const V2 m = b.glocke(g, w.takt);
+        if (!imBlick(m, 28)) continue;
+        kreis(m, .05f, 1.f + (g.ruht ? 0 : .05f * sinf(w.takt * .09f + g.a.x)), g.ruht ? Color{190, 200, 220, 110} : Color{255, 206, 80, 255}, .1f, g.ruht ? .08f : .24f);
+        if (g.laeuft())
+            for (V2 e : {g.a, g.b}) kreis(e, .045f, .34f, {255, 206, 80, 130}, .08f, .1f);
+    }
+    if (w.spiel.eile > .3f && laenge(b.v) > 3 && w.takt % 5 == 0) ringsum(FA::Staub, b.pos - norm(b.v) * 1.2f, .5f, 3, .4f, 24, {150, 206, 112, 255}, .05f, .05f);  // es raschelt
     for (auto& q : b.happen)
         if (!q.weg && imBlick(q.pos, 28)) kreis(q.pos, .05f, q.art == HP_TORTE ? 1.1f : .75f, GOLDGELB, .1f, .3f);
 }

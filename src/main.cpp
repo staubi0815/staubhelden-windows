@@ -632,7 +632,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
     for (int i = 1; i < 4; i++) w.sp[i].computer = true;
     w.sp[0].computer = true;
     viewKamera(w, true);
-    std::array<bool, 1900> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
+    std::array<bool, 2000> da{};  // at(): lieber laut abbrechen als fremden Speicher überschreiben
     int nachBonk = 0, schmolz = 0;
     bool patsch = false;
     int raus = 0, bilder = 0;
@@ -1866,6 +1866,12 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
                     viewArt[1 - (i == 1)] = alt;
                 }
             mach(149, "v8-raus", an && b.fertig == BUSCH_HATSCHI + 14);
+            for (auto& g : b.glocken) {
+                mach(1953, "v10-glocke", an && w.wellenPause <= 0 && !g.laeuft() && g.a.x - b.pos.x < 6);
+                mach(1954, "v11-kaefer", an && g.laeuft() && g.a.x - b.pos.x < 6 && std::fabs(b.glocke(g, w.takt).z - b.pos.z) > 1.5f);
+                mach(1955, "v12-klingelt", an && g.ruht == 135);
+            }
+            mach(1956, "v13-rechts", an && b.eule == EU::Schaut && b.t == 30 && w.spiel.runde == 2);
             for (auto& q : w.sp) mach(150, "v9-zeitlupe", q.kraft == Kr::Zeit && q.kraftZeit == 400);
         }
         if (plan.nummer == "2-3") {  // Moorkrake
@@ -1946,6 +1952,11 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(105, "r8-gelandet", r.aus && r.hops < 0);
             mach(106, "r9-umgekippt", r.umgekippt == 24);
             mach(107, "r10-lehnt", std::fabs(r.lehnt[0]) > .9f && std::fabs(r.lehnt[1]) > .8f);
+        }
+        if (plan.nummer == "1-4" && w.karren.rad == 2) {
+            const float ab = w.karren.pos.x - (w.kampf >= 0 ? w.plan.kampf[size_t(w.kampf)].f.a.x : 0.f);
+            mach(1951, "r12-kuchenrad", w.spiel.art == SA::Talfahrt && w.spiel.t > 0 && ab > 249);
+            mach(1952, "r13-ziel", w.kampf < 0);
         }
         if (w.spiel.art == SA::Katapult || w.boss.art == BA::Anklopfer) {  // Katapult und Seil
             for (auto& p : w.sp) mach(87, "q0-traegt", p.aktiv && p.stein && p.laeuft);

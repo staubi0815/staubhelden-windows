@@ -24,15 +24,14 @@ static void fahrtBild(const Welt& w) {
     const float wild = r.wackelt > 0 ? .22f * sinf(r.wackelt * .5f) * r.wackelt / 80.f : 0;
     const size_t nr0 = lagen.size();
     karrenBild(k.pos, k.blick, k.strecke, std::max(0, k.kuchen - int(kuchenFlug.size())), ruck,
-               1.12f + (FAHRT_GROSS - 1.12f) * puff);
+               1.12f + (FAHRT_GROSS - 1.12f) * puff, k.rad);
     const float nick = fahrtNick(w);
-    const bool radAb = w.kampf >= 0 && w.spiel.runde == w.teile() && w.spiel.t > 0;
+    const bool radAb = k.rad > 0;
     for (size_t n = nr0; n < lagen.size(); n++)  // Räder und Kuchen kippen mit
         lagen[n].ort[1] += sinf(nick) * laengs(V2{lagen[n].ort[0], lagen[n].ort[2]} - k.pos, k.blick);
     lagen[nr0].kipp = -nick;
-    lagen[nr0].form[3] = -lenk + wild + .7f * kippt - (radAb ? .15f + .05f * sinf(k.strecke * 1.7f) : 0);
+    lagen[nr0].form[3] = -lenk + wild + .7f * kippt - (k.rad == 1 ? .15f + .05f * sinf(k.strecke * 1.7f) : 0);
     if (radAb) {  // das vordere Rad macht sich selbständig
-        lagen[nr0 + 1].skal = 0;
         const float x3 = w.plan.kampf[w.kampf].f.a.x + 6 + float(w.teile() - 1) * FAHRT_RUNDE, d = k.pos.x - x3;
         if (d < 34)
             stelle(T_RAD, {x3 + d * 1.45f, k.pos.z + 1.6f + d * .1f},
@@ -61,12 +60,8 @@ static void fahrtBild(const Welt& w) {
                 stelle(T_FELS, h.pos, 0, nr * 1.7f, 1.12f * da);
                 break;
             case FD::Stamm:
-            {
-                auto& l = stelle(T_STAMMQUER, h.pos, 0, PI / 2, 1.f * da);  // rot, und immer schneller: springen!
-                const float rest = (h.pos.x - k.pos.x - 1) / std::max(4.f, r.tempo) * TAKT;
-                if (rest > -10 && rest < 100 && !r.aus && w.wellenPause <= 0) sigAn(l, sigKnalltTon(rest));
+                stelle(T_STAMMQUER, h.pos, 0, PI / 2, 1.f * da);
                 break;
-            }
             case FD::Stern:
                 stelle(w.wertung.an ? T_STAUBKRISTALL : T_STERNGROSS, h.pos, .85f + .14f * sinf(T * .09f + nr), .5f * sinf(T * .05f + nr), (w.wertung.an ? 1.6f : 1.05f) * da, 0,
                        w.wertung.an ? Color{206, 140, 255, 255} : Color{255, 240, 170, 255}, w.wertung.an ? .45f : .18f);
@@ -157,6 +152,10 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Staub, o, .2f, e.wert < 0 ? 16 : 8, .9f, 26, {226, 214, 178, 255}, .1f, .02f);
             if (e.wert < 0) sagt("Huiiiiii!", mit, GELB);
             if (e.nach.x > 0) plus(FA::Ring, o, w.fahrtHoehe(), 2.4f, 18, WHITE);
+            return true;
+        case EA::KarrenKuchenrad:
+            melden("Oma steckt einen Kuchen an: Der rollt auch!", GELB, 170);
+            ringsum(FA::Stern, o, 1.2f, 12, .45f, 40, WHITE, .1f, .1f), plus(FA::Ring, o, .3f, 3.f, 24, ROSA);
             return true;
         case EA::KarrenJubelt:  // wer mitjubelt, streut Sterne
             ringsum(FA::Stern, o, w.fahrtHoehe() + 1.6f, 6, .4f, 34, WHITE, .07f, .1f);

@@ -527,6 +527,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 if (e.wert < 0) s(K::SchwungGross, 1, .6f), s(K::Kombi, 1);
                 if (e.nach.x > 0) s(K::Schwung, .6f, 1.3f);
                 break;
+            case EA::KarrenKuchenrad: s(K::Klonk, .7f, 1.3f), s(K::Gefunden, .9f); break;
             case EA::KarrenJubelt: s(K::Kombi, .7f, 1.1f + .12f * e.wert); break;
             case EA::KarrenLandet:
                 s(K::Klonk, .9f, e.wert > 0 ? .6f : .9f * z);
