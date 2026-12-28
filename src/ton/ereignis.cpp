@@ -1806,8 +1806,39 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PdTraf:
             case EA::VzDraTrifft: s(K::Rascheln, .6f, 1.4f * z), s(K::Kick, .4f, 1.3f * z); break;
             case EA::VzSchleife: s(K::Plopp, .9f, .8f), s(K::Klangstab, .7f, 2.f - .25f * e.wert), s(K::Rascheln, .6f, .8f); break;
+            case EA::WalKommt: ton::spiel(K::Pfeife, .9f, 0, .75f), ton::spiel(K::Pfeife, .6f, 0, 1.12f), ton::spiel(K::Wind, .7f, 0, .5f); break;
+            case EA::WalWirkt: ton::spiel(K::Voll, 1.f, 0, .8f), ton::spiel(K::Sturm, .6f, 0, .7f), ton::spiel(K::Bluete, .8f); break;
             case EA::GoldPrallt: s(K::Klangstab, .5f, 1.7f * z), s(K::Block, .5f, 1.4f); break;
             case EA::GoldFunke: s(K::Voll, 1.f, .7f), s(K::Aufstieg, .7f, 1.2f); break;
+            // Die Zugabe: Jeder Platz hat seinen eigenen Klang, dazu spielt die Band, in jedem Teil etwas mehr
+            case EA::ChTakt: {
+                const int k = int(e.wert), teil = int(e.nach.x), grund = k / 4 % 4 == 2 ? 5 : 0;
+                if (k < 0) {
+                    ton::spiel(K::Fell, .7f, 0, k == -4 ? 1.3f : 1.05f);
+                    break;
+                }
+                if (k % 2 == 0) ton::spiel(K::Klangstab, .5f, 0, std::pow(2.f, float(grund - (k % 4 ? 17 : 24)) / 12));
+                if (teil > 1) ton::spiel(k % 2 ? K::Fell : K::FellGross, k % 2 ? .4f : .6f, 0, k % 2 ? 1.f : .9f);
+                if (teil > 2) {
+                    ton::spiel(K::Schelle, .2f, .3f, 1.1f);
+                    if (k % 4 == 0) ton::spiel(K::Pfeife, .3f, 0, std::pow(2.f, float(grund - 12) / 12)), ton::spiel(K::Pfeife, .22f, 0, std::pow(2.f, float(grund - 5) / 12));  // Nimbus singt mit
+                }
+                break;
+            }
+            case EA::ChTon: {
+                const float h = std::pow(2.f, e.wert / 12);
+                const int n = int(e.nach.x);
+                if (n == 0) s(K::Klangstab, 1.f, h);
+                if (n == 1) s(K::Pfeife, .8f, h);
+                if (n == 2) s(K::Klangstab, .6f, h), s(K::Bimm, .3f, 2 * h);
+                if (n == 3) s(K::Klangstab, .9f, h * .5f), s(K::Pfeife, .4f, h * .5f), s(K::Trommel, .4f);
+                if (e.nach.z > 0) s(K::Klangstab, .25f, h * 2);
+                break;
+            }
+            case EA::ChKlonk: s(K::Klonk, .3f, .8f); break;
+            case EA::ChStill: break;
+            case EA::ChTeil: ton::spiel(K::Kombi, .7f); break;
+            case EA::ChFertig: ton::spiel(K::Bimm, 1.f), ton::spiel(K::Bluete, .8f), ton::spiel(K::Daheim, .9f); break;
             case EA::NiHolt: s(K::Wind, .6f, .5f), s(K::Frage, .6f, .55f); break;
             case EA::NiFest: s(K::Knarren, .4f, 1.4f), s(K::Klangstab, .6f, 1.f + .2f * e.wert); break;
             case EA::NiHicks: s(K::Sturm, 1.f, .6f), s(K::Kick, 1.f, .6f), s(K::Plopp, 1.f, .5f); break;

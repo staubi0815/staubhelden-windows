@@ -76,6 +76,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
                         : p.vy < 0 && e.hoch && ksStufe(i, KS::Wolken) > 1        ? w.k.luft_schwer * .6f  // mit dem Wolkenstein sinkt er langsamer, solange B gedrückt bleibt
                                                                                   : w.k.luft_schwer;
     if (!windTraegt(i, e.hoch)) p.vy -= zieht * DT;
+    if (fliegtSacht(i, e.hoch)) p.vy = std::max(p.vy, -FLUEGEL_SINKT);
     p.y += p.vy * DT;
     const float boden = unter(p.pos, p.y - std::min(0.f, p.vy) * DT);
     if (p.y > boden || p.vy > 0) return;

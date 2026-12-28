@@ -24,15 +24,16 @@
     {"x": [212, 242], "z": [-10, 12], "wal": 2},
     {"x": [240, 252], "z": [-4, 8], "wal": 2},
     {"x": [250, 276], "z": [-15, 17], "nass": true},
-    {"x": [274, 336], "z": [-8, 11], "wal": 1}],
+    {"x": [274, 336], "z": [-8, 11]}],
   "blatt": [[29.6, 1, "w", 1.6], [65.6, 1, "w", 1.6], [71, -3, "w", 1.6], [76.4, 0, "w", 1.6], [113.6, 1, "w", 1.6], [119, 4, "w", 1.6], [124.4, 1, "w", 1.6], [255.6, 2, "w", 1.6], [263, 4, "w", 1.6], [270.4, 2, "w", 1.6]],
   "kampf": [
     {"x": [36, 60], "z": [-9, 11], "wellen": [{"flatterling": 2, "knochling": 3}, {"papierdrache": 1, "hagelritter": 1, "krieger": 1}]},
     {"x": [82, 108], "z": [-9, 11], "boss": "nimbus", "nimbus": 0},
     {"x": [130, 154], "z": [-9, 11], "wellen": [{"hagelritter": 1, "knochling": 3, "zauberer": 1}, {"papierdrache": 1, "ballonspinne": 1, "krieger": 2}]},
     {"x": [166, 192], "z": [-9, 11], "boss": "nimbus", "nimbus": 1},
-    {"x": [214, 240], "z": [-9, 11], "boss": "nimbus", "nimbus": 2}],
-  "weg": [[8, 3], [18, 2], [25, 1], [29.6, 1], [35, 1], [48, 1], [61, 1], [65.6, 1], [71, -3], [76.4, 0], [81, 1], [95, 1], [109, 1], [113.6, 1], [119, 4], [124.4, 1], [129, 1], [142, 1], [155, 1], [165, 1], [179, 1], [193, 1.6], [203, 2], [213, 1.6], [227, 1], [241, 1.6], [251, 2], [255.6, 2], [263, 4], [270.4, 2], [275, 2], [290, 2], [306, 2], [322, 2]],
+    {"x": [214, 240], "z": [-9, 11], "boss": "nimbus", "nimbus": 2},
+    {"x": [284, 306], "z": [-8, 11], "spiel": "zugabe"}],
+  "weg": [[8, 3], [18, 2], [25, 1], [29.6, 1], [35, 1], [48, 1], [61, 1], [65.6, 1], [71, -3], [76.4, 0], [81, 1], [95, 1], [109, 1], [113.6, 1], [119, 4], [124.4, 1], [129, 1], [142, 1], [155, 1], [165, 1], [179, 1], [193, 1.6], [203, 2], [213, 1.6], [227, 1], [241, 1.6], [251, 2], [255.6, 2], [263, 4], [270.4, 2], [275, 2], [284, 2], [295, 2], [307, 2], [322, 2]],
   "dinge": [
     {"was": "schild", "ort": [8.6, -5.4], "text": "Nimbus hat Schluckauf! Oma sagt: Luft anhalten, trinken oder erschrecken."},
     {"was": "schild", "ort": [57, -7.6], "text": "Sein Rücken ist breit. Leuchten die Seile, hält sich jeder an einem fest!"},
@@ -56,9 +57,9 @@
     {"was": "saft", "ort": [243, 6.4]},
     {"was": "klangkiste", "ort": [248.4, -2.6]},
     {"was": "haufen", "ort": [280, -5]},
-    {"was": "saft", "ort": [284, 8]}],
-  "podeste": [[160.4, 3.6, 1, "stern"], [300.4, 6.6, 2, "herz"]],
-  "kaputt": {"krug": [[14, -6], [38.4, -9.1], [56, 11.1], [131.4, -9.1], [152, -9.1], [139, 11.1], [158.4, -5.1], [167.4, -9.1], [167.4, 11.1], [205.6, -2.2], [206, 6.2], [245, -3.1], [287, -7.1], [296, 10.1], [312, -7.1], [330, 10]], "kiste": [[15.2, -6], [37.2, -9], [57.2, 11], [132.6, -9], [140.2, 11], [153.2, -9], [207, -2.1], [288.2, -7], [297.2, 10], [313.2, -7]]},
+    {"was": "saft", "ort": [279, 8]}],
+  "podeste": [[160.4, 3.6, 1, "stern"], [314.4, 6.6, 2, "herz"]],
+  "kaputt": {"krug": [[14, -6], [38.4, -9.1], [56, 11.1], [131.4, -9.1], [152, -9.1], [139, 11.1], [158.4, -5.1], [167.4, -9.1], [167.4, 11.1], [205.6, -2.2], [206, 6.2], [245, -3.1], [278, -7.1], [310.6, 10.1], [312, -7.1], [330, 10]], "kiste": [[15.2, -6], [37.2, -9], [57.2, 11], [132.6, -9], [140.2, 11], [153.2, -9], [207, -2.1], [276.8, -7], [311.8, 10], [313.2, -7]]},
   "ziele": ["Nimbus vom Schluckauf befreit", "Klangkiste gefunden", "Allen Staub weggefegt"],
   "buch": {"vor": [{"text": ["Ganz oben, wo die Wolken aufhören, schwimmt Nimbus. Der Himmelswal ist so groß wie eine Insel.", "All den Staub, den der Wind fortgetragen hat, hat er verschluckt. Und jetzt: „Hicks!“"], "kamera": [3, 2.6, 12.6, 3, 1.3, 0], "nacht": 0.1, "klang": "still", "figuren": [{"wer": "nimbus", "ort": [5.4, -0.4], "dreh": -55, "tut": "hickst"}, {"wer": "runa", "ort": [1.2, 3.4], "dreh": 35, "tut": "steht"}, {"wer": "pimm", "ort": [-0.7, 3], "dreh": 35, "tut": "zittert"}]}, {"text": ["„Jeder Hicks macht ein Unwetter“, staunt Finn. „Er ist gar nicht böse. Ihm ist nur schlecht!“", "Klapper zählt an den Knochenfingern ab: „Luft anhalten, trinken, erschrecken! Das sagt Oma immer.“"], "kamera": [3, 2.6, 12.4, 3, 1.3, 0], "nacht": 0, "klang": "frage", "figuren": [{"wer": "nimbus", "ort": [7.4, -1.6], "dreh": -50, "tut": "hickst"}, {"wer": "klapper", "ort": [3, 3.2], "dreh": 15, "tut": "zeigt"}, {"wer": "finn", "ort": [1, 3.3], "dreh": 25, "tut": "steht"}, {"wer": "tamo", "ort": [-1, 3.1], "dreh": 30, "tut": "steht"}]}], "nach": [{"text": ["HATSCHI! Ein letzter Nieser, und aller Staub glitzert als Sternenregen vom Himmel.", "Dann ist es still. Nimbus wartet. Alle warten. Kein Hicks mehr!"], "kamera": [321, 2.6, 12.6, 321, 1.3, 0], "nacht": 0.3, "klang": "froh", "figuren": [{"wer": "nimbusfroh", "ort": [324.6, -0.6], "dreh": -50, "tut": "steht"}, {"wer": "runa", "ort": [319, 3.2], "dreh": 25, "tut": "jubelt"}, {"wer": "pimm", "ort": [317.3, 3.2], "dreh": 25, "tut": "jubelt"}, {"wer": "finn", "ort": [321, 3.4], "dreh": 10, "tut": "jubelt"}]}, {"text": ["„Danke“, brummt Nimbus, und die Wolken zittern vor Freude. „Wenn ihr mich braucht, dann ruft mich.“", "Und aus Lichtental klingt ein Lied herauf. Es ist das ganze Lied, und alle singen mit."], "kamera": [321, 2.6, 12.4, 321, 1.3, 0], "nacht": 0.15, "klang": "froh", "figuren": [{"wer": "nimbusfroh", "ort": [325.4, -1], "dreh": -52, "tut": "steht"}, {"wer": "flitz", "ort": [321.4, 2.4], "dreh": 10, "tut": "steht"}, {"wer": "tamo", "ort": [317.6, 3.2], "dreh": 25, "tut": "jubelt"}, {"wer": "klapper", "ort": [319.4, 3.4], "dreh": 20, "tut": "jubelt"}]}]}
 }

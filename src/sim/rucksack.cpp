@@ -29,7 +29,7 @@ bool Welt::itemGeben(int i, It it) {
         if (frei) *frei = int(it);
     }
     const bool dabei = p.traegtItem(int(it));
-    if (dabei && (!p.tasche[p.item] || !p.traegtItem(p.item))) p.item = int(it);
+    if (dabei && (p.item == WALPFEIFE || !p.tasche[p.item] || !p.traegtItem(p.item))) p.item = int(it);
     n++;
     melde(EA::ItemDa, p.pos, float(i), El::Kein, {float(int(it)), dabei ? 0.f : 1.f});
     return true;
@@ -54,12 +54,13 @@ void Welt::itemFuerAlle() {
                 gutschrift(i, 10);
         }
 }
-// Leere Plätze werden übersprungen
-void Welt::itemWaehlen(int i, int um) {
+// Leere Plätze werden übersprungen. Die Walpfeife rückt nur von selbst nach, wenn sonst nichts mehr da ist: Sie soll niemand aus Versehen verpusten
+void Welt::itemWaehlen(int i, int um, bool selbst) {
     auto& p = sp[i];
-    for (int n = 1; n <= ITEMS; n++) {
-        const int k = (p.item + um * n + ITEMS * n) % ITEMS;
-        if (!p.tasche[k] || !p.traegtItem(k)) continue;
+    constexpr int N = ITEMS + 1;
+    for (int n = 1; n <= 2 * N; n++) {
+        const int k = (p.item + um * n + 2 * N * n) % N;
+        if (!itemZahl(i, k) || (k == WALPFEIFE ? !selbst && n <= N : !p.traegtItem(k))) continue;
         if (k != p.item) p.item = k, melde(EA::ItemWahl, p.pos, float(i), El::Kein, {float(k), 0});
         return;
     }
@@ -69,10 +70,10 @@ void Welt::taschenTasten(int i, const Eingabe& e, const Eingabe& v) {
     if (p.itemPause > 0) p.itemPause--;
     if (p.trank > 0) p.trank--, p.schutz = std::max(p.schutz, 2);
     if (!hatTasche(i)) return;
-    if (p.zielt <= 0 && p.z != SZ::Wurf && e.kreuz != v.kreuz && (e.kreuz == 1 || e.kreuz == 3)) itemWaehlen(i, e.kreuz == 1 ? 1 : -1);
+    if (p.zielt <= 0 && p.z != SZ::Wurf && e.kreuz != v.kreuz && (e.kreuz == 1 || e.kreuz == 3)) itemWaehlen(i, e.kreuz == 1 ? 1 : -1, true);
     bool los = e.item && !v.item;
     if (e.stick) {
-        if (++p.stickTakte == STICK_LANG) itemWaehlen(i, 1);
+        if (++p.stickTakte == STICK_LANG) itemWaehlen(i, 1, true);
     } else {
         los |= p.stickTakte > 0 && p.stickTakte < STICK_LANG;
         p.stickTakte = 0;
@@ -86,8 +87,15 @@ void Welt::taschenTasten(int i, const Eingabe& e, const Eingabe& v) {
 }
 bool Welt::itemBenutzen(int i) {
     auto& p = sp[i];
-    if (!p.tasche[p.item] || !p.traegtItem(p.item)) itemWaehlen(i, 1);
-    if (!taschenGehen(i) || !p.tasche[p.item] || !p.traegtItem(p.item) || p.itemPause > 0 || p.z == SZ::Blase) return false;
+    if (!itemZahl(i, p.item) || (p.item != WALPFEIFE && !p.traegtItem(p.item))) itemWaehlen(i, 1);
+    if (!taschenGehen(i) || !itemZahl(i, p.item) || p.itemPause > 0 || p.z == SZ::Blase) return false;
+    if (p.item == WALPFEIFE) {
+        if (!walPfeifen(i)) return false;
+        p.itemPause = int(hart() ? w.k.item_pause_hart : w.k.item_pause);
+        itemWaehlen(i, 1);
+        return true;
+    }
+    if (!p.traegtItem(p.item)) return false;
     const It it = It(p.item);
     const bool kampfDa = !ruhig() || bossKampf();
     int krank = 0;  // so vielen in der Nähe fehlt ein Herz

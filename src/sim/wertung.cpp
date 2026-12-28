@@ -32,6 +32,7 @@ WertRegel wertRegel(SA a) {
         case SA::Lanze: return strecke(1, 2, 3, 4);
         case SA::Glocken: case SA::Armbrust: case SA::Feuerwerk: return strecke(0, 1, 1, 2);
         case SA::Orgel: return strecke(0, 1, 2, 3);
+        case SA::Zugabe: return strecke();
         case SA::Hof: return strecke();
         case SA::Drachenflug: return strecke(0, 0, 0, 0, WK::Feld);
         case SA::Planken: return zeit(2, 4, 5, 6);

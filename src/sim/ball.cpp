@@ -284,6 +284,7 @@ void Welt::spielStarten(SA a) {
     if (a == SA::Gluehkinder) return gkStarten();
     if (a == SA::Pst) return psStarten();
     if (a == SA::Dorfnot) return dnStarten();
+    if (a == SA::Zugabe) return chorStarten();
     if (a == SA::Eimer) return eiStarten();
     if (a == SA::Frost) return frStarten();
     if (a == SA::Feuerwerk) return fwStarten();
@@ -394,6 +395,7 @@ bool Welt::spielAblauf() {
         : s.art == SA::Gluehkinder ? gkSpiel()
         : s.art == SA::Pst       ? psSpiel()
         : s.art == SA::Dorfnot   ? dnSpiel()
+        : s.art == SA::Zugabe    ? chorSpiel()
         : s.art == SA::Eimer     ? eiSpiel()
         : s.art == SA::Frost     ? frSpiel()
         : s.art == SA::Feuerwerk ? fwSpiel()

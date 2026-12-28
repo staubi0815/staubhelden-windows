@@ -42,7 +42,7 @@ int main(int c, char** v) {
     for (auto& d : std::filesystem::directory_iterator("data"))
         if (d.path().filename().string().rfind("level-", 0) == 0) {
             const LevelPlan p = LevelPlan::lade(lies(d.path().string()), d.path().string());
-            for (int k = 0; !p.arena && k < int(p.kampf.size()); k++)
+            for (int k = 0; !p.arena && !p.wolke && k < int(p.kampf.size()); k++)  // in den Wolken zählt nichts
                 if (p.kampf[size_t(k)].spiel != SA::Keins) spiele[int(p.kampf[size_t(k)].spiel)] = {p, k};
         }
     PRUEFE(spiele.size() >= 48, "%d Spiele", int(spiele.size()));

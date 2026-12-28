@@ -539,6 +539,17 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
                                           {"", "Die Pfeile am Boden zeigen den Weg"},
                                           {"", "Fällt dabei kein Haus herunter, hast du es geschafft"}}}};
     if (nr == int(SA::Dorfnot)) return &DORFNOT[allein];
+    static const Anleitung ZUGABE[] = {{"Die Zugabe!",
+                                        "Spielt zusammen das Lied der Spieluhr!",
+                                        {{"A", "Schließt sich dein Ring, drück A: Deine Stimme klingt"},
+                                         {"", "Erst spielt jeder allein, dann immer zwei, dann alle"},
+                                         {"", "Verlieren kann man hier nicht. Hört gut zu!"}}},
+                                       {"Die Zugabe!",
+                                        "Spiel das Lied der Spieluhr!",
+                                        {{"A", "Schließt sich dein Ring, drück A: Deine Stimme klingt"},
+                                         {"", "Das Lied hat drei Teile"},
+                                         {"", "Verlieren kann man hier nicht. Hör gut zu!"}}}};
+    if (nr == int(SA::Zugabe)) return &ZUGABE[allein];
     static const Anleitung PST[] = {{"Pst!",
                                      "Bringt Opa Granit seine Kuschelsachen!",
                                      {{"S", "Schnarcht er laut: lauft! Lasst los, sobald oben „Gleich …“ steht"},

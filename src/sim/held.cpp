@@ -972,6 +972,11 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (neuA && (p.z == SZ::Frei || p.z == SZ::Luft || p.z == SZ::Rolle) && !glocken.pause && !glocken.fertig) glockenSchlag(i);  // auch mitten im Sprung
         neuA = losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }
+    if (chorLaeuft()) {  // jeder auf seiner Platte, A lässt seine Stimme klingen
+        if (neuA && p.z != SZ::Blase && !chor.pause && !chor.fertig && wellenPause <= 0) chorSchlag(i);
+        neuA = losA = neuS = neuB = neuR = neuY = e.angriff = e.spezial = e.abwehr = e.sprung = e.renn = false;
+        chorEingabe(i, e);
+    }
     if (krLaeuft() && p.z != SZ::Blase && krHeld(i, neuA)) {  // A schlägt den Kristall an, gekämpft wird hier nicht
         neuA = losA = neuS = neuB = e.angriff = e.spezial = e.abwehr = false;
     }

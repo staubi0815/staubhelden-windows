@@ -210,8 +210,8 @@ constexpr int STAMPF_WIRK = 11, STAMPF_ENDE = 24, STAMPF_ZUSAMMEN = 26;
 enum class BS : uint8_t { Gold, Apfel, Riesig, Schleim, Dick };  // Apfel und Riesig fliegen, die anderen rollen
 constexpr float BALL_R[5] = {.45f, .45f, .95f, .55f, 1.05f}, DING_R = 1.2f;
 constexpr float BALL_RAND = 2.1f;  // so nah am Rand bleibt keine Kugel liegen
-enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder, Pst, Dorfnot };  // eigenes Spiel auf einem Kampfplatz
-constexpr int SPIELE = 57;       // samt Keins
+enum class SA : uint8_t { Keins, Tennis, Billard, Katapult, Talfahrt, Ritt, Krake, Busch, Bruecke, Schlitten, Licht, Rollen, Schlacht, Glocken, Fussball, Wuermchen, Scheibe, Kugel, Kristalle, Orgel, Hof, Armbrust, Geschwader, Loecher, Mauer, Suppe, Teller, Lanze, Garten, Planken, Floss, Strandgut, Tauchen, Spiegel, Feuer, Schiff, Sandburg, Flucht, Loren, Eimer, Frost, Feuerwerk, Zugleich, Drachenflug, Jux, Teppich, Huetchen, Kegeln, Sphinx, Froschmaul, Laterne, Sumo, Zaehne, Buddeln, Gluehkinder, Pst, Dorfnot, Zugabe };  // eigenes Spiel auf einem Kampfplatz
+constexpr int SPIELE = 58;       // samt Keins
 const char* spielName(SA a);
 struct Spiel {
     SA art = SA::Keins;
@@ -491,6 +491,20 @@ struct Glocken {
     int eis = 3, soll = 0, getroffen = 0, kette = 0, versuch = 0, fertig = 0;  // eis: so viele Schichten sind noch da
     std::array<int, 4> schlug{};
     std::array<int, GS_TOENE> klingt{};
+};
+// W-6 „Die Zugabe", chor.cpp
+constexpr int CH_LANG = 32;  // Schläge je Teil
+constexpr float CH_WEIT = 3.4f, CH_R = 1.15f;
+struct ChorNote {
+    int wann = 0;
+    int8_t ton = 0, wer = 0, z = 0;  // wer: der wievielte Held. z: 0 kommt noch, 1 getroffen, 2 genau, 3 still geblieben
+};
+struct Chor {
+    bool da = false;
+    int t = 0, pause = 0, vor = 88, fenster = 14, soll = 0, getroffen = 0, kette = 0, fertig = 0;
+    float schlag = 33;
+    std::vector<ChorNote> note;
+    std::array<int, 4> schlug{}, klingt{};
 };
 // Fußball gegen die Knochlinge
 constexpr int FB_MAX = 8, FB_SOLL = 3;
@@ -2177,6 +2191,8 @@ enum class Fund : uint8_t { Nichts, Herz, Stern, Wuerfeln, Item };  // was darin
 enum class It : uint8_t { Herztrank, Heilwolke, Nebelkugel, Stinkbombe, Helfertier, Schutztrank };
 constexpr int ITEMS = 6, ITEM_VOLL[ITEMS] = {3, 2, 2, 2, 1, 1};  // mehr passen nicht hinein
 extern const char* const ITEM_NAMEN[ITEMS];
+constexpr int WALPFEIFE = ITEMS;  // der Platz hinter den sechs: eine für alle zusammen, Welt::pfeife zählt sie. Regeln in lohn.cpp
+constexpr float FLUEGEL_SINKT = 2.6f;  // Wolkenflügel: so langsam sinkt, wer B hält
 constexpr int HELFER_HOPS = 20;
 struct Helfertier {  // kleiner goldener Schleim, niemand kann ihm etwas tun
     int t = 0, hops = 0, pause = 0;
@@ -3363,6 +3379,8 @@ enum class EA : uint16_t {
     VzBoeSagt, VzBoe, VzNah, VzBlitz, VzBefreit, VzDraKommt, VzDraFasst, VzDraLos, VzDraTrifft, VzSchleife, VzDraZielt, VzDraFegt, VzDraWirft, VzDraMeint, VzDraWeg,  // Fasst: nach.x 1 abgelöst. Schleife: wert = so viele noch, nach.x = Held
     WiMuede, WiWach, WiGleich, WiKnufft, WiSack, WiAnlauf, WiSaust, WiFaengt, WiSaugt, WiPustet, WiKissen, WiNimmt, WiWirft, WiPuff, WiHatschi, WiDreht, WiPrallt, WiBand, WiRutscht, WiAuf, WiHose,  // Die drei Winde. Muede, Wach, Gleich: wert = welcher. Sonst wert = Held
     NiHolt, NiFest, NiHicks, NiSteckt, NiFliegt, NiKlein, NiRegen, NiReihen, NiSaugt, NiPrustet, NiSchluck, NiSchatten, NiHoltAus, NiTrifft, NiZerplatzt, NiFlackert, NiTausch,  // Nimbus. Fest, Fliegt, Schluck: wert = Held. Schatten: wert = wen er nachmacht
+    ChTakt, ChTon, ChKlonk, ChStill, ChTeil, ChFertig,  // Zugabe. Takt: wert = Schlag, nach.x = Teil. Ton: wert = Halbton, nach.x = Platz, nach.z = genau. Klonk: wert = Held, nach.x = 1 zu früh, 2 zu spät
+    WalKommt, WalWirkt,  // Walpfeife. Kommt: wert = Held
     GoldPrallt, GoldFunke,  // die erwachte Rüstung: Ein Treffer prallt ab. Statt in der Blase steht er gleich wieder. wert = Held
     PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
     KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
@@ -3568,6 +3586,10 @@ struct Welt {
     V2 schafEnde(int k, V2 bei) const, herdeOrt(int k, int nr) const, dkZipfel(int k, int g) const;
     bool schafWartet(int k) const, herdeHuepft(int k) const, herdeKommt(int k) const, deckeComputer(int i, int k, Eingabe& e) const;
     Pst pst;  // pst.cpp
+    Chor chor;  // chor.cpp
+    bool chorLaeuft() const, chorComputer(int i, float koennen, Eingabe& e) const;
+    V2 chorOrt(int platz) const;
+    int chorPlatz(int i) const;
     bool psLaeuft() const, psComputer(int i, float koennen, Eingabe& e) const;
     int psSoll() const;
     float psKissen(float x) const;
@@ -3771,6 +3793,13 @@ struct Welt {
     enum class Quelle : uint8_t { Raten, A, X, Sonst } ksQuelle = Quelle::Raten;  // woher der Treffer kommt, wo man es ihm nicht ansieht
     int ksSchaden(int von, int schaden, Ha art), maxSpruenge(int i) const, mehrSpurts(int i) const, diaKasse() const;
     void sterneDazu(int i, int n), spurtPause(int i), diaLegen(V2 o, Dia a, int n = 1), diaGegner(int i), diaKrug(V2 o), diaTakt();
+    bool lohn = false;  // Nimbus ist befreit: Wolkenflügel für alle, und eine Walpfeife je Level. lohn.cpp
+    int pfeife = 0;
+    struct {
+        int t = 0;
+        V2 ort;
+    } wal;  // Nimbus zieht gerade über den Himmel
+    bool fliegtSacht(int i, bool haelt) const;
     bool taschen = false;  // Rucksack an? Messungen und Prüfungen laufen ohne
     std::array<Helfertier, MAX_SPIELER> helfertier;
     int nachschub = 0;     // so viele schwache Gegner kommen noch, damit die Kraft Spaß macht
@@ -4372,11 +4401,13 @@ private:
     void tennisHeld(int i, Eingabe& e, bool& neuA, bool& losA);
     void dingeFest(V2& p, float r, V2 will, float y = -1) const;  // y: Höhe eines Helden, Gegner haben keine
     void podestTakt();
-    void itemWaehlen(int i, int um);
+    void itemWaehlen(int i, int um, bool selbst = false);
     void taschenTasten(int i, const Eingabe& e, const Eingabe& v);
     bool itemBenutzen(int i);
     void stinkwolke(V2 wo, int von);
-    void helfertierTakt();
+    void helfertierTakt(), walTakt();
+    bool walPfeifen(int i);
+    int itemZahl(int i, int k) const { return k == WALPFEIFE ? pfeife : sp[size_t(i)].tasche[size_t(k)]; }
     void wurzelnKnoten();
     // Katapult, katapult.cpp
     void steinLos(V2 von, V2 nach, int dauer, float r, int wer);
@@ -4890,6 +4921,8 @@ private:
     bool kugelblitzTreffer(int i, V2 richtung, float stoss, int held, Ha art);
     bool igelTreffer(int i, int held, Ha art), deckeHeld(int i, const Eingabe& e);
     void psStarten(), psRunde(), psErwischt(int i, float x);  // pst.cpp
+    void chorStarten(), chorTeil(), chorSchlag(int i), chorEingabe(int i, Eingabe& e) const;  // chor.cpp
+    bool chorSpiel();
     bool psHeld(int i, const Eingabe& e), psSpiel();
     void dnStarten(), dnRunde();  // dorfnot.cpp
     bool dnSpiel();

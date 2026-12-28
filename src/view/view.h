@@ -87,6 +87,7 @@ struct DorfBild {
     bool zweites = false;                   // welches ihrer beiden Lieder
     int noten = 0, klangsteine = 0;         // gefunden
     std::array<bool, KOSTUEME + 1> frei{};  // Kostüme in der Rüstkammer
+    std::array<int, 4> denkmal{0, 1, 2, 3};  // diese Helden stehen in Gold auf dem Sockel
     std::array<int, 32> satz{};             // je Nachbar der Satz, den er gerade sagt
 };
 void viewDorf(const sim::Welt& w, const Einstellung& e, const std::array<Platz, 4>& p, const DorfBild& d, float zeit);
@@ -112,6 +113,7 @@ struct LernBild {
     std::array<int, 4> held{-1, -1, -1, -1}, kostuem{}, waffe{};
     int nr = 0, gold = -1;  // gold: stattdessen ein goldenes Teil für alle
     bool erwacht = false;   // alle fünf sind da: Die goldene Rüstung erwacht
+    bool lohn = false;     // Nimbus ist befreit: Walpfeife, Wolkenflügel und das Denkmal
 };
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit);
 struct LadenBild {  // Fips' Laden

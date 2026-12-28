@@ -276,6 +276,10 @@ static bool spielZeile(const Welt& w) {
                  640, 8, 30, WHITE, 1);
         return true;
     }
+    if (w.spiel.art == SA::Zugabe) {
+        viewText(w.chor.fertig ? "Bravo!" : TextFormat("Die Zugabe  Teil %d von 3", std::clamp(w.spiel.runde + 1, 1, 3)), 640, 8, 30, WHITE, 1);
+        return true;
+    }
     int nr = 0, noch = 0;
     for (auto& d : w.dinge)
         if (d.art == DA::Wurfbaum && nr++ == w.spiel.runde) noch = d.nr;

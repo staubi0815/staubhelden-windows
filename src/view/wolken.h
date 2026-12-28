@@ -40,13 +40,15 @@ static void hgBild(const Welt& w), hgBoden(const Welt& w), hgTakt(const Welt& w)
 static void vzBild(const Welt& w), vzBoden(const Welt& w), vzTakt(const Welt& w), vzZeichen(const Welt& w);
 static void wiBild(const Welt& w), wiBoden(const Welt& w), wiTakt(const Welt& w), wiZeichen(const Welt& w);  // wi: winde.h
 static void niBild(const Welt& w), niBoden(const Welt& w), niTakt(const Welt& w), niZeichen(const Welt& w);  // ni: nimbus.h
+static void chBild(const Welt& w), chBoden(const Welt& w), chTakt(const Welt& w), chZeichen(const Welt& w);  // chor.h, die Zugabe
+static bool chEreignis(const Welt& w, const Ereignis& e);
 static bool niEreignis(const Welt& w, const Ereignis& e), niDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool wiEreignis(const Welt& w, const Ereignis& e), wiDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool vzTierBild(const Welt& w, int i), vzEreignis(const Welt& w, const Ereignis& e), vzDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool hgTierBild(const Welt& w, int i), hgEreignis(const Welt& w, const Ereignis& e), hgDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool doTierBild(const Welt& w, int i), doEreignis(const Welt& w, const Ereignis& e), doDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static void woBild(const Welt& w) {
-    woEingewickelt(w), woWaageBild(w), doBild(w), hgBild(w), vzBild(w), wiBild(w), niBild(w);
+    woEingewickelt(w), woWaageBild(w), doBild(w), hgBild(w), vzBild(w), wiBild(w), niBild(w), chBild(w);
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size(); k++) {
         const auto& b = w.plan.blatt[k];
@@ -175,7 +177,7 @@ static void woEingewickelt(const Welt& w) {  // Fäden rund um den Helden, je l�
             }
 }
 static void woBoden(const Welt& w) {
-    doBoden(w), hgBoden(w), vzBoden(w), wiBoden(w), niBoden(w);
+    doBoden(w), hgBoden(w), vzBoden(w), wiBoden(w), niBoden(w), chBoden(w);
     if (const int k = woWaage(w); k >= 0 && !w.zwei[size_t(k)].offen)
         for (int g = 0; g < 3; g++) kreis(w.waOrt(k, g), .07f + .16f + w.waHoch(g), WA_R, w.waage.wer[size_t(g)] >= 0 ? WAAGEN[g] : mitA(WAAGEN[g], .55f + .4f * sinf(w.takt * .12f)), .14f, w.waage.wer[size_t(g)] >= 0 ? .28f : .12f);
     for (auto& g : w.ge)  // Schatten und Zielring: Hier kommt sie herunter
@@ -194,7 +196,7 @@ static void woBoden(const Welt& w) {
         if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.z == SZ::Luft && p.y > .5f) kreis(p.pos, .06f, .55f, w.plan.uferBei(p.pos) >= 0 ? SPF[i] : Color{255, 130, 130, 255}, .1f, .25f);
 }
 static void woTakt(const Welt& w) {
-    doTakt(w), hgTakt(w), vzTakt(w), wiTakt(w), niTakt(w);
+    doTakt(w), hgTakt(w), vzTakt(w), wiTakt(w), niTakt(w), chTakt(w);
     if (w.takt < 3) woGelernt = {}, woFederUhr = 0, woBruecke = 0;
     bool offen = false;
     for (size_t k = 0; k < w.zwei.size(); k++) offen |= w.plan.zwei[k].art == 9 && w.zwei[k].offen;
@@ -240,7 +242,7 @@ static void woZeichen(const Welt& w) {
         const bool da = k < w.federn, neu = woFederUhr > 0 && k == (woFederArt == 1 ? w.federn : w.federn - 1);
         woFederBild(x0 + 34 * k, y - (neu ? 12 * hops : 0), neu ? 38 + 12 * hops : 38, da || (neu && woFederArt == 1 && woFederUhr / 5 % 2), .08f * sinf(w.takt * .04f + k));
     }
-    woWaageZeichen(w), doZeichen(w), hgZeichen(w), vzZeichen(w), wiZeichen(w), niZeichen(w);
+    woWaageZeichen(w), doZeichen(w), hgZeichen(w), vzZeichen(w), wiZeichen(w), niZeichen(w), chZeichen(w);
     std::array<int, MAX_SPIELER> bei{-1, -1, -1, -1};  // je Aufwind ein Hinweis, unter ihm: Der Nächste ist dran
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
@@ -263,7 +265,7 @@ static void woZeichen(const Welt& w) {
     }
 }
 static bool woEreignis(const Welt& w, const Ereignis& e) {
-    if (niEreignis(w, e) || wiEreignis(w, e) || vzEreignis(w, e) || hgEreignis(w, e) || doEreignis(w, e)) return true;
+    if (chEreignis(w, e) || niEreignis(w, e) || wiEreignis(w, e) || vzEreignis(w, e) || hgEreignis(w, e) || doEreignis(w, e)) return true;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     switch (e.art) {

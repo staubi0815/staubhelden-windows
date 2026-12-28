@@ -18,7 +18,7 @@ static void dorfLeute(const Welt& w) {
         auto& q = w.plan.leute[n];
         float dreh = q.dreh * DEG2RAD, nah = 4.5f;
         for (auto& p : w.sp)  // wer Besuch bekommt, schaut hin
-            if (V2 d = p.pos - q.pos; p.aktiv && laenge(d) - q.r < nah && q.wer != "karren")
+            if (V2 d = p.pos - q.pos; p.aktiv && laenge(d) - q.r < nah && q.wer != "karren" && q.wer != "denkmal")
                 nah = laenge(d) - q.r, dreh = atan2f(d.x, d.z);
         if (q.r > 2) dreh = q.dreh * DEG2RAD;  // der Riese bleibt sitzen
         static std::array<float, 32> war;
@@ -26,6 +26,11 @@ static void dorfLeute(const Welt& w) {
             float um = remainderf(dreh - war[n], 2 * PI);
             war[n] = w.takt < 2 ? dreh : war[n] + std::clamp(um, -.09f, .09f) * std::min(3, takteSeit);
             dreh = war[n];
+        }
+        if (q.wer == "denkmal") {
+            lohnDenkmal(q.pos, q.dreh * DEG2RAD, dorf ? dorf->denkmal : std::array<int, 4>{0, 1, 2, 3}, zeit);
+            stelle(T_NI_GANZ_M, {fmodf(zeit * 5 + 210, 260.f) - 40, 3.5f}, 4.6f + .5f * sinf(zeit * .7f), LO_NACH_RECHTS, 2.1f, .05f * sinf(zeit * .9f));  // alle 52 Sekunden zieht er über das Dorf
+            continue;
         }
         if (q.wer == "knochling") {
             if (knochling >= 4) continue;
@@ -142,6 +147,7 @@ void viewDorf(const Welt& w, const Einstellung& e, const std::array<Platz, 4>& p
                      : q.wer == "schuettelbaum" ? 4.6f
                      : q.wer == "anklopfer"     ? 3.8f
                      : q.wer == "brunnen"       ? 2.9f
+                     : q.wer == "denkmal"       ? 4.3f
                                                 : 2.3f;
         sprechblase(q.pos, hoch, w.sp[i].pos, q.sagt[size_t(d.satz[n]) % q.sagt.size()], viewArt[i] == 2 ? 2 : 1,
                     q.sagt.size() > 1);

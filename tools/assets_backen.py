@@ -101,7 +101,7 @@ def pfahl():
 
 def symbole():
     """Symbole 6 x 9 zu je 128 px: Klinge Hammer Speer Feuer Eis Licht / Bombe Netz Stoß Kuppel Schild Fadenkreuz / Aufladen Herz Stiefel Stern Abwehr Flügel / Team Wirbel Kombi Heilkreis Bogen Kugel."""
-    k = 512; bl = Image.new('RGBA', (768, 1152))
+    k = 512; bl = Image.new('RGBA', (768, 1280))
     def neu(): im = Image.new('RGBA', (k, k)); return im, ImageDraw.Draw(im)
     def ab(i, im):  # dunkler Rand um die ganze Form, damit das Symbol auf jedem Grund lesbar ist
         a = im.getchannel('A').filter(ImageFilter.MaxFilter(25)); r = Image.new('RGBA', (k, k), (44, 30, 62, 255)); r.putalpha(a); r.alpha_composite(im); bl.paste(r.resize((128, 128), Image.LANCZOS), (i % 6 * 128, i // 6 * 128))
@@ -252,6 +252,14 @@ def symbole():
     im, d = neu(); d.polygon(dreh([(214, 330), (214, 90), (256, 30), (298, 90), (298, 330)], w), G2); d.polygon(dreh([(256, 330), (256, 30), (298, 90), (298, 330)], w), G1); d.polygon(dreh([(154, 326), (358, 326), (358, 366), (154, 366)], w), G3); d.polygon(dreh([(232, 366), (280, 366), (280, 452), (232, 452)], w), H); d.ellipse([*(lambda c: (c[0] - 34, c[1] - 34, c[0] + 34, c[1] + 34))(dreh([(256, 468)], w)[0])], G1)
     for x, y in ((90, 130), (400, 400), (150, 60)): stern(d, x, y, 40, WS, .35, 4)
     ab(52, im)
+    # Der Lohn: 53 Walpfeife, 54 Wolkenflügel, 55 Denkmal
+    im, d = neu(); d.polygon([(360, 214), (470, 120), (500, 160), (440, 236), (496, 306), (452, 338), (352, 290)], (84, 130, 214)); d.ellipse((40, 130, 400, 400), (120, 170, 240)); d.pieslice((40, 130, 400, 400), 20, 160, WS); d.ellipse((112, 210, 156, 262), TU); d.ellipse((124, 216, 142, 236), WS)
+    d.rounded_rectangle((196, 84, 268, 176), 20, G); d.ellipse((214, 96, 250, 122), (150, 96, 30)); d.arc((60, 200, 220, 340), 40, 120, TU, 12); [d.arc((232 - q, 60 - q, 232 + q, 60 + q), 215, 325, WS, 14) for q in (34, 62)]; ab(53, im)
+    im, d = neu()
+    for x in (-1, 1):
+        for q, (l, y, g) in enumerate(((196, 150, 62), (206, 226, 58), (176, 298, 52), (128, 356, 44))): d.rounded_rectangle((min(256 + x * 26, 256 + x * (26 + l)), y - g, max(256 + x * 26, 256 + x * (26 + l)), y + g), g, WS if q % 2 == 0 else (206, 226, 255))
+    d.ellipse((206, 196, 306, 296), G); stern(d, 256, 246, 40, WS); ab(54, im)
+    im, d = neu(); d.rounded_rectangle((70, 400, 442, 476), 16, (150, 156, 184)); d.rounded_rectangle((116, 336, 396, 410), 14, (190, 196, 220)); d.ellipse((186, 60, 326, 200), G); d.polygon([(166, 336), (190, 196), (322, 196), (346, 336)], G); d.polygon([(256, 196), (322, 196), (346, 336), (256, 336)], (214, 146, 34)); d.rounded_rectangle((320, 90, 356, 250), 16, G); d.rounded_rectangle((156, 90, 192, 250), 16, G); stern(d, 338, 70, 44, WS); ab(55, im)
     bl.save(f'{ZIEL}/symbole.png')
 
 def netz(g):
@@ -5175,6 +5183,20 @@ def winde():
     bau('wi_hose', L + [ei((.75, .5, .1), (.1, .06, .16), (126, 190, 110), 6), ei((-.5, 1.1, .5), (.14, .05, .09), (126, 190, 110), 6)])
 
 
+def lohn():
+    """Der Lohn für Level 51: Wolkenflügel (links und rechts am Rücken, Ansatz im Nullpunkt) und der Sockel für das Denkmal im Dorf"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, HB, GO, S1, S2, S3 = (255, 253, 248), (206, 226, 255), (255, 206, 92), (176, 182, 206), (206, 211, 230), (140, 146, 174)
+    bau('lo_fluegel', [ei((.34 + .24 * k, .3 - .05 * k * k, -.05), (.27 - .02 * k, .2 - .015 * k, .1), WE, 10) for k in range(4)] + [ei((.3 + .23 * k, .08 - .06 * k, -.03), (.22, .2 - .02 * k, .09), HB if k % 2 else WE, 9) for k in range(4)] + [ei((.24 + .2 * k, -.12 - .02 * k, -.01), (.18, .17, .08), WE if k % 2 else HB, 9) for k in range(3)] + [kugel((.08, .06, 0), .1, GO, 1, 8)])
+    def stufe(y, h, r, f, n=36):
+        P, N, C = [], [], []
+        for k in range(n):
+            a, b = math.tau * k / n, math.tau * (k + 1) / n; p = [np.array((math.sin(w) * r * 1.35, z, math.cos(w) * r)) for w in (a, b) for z in (y, y + h)]; m = np.array((0, y + h, 0)); u = np.array((math.sin((a + b) / 2), 0, math.cos((a + b) / 2)))
+            for t in ((p[0], p[2], p[3]), (p[0], p[3], p[1])): P += list(t); N += [u] * 3
+            P += [m, p[1], p[3]]; N += [np.array((0, 1., 0))] * 3; C += [tuple(int(q * .86) for q in f) + (255,)] * 6 + [f + (255,)] * 3
+        return (P, N, C)
+    bau('lo_sockel', [stufe(0, .3, 1.5, S3), stufe(.3, .3, 1.28, S1), stufe(.6, .34, 1.06, S2)] + [ei((0, .78, 1.05), (.5, .15, .05), GO, 14)] + [kugel((math.sin(w) * 1.94, .36, math.cos(w) * 1.44), .1, GO, 1, 8) for w in (.8, 2.35, 3.93, 5.5)])
+
 def nimbus():
     """W-6: Nimbus, der Himmelswal. Haut und Bauch als Boden, Blasloch, Pfropf, Kopf, Augen, Maul, Regenwolke, Urstaub, Boot, Tau. Vorderseite nach +z, unten ist y = 0"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -5256,4 +5278,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); nimbus(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); nimbus(); lohn(); ruestkammer(); sturm()

@@ -65,6 +65,7 @@ void aufstellen(Welt& w, const Werte& werte, const LevelPlan& plan, const Start&
     }
     w.lerne(s.lernt);  // auch die Computerfreunde
     w.taschen = s.taschen, w.neuland = s.neuland;
+    w.lohn = s.lohn, w.pfeife = s.lohn && plan.nummer != "W-6";  // Nimbus kann sich nicht selbst helfen
     for (size_t i = 0; i < 4 && s.taschen; i++)
         if (s.wer[i].held >= 0) w.sp[i].tasche = s.wer[i].tasche, w.sp[i].item = s.wer[i].item, w.sp[i].mit = s.wer[i].mit;
     w.edel = s.edel;
@@ -136,7 +137,7 @@ void Schreiber::beginne(const std::string& ordner, const Start& s, const Welt& w
     pfad = ordner + z;
     puffer.reserve(1 << 16);
     puffer += std::string(KOPF) + "\nfassung " + s.fassung + "\nzeit " + s.zeit + "\nlevel " + s.level;
-    snprintf(z, sizeof z, "\nstufe %d\nplatz %d\nsaat %u\nlernt %d\narena %d %d %d\nmit %d %d %d\nfreund %g\n", s.stufe, s.platz, unsigned(s.saat), s.lernt, s.arena, s.arenaPlatz, s.arenaLeben, s.taschen, s.neuland, s.edel,
+    snprintf(z, sizeof z, "\nstufe %d\nplatz %d\nsaat %u\nlernt %d\narena %d %d %d\nmit %d %d %d %d\nfreund %g\n", s.stufe, s.platz, unsigned(s.saat), s.lernt, s.arena, s.arenaPlatz, s.arenaLeben, s.taschen, s.neuland, s.edel, s.lohn,
              double(s.freund));
     puffer += z;
     for (size_t i = 0; i < 4; i++)
@@ -273,7 +274,7 @@ static bool kopf(Leser& l, Start& s) {
         if (was == "saat") z >> s.saat;
         if (was == "lernt") z >> s.lernt;
         if (was == "arena") z >> s.arena >> s.arenaPlatz >> s.arenaLeben;
-        if (was == "mit") z >> s.taschen >> s.neuland >> s.edel;
+        if (was == "mit") z >> s.taschen >> s.neuland >> s.edel >> s.lohn;  // lohn erst seit 0.80, fehlt er, bleibt er aus
         if (was == "freund") z >> s.freund;
         if (was == "held") {
             size_t i = 9;

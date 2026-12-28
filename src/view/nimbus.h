@@ -5,6 +5,8 @@ static std::array<float, MAX_SPIELER> niLauf{};
 static std::array<V2, MAX_SPIELER> niVorher{};
 static std::array<int, 4> niKann{};  // so oft hat ihm schon ein Ring die Taste gezeigt
 static float niBebt = 0;  //: gerade gehickst
+static void chBild(const Welt& w), chBoden(const Welt& w), chTakt(const Welt& w), chZeichen(const Welt& w);  // chor.h, die Zugabe
+static bool chEreignis(const Welt& w, const Ereignis& e);
 static bool niDa(const Welt& w) { return bossDa(w) && w.boss.art == BA::Nimbus; }
 static const Kampfplatz* niPlatz(const LevelPlan& p, int teil) {
     for (auto& k : p.kampf)
@@ -143,11 +145,6 @@ static void niBild(const Welt& w) {
     }
     for (int teil = 0; teil < NI_TEILE; teil++)
         if (const auto* k = niPlatz(w.plan, teil); k && imBlick(k->f.mitte(), 36)) niTeilBild(w, teil, k->f.mitte(), k->f.halb(), niDa(w) && w.nimbus.teil == teil);
-    if (const auto& f = w.plan.boden.back(); f.wal == 1 && imBlick(w.plan.ziel, 30)) {  // am Ende: wieder oben, und die Fontäne glitzert
-        const V2 o = w.plan.ziel + V2{-1.5f, -5};
-        stelle(T_NI_BLAS, o, 0, 0, 1 + .02f * sinf(T * .06f));
-        stelle(T_NI_SCHWANZ, {f.b.x - 1.6f, f.a.z - 1}, -.5f, -.4f, 1.6f, .3f * sinf(T * .05f));
-    }
     if (!niDa(w)) return;
     const auto& s = w.nimbus;
     if (s.teil == NI_RUECKEN && w.boss.z != BZ::Befreit)
@@ -202,10 +199,6 @@ static void niBoden(const Welt& w) {
 static void niTakt(const Welt& w) {
     if (w.takt < 3) niKann = {}, niDunkel = 0;
     niBebt *= .9f;
-    if (const auto& f = w.plan.boden.back(); f.wal == 1 && w.takt % 3 == 0 && imBlick(w.plan.ziel, 30)) {
-        const V2 o = w.plan.ziel + V2{-1.5f, -5};
-        plus(w.takt % 2 ? FA::Stern : FA::Funke, o + V2{(zf() - .5f) * .8f, (zf() - .5f) * .6f}, .6f, .45f, 60, w.takt % 4 ? GOLDGELB : WHITE, {(zf() - .5f) * .07f, .15f + .06f * zf(), (zf() - .5f) * .05f});
-    }
     const float soll = niImBauch(w, kMitte.x) ? .62f : 0;
     niDunkel += std::clamp(soll - niDunkel, -.012f, .012f);
     if (!niDa(w) || w.boss.z == BZ::Befreit) return;

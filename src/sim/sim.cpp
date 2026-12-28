@@ -1031,6 +1031,7 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
     wegeTakt();
     kraftTakt();
     if (taschen) helfertierTakt();
+    walTakt();
     if (edel) diaTakt();
     if (roll.da) rollPhysik();
     if (level) bruchTakt(), lastTakt(), fallenTakt(), flutTakt(), schlotTakt(), sandTakt(), schafTakt(), pilzTakt(), teichTakt(), wolkeTakt(), donnerTakt(), hagelTakt(), schnurTakt(), klangTakt(), zweiTakt(), mumienTakt(), krokoTakt(), irrTakt(), knotenTakt(), gleisTakt(), herdeTakt(), stachelTakt(), stapfTakt(), sturmTakt(), oasenTakt(), podestTakt(), dingeTakt(), baeumeTakt(), bueschelTakt(), karrenTakt(), waldTakt(), torTakt(), katapultTakt();

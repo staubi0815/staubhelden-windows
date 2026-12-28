@@ -134,8 +134,9 @@ static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, fl
     pose(f, bSp[i], f.finde(tut), zeit * 24 + float(i) * 7, true);
     ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, {255, 216, 112, 255}, glanz, kostuem).gold = gold;
 }
-static void kaSzene(const Einstellung& e) {
+static void kaSzene(const Einstellung& e, const std::function<void()>& mehr = {}) {
     lagen.clear(), uhr(), lampenZahl = 0;
+    if (mehr) mehr();
     const float war = front[SCHLEIER - 1];
     front[SCHLEIER - 1] = 60;
     szene(nullptr, e);
@@ -193,9 +194,41 @@ static void kaErwacht(const LernBild& d, const Einstellung& e, float zeit) {
     }
     if (zeit > 5) viewTasten("A weiter", 640, 686, 27, WHITE, 1);
 }
+// Nimbus ist befreit: Alle schweben auf ihren neuen Flügeln, er zieht hinter ihnen vorbei, und drei Karten zeigen, was sie bekommen
+static void kaLohn(const LernBild& d, const Einstellung& e, float zeit) {
+    kaBuehne();
+    const float hoch = std::clamp(zeit * 1.2f - .5f, 0.f, 1.f), auf = std::clamp(zeit * 2 - 1.2f, 0.f, 1.f);
+    kam.target = {0, 1.7f, 1.2f}, kam.position = {0, 3.6f, 17.6f};
+    auto hoehe = [&](int i) { return hoch * (.8f + .2f * sinf(zeit * 2 + float(i))); };
+    for (int i = 0; i < 4; i++) {
+        if (d.held[size_t(i)] < 0) continue;
+        kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, hoehe(i), viewGold[i]);
+    }
+    kaSzene(e, [&] {
+        for (int i = 0; i < 4; i++)
+            if (d.held[size_t(i)] >= 0) lohnFluegel({-6.2f + float(i) * 4.13f, 1.4f}, hoehe(i), {0, 1}, auf, zeit * 60 + float(i) * 9, 1.2f);
+        stelle(T_NI_GANZ_M, {-26 + 5.5f * std::min(zeit, 5.f) + .4f * std::max(0.f, zeit - 5), -13}, .6f + .5f * sinf(zeit), PI / 2 - .45f, 2.3f, .05f * sinf(zeit * 1.3f));
+    });
+    DrawRectangle(0, 0, 1280, 92, {40, 30, 62, 205}), DrawRectangle(0, 682, 1280, 38, {40, 30, 62, 225});
+    viewText("Danke, sagt Nimbus!", 640, 8, 72, {150, 214, 255, 255}, 1);
+    static const char* const WAS[3][3] = {{"Die Walpfeife", "Einmal je Level kommt Nimbus", "Sucht sie im Rucksack"}, {"Wolkenflügel", "B gedrückt halten", "Dann schwebt ihr sanft hinab"}, {"Euer Denkmal", "Vier Helden aus Gold", "Es steht jetzt im Dorf"}};
+    static const int SYM[3] = {S_PFEIFE, S_FLUEGEL, S_DENKMAL};
+    for (int n = 0; n < 3; n++) {
+        const float t = std::clamp((zeit - 1.f - float(n) * .5f) * 3, 0.f, 1.f), x = 40 + float(n) * 410, y = 498 + 50 * (1 - t) * (1 - t);
+        if (t <= 0) continue;
+        DrawRectangleRounded({x, y, 380, 168}, .12f, 8, mitA({40, 30, 62, 240}, t)), DrawRectangleRounded({x, y, 380, 8}, 1, 6, mitA({150, 214, 255, 255}, t));
+        DrawTexturePro(tSymbol, sym(SYM[n]), {x + 14, y + 38, 100, 100}, {}, 0, mitA(WHITE, t));
+        wgMitte(WAS[n][0], x + 246, y + 26, 36, 250, mitA({255, 226, 110, 255}, t));
+        if (n == 1) viewTasten(WAS[n][1], x + 246, y + 78, 24, mitA({255, 244, 200, 255}, t), 1);
+        else wgMitte(WAS[n][1], x + 246, y + 78, 24, 250, mitA({255, 244, 200, 255}, t));
+        wgMitte(WAS[n][2], x + 246, y + 112, 24, 250, mitA({255, 244, 200, 255}, t));
+    }
+    if (zeit > 4) viewTasten("A weiter", 640, 686, 27, WHITE, 1);
+}
 // Nach dem dritten Level jeder Welt: Alle freuen sich, und eine Karte sagt, was jetzt neu ist
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit) {
     if (d.erwacht) return kaErwacht(d, e, zeit);
+    if (d.lohn) return kaLohn(d, e, zeit);
     kaBuehne();
     for (int i = 0; i < 4; i++)
         if (d.held[size_t(i)] >= 0) kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, 0, viewGold[i]);

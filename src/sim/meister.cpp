@@ -47,7 +47,7 @@ void Welt::arenaWeiter() {
     std::array<int, MAX_SPIELER> h{};
     for (int i = 0; i < MAX_SPIELER; i++) h[size_t(i)] = alt.sp[size_t(i)].aktiv ? int(alt.sp[size_t(i)].held) : -1;
     starteLevel(alt.w, alt.plan, alt.stufe, h, alt.zufall.s | 1);
-    zyklus = alt.zyklus + 1, leben = alt.leben, takt = alt.takt, besiegt = alt.besiegt, teamStufe = alt.teamStufe, taschen = alt.taschen, versuche = alt.versuche, pfadWelle = alt.pfadWelle;
+    zyklus = alt.zyklus + 1, leben = alt.leben, takt = alt.takt, besiegt = alt.besiegt, teamStufe = alt.teamStufe, taschen = alt.taschen, lohn = alt.lohn, versuche = alt.versuche, pfadWelle = alt.pfadWelle;
     edel = alt.edel, beute = alt.diaKasse(), diaZahl = alt.diaZahl, diaNr = alt.diaNr, diaBesiegt = alt.diaBesiegt, diaBlau = alt.diaBlau, diaGruen = alt.diaGruen, diaKruege = alt.diaKruege;
     for (auto& d : alt.dia) diaZahl[size_t(d.art)] += d.lebt;
     for (int i = 0; i < MAX_SPIELER; i++) {

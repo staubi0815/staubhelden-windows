@@ -32,6 +32,7 @@
     {"wer": "bewohner3", "ab": "2-3", "ort": [3.4, 6.2], "dreh": -15, "dick": 0.5, "sagt": ["Spielst du mit mir Ball? Zusammen geht es besser!", "Zehn Pässe am Stück! Schafft ihr das?"], "kleid": 9, "tipp": "Für viele Sterne beim Spielen gibt es eine Narrenkappe!"},
     {"wer": "anklopfer", "ab": "2-4", "ort": [13.3, -3.9], "dreh": -10, "dick": 1.1, "sagt": ["Klopf, klopf! Ich übe jetzt leise.", "Poch. War das zu laut? Pöchchen."], "kleid": 10, "tipp": "Wer im Turnier alle Wellen schafft, bekommt einen Goldkranz. Poch!"},
     {"wer": "riese", "ab": "2-5", "ort": [-17.6, -7.6], "dreh": 25, "dick": 3.4, "sagt": ["War ich laut? Ich hatte Albträume.", "Tamos Trommel hat beim Schnarchen so gekitzelt!"]},
-    {"wer": "flaum", "ab": "6-5", "ort": [-2.9, -3.7], "dreh": 25, "dick": 0.5, "sagt": ["Jeden Abend darf ich sie aufziehen! Nur drei Mal. Na gut, vier.", "Ich hatte Freunde aus Staub. Echte sind lauter. Und viel besser."]}
+    {"wer": "flaum", "ab": "6-5", "ort": [-2.9, -3.7], "dreh": 25, "dick": 0.5, "sagt": ["Jeden Abend darf ich sie aufziehen! Nur drei Mal. Na gut, vier.", "Ich hatte Freunde aus Staub. Echte sind lauter. Und viel besser."]},
+    {"wer": "denkmal", "ab": "W-6", "ort": [12.6, 4.6], "dreh": -10, "dick": 1.5, "sagt": ["Den Helden, die bis über die Wolken gegangen sind."]}
   ]
 }

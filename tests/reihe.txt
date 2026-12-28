@@ -169,6 +169,8 @@ test_gold
 test_vogelzug
 test_winde
 test_nimbus
+test_chor
+test_lohn
 test_grube
 test_pst
 test_granit

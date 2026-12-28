@@ -162,7 +162,7 @@ struct MiniSpiel {
 static std::vector<MiniSpiel> miniSpiele() {
     std::vector<MiniSpiel> m;
     for (auto& [nummer, p] : alleLevel)
-        for (size_t k = 0; k < p.kampf.size() && !p.arena; k++)  // die Spaß-Level gehören zur Arena
+        for (size_t k = 0; k < p.kampf.size() && !p.arena && !p.wolke; k++)  // die Spaß-Level gehören zur Arena
             if (p.kampf[k].spiel != SA::Keins) m.push_back({nummer, int(k), p.kampf[k].spiel});
     std::stable_partition(m.begin(), m.end(), [](auto& q) { return q.level[0] == 'S'; });  // was gleich offen ist, steht vorn
     return m;
@@ -215,13 +215,27 @@ static LevelPlan dorfJetzt(const stand::Stand& s) {
     p.ladenDa = p.ladenDa && s.torStand(0).offen;  // Fips kommt aus der Wüste
     for (auto& n : p.leute)  // Hinweise auf Kostüme, die noch fehlen
         if (!n.tipp.empty() && !s.kleidFrei(n.kleid)) n.sagt.push_back(n.tipp);
+    if (const auto d = s.best.find("denkmal"); d != s.best.end() && d->second[1] > 20260000)
+        for (auto& n : p.leute)
+            if (n.wer == "denkmal") n.sagt.push_back(TextFormat("Am %d.%d.%d haben sie Nimbus geholfen.", d->second[1] % 100, d->second[1] / 100 % 100, d->second[1] / 10000));
     return p;
+}
+// Beim ersten Mal kommen die vier auf den Sockel, mit dem Tag dazu
+static void denkmalSetzen(stand::Stand& s, const Welt& w) {
+    int wer = 0, tag = 0, mal = 1;
+    for (int i = 0; i < 4; i++, mal *= 10)
+        if (w.sp[i].aktiv) wer += (int(w.sp[i].held) + 1) * mal;
+    for (char c : aufnahme::uhrzeit().substr(0, 10))
+        if (c >= '0' && c <= '9') tag = tag * 10 + c - '0';
+    s.best["denkmal"] = {wer, tag, 0, 0};
 }
 static DorfBild dorfStand(const stand::Stand& s) {
     DorfBild d;
     d.noten = std::min(s.noten(), ton::LIEDTEILE * ton::UHRLIEDER);
     d.klangsteine = s.geschafft("1-5") + s.geschafft("2-5") + s.geschafft("3-5") + s.geschafft("4-5") + s.geschafft("5-5") + s.geschafft("6-4") + s.geschafft("7-5") + s.geschafft("8-5") + s.geschafft("9-5");
     for (int k = 0; k <= KOSTUEME; k++) d.frei[k] = s.kleidFrei(k);
+    if (const auto q = s.best.find("denkmal"); q != s.best.end())  // vier Stellen, je Platz der Held + 1
+        for (int i = 0, n = q->second[0]; i < 4; i++, n /= 10) d.denkmal[size_t(i)] = n % 10 - 1;
     return d;
 }
 static void bildSpeichern(const char* name) {
@@ -273,6 +287,58 @@ static int wesenBilder() {  // alle Modelle nebeneinander
     for (int k = 1; k <= KOSTUEME; k++) zweimal(("w-kleid-" + std::to_string(k)).c_str(), [&] { viewKleider(10 + k); });
     return 0;
 }
+// Walpfeife, Wolkenflügel und das Fach im Rucksack, mitten in einem alten Level
+static void lohnBilder() {
+    const auto& plan = alleLevel.at("1-2");
+    viewBuehne(&plan);
+    Welt w;
+    aufnahme::Start q;
+    q.level = "1-2", q.lohn = q.taschen = true;
+    for (int i = 0; i < 4; i++) q.wer[size_t(i)].held = i, viewKostuem[i] = 0, viewArt[i] = 1;
+    aufnahme::aufstellen(w, werte, plan, q);
+    for (int i = 0; i < 4; i++) w.sp[i].gelernt = true, w.sp[i].tasche = {2, 1, 0, 0, 1, 0}, w.sp[i].leben = 2;
+    auto lauf = [&](int lang, auto tut) {
+        for (int t = 0; t < lang; t++) {
+            std::array<Eingabe, 4> e;
+            tut(e, t), w.tick(e), viewEreignisse(w), viewTakt(w);
+        }
+        viewKamera(w, true);
+    };
+    for (int i = 0; i < 9; i++) w.ge[size_t(w.erzeuge(Art(i % 3), w.sp[0].pos + V2{i * 1.5f - 3.f, -3.6f + i % 2}))].z = GZ::Laeuft;
+    lauf(12, [](auto& e, int t) { e[0].kreuz = t < 3 ? 3 : -1, e[1].kreuz = t < 3 ? 1 : -1; });
+    zweimal("d16-fach", [&] { viewZeichne(w, {}, true); });
+    w.sp[0].item = WALPFEIFE;
+    int war = 0;
+    for (int bis : {34, 62, 86, 130}) {
+        lauf(bis - war, [&](auto& e, int t) { e[0].item = war + t < 3; }), war = bis;
+        zweimal(("d17-wal-" + std::to_string(bis)).c_str(), [&] { viewZeichne(w, {}, true); });
+    }
+    lauf(120, [](auto&, int) {});
+    lauf(46, [](auto& e, int t) { for (int i = 0; i < 4; i++) e[size_t(i)].hoch = t != 20; });
+    zweimal("d18-fluegel", [&] { viewZeichne(w, {}, true); });
+    lauf(14, [](auto& e, int) { for (int i = 0; i < 4; i++) e[size_t(i)].hoch = true; });
+    zweimal("d18b-fluegel", [&] { viewZeichne(w, {}, true); });
+    // Die Zugabe
+    const auto& ende = alleLevel.at("W-6");
+    size_t nr = 0;
+    while (ende.kampf[nr].spiel != SA::Zugabe) nr++;
+    viewBuehne(&ende);
+    w = {};
+    w.starteLevel(werte, ende, Stufe::Mittel, {0, 1, 2, 3}, 5);
+    w.kampfZahl = int(nr);
+    for (int i = 0; i < 4; i++) w.sp[i].gelernt = true, w.sp[i].computer = true, w.sp[i].pos = ende.kampf[nr].f.mitte() + V2{i * 2.f - 3, 2};
+    war = 0;
+    for (int bis : {150, 700, 2100, 3300, 3700}) {
+        for (; war < bis; war++) {
+            std::array<Eingabe, 4> e;
+            for (int i = 0; i < 4; i++) e[size_t(i)] = computerspieler(w, i, .9f);
+            w.tick(e), viewEreignisse(w), viewTakt(w), viewKamera(w, war < 2);
+        }
+        for (auto& q : w.sp) q.computer = false;
+        zweimal(("d19-zugabe-" + std::to_string(bis)).c_str(), [&] { viewZeichne(w, {}, true); });
+        for (auto& q : w.sp) q.computer = true;
+    }
+}
 static int dorfBilder() {
     stand::Stand s;
     std::array<Platz, 4> p;
@@ -323,6 +389,11 @@ static int dorfBilder() {
     raus += mach("d11-zwei-lieder", {V2{-1.4f, -2.6f}, {0, -2.4f}, {1.4f, -2.6f}, {3, 3}}, {3, 3, 3, 3}, -1, nichts);
     viewPlus = 1, viewSchlaeft[1] = false;
     s.tor[0] = true;
+    s.merke("W-6", {true, true, true}, 1), s.best["denkmal"] = {5421, 20270106, 0, 0};
+    raus += mach("d15-denkmal", {V2{12, 7.4f}, {8, 1}, {9.4f, 4}, {6, 3}}, {}, -1, nichts);
+    raus += mach("d15b-denkmal", {V2{9.6f, 1.4f}, {8, 1}, {9.4f, 4}, {6, 3}}, {}, -1, nichts);
+    raus += mach("d15c-nimbus", {V2{-3, 1}, {-1, 2}, {1, 2}, {-5, 3.6f}}, {}, -1, [](Welt& w) { w.takt = 60 * 18; });
+    lohnBilder();
     raus += mach("d12-laden", {V2{-13, 6}, {-11.4f, 6.2f}, {-4, 2}, {-2, 3}}, {}, -1, nichts);
     LadenBild l;
     l.diamanten = 63, l.preis = {40, 40, 40, 90, 40, 180, 40, 40}, l.stufe = {0, 0, 0, 1, 0, 2, 0, 0}, l.traegt = {3, -1, -1}, l.held = 1;
@@ -368,7 +439,9 @@ static int dorfBilder() {
     zweimal("d41-gold", [&] { viewLernt(lb, {}, 9); });
     lb.erwacht = true, viewGold[4] = 31;
     for (float t : {1.4f, 2.3f, 3.2f, 9.f}) zweimal(("d42-erwacht-" + std::to_string(int(t * 10))).c_str(), [&, t] { viewLernt(lb, {}, t); });
-    lb.erwacht = false;
+    lb.erwacht = false, lb.gold = -1, lb.lohn = true;
+    for (float t : {.9f, 9.f}) zweimal(("d43-lohn-" + std::to_string(int(t * 10))).c_str(), [&, t] { viewLernt(lb, {}, t); });
+    lb.lohn = false;
     for (int& g : viewGold) g = 0;
     {
         waehle("1-2");
@@ -3902,6 +3975,7 @@ int main(int c, char** v) {
     double kaufAb = -99;
     int geerntet = 0;       // Diamanten aus diesem Durchgang, für die Schlussseite
     std::array<bool, 4> freunde{};  // Plätze der Computerfreunde, die ab Level 31 von selbst dazukommen
+    bool neuLohn = false;   // gerade zum ersten Mal Nimbus befreit
     int neuGold = -1;       // goldenes Teil, das es gerade gab
     bool goldErwacht = false;  // und danach die Seite, auf der die Rüstung erwacht
     int edelGut = 0;        // so viele davon liegen schon in der Kasse
@@ -4066,7 +4140,7 @@ int main(int c, char** v) {
                 if (arenaPlatz) s.arenaLeben = arenaLeben;
             }
             s.lernt = mini < 0 && !arena ? st.gelernt() : 0;
-            s.taschen = mini < 0, s.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer), s.edel = st.torStand(0).offen && mini < 0;
+            s.taschen = mini < 0, s.neuland = mini < 0 && !arena && !st.geschafft(plan.nummer), s.edel = st.torStand(0).offen && mini < 0, s.lohn = mini < 0 && !arena && st.geschafft("W-6");
             for (int i = 0; i < 4; i++) {
                 if (!platz[i].dabei) continue;
                 auto& m = s.wer[size_t(i)];
@@ -4841,11 +4915,11 @@ int main(int c, char** v) {
         } else if (wo == Bildschirm::Vorher) {
             blaettern(plan.vor, Bildschirm::Spiel);
         } else if (wo == Bildschirm::Nachher) {
-            blaettern(plan.nach, neuGelernt >= 0 || neuGold >= 0 ? Bildschirm::Lernt : Bildschirm::Ergebnis);
+            blaettern(plan.nach, neuGelernt >= 0 || neuGold >= 0 || neuLohn ? Bildschirm::Lernt : Bildschirm::Ergebnis);
             if (wo == Bildschirm::Lernt) dorfPlanJetzt = dorfJetzt(st), viewBuehne(&dorfPlanJetzt), ton::spiel(ton::K::Motiv);
         } else if (wo == Bildschirm::Lernt) {
             LernBild l;
-            l.nr = neuGelernt, l.gold = neuGold, l.erwacht = goldErwacht, viewGold[4] = 0;
+            l.nr = neuGelernt, l.gold = neuGold, l.erwacht = goldErwacht, l.lohn = neuLohn, viewGold[4] = 0;
             for (int t = 0; t < stand::GOLDTEILE; t++) viewGold[4] |= int(st.goldDa(t)) << t;
             for (int i = 0; i < 4; i++)
                 if (platz[i].dabei) viewGold[i] = st.goldTraegt(platz[i].held), l.held[size_t(i)] = platz[i].held, l.waffe[size_t(i)] = w.sp[i].wahl, l.kostuem[size_t(i)] = platz[i].kostuem;
@@ -4853,7 +4927,7 @@ int main(int c, char** v) {
             if (goldErwacht && jetzt - seiteAb >= 2.2 && jetzt - seiteAb - dt < 2.2) ton::spiel(ton::K::Voll), ton::spiel(ton::K::Motiv);  // der Blitz
             if (neuGold >= 0 && !goldErwacht && viewGold[4] == sim::GOLD_ALLE && jetzt - seiteAb > 2 && einer(A))
                 goldErwacht = true, seiteAb = jetzt, ton::spiel(ton::K::Zauber, .8f, 0, .7f);  // das fünfte Teil: Jetzt erwacht die ganze Rüstung
-            else if (jetzt - seiteAb > (goldErwacht ? 5 : 2) && einer(A)) goldErwacht = false, neuGelernt = neuGold = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
+            else if (jetzt - seiteAb > (goldErwacht ? 5 : neuLohn ? 4 : 2) && einer(A)) goldErwacht = neuLohn = false, neuGelernt = neuGold = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
         } else if (wo == Bildschirm::Ergebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewErgebnis(w, e, float(jetzt - seiteAb), gespeichert, frisch, neuerHeld, neuesKleid);
@@ -5009,7 +5083,7 @@ int main(int c, char** v) {
                 if (w.taschen && !arena)  // was verbraucht oder gefunden ist, bleibt es auch nach einem Abbruch
                     for (int i = 0; i < 4; i++)
                         if (platz[i].dabei && !platz[i].computer) {
-                            st.platz[i].tasche = w.sp[i].tasche, st.platz[i].item = w.sp[i].item;
+                            st.platz[i].tasche = w.sp[i].tasche, st.platz[i].item = std::min(w.sp[i].item, ITEMS - 1);  // die Walpfeife liegt nicht im Rucksack
                             for (size_t n = 0; n < w.sp[i].mit.size(); n++) st.platz[i].mit[n] = std::max(w.sp[i].mit[n], -1);
                         }
                 viewEreignisse(w);
@@ -5020,7 +5094,7 @@ int main(int c, char** v) {
                 tonTakt(w, viewMitte());
             }
             // Bosse haben ihr eigenes Lied, danach kommt die Musik des Levels zurück
-            const bool glocken = (w.spiel.art == SA::Glocken || w.spiel.art == SA::Kristalle || w.spiel.art == SA::Orgel) && w.kampf >= 0 && !w.gewonnen;
+            const bool glocken = (w.spiel.art == SA::Glocken || w.spiel.art == SA::Kristalle || w.spiel.art == SA::Orgel || w.spiel.art == SA::Zugabe) && w.kampf >= 0 && !w.gewonnen;
             const auto& lied = arena ? plan.kampf[size_t(std::min(w.kampf >= 0 ? w.kampf : w.kampfZahl, int(plan.kampf.size()) - 1))].lied : plan.musik;
             auto koenigLied = [&] {  // im Staubschloss kommt die Musik erst mit den Klangsteinen zurück
                 const auto& s = w.koenig;
@@ -5076,6 +5150,8 @@ int main(int c, char** v) {
                 const bool hatteGold = plan.wolke && st.geschafft(plan.nummer);
                 st.merke(plan.nummer, w.ziele(), int(w.stufe));
                 neuGelernt = -1, neuGold = plan.wolke && !hatteGold && plan.nummer < "W-6" ? plan.nummer[2] - '1' : -1;
+                neuLohn = plan.nummer == "W-6" && !st.best.contains("denkmal");
+                if (neuLohn) denkmalSetzen(st, w);
                 for (int n = 0; n < sim::LERNEN && st.gelernt() > konnte; n++)
                     if (plan.nummer == sim::LERN_NACH[n]) neuGelernt = n;
                 if (w.edel) {  // Schwer und Hardcore bringen mehr, und jeder neue Stern noch etwas dazu

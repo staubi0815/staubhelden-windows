@@ -28,7 +28,7 @@ struct Start {  // alles, was außer den Tasten über den Verlauf entscheidet
     int stufe = 1, platz = -1;  // platz: nur dieses Minispiel, aus dem Menü
     uint32_t saat = 1;
     int lernt = 0, arenaPlatz = 0, arenaLeben = 0;
-    bool arena = false, taschen = true, neuland = false, edel = false;
+    bool arena = false, taschen = true, neuland = false, edel = false, lohn = false;
     float freund = FREUND_KANN;
     std::array<Mitspieler, 4> wer;
 };

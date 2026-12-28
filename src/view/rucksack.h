@@ -1,9 +1,15 @@
 // Rucksack: Fläschchen und Wolken in der Welt, das Fach über der Spielerleiste. Wird nur von view.cpp eingebunden.
 constexpr int S_ITEM = 31;  // erstes Bild in symbole.png
+constexpr int S_PFEIFE = 53, S_FLUEGEL = 54, S_DENKMAL = 55;  // der Lohn aus Level 51
 static const Color ITEM_FARBE[ITEMS] = {{255, 110, 130, 255}, {255, 176, 200, 255}, {188, 202, 236, 255},
                                         {176, 226, 104, 255}, {255, 214, 84, 255},  {255, 206, 90, 255}};
 static const char* const ITEM_WAS[ITEMS] = {"Drei Herzen für dich",       "Heilt alle darin",         "Gegner sehen euch nicht",
                                             "Macht Gegner langsam",       "Hüpft 20 Sekunden mit",    "10 Sekunden geschützt"};
+// Die Walpfeife liegt hinter den sechs, sie gehört allen zusammen
+static const char* itemName(int k) { return k == WALPFEIFE ? "Walpfeife" : ITEM_NAMEN[k]; }
+static const char* itemWas(int k) { return k == WALPFEIFE ? "Ruft Nimbus, einmal je Level" : ITEM_WAS[k]; }
+static Color itemFarbe(int k) { return k == WALPFEIFE ? Color{150, 214, 255, 255} : ITEM_FARBE[k]; }
+static int itemBild(int k) { return k == WALPFEIFE ? S_PFEIFE : S_ITEM + k; }
 static int fachZeit[4] = {}, fachNeu[4] = {}, fachNein[4] = {}, fachWas[4] = {}, helferSeit[4] = {};
 static void rucksackLeer() {
     for (int i = 0; i < 4; i++) fachZeit[i] = fachNeu[i] = fachNein[i] = 0, helferSeit[i] = -999;
@@ -143,35 +149,37 @@ static void rucksackFach(const Welt& w, int i, float x, float y) {
     if (!w.taschen || p.computer || !viewArt[i] || w.imDorf()) return;
     int alle = 0;
     for (int k = 0; k < ITEMS; k++) alle += p.traegtItem(k) ? p.tasche[size_t(k)] : 0;
-    if (!alle && fachZeit[i] <= 0) return;
+    if (!alle && !w.pfeife && fachZeit[i] <= 0) return;
+    auto zahl = [&](int k) { return k == WALPFEIFE ? w.pfeife : p.tasche[size_t(k)]; };
     const float ruck = fachNein[i] > 0 ? sinf(fachNein[i] * 1.3f) * 4 : 0;
     auto bild = [&](int k, float mx, float my, float g, bool da) {
-        DrawTexturePro(tSymbol, sym(S_ITEM + k), {mx - g / 2, my - g / 2, g, g}, {}, 0, da ? WHITE : Color{255, 255, 255, 60});
+        DrawTexturePro(tSymbol, sym(itemBild(k)), {mx - g / 2, my - g / 2, g, g}, {}, 0, da ? WHITE : Color{255, 255, 255, 60});
     };
     if (fachZeit[i] > 0) {
         const float auf = std::min({1.f, fachZeit[i] / 8.f}), h = 104 * auf;
         DrawRectangleRounded({x - 8, y - 14 - h, 292, h}, .16f, 8, {40, 30, 62, 235});
         if (auf < 1) return;
         const int was = fachNeu[i] > 0 ? fachWas[i] : p.item;
-        viewText(TextFormat(fachNeu[i] > 0 ? "Neu: %s" : "%s", ITEM_NAMEN[was]), x + 138, y - 114, 25, ITEM_FARBE[was], 1);
-        viewText(fachNeu[i] > 0 && !p.traegtItem(was) ? "Kommt in die Truhe im Dorf" : ITEM_WAS[was], x + 138, y - 90, 20, WHITE, 1);
-        for (int k = 0; k < ITEMS; k++) {
-            const float mx = x + 23 + k * 46.f, my = y - 42;
-            const bool hier = k == p.item && p.tasche[k];
+        viewText(TextFormat(fachNeu[i] > 0 ? "Neu: %s" : "%s", itemName(was)), x + 138, y - 114, 25, itemFarbe(was), 1);
+        viewText(fachNeu[i] > 0 && !p.traegtItem(was) ? "Kommt in die Truhe im Dorf" : itemWas(was), x + 138, y - 90, 20, WHITE, 1);
+        const int faecher = ITEMS + (w.pfeife > 0);
+        for (int k = 0; k < faecher; k++) {
+            const float mx = x + 23 + k * 230.f / float(faecher - 1), my = y - 42;
+            const bool hier = k == p.item && zahl(k);
             if (hier) DrawRectangleRounded({mx - 22, my - 23, 44, 46}, .35f, 6, mitA(SPF[i], .75f));
             const bool neu = fachNeu[i] > 0 && k == was;  // das neue hüpft
-            bild(k, mx, my - (neu ? 5 * fabsf(sinf(w.takt * .12f)) : 0), hier || neu ? 40.f : 34.f, p.tasche[k] > 0 && (neu || p.traegtItem(k)));
-            if (p.tasche[k] > 1) viewText(TextFormat("%d", p.tasche[k]), mx + 15, my + 2, 21, WHITE, 1);
+            bild(k, mx, my - (neu ? 5 * fabsf(sinf(w.takt * .12f)) : 0), hier || neu ? 40.f : 34.f, zahl(k) > 0 && (neu || k == WALPFEIFE || p.traegtItem(k)));
+            if (zahl(k) > 1) viewText(TextFormat("%d", zahl(k)), mx + 15, my + 2, 21, WHITE, 1);
         }
         return;
     }
     DrawRectangleRounded({x + 194 + ruck, y - 60, 90, 50}, .4f, 8, {40, 30, 62, 190});
     const float rest = std::clamp(p.itemPause / (w.stufe == Stufe::Hardcore ? w.w.k.item_pause_hart : w.w.k.item_pause), 0.f, 1.f);
-    auto q = sym(S_ITEM + p.item);  // füllt sich von unten wieder auf, wie die Abwehr
+    auto q = sym(itemBild(p.item));  // füllt sich von unten wieder auf, wie die Abwehr
     DrawTexturePro(tSymbol, q, {x + 200 + ruck, y - 55, 40, 40}, {}, 0, rest > 0 ? Color{110, 100, 130, 200} : WHITE);
     q.y += q.height * rest, q.height *= 1 - rest;
     if (rest > 0) DrawTexturePro(tSymbol, q, {x + 200 + ruck, y - 55 + 40 * rest, 40, 40 * (1 - rest)}, {}, 0, WHITE);
-    if (p.tasche[p.item] > 1) viewText(TextFormat("%d", p.tasche[p.item]), x + 238 + ruck, y - 34, 22, WHITE, 1);
+    if (zahl(p.item) > 1) viewText(TextFormat("%d", zahl(p.item)), x + 238 + ruck, y - 34, 22, WHITE, 1);
     viewText(viewArt[i] == 2 ? "Stick" : "ZR", x + 262 + ruck, y - 56, viewArt[i] == 2 ? 18 : 23,
              rest > 0 ? Color{150, 140, 170, 255} : Color{255, 236, 170, 255}, 1);
 }

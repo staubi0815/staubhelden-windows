@@ -41,7 +41,7 @@ static bool heil(const Welt& w) {  // Zahlen in Ordnung, alle auf dem Platz, nie
 int main() {
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/dorf.json"), "dorf.json");
-    PRUEFE(plan.dorf && plan.leute.size() == 13 && plan.kampf.empty());
+    PRUEFE(plan.dorf && plan.leute.size() == 14 && plan.kampf.empty());
     for (auto& n : plan.leute) {  // jeder Nachbar kommt durch ein Level dazu, das es gibt
         PRUEFE(!n.sagt.empty() && std::ifstream("data/level-" + n.ab + ".json").good());
         for (auto& s : n.sagt) PRUEFE(!s.empty() && s.size() < 75);
