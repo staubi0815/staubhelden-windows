@@ -206,8 +206,8 @@ static bool spielZeile(const Welt& w) {
         gaZeile(w);
         return true;
     }
-    if (w.spiel.art == SA::Lanze) {
-        lzZeile(w);
+    if (w.spiel.art == SA::Ponyjagd) {
+        pjZeile(w);
         return true;
     }
     if (w.spiel.art == SA::Hof) {

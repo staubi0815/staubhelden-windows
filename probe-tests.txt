@@ -1,0 +1,16 @@
+test_sim
+test_wertung
+test_haenger 1 4-5
+test_haenger 1 5-1
+test_haenger weg 5-1
+test_haenger weg 4-5
+messe_spiele 8 0 1 27
+messe_spiele 8 0 1 27 .35
+messe_spiele 8 0 1 30
+messe_spiele 8 0 1 30 .35
+zufall 25 4-5
+zufall 25 5-1
+balance 20 4-5
+balance 20 5-1
+messe_zeugnis 27
+messe_zeugnis 30
