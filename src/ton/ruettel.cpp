@@ -601,6 +601,7 @@ void takt(const Welt& w) {
             case EA::BossFrei: alle(.5f, .4f, 50); break;
             case EA::Erdbeben: alle(.5f, .1f, 26); break;
             case EA::YetiLawine: alle(.42f, .1f, 45); break;
+            case EA::SkWache: alle(.25f, .1f, 9); break;
             case EA::RittBums:
             case EA::WagenRammt:
             case EA::AbRammt:

@@ -1171,12 +1171,13 @@ struct Frost {
 constexpr float SK_LANG = 220, SK_BREIT = 22, SK_AB = 10, SK_RUNDE = 60, SK_SAEULE = 1.1f;
 constexpr int SK_KRUMM = 185;  // so lange rollt sie nach dem letzten Tor noch durch die Kegel, dann zerbröselt sie
 constexpr int SK_HOLT = 40;  // so viele Takte schwebt die Blase zurück nach oben
-constexpr float SK_LOCH = .82f, SK_REIHE = 1.75f, SK_SEITE = .35f;  // Radius eines Lochs, Abstand in der Reihe, so weit wandern sie beim Schwenken mit
-enum class SkArt : uint8_t { Loch, Saeule, Topfling, Note, Kegel };
+constexpr float SK_TEIL = .82f, SK_REIHE = 1.75f, SK_SEITE = .35f;  // so breit ist, was in der Kugel steckt, Abstand in der Reihe, so weit wandert es beim Schwenken mit
+enum class SkArt : uint8_t { Teil, Saeule, Topfling, Note, Kegel };
 struct SkDing {
     SkArt art;
     V2 pos;
-    bool weg = false, nah = false, rennt = false, traf = false, gezaehlt = false;  // traf: jemand ist hineingefallen. rennt: beim Loch das erste seiner Reihe
+    bool weg = false, nah = false, rennt = false, traf = false, gezaehlt = false;  // traf: jemand ist darüber gestolpert. rennt: beim Teil das erste seiner Reihe
+    bool steckt = false;  // Teil: Die Kugel hat die Wache überrollt, die es trug
     int t = 0, wer = 0;  // t: Takte, seit es weg ist. wer: diese Helden sind schon hinübergesprungen
 };
 struct SkReiter {
@@ -3177,8 +3178,9 @@ enum class EA : uint16_t {
     SkFaellt,      // Steinkugel. wert = Held
     SkZurueck,
     SkAlle,        // zu viele heruntergefallen
-    SkBalken,      // gleich kommt eine Reihe Löcher
-    SkBumm,        // in ein Loch getreten. wert = Held
+    SkBalken,      // gleich kommt eine Reihe, die in der Kugel steckt
+    SkBumm,        // über etwas gestolpert, das in der Kugel steckt. wert = Held
+    SkWache,       // die Kugel überrollt eine Reihe Wachen. wert = wie viele
     SkAlleDrueber,
     SkRums,        // wert 0: Wand, 1: Säule
     SkPlatt,
@@ -4275,9 +4277,9 @@ struct Welt {
     int wuZeit() const;               // in Takten, 0: keine Eile
     int wuSchweif(int wer) const;     // so viele folgen ihm
     bool wuComputer(int i, float koennen, Eingabe& e) const;
-    float skLoch(int i, float ab = .05f, int* welches = nullptr) const;  // Sekunden bis zum nächsten Loch, das ihn träfe, -1: keines. Näher als ab zählt nicht
+    float skTeil(int i, float ab = .05f, int* welches = nullptr) const;  // Sekunden bis zum nächsten Teil, das ihn träfe, -1: keines. Näher als ab zählt nicht
     float skDreht(const SkDing& d) const;  // Winkel eines Lochs, 0: ganz oben
-    V2 skLochOrt(const SkDing& d) const;   // von oben gesehen, von der Mitte der Kugel aus
+    V2 skTeilOrt(const SkDing& d) const;   // von oben gesehen, von der Mitte der Kugel aus
     V2 skSteht(int i) const;
     int skNoetig() const;
     float skRuhe() const;         // so weit ist es oben flach

@@ -477,6 +477,9 @@ enum {
     T_ROLLSTEIN,
     T_SK_KUGEL,
     T_SK_LOCH,
+    T_SK_SCHILD,
+    T_SK_HELM,
+    T_SK_HELLEBARDEN,
     T_SK_SAEULE,
     T_SK_NOTE,
     T_KR_SOCKEL,
@@ -1352,6 +1355,9 @@ static void ladeDinge() {
                              "rollstein",
                              "sk_kugel",
                              "sk_loch",
+                             "sk_schild",
+                             "sk_helm",
+                             "sk_hellebarden",
                              "sk_saeule",
                              "sk_note",
                              "kr_sockel",
@@ -2736,7 +2742,7 @@ void viewEreignisse(const Welt& w) {
                              : baut ? (w.spielerzahl() > 1 ? "Stellt Türme auf und beschützt die Torte!" : "Stell Türme auf und beschütze die Torte!")
                              : lichter ? (w.spielerzahl() > 1 ? "Merkt euch, wie sie leuchten. Dann haut sie an!" : "Merk dir, wie sie leuchten. Dann hau sie an!")
                              : orgelt ? "Jede Taste pustet eine Bahn frei. Der Schritt ist der Ton!"
-                             : stein_ ? "Bleibt oben und springt über die Löcher!"
+                             : stein_ ? "Bleibt oben! Und springt über alles, was in ihr steckt"
                              : dreht ? (w.spielerzahl() > 1 ? "Stellt euch alle zugleich in die Lichter!" : "Bleib im Licht, auch wenn der Boden sich dreht!")
                              : wurm  ? "Fangt sie ein und füllt damit die Laternen!"
                              : kickt ? "Drei Tore, dann lassen euch die Knochlinge durch!"

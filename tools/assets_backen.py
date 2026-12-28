@@ -1916,6 +1916,29 @@ def burg():
     bau('burgturm', L)
     bau('sk_note', [ei((-.2, .2, 0), (.27, .2, .13), GO, 12), kasten((.03, .62, 0), (.05, .45, .06), GO), ast((.03, 1.05, 0), (.4, .78, 0), .1, .05, GO, 8)])
 
+def wachen():
+    """4-1: was die Kugel den Wachen abnimmt und was dann in ihr steckt. Nullpunkt auf der Kugel, Breite x, schaut nach +z. Farben wie die Guckguck-Rüstung"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    def um(T, w, m=(0, 0, 0), achse=0):  # drehen um x (0) oder z (2), dann verschieben
+        c, s = math.cos(w), math.sin(w); R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]] if achse == 0 else [[c, -s, 0], [s, c, 0], [0, 0, 1]])
+        return [R @ np.array(q) + m for q in T[0]], [R @ np.array(n) for n in T[1]], T[2]
+    E1, E2, E3, RO, RD, CR, GO, GD, H1, H2, DU = (134, 142, 178), (174, 182, 212), (96, 100, 138), (150, 98, 214), (112, 66, 172), (252, 244, 226), (250, 204, 84), (206, 150, 56), (176, 116, 68), (212, 158, 100), (44, 36, 60)
+    # Rundschild, halb im Stein
+    sch = [scheibe(-.05, .1, .68, .68, GD, GD, 20), scheibe(.05, .05, .6, .58, RO, RO, 20), scheibe(.1, .07, .17, .13, GO, GO, 12), kasten((0, .1, 0), (.09, .03, .56), CR), kasten((0, .1, 0), (.56, .03, .09), CR)]
+    sch += [kugel((math.cos(w) * .63, .05, math.sin(w) * .63), .05, GO, .8, 6) for k in range(10) for w in (k * math.pi / 5 + .3,)]
+    bau('sk_schild', [um(t, math.pi / 2 - .75, (0, .24, 0)) for t in sch])  # weit nach hinten gelehnt: So sieht man ihn auch von oben als Schild
+    # Helm mit Federbusch, daneben die Schulterplatten
+    L = [ei((0, .22, 0), (.42, .4, .4), E2, 14), scheibe(-.05, .1, .44, .46, GD, None, 14), ei((0, .2, .13), (.33, .25, .28), DU, 12), ei((0, .26, 0), (.055, .42, .43), GD, 10)]
+    L += [kasten((0, .2 + .14 * k, .385 - .03 * k), (.3 - .04 * k, .04, .05), E1) for k in (-1, 0, 1)]
+    L += [ei((0, .68 + .05 * k, .04 - .13 * k), (.11, .2 - .02 * k, .16), (RO, RD)[k % 2], 8) for k in range(4)]
+    L += [t for s in (-1, 1) for t in (ei((s * .62, .04, 0), (.24, .22, .27), E1, 10), ei((s * .62, .1, 0), (.17, .2, .2), E2, 9), kugel((s * .62, .3, 0), .05, GO, 1, 6))]
+    bau('sk_helm', L)
+    # Zwei gekreuzte Hellebarden
+    def hell(): return [ast((0, -.5, 0), (0, .95, 0), .085, .08, H1, 7), scheibe(.42, .09, .11, .11, GO, None, 8), ei((0, 1.12, 0), (.11, .24, .08), E2, 7), ei((.22, .76, 0), (.24, .27, .07), E2, 9), ei((.35, .76, 0), (.13, .32, .05), CR, 9), ei((-.17, .76, 0), (.16, .08, .06), E1, 7), kugel((0, .76, 0), .12, GO, 1, 7)]
+    def quer(T): return [np.array((-q[0], q[1], q[2])) for k in range(0, len(T[0]), 3) for q in (T[0][k], T[0][k + 2], T[0][k + 1])], [np.array((-n[0], n[1], n[2])) for k in range(0, len(T[1]), 3) for n in (T[1][k], T[1][k + 2], T[1][k + 1])], [c for k in range(0, len(T[2]), 3) for c in (T[2][k], T[2][k + 2], T[2][k + 1])]
+    a = [um(um(t, -.8, (-.3, .08, .06), 2), -.45) for t in hell()]
+    bau('sk_hellebarden', a + [([q - np.array((0, 0, .1)) for q in t[0]], t[1], t[2]) for t in map(quer, a)])
+
 def orgel():
     """4-2: vier Kristalle und die Riesenorgel"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
@@ -5278,4 +5301,4 @@ if __name__ == '__main__':
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); nimbus(); lohn(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); wachen(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); nimbus(); lohn(); ruestkammer(); sturm()

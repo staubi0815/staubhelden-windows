@@ -92,7 +92,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          "Sie rollt mal links, mal rechts. Bleibt oben!",
          {{"S", "In den Kurven zieht es euch nach außen: dagegen laufen"},
           {"R", "Zu weit unten? Rennen bringt euch wieder hinauf"},
-          {"B", "Über die Löcher springen, auch doppelt"}}},
+          {"B", "Überrollte Wachen bleiben stecken: drüberspringen!"}}},
         {"Vier Lichter!",
          "Spielt nach, was die Kristalle vormachen!",
          {{"", "Erst zuschauen: Welcher leuchtet nach welchem?"},

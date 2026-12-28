@@ -1702,13 +1702,15 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
             mach(341, "k1-anfang", w.wellenPause <= 0 && w.spiel.t == 90);
             for (auto& d : s.dinge) {
                 const float ab = d.pos.x - s.pos.x;
-                if (d.art == SkArt::Loch && !d.weg && ab < 4 && ab > 2) mach(342, "k2-loch", w.skLoch(0) > .5f && w.spiel.t > 260);
-                mach(343, "k3-sprung", d.art == SkArt::Loch && !d.weg && ab < .6f && ab > -.2f);
+                if (const float vor = ab - 3.1416f * s.r; d.art == SkArt::Teil && !d.weg && w.spiel.t > 0 && !s.alle)
+                    mach(1957, "k16-wachen", vor < 9 && vor > 6), mach(1958, "k17-faellt", vor < 2.2f && vor > 0), mach(1959, "k18-steckt", d.steckt && vor < -3 && vor > -6), mach(1960, "k19-kommt", d.steckt && ab > 3 && ab < 6);
+                if (d.art == SkArt::Teil && !d.weg && ab < 4 && ab > 2) mach(342, "k2-loch", w.skTeil(0) > .5f && w.spiel.t > 260);
+                mach(343, "k3-sprung", d.art == SkArt::Teil && !d.weg && ab < .6f && ab > -.2f);
                 if (d.art == SkArt::Saeule && !d.weg && ab < 9 && ab > 7 && !da[344]) {
                     const int alt = std::exchange(viewArt[0], 1);
                     const V2 o = w.steinkugel.reiter[0].o;
                     w.steinkugel.reiter[0].o = {0, .95f * w.skKante()}, w.sp[0].pos = s.pos + w.steinkugel.reiter[0].o;  // so weit unten rudert er
-                    mach(344, "k4-saeule", w.skLoch(0) > 2 || w.skLoch(0) < 0);
+                    mach(344, "k4-saeule", w.skTeil(0) > 2 || w.skTeil(0) < 0);
                     w.steinkugel.reiter[0].o = o, viewArt[0] = alt;
                 }
                 mach(345, "k5-noten", d.art == SkArt::Note && !d.weg && ab < 4 && ab > 2);

@@ -1,6 +1,7 @@
 // 4-1 „Die Steinkugel": Alle stehen oben auf einer riesigen Kugel. Sie rollt von selbst und sucht sich ihren Weg um die Säulen.
-// Zu tun gibt es nur zweierlei: oben bleiben (in jeder Kurve zieht es alle nach außen, da hält man dagegen) und nicht in die Löcher
-// treten: Sie rollen von hinten unter den Füßen durch, man springt darüber (auch doppelt, wie überall) oder geht zur Seite.
+// Zu tun gibt es nur zweierlei: oben bleiben (in jeder Kurve zieht es alle nach außen, da hält man dagegen) und nicht über das
+// stolpern, was in ihr steckt: Im Gang stehen Wachen. Die Kugel rollt über sie hinweg, und ihre Schilde, Helme und Hellebarden bleiben stecken. Eine halbe
+// Drehung später kommen sie von hinten unter den Füßen durch, in genau der Reihe, in der die Wachen standen. Man springt darüber (auch doppelt) oder geht zur Seite.
 // Man kann weit hinunterlaufen, fast bis an die Seite. Gehend kommt man von dort nur langsam wieder hoch, rennend immer. Je mehr Spieler, desto größer die Kugel. Wer abrutscht, schwebt kurz in einer Blase hinterher. Unterwegs Töpflinge zum Plattrollen und Noten. Sind zu viele zugleich unten, rollt sie zum letzten Tor zurück.
 // Weh tut hier nichts. Der Stick gilt vom Bild aus: hoch heißt den Gang entlang (nach +x)
 #include <algorithm>
@@ -8,10 +9,10 @@
 #include <utility>
 #include "sim.h"
 namespace sim {
-constexpr float LAUF = 4.3f, RUTSCH[STUFEN] = {.9f, 1.5f, 1.9f, 2.2f}, RUHE[STUFEN] = {1.7f, 1.3f, 1.f, .8f}, BERG[STUFEN] = {.4f, .52f, .58f, .62f},  // BERG: so mühsam wird es zu Fuß ganz unten
+constexpr float PI = 3.14159265f, LAUF = 4.3f, RUTSCH[STUFEN] = {.9f, 1.5f, 1.9f, 2.2f}, RUHE[STUFEN] = {1.7f, 1.3f, 1.f, .8f}, BERG[STUFEN] = {.4f, .52f, .58f, .62f},  // BERG: so mühsam wird es zu Fuß ganz unten
                 SANFT[STUFEN] = {1.f, 1.5f, 2.f, 2.4f},  // schneller zieht es ganz unten niemanden hinunter: Rennen ist immer stärker
                 GRUND[STUFEN] = {3.2f, 3.7f, 4.1f, 4.5f}, ZIEHT[STUFEN] = {1.3f, 2.1f, 2.6f, 2.9f}, WELLE[STUFEN] = {2.4f, 3.2f, 3.6f, 4.f}, JE[STUFEN] = {12.5f, 10.5f, 9.2f, 8.2f},
-                HOCH[STUFEN] = {.12f, .2f, .3f, .4f}, TRITT[STUFEN] = {.5f, .58f, .68f, .7f};  // so hoch ist drüber, und so nah an der Mitte des Lochs tritt man hinein
+                HOCH[STUFEN] = {.12f, .2f, .3f, .4f}, TRITT[STUFEN] = {.5f, .58f, .68f, .7f};  // so hoch ist drüber, und so nah an seiner Mitte stolpert man
 constexpr float TRIFFT[STUFEN][2] = {{.98f, .95f}, {.8f, .7f}, {.82f, .83f}, {.45f, .4f}};  // Computerfreunde: so sicher springen auch die Schwachen, allein und in der Gruppe
 constexpr int HALT[STUFEN] = {50, 36, 26, 18};  // so lange rudert er ganz unten noch, dann fällt er
 constexpr int BLASE[STUFEN] = {80, 110, 140, 170}, PATZER[STUFEN] = {99, 99, 6, 3}, FERTIG = SK_KRUMM + 65;
@@ -31,11 +32,11 @@ int Welt::skNoetig() const {  // so viele müssen oben bleiben, sonst rollt sie 
     return stufe == Stufe::Leicht ? (n + 1) / 2 : std::max(1, n - 1);
 }
 float Welt::skGross(int n) { return n < 2 ? 4.2f : n == 2 ? 4.9f : n == 3 ? 5.7f : 6.3f; }
-// Wo ist das Loch gerade? pos.x: dort muss die Kugel sein, damit es ganz oben liegt. pos.z: so weit neben ihrer Mitte bleibt es immer
+// Wo ist das Teil gerade? pos.x: dort muss die Kugel sein, damit es ganz oben liegt. Eine halbe Drehung davor steht die Wache. pos.z: so weit neben ihrer Mitte bleibt es immer
 float Welt::skDreht(const SkDing& d) const { return (steinkugel.pos.x - d.pos.x) / steinkugel.r; }
-V2 Welt::skLochOrt(const SkDing& d) const {
+V2 Welt::skTeilOrt(const SkDing& d) const {
     const float r = steinkugel.r;
-    // Rollt sie zur Seite, wandern die Löcher ein wenig mit
+    // Rollt sie zur Seite, wandert alles ein wenig mit
     const float z = std::clamp(d.pos.z + SK_SEITE * (steinkugel.pos.z - feldMitte().z), -.95f * r, .95f * r);
     return {std::sqrt(r * r - z * z) * sinus(std::clamp(skDreht(d), -1.57f, 1.57f)), z};
 }
@@ -44,16 +45,16 @@ float Welt::skTief(int i) const {
     const float l = laenge(steinkugel.reiter[size_t(i)].o), a = skRuhe();
     return std::clamp((l - a) / (skKante() - a), 0.f, 1.f);
 }
-float Welt::skLoch(int i, float ab, int* welches) const {
+float Welt::skTeil(int i, float ab, int* welches) const {
     float nah = -1;
     bool da = false;
     const auto& s = steinkugel;
     const V2 o = s.reiter[size_t(i)].o;
     for (auto& d : s.dinge) {
-        if (d.art != SkArt::Loch || d.weg) continue;
-        const float z = skLochOrt(d).z, quer = std::sqrt(std::max(.1f, s.r * s.r - z * z));
+        if (d.art != SkArt::Teil || d.weg) continue;
+        const float z = skTeilOrt(d).z, quer = std::sqrt(std::max(.1f, s.r * s.r - z * z));
         const float t = (d.pos.x + s.r * arcsin(std::clamp(o.x / quer, -.95f, .95f)) - s.pos.x) / std::max(1.f, s.v.x);
-        if (t > ab && t < 2 && (!da || t < nah) && std::fabs(o.z - z - SK_SEITE * s.v.z * t) < SK_LOCH) {
+        if (t > ab && t < 2 && (!da || t < nah) && std::fabs(o.z - z - SK_SEITE * s.v.z * t) < SK_TEIL) {
             nah = t, da = true;
             if (welches) *welches = int(&d - s.dinge.data());
         }
@@ -86,28 +87,35 @@ void Welt::skStarten() {
     const float m = f.mitte().z;
     float seite = zufall.n() % 2 ? 1.f : -1.f;
     s.bogen = zufall.f(0, 6.28f);
-    // Eine Reihe Löcher quer über die Kugel. Auf Leicht bleiben zwei Plätze frei, dort steht man sicher. Die allererste geht über die ganze Breite
+    // Eine Reihe Wachen, quer über die ganze Kugel. Auf Leicht bleiben zwei Plätze frei, dort steht man sicher. Die allererste geht über die ganze Breite
     int plaetze = int(2 * skKante() * .95f / SK_REIHE);
-    plaetze += (plaetze ^ n) & 1;  // so viele, dass am Startplatz jedes Spielers ein Loch liegt und nie eine Lücke
+    plaetze += (plaetze ^ n) & 1;  // so viele, dass am Startplatz jedes Spielers etwas steckt und nie eine Lücke
     auto reihe = [&](float x, int frei) {
         uint32_t zu = 0;
         while (frei-- > 0) zu |= 1u << (zufall.n() % uint32_t(plaetze));
         bool erstes = true;
         for (int k = 0; k < plaetze; k++) {
             if (zu >> k & 1) continue;
-            SkDing d{SkArt::Loch, {x, (float(k) - float(plaetze - 1) * .5f) * SK_REIHE}};
+            SkDing d{SkArt::Teil, {x, (float(k) - float(plaetze - 1) * .5f) * SK_REIHE}};
             d.rennt = std::exchange(erstes, false);
             s.dinge.push_back(d);
         }
     };
+    for (int k = 0; k < 4 && !haltepunkt; k++) s.dinge.push_back({SkArt::Note, {s.pos.x + 7 + k * 1.4f, m + seite * 1.6f}});
     for (int q = haltepunkt; q < teile(); q++) {
         int letzte = -1, nummer = 0;
-        for (float x = f.a.x + SK_AB + q * SK_RUNDE + 11; x < f.a.x + SK_AB + (q + 1) * SK_RUNDE - 4; x += JE[st] * (1 + FLINK[st] * skWild(x)), nummer++) {
-            // Erst nur Löcher und Töpflinge, dann Säulen, am Schluss alles. Nie zweimal dasselbe
-            int was = nummer == 0 ? (q == 1 ? 2 : 0) : int(zufall.n() % uint32_t(q ? 5 : 3));
-            if (!q && was == 2) was = 3;
-            if (was == letzte) was = q ? (was + 1) % 5 : was ? 0 : 1;
-            letzte = was;
+        // Die allererste Reihe steht noch vor der Kugel: Man sieht zu, wie sie hinüberrollt, und dann, was davon oben ankommt
+        for (float x = f.a.x + SK_AB + q * SK_RUNDE + (q ? 11.f : PI * s.r + 8); x < f.a.x + SK_AB + (q + 1) * SK_RUNDE - 4; x += JE[st] * (1 + FLINK[st] * skWild(x)), nummer++) {
+            // Erst nur Wachen und Töpflinge, dann Säulen, am Schluss alles. Nie zweimal dasselbe
+            // Jede zweite Aufgabe ist eine Reihe Wachen: 0, ab dem zweiten Tor auch 4 mit Noten dahinter
+            int was = 0;
+            if ((nummer + (q == 1)) % 2 == 0) was = q && zufall.n() % 2 ? 4 : 0;
+            else {
+                was = nummer == 0 ? 2 : 1 + int(zufall.n() % 3);
+                if (!q && was == 2) was = 3;
+                if (was == letzte) was = !q ? 4 - was : was % 3 + 1;
+                letzte = was;
+            }
             if (was == 0 || was == 4) {
                 const int frei = q == 0 && nummer == 0 ? 0 : st == 0 ? 2 : st == 1 ? 1 : int(zufall.n() % 2);
                 reihe(x, frei);
@@ -126,6 +134,7 @@ void Welt::skStarten() {
                     s.dinge.push_back({SkArt::Note, {x - 2 + k * 1.4f, m + seite * 2.6f * sinus(k * .8f + .5f)}});
         }
     }
+    for (auto& d : s.dinge) d.steckt = d.art == SkArt::Teil && skDreht(d) > -PI;  // geht es mittendrin los, steckt schon etwas
     for (int reihe = 0; reihe < 4; reihe++)  // am Ende stehen zehn Rüstungen wie Kegel
         for (int k = 0; k <= reihe; k++)
             s.dinge.push_back({SkArt::Kegel, {f.a.x + SK_AB + float(teile()) * SK_RUNDE + 13.5f + reihe * 1.7f, m + (k - reihe * .5f) * 1.9f}});
@@ -254,11 +263,11 @@ bool Welt::skSpiel() {
                 return true;
             }
             s.alle = 0, s.v = {};
-            // Die Löcher sind alle wieder da. Wer es dreimal an derselben Stelle versucht hat, kommt auf Leicht und Mittel ohne sie vorbei
+            // Alles steckt wieder da. Wer es dreimal an derselben Stelle versucht hat, kommt auf Leicht und Mittel ohne sie vorbei
             for (auto& d : s.dinge)
-                if (d.art == SkArt::Loch && d.pos.x > s.pos.x + 2) d.weg = d.nah = d.traf = d.gezaehlt = false, d.wer = 0, d.t = 0;
+                if (d.art == SkArt::Teil && d.pos.x > s.pos.x + 2) d.weg = d.nah = d.traf = d.gezaehlt = false, d.wer = 0, d.t = 0;
             if (s.hier >= 3 && int(stufe) < 2)
-                for (auto& d : s.dinge) d.weg |= d.art == SkArt::Loch && std::fabs(d.pos.x - s.fiel) < s.r + 1;
+                for (auto& d : s.dinge) d.weg |= d.art == SkArt::Teil && std::fabs(d.pos.x - s.fiel) < s.r + 1;
             for (auto& r : s.reiter)
                 if (r.faellt) r.faellt = SK_HOLT;
         }
@@ -293,12 +302,17 @@ bool Welt::skSpiel() {
             d.pos = d.pos + hin * DT, d.rennt = true;
             d.pos.z = std::clamp(d.pos.z, m - SK_BREIT / 2 + .7f, m + SK_BREIT / 2 - .7f);
         }
+        if (d.art == SkArt::Teil && skDreht(d) < -PI - .05f) d.steckt = false;  // beim Zurückrollen steht die Wache wieder auf
+        if (d.art == SkArt::Teil && !d.steckt && skDreht(d) > -PI) {
+            d.steckt = true;
+            if (d.rennt) melde(EA::SkWache, {d.pos.x - PI * s.r, s.pos.z}, float(std::count_if(s.dinge.begin(), s.dinge.end(), [&](auto& q) { return q.art == SkArt::Teil && std::fabs(q.pos.x - d.pos.x) < .1f; })));
+        }
         if (s.alle) {  // beim Zurückrollen fällt um, was sie noch streift
             if (d.art == SkArt::Saeule && laenge(ab_) < s.r + SK_SAEULE) d.weg = true, d.t = 0, melde(EA::SkRums, d.pos, .4f);
             continue;
         }
         switch (d.art) {
-            case SkArt::Loch: {
+            case SkArt::Teil: {
                 const float dreht = skDreht(d);
                 if (dreht > 1.65f) d.weg = true;
                 if (dreht < -1.65f || d.weg) break;
@@ -308,18 +322,18 @@ bool Welt::skSpiel() {
                         if (sp[i].aktiv && !s.reiter[size_t(i)].faellt) hinten = std::min(hinten, s.reiter[size_t(i)].o.x);
                     if (ab_.x + hinten < std::max(1.f, s.v.x) * 1.1f) d.nah = true, melde(EA::SkBalken, d.pos);
                 }
-                const V2 loch = skLochOrt(d);
+                const V2 teil = skTeilOrt(d);
                 for (int i = 0; i < MAX_SPIELER; i++) {
                     auto& r = s.reiter[size_t(i)];
                     if (!sp[i].aktiv || r.faellt || r.schutz > 0 || s.fertig) continue;
-                    const V2 zu = r.o - loch;
+                    const V2 zu = r.o - teil;
                     if (const float flach = std::max(.35f, kosinus(dreht)); laenge({zu.x / flach, zu.z}) > TRITT[int(stufe)]) continue;
                     if (sp[i].z == SZ::Luft && sp[i].y > HOCH[int(stufe)]) {
                         if (!(d.wer >> i & 1)) d.wer |= 1 << i, gutschrift(i, 2);
                         continue;
                     }
                     if (sp[i].vy > 0) continue;  // schon abgesprungen, das gilt
-                    for (auto& q : s.dinge) q.traf |= q.art == SkArt::Loch && std::fabs(q.pos.x - d.pos.x) < .1f;
+                    for (auto& q : s.dinge) q.traf |= q.art == SkArt::Teil && std::fabs(q.pos.x - d.pos.x) < .1f;
                     melde(EA::SkBumm, sp[i].pos, float(i));
                     skFaellt(i);
                 }
@@ -374,7 +388,7 @@ bool Welt::skSpiel() {
     s.da = false;
     return false;
 }
-// Computerfreunde: in der Mitte bleiben, gegen den Zug der Kurve halten, von weit unten hochrennen, über das Loch springen und notfalls noch einmal
+// Computerfreunde: in der Mitte bleiben, gegen den Zug der Kurve halten, von weit unten hochrennen, über die Teile springen und notfalls noch einmal
 bool Welt::skComputer(int i, float koennen, Eingabe& e) const {
     const auto& s = steinkugel;
     if (spiel.art != SA::Kugel) return false;
@@ -388,7 +402,7 @@ bool Welt::skComputer(int i, float koennen, Eingabe& e) const {
         return float((h >> 7) % 1000) / 1000;
     };
     int welches = 0;
-    const float bis = skLoch(i, -.15f, &welches), sicher = TRIFFT[int(stufe)][spielerzahl() > 1];  // jedes Loch ein neuer Versuch
+    const float bis = skTeil(i, -.15f, &welches), sicher = TRIFFT[int(stufe)][spielerzahl() > 1];  // jedes Teil ein neuer Versuch
     const bool passt = bis > -.15f && bis != -1.f && wuerfel(welches, 7 + s.patzer * 5) < sicher + (1 - sicher) * koennen;
     if (p.z == SZ::Luft)
         e.hoch = p.vy > 0 || (p.luft < 2 && p.y < .7f && passt && bis < .3f);

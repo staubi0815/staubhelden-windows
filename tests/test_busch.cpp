@@ -131,9 +131,10 @@ int main() {
     puts("Glocken: Wer daran stößt, macht die Eule sofort neugierig. Wer stillhält, dem tut der Käfer nichts, und an jeder kommt man vorbei");
     for (int st = 0; st < 4; st++) {
         auto x = wald({0, -1, -1, -1}, Stufe(st), 21 + st);
-        PRUEFE(x.busch.glocken.size() == (st ? 8u : 5u));
+        PRUEFE(x.busch.glocken.size() == (st > 1 ? 8u : st ? 7u : 4u));
         for (auto& g : x.busch.glocken) {
             PRUEFE(std::fabs(g.a.z - x.feldMitte().z) < 3.7f && x.plan.kampf[size_t(nr)].f.drin(g.a) && x.plan.kampf[size_t(nr)].f.drin(g.b));
+            PRUEFE(st > 1 || !g.laeuft());  // laufende Glocken gibt es erst ab Schwer
             if (!g.laeuft())  // oben oder unten bleibt genug Platz für den Busch
                 PRUEFE(std::max(x.plan.kampf[size_t(nr)].f.b.z - 1.6f - g.a.z, g.a.z - x.plan.kampf[size_t(nr)].f.a.z - 1.6f) > BG_R + .4f);
             for (auto& q : x.busch.happen) PRUEFE(g.laeuft() || laenge(q.pos - g.a) > BG_R + 1);

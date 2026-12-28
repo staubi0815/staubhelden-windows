@@ -45,8 +45,8 @@ void Welt::buschStarten() {
             b.waechter.push_back({o + V2{1.9f, .3f * v}});
             b.happen.push_back({o, HP_TORTE});
         }
-        // Glocken: erst eine am Stock, dann trägt ein Käfer eine quer über den Weg. Nie so, dass man nicht vorbeikommt
-        const int stehen = r == 1 ? 1 : st ? 2 : 1, laufen = r == 0 ? 0 : r == 1 || !st ? 1 : 2;
+        // Glocken am Stock, nie so, dass man nicht vorbeikommt. Erst ab Schwer trägt auch ein Käfer eine quer über den Weg
+        const int laufen = st < 2 ? 0 : r, stehen = st > 1 ? (r == 1 ? 1 : 2) : st + 1 + (r == 2);
         for (int k = 0, n = stehen + laufen; k < n; k++) {
             const float x = x0 + 8 + 17.f * (n > 1 ? float(k) / float(n - 1) : .35f);
             if (k % 2 && k / 2 < laufen) b.glocken.push_back({{x, mitte - 3.6f}, {x, mitte + 3.6f}});

@@ -27,8 +27,35 @@ static void skKamera(const Welt& w, V2& ziel, float& weit, float& schwenk, float
         ziel = s.pos + V2{7.5f * (1 - da), 1.5f}, weit = 41 - 6 * da, hoch = s.platzt ? 2.4f : 5.f;
         return;
     }
-    schwenk = 1, weit = 27 + 2.2f * s.r, hoch = s.r * 1.75f;  // die Löcher kommen von unten herauf: Dort muss Platz sein
+    schwenk = 1, weit = 27 + 2.2f * s.r, hoch = s.r * 1.75f;  // was in ihr steckt, kommt von unten herauf: Dort muss Platz sein
     ziel = {s.pos.x + 1.5f + std::clamp(s.v.x, 0.f, 5.f) * .3f, w.feldMitte().z + (s.pos.z - w.feldMitte().z) * .55f};
+}
+static int skWas(const SkDing& d) { return int(fabsf(d.pos.x * 1.7f + d.pos.z * 2.3f)) % 3; }  // Schild, Helm oder Hellebarden
+// Eine Reihe Wachen versperrt den Gang. Sie tippeln mit, wenn die Kugel schwenkt, und stehen darum genau so vor ihr, wie ihre Sachen gleich in ihr stecken
+static void skWachen(const Welt& w) {
+    const auto& s = w.steinkugel;
+    const float T = w.takt, m = w.feldMitte().z;
+    static std::map<const SkDing*, float> stand;  // letzte Stelle, damit man sieht, wer gerade läuft
+    if (w.takt % 600 == 0) stand.clear();
+    int nr = 0;
+    for (auto& d : s.dinge) {
+        nr++;
+        if (d.art != SkArt::Teil || d.steckt || d.weg) continue;
+        const float x = d.pos.x - PI * s.r, ab = x - s.pos.x;
+        if (ab < 0 || ab > 55) continue;
+        const float q = w.skTeilOrt(d).z, f = std::clamp((ab - 4) / 14, 0.f, 1.f), weit = f * f * (3 - 2 * f);
+        float z = (s.pos.z + q) * (1 - weit) + (m + d.pos.z) * weit;
+        for (auto& k : s.dinge)  // nicht mitten in einer Säule
+            if (k.art == SkArt::Saeule && !k.weg && fabsf(k.pos.x - x) < 1.8f && fabsf(k.pos.z - z) < SK_SAEULE + .7f) z = k.pos.z + (z > k.pos.z ? 1.f : -1.f) * (SK_SAEULE + .7f);
+        z = std::clamp(z, m - SK_BREIT / 2 + .6f, m + SK_BREIT / 2 - .6f);
+        const float hoch = 2.6f, reicht = sqrtf(std::max(.6f, 2 * s.r * hoch - hoch * hoch - q * q)), um = std::clamp((reicht - ab) / reicht, 0.f, 1.f);
+        auto [alt, neu] = stand.try_emplace(&d, z);
+        const float geht = std::min(1.f, fabsf(z - alt->second) * 30);
+        alt->second = z;
+        const float angst = std::clamp((15 - ab) / 9, 0.f, 1.f);
+        guckguckLage({x + .4f * um, z}, .1f * geht * fabsf(sinf(T * .4f + nr)), -PI / 2, angst * (.6f + .4f * sinf(T * .6f + nr * 2)), -1.45f * um,
+                     (1 - um) * (.1f * geht * sinf(T * .4f + nr) + .05f * angst * sinf(T * .9f + nr)), {WHITE, 0}, 1.6f * (1 - .25f * um));
+    }
 }
 static void skBild(const Welt& w) {
     const int platz = skPlatz(w);
@@ -46,6 +73,7 @@ static void skBild(const Welt& w) {
         auto& l = stelle(T_SK_KUGEL, s.pos + V2{bebt, 0}, s.r, 0, s.r, 0, WHITE, std::max(0.f, .02f * (s.fertig - SK_KRUMM + 25)));
         gedreht(l, skRolle);
     }
+    skWachen(w);
     const float ueber = 2 * s.r, m = w.feldMitte().z;
     int nr = 0;
     for (auto& d : s.dinge) {
@@ -54,15 +82,16 @@ static void skBild(const Welt& w) {
         if (ab < -14 || ab > 70) continue;
         const float tief = s.fertig ? 0 : 2.2f * std::max(0.f, -ab - s.r * .8f);  // was hinter ihr liegt, versinkt, sonst steht es vor der Kamera
         switch (d.art) {
-            case SkArt::Loch: {  // klebt auf der Kugel und dreht sich mit ihr
+            case SkArt::Teil: {
                 const float dreht = w.skDreht(d);
-                if (d.weg || s.platzt || fabsf(dreht) > 1.6f) break;
-                const float qz = w.skLochOrt(d).z / s.r, quer = sqrtf(1 - qz * qz);
+                if (d.weg || s.platzt || fabsf(dreht) > 1.65f + PI) break;
+                if (!d.steckt) break;  // so lange steht die Wache noch, siehe skWachen
+                const float qz = w.skTeilOrt(d).z / s.r, quer = sqrtf(1 - qz * qz), gr = std::clamp((1.65f - dreht) / .25f, 0.f, 1.f);
                 const Vector3 n{quer * sinf(dreht), quer * cosf(dreht), qz};
-                // Ein ruhiger, heller Rand, damit man es kommen sieht. Er blinkt nicht: Dass man über ein Loch springt, ist klar
-                auto& u = stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * (s.r - .05f), s.r + n.y * (s.r - .05f), 0, SK_LOCH * 1.2f, 0, SK_RAND, 1);
-                gedreht(u, aufrecht(n));
-                gedreht(stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .02f, 0, SK_LOCH), aufrecht(n));
+                // Ein Riss im Stein, und darin steckt es. Nichts blinkt: Dass man darüber springt, sieht man
+                gedreht(stelle(T_SK_LOCH, s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r - .03f, 0, SK_TEIL * .78f * gr, 0, {132, 122, 160, 255}, .6f), aufrecht(n));
+                static const int DING[3] = {T_SK_SCHILD, T_SK_HELM, T_SK_HELLEBARDEN};
+                gedreht(stelle(DING[skWas(d)], s.pos + V2{n.x, n.z} * s.r, s.r + n.y * s.r, 0, 1.28f * gr), aufrecht(n).mal(drehUm({0, 1, 0}, -PI / 2)));
                 break;
             }
             case SkArt::Saeule: {
@@ -128,7 +157,7 @@ static void skTakt(const Welt& w) {
     }
     if (skOrt.x == 0) skOrt = s.pos;
     V2 d = s.pos - skOrt;
-    skOrt = s.pos, d.z *= SK_SEITE;  // seitwärts rutscht sie mehr, als sie rollt: So bleiben die Löcher lesbar
+    skOrt = s.pos, d.z *= SK_SEITE;  // seitwärts rutscht sie mehr, als sie rollt: So bleibt lesbar, was in ihr steckt
     if (const float l = laenge(d); l > .0001f && l < 2) skRolle = drehUm({d.z / l, 0, -d.x / l}, l / s.r).mal(skRolle);
     if (s.fertig == SK_KRUMM + 30)  // die übrigen Töpflinge laufen davon
         for (auto& q : s.dinge)
@@ -246,10 +275,18 @@ static bool skEreignis(const Welt& w, const Ereignis& e) {
             wackel = std::max(wackel, .3f);
             break;
         case EA::SkBalken:
-            break;  // die Löcher blinken
+            break;  // man sieht es an der Kugel
+        case EA::SkWache: {  // die Wachen gehen zu Staub, ihre Sachen nimmt die Kugel mit
+            wackel = std::max(wackel, .16f);
+            for (auto& d : s.dinge)
+                if (d.art == SkArt::Teil && fabsf(d.pos.x - PI * s.r - o.x) < .1f) ringsum(FA::Staub, {o.x, s.pos.z + w.skTeilOrt(d).z}, .4f, 5, .8f, 28, {206, 176, 246, 255}, .06f, .05f);
+            static const char* RUFT[5] = {"He, mein Schild!", "Mein Helm!", "Halt! Hoppla …", "Uff!", "Die Hellebarde!"};
+            sagt(RUFT[int(fabsf(o.x)) % 5], {o.x - s.r, o.z + s.r * .7f}, {206, 176, 246, 255});
+            break;
+        }
         case EA::SkBumm:
             ringsum(FA::Stern, o, oben + 1, 6, .4f, 26, WHITE, .07f, .07f);
-            sagt("Plumps, ein Loch!", o, {255, 206, 170, 255});
+            sagt("Gestolpert!", o, {255, 206, 170, 255});
             wackel = std::max(wackel, .25f);
             break;
         case EA::SkAlleDrueber:

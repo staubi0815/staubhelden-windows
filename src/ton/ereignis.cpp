@@ -3653,6 +3653,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::SkAlle:
                 ton::spiel(K::Frage, .8f), ton::spiel(K::Rums, .6f, .7f);
                 break;
+            case EA::SkWache:
+                s(K::Klonk, .8f, 1.2f), s(K::Rums, .5f, 1.2f), s(K::Pluff, .5f);
+                break;
             case EA::SkBalken:
                 ton::spiel(K::Klonk, .5f, 1.4f);
                 break;
