@@ -1,0 +1,9 @@
+test_gleich neu
+test_armbrust
+test_spiele
+messe_spiele 8 0 1 21
+messe_spiele 8 0 1 21 .35
+test_haenger 1 4-3
+test_haenger weg 4-3
+zufall 4 4-3
+test_tasten

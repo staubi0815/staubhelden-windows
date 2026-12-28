@@ -1505,7 +1505,7 @@ struct Flaeche {  // begehbares Rechteck
     V2 halb() const { return (b - a) * .5f; }
 };
 // 4-3 „Die Riesenarmbrust": Maße ab dem linken Rand des Platzes, quer ab der Mitte
-constexpr float AB_LANG = 36, AB_QUER = 22, AB_HELD = 3.4f, AB_MAUER = 6, AB_WEIT = 29, AB_DREH = 1.08f, AB_TURM = 4;
+constexpr float AB_LANG = 36, AB_QUER = 22, AB_HELD = 3.4f, AB_MAUER = 6, AB_WEIT = 29, AB_TURM = 4;
 constexpr int AB_TEILE = 3, AB_FERTIG = 190;
 enum class AM : uint8_t { Knochling, Kobold, Fass };
 struct AbMann {
@@ -1529,7 +1529,8 @@ struct AbTurm {
 struct Schanze {
     bool da = false, engel = false;
     int t = 0, pause = 0, stein = 8, voll = 8, fertig = 0, gefallen = 0, best = 0;
-    std::array<float, 4> dreh{}, tempo{};
+    std::array<V2, 4> ziel{};  // das Fadenkreuz jedes Helden, von der Ecke des Platzes aus wie AbMann::o. x = 0: noch keins
+    std::array<float, 4> tempo{};
     std::array<int, 4> laed{}, ruht{};
     std::array<bool, 4> will{};
     std::vector<AbMann> mann;
@@ -4335,7 +4336,7 @@ struct Welt {
     V2 abOrt(V2 o) const;             // vom Platz in die Welt
     int abSchloesser() const;
     V2 abSchloss(int k) const;        // auf dem Platz
-    float abHilfe(int i, float dreh, bool voll) const;
+    float abDreh(int i) const;        // dorthin zeigt seine Armbrust
     bool abComputer(int i, float koennen, Eingabe& e) const;
     bool suLaeuft() const;            // Suppe kochen
     V2 suRegal(int art) const;        // hier steht die Zutat gerade

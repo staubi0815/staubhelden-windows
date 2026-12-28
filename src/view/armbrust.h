@@ -131,21 +131,30 @@ static void abBoden(const Welt& w) {
     if (!w.abLaeuft() || w.schanze.fertig || w.wellenPause > 0) return;
     const auto& s = w.schanze;
     const float T = w.takt;
-    for (int i = 0; i < 4; i++) {  // Zielband: genau dort fliegt er entlang
-        if (!w.sp[size_t(i)].aktiv) continue;
+    for (int i = 0; i < 4; i++) {  // Zielband bis zum Fadenkreuz, dahinter blass weiter: Der volle Schuss fliegt hindurch
+        if (!w.sp[size_t(i)].aktiv || s.ziel[size_t(i)].x <= 0) continue;
         const float spannt = std::min(1.f, float(s.laed[size_t(i)]) / w.abSpann()), a = abZeigt[size_t(i)];
-        const V2 r{cosf(a), sinf(a)}, q{-r.z, r.x}, o = w.abPlatz(i) + r * 3.2f;
-        const float lang = std::min(26.f, (AB_WEIT - AB_HELD - 1) / std::max(.35f, r.x)) - 3.2f;
+        const V2 r{cosf(a), sinf(a)}, q{-r.z, r.x}, o = w.abPlatz(i) + r * 3.2f, kreuz = w.abOrt(s.ziel[size_t(i)]);
+        const float bis = laenge(kreuz - w.abPlatz(i)) - 3.2f, lang = std::min(26.f, (AB_WEIT - AB_HELD - 1) / std::max(.35f, r.x)) - 3.2f;
         const bool bereit = spannt >= 1, computer = w.sp[size_t(i)].computer;
         const Color c = bereit ? GOLDGELB : SPF[i];
-        const float breit = bereit ? .34f + .05f * sinf(T * .4f) : .13f, alpha = computer ? .35f : .75f;
+        const float breit = bereit ? .34f + .05f * sinf(T * .4f) : .13f, alpha = computer ? .3f : .75f;
         for (float l = fmodf(T * .09f, 1.6f); l < lang; l += 1.6f) {  // wandernde Striche
             const V2 p = o + r * l, e = p + r * std::min(.95f, lang - l);
-            viereck(p - q * breit, p + q * breit, e + q * breit, e - q * breit, .1f, mitA(c, alpha * (1 - .5f * l / lang)));
+            if (std::fabs(l + .5f - bis) > 1.3f) viereck(p - q * breit, p + q * breit, e + q * breit, e - q * breit, .1f, mitA(c, alpha * (l < bis ? 1.f : bereit ? .55f : .2f)));
         }
         if (spannt > 0 && !bereit) {
-            const V2 e = o + r * (lang * spannt);
+            const V2 e = o + r * (std::max(.5f, bis) * spannt);
             viereck(o - q * .3f, o + q * .3f, e + q * .3f, e - q * .3f, .09f, mitA(WHITE, computer ? .2f : .45f));
+        }
+        // das Fadenkreuz: Ring und vier Striche, dunkel hinterlegt, damit es auf jedem Boden zu sehen ist
+        const float gr = (bereit ? 1.12f + .06f * sinf(T * .4f) : 1.25f - .15f * spannt) * (computer ? .7f : 1.f), stark = computer ? .5f : 1.f;
+        kreis(kreuz, .13f, gr + .07f, mitA({40, 30, 62, 255}, .55f * stark), .3f, 0);
+        kreis(kreuz, .14f, gr, mitA(c, stark), .16f, .14f * stark);
+        for (int k = 0; k < 4; k++) {
+            const V2 v{k == 0 ? 1.f : k == 1 ? -1.f : 0.f, k == 2 ? 1.f : k == 3 ? -1.f : 0.f}, u{-v.z, v.x}, ab = kreuz + v * (gr * .55f), zu = kreuz + v * (gr * 1.4f);
+            viereck(ab - u * .13f, ab + u * .13f, zu + u * .13f, zu - u * .13f, .15f, mitA({40, 30, 62, 255}, .55f * stark));
+            viereck(ab - u * .07f, ab + u * .07f, zu + u * .07f, zu - u * .07f, .16f, mitA(c, stark));
         }
     }
     for (auto& m : s.mann)
@@ -164,8 +173,7 @@ static void abTakt(const Welt& w) {
     abWolkeDa += ((an && s.fertig ? 0.f : 1.f) - abWolkeDa) * .04f;
     for (int i = 0; i < 4; i++) {
         abKick[size_t(i)]++;
-        const float soll = an && w.sp[size_t(i)].aktiv ? w.abHilfe(i, s.dreh[size_t(i)], s.laed[size_t(i)] >= w.abSpann()) : 0;
-        abZeigt[size_t(i)] += (soll - abZeigt[size_t(i)]) * .4f;
+        abZeigt[size_t(i)] = an && w.sp[size_t(i)].aktiv ? w.abDreh(i) : abZeigt[size_t(i)] * .6f;
     }
     for (auto& q : abFlug) q.t++;
     abFlug.erase(std::remove_if(abFlug.begin(), abFlug.end(), [](auto& q) { return q.t > 34; }), abFlug.end());
@@ -181,7 +189,7 @@ static void abZeile(const Welt& w) {
              : dieb                 ? viele ? "Haltet den Steindieb!" : "Halt den Steindieb!"
              : w.spiel.runde == 3   ? viele ? "Trefft alle Scheiben am Turm, voll gespannt!" : "Triff alle Scheiben am Turm, voll gespannt!"
              : w.spiel.runde == 2   ? "Durch Schilde geht nur ein voll gespannter Schuss"
-                                    : "A halten und loslassen: Ein voller Schuss wirft die ganze Reihe um",
+                                    : "Zielt mit dem Stick! A halten und loslassen: Voll gespannt fliegt die ganze Reihe um",
              640, 8, 30, WHITE, 1);
 }
 static void abZeichen(const Welt& w) {

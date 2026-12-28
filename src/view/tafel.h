@@ -110,7 +110,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
           {"", "Wer Torte klaut, muss gefangen werden"}}},
         {"Die Riesenarmbrust!",
          "Beschützt die Mauer!",
-         {{"S", "Links und rechts: zielen"},
+         {{"S", "Schiebt euer Fadenkreuz, wohin ihr wollt"},
           {"A", "Halten: spannen. Loslassen: Schuss!"},
           {"", "Voll gespannt fliegt die ganze Reihe um"}}},
         {"Das Staubgeschwader!",
