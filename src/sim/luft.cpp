@@ -1,4 +1,4 @@
-// Springen: B, in der Luft noch einmal. A in der Luft ist der Sprungschlag. Was über den Boden läuft, geht unten durch
+// Springen: B, in der Luft noch einmal. Hinunter geht es schneller als hinauf, und wer rennt, behält sein Tempo: So fühlt es sich direkt an. A in der Luft ist der Sprungschlag. Was über den Boden läuft, geht unten durch
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
@@ -13,7 +13,7 @@ void Welt::springen(int i) {
     p.hMerken = 0, p.schlag = false;
     if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = p.traegt = 0, p.nochSaus = mehrSpurts(i);
     p.saust = p.hagel = 0, p.sturz = 0;
-    if (!doppelt) p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = false;
+    if (!doppelt) p.eilt = p.rennt, p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = false;
     melde(EA::Sprung, p.pos, float(i), El::Kein, {doppelt ? 1.f : 0.f, 0});
 }
 // Luftsprint: R in der Luft, einmal je Sprung. Er saust waagerecht los und fällt erst danach weiter
@@ -66,7 +66,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         p.schub = p.blick * STURZ_VOR, p.vy = std::min(p.vy, -STURZ_TIEF), p.schutz = std::max(p.schutz, 3);
     }
     if (p.schlag && p.held == Held::Klapper && p.vy < 0 && huepfkopf(i)) return;
-    if (p.held == Held::Magier && e.hoch && !p.schlag && p.saust <= 0 && p.vy < -SCHWEB_SINKT && p.schwebt < SCHWEBEN && ueber > .3f) p.schwebt++, p.vy = -SCHWEB_SINKT + w.k.luft_schwer * DT;
+    if (p.held == Held::Magier && e.hoch && !p.schlag && p.saust <= 0 && p.vy < -SCHWEB_SINKT && p.schwebt < SCHWEBEN && ueber > .3f) p.schwebt++, p.vy = -SCHWEB_SINKT + w.k.luft_schwer * w.k.luft_fall * DT;
     if (p.saust > 0) {
         p.schub = p.rolle * (--p.saust ? LUFT_TEMPO : 5.f), p.vy = 0;
         if (!p.schlag) return;
@@ -74,6 +74,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     }
     const float zieht = p.schlag ? 62 : p.vy > 0 && !e.hoch && p.luft < 2 && !p.puff ? w.k.luft_schwer / w.k.luft_kurz
                         : p.vy < 0 && e.hoch && ksStufe(i, KS::Wolken) > 1        ? w.k.luft_schwer * .6f  // mit dem Wolkenstein sinkt er langsamer, solange B gedrückt bleibt
+                        : p.vy < 0                                                ? w.k.luft_schwer * w.k.luft_fall
                                                                                   : w.k.luft_schwer;
     if (!windTraegt(i, e.hoch)) p.vy -= zieht * DT;
     if (fliegtSacht(i, e.hoch)) p.vy = std::max(p.vy, -FLUEGEL_SINKT);

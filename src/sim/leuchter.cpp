@@ -73,6 +73,14 @@ bool Welt::leuchterHieb(int i, int held, V2 richtung) {
     }
     return false;
 }
+// Y am Seil zieht daran, das zählt wie ein Schlag. Wahr: Er stand an einem
+bool Welt::leuchterZug(int i) {
+    if (boss.art != BA::Knochenritter || aufgabe() != ZS::Leuchter) return false;
+    const auto& p = sp[size_t(i)];
+    for (auto& q : ritter.leuchter)
+        if (q.seil >= 0 && laenge(q.haken - p.pos) < 2.2f) return leuchterHieb(q.seil, i, norm(q.haken - p.pos));
+    return false;
+}
 void Welt::leuchterTakt() {
     if (zielArt() != ZM::Voll) return;
     auto& r = ritter;
@@ -125,7 +133,6 @@ bool Welt::leuchterPose() {
         }
         return false;
     }
-    if ((b.t == r.geht + 24 || (b.t == r.geht + 80 && zielGruppe() > 1)) && stufe != Stufe::Leicht && zielGruppe() > 0) ritterKerzen(std::max(ansagezeit(w.br.klein), 40));  // sein Stampfen lässt die Kerzen fallen
     if (leuchterUeber(g.pos) < 0) return b.schritt = -1, true;  // hier hängt nichts mehr
     if (b.t < r.steht) return false;
     melde(EA::RiHieb, g.pos, 2, El::Kein, g.blick);
