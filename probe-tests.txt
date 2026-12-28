@@ -1,0 +1,23 @@
+balance 20 5-4
+balance 20 6-1
+balance 20 6-2
+balance 20 6-3
+balance 20 6-4
+balance 20 6-5
+balance 20 7-1
+balance 20 7-2
+balance 20 7-3
+balance 20 7-4
+balance 20 7-5
+balance 20 8-1
+balance 20 8-2
+balance 20 8-3
+balance 20 8-4
+balance 20 8-5
+balance 20 9-1
+balance 20 9-2
+balance 20 9-3
+balance 20 9-4
+balance 20 9-5
+balance 20 tabelle
+balance 30 helden 1-3

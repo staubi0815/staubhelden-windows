@@ -10,9 +10,11 @@ static int anZahl = 0;
 static V2 anPfeil;
 static void zahlMalen(int z);
 static void anLeeren() { anVor = {}, anLos = anWeiter = anMal = 0, anZahl = 0; }
+static bool anMeer = false;  // hinter diesem Platz liegt das Meer
 static float anHopp(const Gegner& g) {  // im Einlaufen ein Satz über Zaun oder Sperre
     if (!g.kommt || g.dauer <= 1) return 0;
     const float weg = laenge(g.nach - g.von), x = weg * float(g.kommt) / float(g.dauer) - (weg - 2.4f);
+    if (anMeer && x <= -1.3f && g.nach.z > g.von.z + 2) return -.75f * std::min(1.f, (-1.3f - x) * 1.2f);  // bis zur Brust im Wasser
     return std::fabs(x) < 1.3f ? 1.25f * (1 - x * x / 1.69f) : 0;
 }
 struct Riegel {
@@ -25,7 +27,7 @@ struct Riegel {
 };
 static Riegel anRiegel(const Welt& w, V2 o) {
     const auto& p = w.plan;
-    if (p.aufTisch(o.x)) return {T_LO_KAESE, 1.5f, 1.3f, 0, WHITE, 0, T_LO_KAESE, {255, 236, 170, 255}};
+    if (p.aufTisch(o.x)) return {T_KU_Z2, 1.5f, 2.3f, .05f, WHITE, 0, T_KU_Z4, {255, 236, 170, 255}};  // T_LO_KAESE ist der riesige Käse aus S-3
     if (p.wolke) return {T_DF_WOLKE, 1.5f, .62f, .1f, {128, 124, 168, 255}, .45f, T_DF_WOLKE, {200, 196, 230, 255}};
     if (p.hoehle) return {T_HL_DRUSE1, 1.3f, 1.2f, 0, WHITE, 0, T_HL_DRUSE2, {186, 170, 226, 255}};
     if (p.moor) return {T_MO_STUMPF, 1.3f, 1.1f, 0, WHITE, 0, T_MO_FARN, {150, 176, 120, 255}};
@@ -60,11 +62,17 @@ static void sperrenBild(const Welt& w) {
     }
 }
 static void ansturmTakt(const Welt& w) {
+    anMeer = w.vomMeer();
     for (auto& v : anVor)
         if (v.t > 0) {
             v.t--;
             if (w.takt % 3) continue;
             const V2 n = w.raus(v.seite), q{n.z, n.x};
+            if (v.seite == 2 && w.vomMeer()) {  // im Wasser sprudelt es
+                const V2 o = v.ort + n * (.8f + 1.8f * zf()) + q * (6 * zf() - 3);
+                plus(FA::Staub, o, .1f, .8f + .7f * zf(), 34, SCHAUM, {0, .05f + .04f * zf(), .01f}, zf() * 360), plus(FA::Ring, o, .06f, 1.1f, 26, SCHAUM);
+                continue;
+            }
             const Color f = anRiegel(w, v.ort).staub;
             plus(FA::Staub, v.ort + n * (1.2f + 1.6f * zf()) + q * (5 * zf() - 2.5f), .2f + .4f * zf(), 1.5f + zf(), 40, f, {-n.x * .02f, .02f + .02f * zf(), -n.z * .02f}, zf() * 360);
         }
@@ -80,7 +88,9 @@ static bool ansturmEreignis(const Welt& w, const Ereignis& e) {
             anVor[size_t(e.nach.z)] = {e.pos, int(e.nach.x), 115};
             if (e.wert > 0 && w.arenaDa() && !e.nach.z) melden("Der letzte Ansturm!", WHITE, 150), wackel = std::max(wackel, .35f);
             return true;
-        case EA::Drin: ringsum(FA::Staub, e.pos, .15f, 5, .55f, 20, anRiegel(w, e.pos).staub, .05f, .02f); return true;
+        case EA::Drin:
+            if (w.vomMeer() && e.pos.z < w.feldMitte().z - w.feldHalb().z + 1.6f) return ringsum(FA::Staub, e.pos, .3f, 7, .7f, 26, SCHAUM, .07f, .08f), true;
+            ringsum(FA::Staub, e.pos, .15f, 5, .55f, 20, anRiegel(w, e.pos).staub, .05f, .02f); return true;
         case EA::Countdown:
             if (!e.wert) anLos = 45;
             return true;
