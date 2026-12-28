@@ -81,6 +81,8 @@ void takt(const Welt& w) {
     }
     for (auto& e : w.ereignisse) switch (e.art) {
             // Der Held selbst
+            case EA::GoldPrallt: nur(e.wert, .1f, .4f, 6); break;
+            case EA::GoldFunke: nur(e.wert, .3f, .5f, 20); break;
             case EA::PerfekterBlock: dort(e.pos, .25f, .5f, 7); break;
             case EA::Block: dort(e.pos, .2f, .1f, 5); break;
             case EA::SperreZu: alle(.3f, .2f, 9); break;

@@ -111,6 +111,7 @@ void viewKammer(const KammerBild& d, const Einstellung& e, float zeit);
 struct LernBild {
     std::array<int, 4> held{-1, -1, -1, -1}, kostuem{}, waffe{};
     int nr = 0, gold = -1;  // gold: stattdessen ein goldenes Teil für alle
+    bool erwacht = false;   // alle fünf sind da: Die goldene Rüstung erwacht
 };
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit);
 struct LadenBild {  // Fips' Laden

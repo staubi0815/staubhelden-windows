@@ -366,6 +366,9 @@ static int dorfBilder() {
     lb.held = {4, 1, 0, 2}, lb.kostuem = {0, 3, 2, 5}, lb.gold = 3, viewGold[4] = 15;
     for (int i = 0; i < 4; i++) viewGold[i] = 15;
     zweimal("d41-gold", [&] { viewLernt(lb, {}, 9); });
+    lb.erwacht = true, viewGold[4] = 31;
+    for (float t : {1.4f, 2.3f, 3.2f, 9.f}) zweimal(("d42-erwacht-" + std::to_string(int(t * 10))).c_str(), [&, t] { viewLernt(lb, {}, t); });
+    lb.erwacht = false;
     for (int& g : viewGold) g = 0;
     {
         waehle("1-2");
@@ -3860,6 +3863,7 @@ int main(int c, char** v) {
     int geerntet = 0;       // Diamanten aus diesem Durchgang, für die Schlussseite
     std::array<bool, 4> freunde{};  // Plätze der Computerfreunde, die ab Level 31 von selbst dazukommen
     int neuGold = -1;       // goldenes Teil, das es gerade gab
+    bool goldErwacht = false;  // und danach die Seite, auf der die Rüstung erwacht
     int edelGut = 0;        // so viele davon liegen schon in der Kasse
     int gefragt = -1;       // Kampfplatz, auf dem die Glühwürmchen schon gefragt haben
     bool frage = false;
@@ -4801,12 +4805,15 @@ int main(int c, char** v) {
             if (wo == Bildschirm::Lernt) dorfPlanJetzt = dorfJetzt(st), viewBuehne(&dorfPlanJetzt), ton::spiel(ton::K::Motiv);
         } else if (wo == Bildschirm::Lernt) {
             LernBild l;
-            l.nr = neuGelernt, l.gold = neuGold, viewGold[4] = 0;
+            l.nr = neuGelernt, l.gold = neuGold, l.erwacht = goldErwacht, viewGold[4] = 0;
             for (int t = 0; t < stand::GOLDTEILE; t++) viewGold[4] |= int(st.goldDa(t)) << t;
             for (int i = 0; i < 4; i++)
                 if (platz[i].dabei) viewGold[i] = st.goldTraegt(platz[i].held), l.held[size_t(i)] = platz[i].held, l.waffe[size_t(i)] = w.sp[i].wahl, l.kostuem[size_t(i)] = platz[i].kostuem;
             viewLernt(l, e, float(jetzt - seiteAb));
-            if (jetzt - seiteAb > 2 && einer(A)) neuGelernt = neuGold = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
+            if (goldErwacht && jetzt - seiteAb >= 2.2 && jetzt - seiteAb - dt < 2.2) ton::spiel(ton::K::Voll), ton::spiel(ton::K::Motiv);  // der Blitz
+            if (neuGold >= 0 && !goldErwacht && viewGold[4] == sim::GOLD_ALLE && jetzt - seiteAb > 2 && einer(A))
+                goldErwacht = true, seiteAb = jetzt, ton::spiel(ton::K::Zauber, .8f, 0, .7f);  // das fünfte Teil: Jetzt erwacht die ganze Rüstung
+            else if (jetzt - seiteAb > (goldErwacht ? 5 : 2) && einer(A)) goldErwacht = false, neuGelernt = neuGold = -1, wo = Bildschirm::Ergebnis, seiteAb = jetzt, viewBuehne(&plan), viewStaubFrei(), viewKamera(w, true);
         } else if (wo == Bildschirm::Ergebnis) {
             for (rest = std::min(rest + dt, .1); rest >= 1. / TAKT; rest -= 1. / TAKT) w.tick({}), viewTakt(w);
             viewErgebnis(w, e, float(jetzt - seiteAb), gespeichert, frisch, neuerHeld, neuesKleid);

@@ -66,7 +66,7 @@ void Welt::wolkeTakt() {
             if (!p.aktiv || nass[size_t(i)] || hopser.fliegt[size_t(i)] || p.z == SZ::Blase) continue;
             const float v = boeBei(p.pos);
             if (v == 0) continue;
-            const V2 q = p.pos + V2{0, v * (p.y > .3f ? 2.3f : .5f) * DT};
+            const V2 q = p.pos + V2{0, v * (p.y > .3f ? 2.3f : .5f) * (erwacht(i) ? VOLL_STEHT : 1.f) * DT};
             if (p.y > .3f || plan.uferBei(q) >= 0) p.pos = q;  // im Stehen weht er keinen hinunter
         }
 }

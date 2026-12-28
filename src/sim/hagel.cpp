@@ -113,9 +113,9 @@ int Welt::turmWen(int t) const {  // wen er meint: reihum, wer in Reichweite ste
     return -1;
 }
 void Welt::hagelTakt() {
-    for (int i = 0; i < MAX_SPIELER; i++) {  // goldene Rüstung und goldener Helm: je ein halbes Herz mehr
+    for (int i = 0; i < MAX_SPIELER; i++) {  // goldene Rüstung und goldener Helm: je ein halbes Herz mehr, erwacht sind es drei ganze
         auto& p = sp[size_t(i)];
-        const int soll = p.aktiv ? GOLD_HERZ * (gold(i, Gold::Ruestung) + gold(i, Gold::Helm)) : 0;
+        const int soll = !p.aktiv ? 0 : erwacht(i) ? VOLL_HERZ : GOLD_HERZ * (gold(i, Gold::Ruestung) + gold(i, Gold::Helm));
         if (!p.aktiv || p.z == SZ::Blase || soll == p.goldHerz) continue;
         p.maxLeben += soll - p.goldHerz, p.leben = std::clamp(p.leben + soll - p.goldHerz, 1, p.maxLeben), p.goldHerz = soll;
     }

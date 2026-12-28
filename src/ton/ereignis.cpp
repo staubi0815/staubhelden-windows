@@ -1806,6 +1806,8 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PdTraf:
             case EA::VzDraTrifft: s(K::Rascheln, .6f, 1.4f * z), s(K::Kick, .4f, 1.3f * z); break;
             case EA::VzSchleife: s(K::Plopp, .9f, .8f), s(K::Klangstab, .7f, 2.f - .25f * e.wert), s(K::Rascheln, .6f, .8f); break;
+            case EA::GoldPrallt: s(K::Klangstab, .5f, 1.7f * z), s(K::Block, .5f, 1.4f); break;
+            case EA::GoldFunke: s(K::Voll, 1.f, .7f), s(K::Aufstieg, .7f, 1.2f); break;
             case EA::VzDraZielt:
             case EA::PdZielt: s(K::Rascheln, .5f, .6f), s(K::Frage, .4f, .8f); break;
             case EA::VzDraFegt: s(K::Sturm, .7f, 1.4f), s(K::Schwung, .7f, .6f); break;

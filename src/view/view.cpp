@@ -4680,6 +4680,10 @@ static void spielerBild(const Welt& w, int i) {
     const bool drin = w.plan.burg && !w.plan.pyramide;  // Rüstung auf Steinboden: in der Burg leuchtet jeder Held warm und hat einen dickeren Rand
     auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
                   blink ? .45f : drin ? .2f : 0, viewKostuem[i]);
+    if (!blink && !drin && w.erwacht(i)) {  // die erwachte Rüstung schimmert
+        const Vector4 g = ColorNormalize({255, 216, 112, 255});
+        a.ton[0] = g.x, a.ton[1] = g.y, a.ton[2] = g.z, a.ton[3] = .1f + .06f * sinf(w.takt * .07f + float(i));
+    }
     a.gold = p.gold, a.wer = p.sinkt || w.nass[size_t(i)] ? 0 : i + 1, heldOrt[i] = {wo.x, y, wo.z}, heldTakt[i] = w.takt;  // unter dem Sand hat er keinen Umriss
     if (p.sinkt) a.ort[3] += .35f * float(p.sinkt);
     static float wippe[4] = {};  // streckt sich in der Luft, staucht sich beim Landen

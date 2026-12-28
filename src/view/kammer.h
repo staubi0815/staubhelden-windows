@@ -109,7 +109,7 @@ static void kaFeld(const KammerPlatz& p, const KammerBild& d, int i, float x, fl
             }
             if (hier) {
                 const bool da = d.goldDa >> p.teil & 1;
-                kopf = GOLDNAME[p.teil], was = da ? std::string(GOLDTUT[p.teil]) + (p.gold >> p.teil & 1 ? "\nAngezogen, A zieht aus" : "\nAusgezogen, A zieht an") : TextFormat("Wartet in den Wolken,\nin Level W-%d", p.teil + 1);
+                kopf = GOLDNAME[p.teil], was = p.gold == GOLD_ALLE ? "Alle fünf: Die Rüstung ist erwacht!\nAngezogen, A zieht aus" : da ? std::string(GOLDTUT[p.teil]) + (p.gold >> p.teil & 1 ? "\nAngezogen, A zieht aus" : "\nAusgezogen, A zieht an") : TextFormat("Wartet in den Wolken,\nin Level W-%d", p.teil + 1);
             }
         }
     }
@@ -126,13 +126,13 @@ static void kaBuehne() {  // leere Bühne im Dorf, die Kamera von vorn
     rucksackLeer(), meldungZeit = 0;
     kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
 }
-static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, int gold = 0) {
+static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, int gold = 0, float glanz = 0) {
     auto& f = held == int(Held::Ritter) && waffe ? fig[5 + waffe] : figurVon(held);
     static int alt[4] = {-1, -1, -1, -1};
     const int jetzt = held * 4 + (held == int(Held::Ritter) ? waffe : 0);
     if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
     pose(f, bSp[i], f.finde(tut), zeit * 24 + float(i) * 7, true);
-    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, WHITE, 0, kostuem).gold = gold;
+    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, {255, 216, 112, 255}, glanz, kostuem).gold = gold;
 }
 static void kaSzene(const Einstellung& e) {
     lagen.clear(), uhr(), lampenZahl = 0;
@@ -159,8 +159,43 @@ void viewKammer(const KammerBild& d, const Einstellung& e, float zeit) {
     for (int i = 0; i < 4; i++) kaFeld(d.p[size_t(i)], d, i, 16 + float(i) * 312, d.nurWaffe ? 296.f : 326.f, zeit);
     if (d.nurWaffe) viewTasten("Links, rechts: aussuchen      B fertig", 640, 500, 32, WHITE, 1);
 }
+// Alle fünf Teile sind da. Erst zittert die Rüstung und zieht Goldstaub an, dann ein Blitz, und alle schweben im Licht
+static void kaErwacht(const LernBild& d, const Einstellung& e, float zeit) {
+    constexpr float BLITZ = 2.2f;
+    const float da = std::clamp((zeit - BLITZ) * 1.4f, 0.f, 1.f), hoch = da * da * (3 - 2 * da);
+    kaBuehne();
+    kam.target = {0, 1.9f - .25f * hoch, 1.2f}, kam.position = {0, 3.6f, 18.2f - 1.2f * hoch};  // näher und tiefer als in der Kammer: Sie sind die Hauptsache
+    for (int i = 0; i < 4; i++) {
+        if (d.held[size_t(i)] < 0) continue;
+        const float ruhig = zeit < BLITZ ? zeit * .4f + .012f * sinf(zeit * 50) * std::min(1.f, zeit) : zeit;
+        kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], zeit < BLITZ ? "Idle" : "Cheer", ruhig, hoch * (.75f + .16f * sinf(zeit * 2 + float(i))), GOLD_ALLE,
+                zeit < BLITZ ? .5f * zeit / BLITZ : .16f + .8f * std::max(0.f, 1 - (zeit - BLITZ) * 1.1f) + .05f * sinf(zeit * 4));
+        const V2 fuss{-6.2f + float(i) * 4.13f, 1.4f};
+        for (int n = 0; n < 14; n++) {  // vorher zieht es den Goldstaub zu ihnen hin, danach steigt er auf
+            const float u = fmodf(zeit * .55f + float(n) * .37f + float(i) * .11f, 1.f), a = float(n) * 2.4f + zeit * .8f, r = zeit < BLITZ ? 2.3f * (1 - u) + .35f : .5f + .5f * u;
+            plus(FA::Funke, fuss + V2{r * sinf(a), r * cosf(a)}, zeit < BLITZ ? .3f + 1.1f * u : .2f + 3.2f * u, .26f * (zeit < BLITZ ? u : 1 - u) + .06f, 2, n % 4 ? GOLDGELB : WHITE);
+        }
+        if (hoch > 0) plus(FA::Ring, fuss, .07f, 1.7f + .2f * sinf(zeit * 3 + float(i)), 2, GOLDGELB);
+    }
+    kaSzene(e);
+    if (zeit > BLITZ && zeit < BLITZ + .7f) DrawRectangle(0, 0, 1280, 720, mitA({255, 244, 200, 255}, 1 - (zeit - BLITZ) / .7f));
+    if (da <= 0) return;
+    DrawRectangle(0, 0, 1280, 92, mitA({40, 30, 62, 205}, da)), DrawRectangle(0, 682, 1280, 38, mitA({40, 30, 62, 225}, da));
+    viewText("Die goldene Rüstung erwacht!", 640, 8, 72, mitA({255, 226, 110, 255}, da), 1);
+    static const char* const WAS[4][2] = {{"Drei Herzen mehr", "für jeden von euch"}, {"Sie hält viel ab", "Jeder vierte Treffer prallt ab"}, {"Stark und flink", "Mehr Kraft, schneller, standfest"}, {"Goldfunke", "Einmal je Kampf gleich wieder da"}};
+    for (int n = 0; n < 4; n++) {
+        const float t = std::clamp((zeit - BLITZ - .7f - float(n) * .35f) * 3, 0.f, 1.f), x = 16 + float(n) * 312, y = 536 + 50 * (1 - t) * (1 - t);
+        if (t <= 0) continue;
+        DrawRectangleRounded({x, y, 292, 126}, .14f, 8, mitA({40, 30, 62, 240}, t)), DrawRectangleRounded({x, y, 292, 8}, 1, 6, mitA({255, 206, 70, 255}, t));
+        static const int SYM[4] = {S_GOLD + 2, S_GOLD + 3, S_GOLD + 4, S_GOLD + 1};
+        DrawTexturePro(tSymbol, sym(SYM[n]), {x + 118, y + 12, 56, 56}, {}, 0, mitA(WHITE, t));
+        wgMitte(WAS[n][0], x + 146, y + 66, 27, 272, mitA({255, 226, 110, 255}, t)), wgMitte(WAS[n][1], x + 146, y + 94, 21, 272, mitA({255, 244, 200, 255}, t));
+    }
+    if (zeit > 5) viewTasten("A weiter", 640, 686, 27, WHITE, 1);
+}
 // Nach dem dritten Level jeder Welt: Alle freuen sich, und eine Karte sagt, was jetzt neu ist
 void viewLernt(const LernBild& d, const Einstellung& e, float zeit) {
+    if (d.erwacht) return kaErwacht(d, e, zeit);
     kaBuehne();
     for (int i = 0; i < 4; i++)
         if (d.held[size_t(i)] >= 0) kaFigur(i, d.held[size_t(i)], d.waffe[size_t(i)], d.kostuem[size_t(i)], "Cheer", zeit, 0, viewGold[i]);

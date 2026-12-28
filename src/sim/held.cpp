@@ -240,7 +240,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);
-    if (held >= 0 && gold(held, Gold::Waffe)) schaden += zufall.f(0, 1) < float(schaden) * GOLD_STARK;  // so kleine Zahlen ließen sich sonst nur wegrunden
+    if (held >= 0 && gold(held, Gold::Waffe)) schaden += zufall.f(0, 1) < float(schaden) * (erwacht(held) ? VOLL_STARK : GOLD_STARK);  // so kleine Zahlen ließen sich sonst nur wegrunden
     const int chef = begleitet(held);
     if (chef >= 0) {  // der Mensch ist der Held: Seine Computerfreunde hauen sanfter zu, je mehr es sind. Der Rest hinter dem Komma ist Glück
         constexpr float HAUT[4] = {1, .8f, .54f, .36f};
@@ -373,6 +373,11 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
             gehalten(k, false);
             return;
         }
+    if (erwacht(i) && zufall.f(0, 1) < VOLL_PRALLT) {  // die erwachte Rüstung: jeder vierte Treffer prallt ab
+        p.schutz = 40, p.geblockt++;
+        melde(EA::GoldPrallt, p.pos + d * .5f, float(i));
+        return dornen(i, angreifer);
+    }
     float s = schaden * zielWucht() * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
               (1 - w.held[int(p.held)].ruestung) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
               (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
@@ -395,12 +400,17 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     p.leben -= e;
     p.verloren += e;
     p.schutz = 60;
-    p.schub = p.schub - d * (p.kraft == Kr::Riese ? 1.5f : 5.f);
+    p.schub = p.schub - d * (p.kraft == Kr::Riese ? 1.5f : 5.f) * (erwacht(i) ? VOLL_STEHT : 1.f);
     if (e) melde(EA::Schmerz, p.pos, float(e));
     dornen(i, angreifer);
     if (p.leben <= 0 && kann(i, Kann::Goldherz) && !p.goldWeg) {  // einmal je Welle steht er einfach wieder auf
         p.goldWeg = true, p.leben = std::max(2, p.maxLeben / 3), p.schutz = 150;
         melde(EA::Pfad, p.pos, float(i), El::Kein, {float(Kann::Goldherz), 3});
+        return;
+    }
+    if (p.leben <= 0 && erwacht(i) && !p.funkeWeg) {  // Goldfunke: einmal je Kampf platzt die Blase von selbst, das kostet keine Feder
+        p.funkeWeg = true, p.leben = p.maxLeben / 2, p.schutz = 150;
+        melde(EA::GoldFunke, p.pos, float(i));
         return;
     }
     if (p.leben <= 0) {
@@ -782,7 +792,7 @@ int Welt::blaseBei(int i) const {
 float Welt::rettzeit(int i) const {
     float f = sp[i].held == Held::Magier ? w.k.retten_magier : 1.f;
     if (ist(i, Held::Magier, LICHT)) f *= w.k.retten_licht;
-    if (gold(i, Gold::Handschuhe)) f *= GOLD_WECKT;
+    if (gold(i, Gold::Handschuhe)) f *= erwacht(i) ? VOLL_WECKT : GOLD_WECKT;
     return w.k.retten / f;
 }
 
@@ -1126,7 +1136,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (p.z != SZ::Blase) anvisieren(i, e, e.fix && !v.fix && !totem, neuN && !totem);
     if (neuS && p.energie < 50 && p.z != SZ::Blase && p.z != SZ::Kegeln) melde(EA::Leer, p.pos, float(i));
-    float tempo = h.tempo * (gold(i, Gold::Schuhe) ? GOLD_SCHNELLER : 1.f) * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
+    float tempo = h.tempo * (erwacht(i) ? VOLL_SCHNELLER : gold(i, Gold::Schuhe) ? GOLD_SCHNELLER : 1.f) * (regel() == Rg::Eilig ? 1.25f : 1.f) * (p.wind > 0 ? 1.2f : 1.f) * (traegt(i) >= 0 || p.stein || lichtTraegt() == i || nbTraegt() == i || hofTraegt(i) >= 0 ? .84f : gmTraegt(i) >= 0 ? .88f : p.last >= 0 ? w.k.last_tempo : 1.f) * suTempo(i) * sgTempo(i) * sturmTempo(i) *
                   (p.mut > 0 ? 1 + (w.k.mut_tempo - 1) * std::min(1.35f, (p.mutMal - 1) / (w.k.mut_kraft - 1)) : 1.f) *  // mit Fahne geht es langsamer
                   (riese                  ? w.k.riese_tempo
                    : p.kraft == Kr::Stern ? w.k.stern_tempo
@@ -1517,7 +1527,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     p.laeuft = laenge(e.weg) > 0 && tempo > 0;
     const V2 v0 = e.weg * tempo;
     if (aufEis(p.pos) && p.z != SZ::Blase) {  // auf Eis kommt jeder nur langsam in Fahrt und wieder zum Stehen
-        p.gleit = p.gleit + (v0 - p.gleit) * (laenge(v0) > .1f ? .065f : .035f);
+        p.gleit = p.gleit + (v0 - p.gleit) * (laenge(v0) > .1f ? .065f : .035f) * (erwacht(i) ? 2.5f : 1.f);
     } else
         p.gleit = v0;
     const bool rollt = p.z == SZ::Rolle && aufEis(p.pos);  // erst danach rutscht er noch ein Stück weiter

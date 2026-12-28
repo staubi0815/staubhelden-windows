@@ -148,12 +148,21 @@ static void wgTakt(const Welt& w) {
     std::erase_if(wgZahlen, [](auto& z) { return z.t > 44; });
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[i];
+        if (p.aktiv && p.z != SZ::Blase && w.erwacht(i) && (w.takt + i * 5) % 9 == 0)  // die erwachte Rüstung: Goldstaub steigt auf
+            plus(FA::Funke, p.pos + V2{zf() - .5f, zf() - .5f} * .9f, .3f + zf() * .9f, .2f, 34, zf() < .3f ? WHITE : GOLDGELB, {0, .016f, 0});
         if (p.aktiv && p.wind > 0 && p.laeuft && p.z != SZ::Blase && w.takt % 3 == 0)  // Rückenwind: Striche hinter den Füßen
             plus(FA::Staub, p.pos - p.blick * .5f + V2{zf() - .5f, zf() - .5f} * .5f, .25f + zf() * .8f, .38f, 18, {214, 246, 255, 230}, {p.blick.x * -.03f, .005f, p.blick.z * -.03f}, zf() * 360);
     }
 }
 static bool wgEreignis(const Welt& w, const Ereignis& e) {
     if (e.art == EA::Zahl) return wgZaehlt(w, e), true;
+    if (e.art == EA::GoldPrallt)  // die erwachte Rüstung
+        return plus(FA::Ring, e.pos, .9f, 1.3f, 14, WHITE), ringsum(FA::Funke, e.pos, 1.f, 8, .35f, 20, GOLDGELB, .09f, .05f), true;
+    if (e.art == EA::GoldFunke) {
+        plus(FA::Ring, e.pos, .07f, 4.f, 30, GOLDGELB), plus(FA::Funke, e.pos, .9f, 4.4f, 20, GOLDGELB), ringsum(FA::Stern, e.pos, .7f, 18, .6f, 48, WHITE, .08f, .1f);
+        worte.push_back({"Goldfunke!", e.pos, 0, GOLDGELB});
+        return true;
+    }
     if (e.art != EA::Pfad) return false;
     const int i = std::clamp(int(e.wert), 0, 3);
     const auto& p = w.sp[i];

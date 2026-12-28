@@ -1574,6 +1574,9 @@ enum class Gold : uint8_t { Schuhe, Handschuhe, Ruestung, Helm, Waffe };  // Loh
 constexpr int GOLDTEILE = 5;
 constexpr float GOLD_SCHNELLER = 1.04f, GOLD_WECKT = 1.2f, GOLD_STARK = .05f;
 constexpr int GOLD_HERZ = 1;          // die Rüstung: ein halbes Herz mehr
+// Alle fünf zusammen: Die goldene Rüstung erwacht. Das gilt dann statt der kleinen Hilfen
+constexpr int GOLD_ALLE = (1 << GOLDTEILE) - 1, VOLL_HERZ = 6;  // drei Herzen
+constexpr float VOLL_SCHNELLER = 1.1f, VOLL_WECKT = 2, VOLL_STARK = .2f, VOLL_PRALLT = .25f, VOLL_STEHT = .3f;  // steht: so viel schieben Treffer, Wind und Eis noch
 constexpr int FEDERN = 5;            // wolke.cpp: so viele Fehler verzeiht eine Wolke
 constexpr float WIND_HOCH = 3.4f;   // so hoch trägt der Aufwind
 struct Blatt {  // Seerose. Mit Blüte sinkt sie nie
@@ -2448,7 +2451,7 @@ struct Spieler {
     int echo = 0, wind = 0;                   // Takte, bis die Spezialattacke nachklingt, und so lange läuft er schneller
     V2 echoOrt;
     int echoArt = 0;                          // Tamo: welches Totem da nachklingt
-    bool huelle = false, goldWeg = false;     // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht
+    bool huelle = false, goldWeg = false, funkeWeg = false;  // Seifenhülle ist da. Goldherz in dieser Welle schon verbraucht, Goldfunke in diesem Kampf
     int gold = 0;                             // goldene Rüstung aus den Wolken: je Teil ein Bit, siehe Gold
     int goldHerz = 0;                         // so viel davon steckt schon in maxLeben
     int huelleZeit = 0, freundZeit = 0;
@@ -3343,6 +3346,7 @@ enum class EA : uint16_t {
     VzAlleDa, VzAb, VzDa, VzVorn, VzMatt, VzRolle, VzNein, VzBums, VzSchuss, VzTrifft, VzStern,  // Vogelzug. wert = Held. Vorn: nach.x 1 gut abgelöst, nach.z wen. Nein: nach.x 1 keine Puste, 2 zu weit weg. Trifft: nach.x 1 Papierflieger
     VzBoeSagt, VzBoe, VzNah, VzBlitz, VzBefreit, VzDraKommt, VzDraFasst, VzDraLos, VzDraTrifft, VzSchleife, VzDraZielt, VzDraFegt, VzDraWirft, VzDraMeint, VzDraWeg,  // Fasst: nach.x 1 abgelöst. Schleife: wert = so viele noch, nach.x = Held
     WiMuede, WiWach, WiGleich, WiKnufft, WiSack, WiAnlauf, WiSaust, WiFaengt, WiSaugt, WiPustet, WiKissen, WiNimmt, WiWirft, WiPuff, WiHatschi, WiDreht, WiPrallt, WiBand, WiRutscht, WiAuf, WiHose,  // Die drei Winde. Muede, Wach, Gleich: wert = welcher. Sonst wert = Held
+    GoldPrallt, GoldFunke,  // die erwachte Rüstung: Ein Treffer prallt ab. Statt in der Blase steht er gleich wieder. wert = Held
     PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
     KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
     SpinneSinkt, SpinnePlumpst, SpinneSteigt, SpinneZuHoch,  // wert = Gegner, SpinneZuHoch: Held
@@ -3616,6 +3620,7 @@ struct Welt {
     bool wiHeld(int i, const Eingabe& e, bool neuY);
     // wolke.cpp
     int federn = FEDERN, federRuhe = 0;
+    bool erwacht(int i) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold & GOLD_ALLE) == GOLD_ALLE; }  // trägt er alle fünf?
     bool gold(int i, Gold t) const { return spiel.art == SA::Keins && !plan.arena && (sp[size_t(i)].gold >> int(t) & 1); }  // die eine Stelle, die fragt, ob ein goldenes Teil wirkt
     int wolkeWeit() const;  // so weit sind sie gekommen, in Prozent
     int windBei(V2 p, float rand = 0) const;

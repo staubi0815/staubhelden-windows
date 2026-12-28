@@ -127,7 +127,7 @@ void Welt::windeTakt() {
             auto& p = sp[size_t(i)];
             if (!p.aktiv || p.z == SZ::Blase || wiHaelt(i) >= 0 || !wiAussen(p.pos)) continue;
             const V2 d = p.pos - feldMitte();
-            p.pos = p.pos + norm(V2{d.z * 1.3f, -d.x / 1.3f}) * ((b.phase > 1 ? 1.7f : 1.2f) * DT);
+            p.pos = p.pos + norm(V2{d.z * 1.3f, -d.x / 1.3f}) * ((b.phase > 1 ? 1.7f : 1.2f) * (erwacht(i) ? VOLL_STEHT : 1.f) * DT);
             imFeld(p.pos, .5f);
         }
     for (int k = 0; k < WI_SAECKE; k++) {

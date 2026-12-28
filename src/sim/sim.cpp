@@ -52,7 +52,7 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
 
 void Welt::welleStarten(int n) {
     welle = n;
-    for (auto& p : sp) p.goldWeg = false, p.blasen = n ? p.blasen : 0;
+    for (auto& p : sp) p.goldWeg = p.funkeWeg = false, p.blasen = n ? p.blasen : 0;
     if (arenaDa()) torHeil();
     warteschlange.clear(), schuebe.clear(), schub = 0, bossWartet = false;
     lueckenSuchen();

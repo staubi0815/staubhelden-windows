@@ -42,6 +42,7 @@ int main(int n, char** a) {
                                 for (int i = 0; i < viele; i++) {
                                     auto& p = x.sp[size_t(i)];
                                     p.computer = p.gelernt = true, p.wahl = (s + i) % 3;
+                                    if (const char* g = getenv("GOLD")) p.gold = atoi(g);  // 31: die erwachte Rüstung
                                     if (stein) x.steineTragen(i, {3, 3, 0, 3, 0, 0, 0, 0});
                                 }
                                 auto& q = r[size_t(s)];

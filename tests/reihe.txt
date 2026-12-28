@@ -163,6 +163,7 @@ test_pilze
 test_wolke
 test_donner
 test_hagel
+test_gold
 test_vogelzug
 test_winde
 test_grube
