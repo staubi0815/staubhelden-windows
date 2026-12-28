@@ -135,6 +135,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     auto& g = ge[i];
     if (g.lebt && unten(g) && art == Ha::Knall) buddlerRaus(i, 140);  // eine Bombe holt ihn aus dem Sand
     if (!g.lebt || g.z == GZ::Entsteht || dahin(g)) return;
+    if (g.z == GZ::Schlaeft && kampf >= 0 && !platz().drin(g.pos)) return;  // schläft im Versteck daneben: Geweckt stünde er draußen, und keiner käme an ihn heran
     if (nurLuft(g)) return trugPlatzt(i);
     if (schummel.stark) schaden *= 5;
     weck(i);

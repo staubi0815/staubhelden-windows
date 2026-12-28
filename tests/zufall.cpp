@@ -140,7 +140,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
         if (g.leben <= 0 || g.leben > g.maxLeben) return "Gegner: Leben falsch";
         if (!steht(g.art) && !g.kommt && g.z != GZ::Schlaeft && x.kampf >= 0 &&
             !(g.art == Art::Teil && x.boss.heu && x.boss.luft) && !x.plan.kampf[x.kampf].f.drin(g.pos, -1.6f))
-            return "Gegner außerhalb";
+            return printf("  Gegner %d bei %.1f/%.1f, Zustand %d seit %d, Schub %.1f/%.1f\n", int(g.art), double(g.pos.x), double(g.pos.z), int(g.z), g.t, double(g.schub.x), double(g.schub.z)), "Gegner außerhalb";
         bool lauert = std::any_of(x.dinge.begin(), x.dinge.end(),
                                   [](auto& d) { return (d.art == DA::Busch || d.art == DA::Schlaefer || d.art == DA::Oase) && d.fertig; });
         if (!steht(g.art) && g.art != Art::Wurzel && x.kampf < 0 && !lauert) return "Gegner ohne Kampf";
