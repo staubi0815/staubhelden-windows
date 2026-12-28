@@ -1917,27 +1917,51 @@ def burg():
     bau('sk_note', [ei((-.2, .2, 0), (.27, .2, .13), GO, 12), kasten((.03, .62, 0), (.05, .45, .06), GO), ast((.03, 1.05, 0), (.4, .78, 0), .1, .05, GO, 8)])
 
 def wachen():
-    """4-1: was die Kugel den Wachen abnimmt und was dann in ihr steckt. Nullpunkt auf der Kugel, Breite x, schaut nach +z. Farben wie die Guckguck-Rüstung"""
+    """4-1: was von den Wachen in der Kugel stecken bleibt: plattgewalzte Haufen aus Schild, Helm und Schwertern. Nullpunkt auf der Kugel, Breite x, schaut nach +z. Farben wie die Guckguck-Rüstung"""
     def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
     def um(T, w, m=(0, 0, 0), achse=0):  # drehen um x (0) oder z (2), dann verschieben
         c, s = math.cos(w), math.sin(w); R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]] if achse == 0 else [[c, -s, 0], [s, c, 0], [0, 0, 1]])
         return [R @ np.array(q) + m for q in T[0]], [R @ np.array(n) for n in T[1]], T[2]
     E1, E2, E3, RO, RD, CR, GO, GD, H1, H2, DU = (134, 142, 178), (174, 182, 212), (96, 100, 138), (150, 98, 214), (112, 66, 172), (252, 244, 226), (250, 204, 84), (206, 150, 56), (176, 116, 68), (212, 158, 100), (44, 36, 60)
-    # Rundschild, halb im Stein
-    sch = [scheibe(-.05, .1, .68, .68, GD, GD, 20), scheibe(.05, .05, .6, .58, RO, RO, 20), scheibe(.1, .07, .17, .13, GO, GO, 12), kasten((0, .1, 0), (.09, .03, .56), CR), kasten((0, .1, 0), (.56, .03, .09), CR)]
-    sch += [kugel((math.cos(w) * .63, .05, math.sin(w) * .63), .05, GO, .8, 6) for k in range(10) for w in (k * math.pi / 5 + .3,)]
-    bau('sk_schild', [um(t, math.pi / 2 - .75, (0, .24, 0)) for t in sch])  # weit nach hinten gelehnt: So sieht man ihn auch von oben als Schild
-    # Helm mit Federbusch, daneben die Schulterplatten
-    L = [ei((0, .22, 0), (.42, .4, .4), E2, 14), scheibe(-.05, .1, .44, .46, GD, None, 14), ei((0, .2, .13), (.33, .25, .28), DU, 12), ei((0, .26, 0), (.055, .42, .43), GD, 10)]
-    L += [kasten((0, .2 + .14 * k, .385 - .03 * k), (.3 - .04 * k, .04, .05), E1) for k in (-1, 0, 1)]
-    L += [ei((0, .68 + .05 * k, .04 - .13 * k), (.11, .2 - .02 * k, .16), (RO, RD)[k % 2], 8) for k in range(4)]
-    L += [t for s in (-1, 1) for t in (ei((s * .62, .04, 0), (.24, .22, .27), E1, 10), ei((s * .62, .1, 0), (.17, .2, .2), E2, 9), kugel((s * .62, .3, 0), .05, GO, 1, 6))]
-    bau('sk_helm', L)
-    # Zwei gekreuzte Hellebarden
-    def hell(): return [ast((0, -.5, 0), (0, .95, 0), .085, .08, H1, 7), scheibe(.42, .09, .11, .11, GO, None, 8), ei((0, 1.12, 0), (.11, .24, .08), E2, 7), ei((.22, .76, 0), (.24, .27, .07), E2, 9), ei((.35, .76, 0), (.13, .32, .05), CR, 9), ei((-.17, .76, 0), (.16, .08, .06), E1, 7), kugel((0, .76, 0), .12, GO, 1, 7)]
-    def quer(T): return [np.array((-q[0], q[1], q[2])) for k in range(0, len(T[0]), 3) for q in (T[0][k], T[0][k + 2], T[0][k + 1])], [np.array((-n[0], n[1], n[2])) for k in range(0, len(T[1]), 3) for n in (T[1][k], T[1][k + 2], T[1][k + 1])], [c for k in range(0, len(T[2]), 3) for c in (T[2][k], T[2][k + 2], T[2][k + 1])]
-    a = [um(um(t, -.8, (-.3, .08, .06), 2), -.45) for t in hell()]
-    bau('sk_hellebarden', a + [([q - np.array((0, 0, .1)) for q in t[0]], t[1], t[2]) for t in map(quer, a)])
+    def fein(T):  # jedes Dreieck in vier teilen, damit man es biegen kann
+        P, C = [], []
+        for k in range(0, len(T[0]), 3):
+            a, b, c = (np.array(q, float) for q in T[0][k:k + 3]); d, e, f = (a + b) / 2, (b + c) / 2, (c + a) / 2
+            for z in (a, d, f, d, b, e, f, e, c, d, e, f): P.append(z); C.append(T[2][k])
+        return P, [np.zeros(3)] * len(P), C
+    def biegen(T, w):  # w verschiebt Punkte. Danach bekommt jede Fläche ihre eigene Richtung: So sieht Blech verbeult aus
+        P, N = [np.array(w(np.array(q, float)), float) for q in T[0]], []
+        for k in range(0, len(P), 3): n = np.cross(P[k + 1] - P[k], P[k + 2] - P[k]); n = n / max(1e-6, np.linalg.norm(n)); N += [n] * 3
+        return P, N, T[2]
+    def beulen(st, f, ph):  # weiche, feste Beulen
+        return lambda q: q + st * np.array((math.sin(f * q[1] + 1.7 * f * q[2] + ph), math.sin(1.3 * f * q[0] - f * q[2] + 2 * ph), math.sin(f * q[0] * 1.6 + f * q[1] + 3 * ph)))
+    def knuell(m, r, f, ph): return biegen(ei(m, r, f, 9), beulen(.075, 7, ph))  # zerknülltes Blech
+    def lage(L, w, m, achse=0): return [um(t, w, m, achse) for t in L]
+    def schwert(k, st):  # liegt entlang x, knickt bei k ab
+        w = lambda q: q + np.array((-.35 * st * max(0, q[0] - k), st * max(0, q[0] - k), 0)) if q[0] > k else q
+        L = [kasten((x, 0, 0), (.09, .028, .1), E2) for x in (-.36, -.18, 0, .18, .36, .54)] + [ei((.66, 0, 0), (.17, .028, .1), E2, 6)] + [kasten((x, .03, 0), (.09, .008, .025), CR) for x in (-.36, -.18, 0, .18, .36)]
+        return [biegen(t, w) for t in L] + [kasten((-.48, 0, 0), (.045, .05, .24), GO), ast((-.5, 0, 0), (-.76, .02, 0), .05, .05, RD, 7), kugel((-.8, .02, 0), .075, GO, 1, 7)]
+    def dreh(L, w): c, s = math.cos(w), math.sin(w); R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); return [([R @ np.array(q) for q in t[0]], [R @ np.array(n) for n in t[1]], t[2]) for t in L]
+    # Haufen 1: ein Schild, in der Mitte gefaltet, darunter Blech, quer ein krummes Schwert
+    sch = [scheibe(-.05, .1, .6, .6, GD, GD, 16), scheibe(.05, .05, .53, .51, RO, RO, 16), kasten((0, .1, 0), (.08, .025, .5), CR), kasten((0, .1, 0), (.5, .025, .08), CR), scheibe(.1, .08, .16, .12, GO, GO, 10)]
+    falte = lambda q: beulen(.035, 6, .8)(np.array((q[0] * .86, q[1] + .62 * abs(q[0] + .12 * q[2]) - .1 * q[0] * q[0], q[2])))
+    L = lage(dreh([biegen(fein(t), falte) for t in sch], .5), .5, (.02, .3, .02))
+    L += [knuell((-.46, .1, .1), (.3, .2, .3), E1, .4), knuell((.44, .1, -.12), (.32, .2, .28), E3, 1.9), knuell((.12, .08, .46), (.34, .15, .2), E2, 3.1)]
+    bau('sk_schild', L + [([q + np.array((.06, .2, .42)) for q in t[0]], t[1], t[2]) for t in dreh(schwert(.1, .75), .35)])
+    # Haufen 2: plattgedrückter Helm mit geknicktem Federbusch zwischen Rüstungsblech
+    helm = [ei((0, .22, 0), (.44, .42, .42), E2, 14), scheibe(-.03, .1, .47, .49, GD, None, 14), ei((0, .2, .14), (.34, .25, .29), DU, 12), ei((0, .26, 0), (.06, .44, .45), GD, 10)]
+    helm += [kasten((0, .2 + .14 * k, .4 - .03 * k), (.3 - .04 * k, .035, .05), E1) for k in (-1, 0, 1)] + [ei((.05 * k, .64 - .03 * k * k, .02 - .15 * k), (.12, .15, .16), (RO, RD)[k % 2], 8) for k in range(4)]
+    platt = lambda q: beulen(.04, 6.5, 1.2)(np.array((q[0] * 1.12 + .22 * q[1], q[1] * .68 - .16 * math.exp(-((q[0] - .2) ** 2 + (q[2] - .1) ** 2) * 14) * (q[1] > .3), q[2])))
+    L = dreh(lage([biegen(t, platt) for t in helm], -.35, (-.12, .16, 0)), -.25)
+    L += [knuell((.5, .12, .12), (.3, .22, .32), E1, 2.4), knuell((-.56, .08, -.1), (.26, .17, .3), E3, .9), knuell((.2, .08, .48), (.32, .14, .2), RO, 1.3), kugel((.5, .32, .16), .055, GO, 1, 6)]
+    bau('sk_helm', L + [([q + np.array((.12, .16, -.36)) for q in t[0]], t[1], t[2]) for t in dreh(schwert(.05, .95), -.3)])
+    # Haufen 3: zwei verbogene Schwerter und eine geknickte Hellebarde über einem zerdrückten Brustpanzer
+    L = [knuell((0, .12, 0), (.5, .27, .4), E2, .2), knuell((-.5, .07, .16), (.26, .15, .24), E3, 2.2), knuell((.52, .08, -.14), (.26, .16, .26), RO, 1.1), biegen(ei((0, .16, .1), (.1, .27, .38), GD, 9), beulen(.05, 7, .2))]
+    knick = lambda q: np.array((q[0], q[1] + .55 * max(0, q[0] - .1), q[2]))
+    hell = [ast((x, 0, 0), (x + .2, 0, 0), .06, .06, H1, 7) for x in (-.7, -.5, -.3, -.1, .1, .3)] + [ei((.62, 0, 0), (.2, .06, .1), E2, 7), ei((.45, 0, .2), (.22, .05, .2), E2, 9), ei((.45, 0, .31), (.26, .035, .1), CR, 9), kugel((.45, 0, 0), .095, GO, 1, 7)]
+    L += [([q + np.array((0, .4, -.04)) for q in t[0]], t[1], t[2]) for t in dreh([biegen(t, knick) for t in hell], .75)]
+    for m, w, k, st in (((.02, .36, .12), -.7, .0, .8), ((.05, .24, .4), .15, .2, 1.1)): L += [([q + np.array(m) for q in t[0]], t[1], t[2]) for t in dreh(schwert(k, st), w)]
+    bau('sk_hellebarden', L)
 
 def orgel():
     """4-2: vier Kristalle und die Riesenorgel"""
