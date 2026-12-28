@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. spiel schlacht: braucht genau 96 m Weg, Schlucht, Tore, Burgen und Zielscheiben setzt es selbst (siehe schlacht.cpp). flocke: schwebt über der Schlucht, ein Schneeball holt sie.",
+  "haerte": [1, 1, 1.8, 1],
   "nummer": "3-4", "name": "Zwei Wege", "musik": "schnee",
   "schnee": true, "sammeln": "flocken",
   "start": [0, 2], "ziel": [262, 2],

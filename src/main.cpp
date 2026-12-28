@@ -867,7 +867,7 @@ static int levelBilder(std::string nummer) {  // „3-4a“: dasselbe allein
         }
         static int bruchTakt[4] = {-99, -99, -99, -99};
         for (auto& q : w.ereignisse)
-            if (q.art == EA::Bruch) bruchTakt[int(q.wert)] = w.takt;
+            if (q.art == EA::Bruch && int(q.wert) < 4) bruchTakt[int(q.wert)] = w.takt;
         for (int n = 0; n < 4; n++) mach(270 + n, TextFormat("p%d-bruch", n), w.takt == bruchTakt[n] + 7);
         for (auto& h : w.ha) {
             mach(274, "p4-herz", h.lebt && h.fund == Fund::Herz && h.t == 24);
@@ -4010,6 +4010,7 @@ int main(int c, char** v) {
     size_t guete[2][2] = {};  // in der Hand und am Fernseher: Stufe aus GUETE, für die Drehscheibe eine eigene
     int warGuete = 0;
     float schlimm = 0, siegZeit = 0, verlorenZeit = 0;
+    bool verbucht = false;  // dieser Sieg steht schon im Spielstand
     double summe = 0, cpu = 0, regeln = 0, rechnen = 0;  // rechnen: so lange dauerten zuletzt Tasten und Regeln, noch ohne Malen
     char z[256];
     auto messStart = [&](int n) {
@@ -5083,7 +5084,8 @@ int main(int c, char** v) {
                 if (w.taschen && !arena)  // was verbraucht oder gefunden ist, bleibt es auch nach einem Abbruch
                     for (int i = 0; i < 4; i++)
                         if (platz[i].dabei && !platz[i].computer) {
-                            st.platz[i].tasche = w.sp[i].tasche, st.platz[i].item = std::min(w.sp[i].item, ITEMS - 1);  // die Walpfeife liegt nicht im Rucksack
+                            st.platz[i].tasche = w.sp[i].tasche;
+                            if (w.sp[i].item < ITEMS) st.platz[i].item = w.sp[i].item;  // die Walpfeife liegt nicht im Rucksack
                             for (size_t n = 0; n < w.sp[i].mit.size(); n++) st.platz[i].mit[n] = std::max(w.sp[i].mit[n], -1);
                         }
                 viewEreignisse(w);
@@ -5128,9 +5130,11 @@ int main(int c, char** v) {
                     ernten(), gespeichert = sichern();
                 }
             }
-            if (arena && w.gewonnen && siegZeit == 0)
+            const bool sieg = w.gewonnen && !verbucht;  // genau einmal: siegZeit steht still, solange die Gesichter zu sehen sind
+            verbucht = w.gewonnen;
+            if (arena && sieg)
                 ernten(), sichern();
-            else if (w.gewonnen && mini >= 0 && siegZeit == 0) {
+            else if (sieg && mini >= 0) {
                 const SA art = minis[size_t(mini)].art;
                 miniNeu = wertRegel(art).art == WA::Zeit ? st.rekord(wertStamm(art), int(stufe), w.wert()) : st.punkte(wertStamm(art), int(stufe), w.wert());
                 const std::string stern = wertStamm(art) + "_s";
@@ -5139,7 +5143,7 @@ int main(int c, char** v) {
                 geerntet = st.torStand(0).offen ? std::max(0, st.wert(stern, int(stufe)) - hatte) * EDEL_SPIELSTERN : 0;
                 st.diamanten += geerntet;
                 sichern();
-            } else if (w.gewonnen && w.level && siegZeit == 0) {  // gleich sichern, nicht erst nach dem Buch
+            } else if (sieg && w.level) {  // gleich sichern, nicht erst nach dem Buch
                 auto vorher = felder(st);
                 const bool kannte = st.frei(int(Held::Schnitzer)), kannte2 = st.frei(int(Held::Klapper));
                 auto sterne = [&] {

@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-6-1.json, Bauplan in docs/LEVEL-6-4.md. boss drache braucht 30 mal 20 m und ringsum Platz für seinen Körper, spiel drachenflug 36 mal 22 m.",
+  "haerte": [1, 1, 2.6, 1],
   "nummer": "6-4",
   "name": "Der Drache",
   "musik": "glut",

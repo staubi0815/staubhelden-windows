@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. wurzel: Hier wandert eine Wurzel los, sobald jemand in die Nähe kommt. Drei Treffer lösen sie. Drittes Ziel: alle Wurzeln am Weg. spiel bruecke: genau 96 m lang, drei Bäche, je mindestens ein Haufen steine davor (src/sim/bruecke.cpp).",
+  "haerte": [1, 1, 2.4, 1],
   "nummer": "2-5", "name": "Der alte Baumriese", "musik": "riese",
   "wald": true, "nacht": 0.4, "sammeln": "wurzeln",
   "start": [0, 2], "ziel": [202, 4],

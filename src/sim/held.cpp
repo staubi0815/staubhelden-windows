@@ -380,7 +380,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     }
     float s = schaden * zielWucht() * w.stufe[int(stufe)].schaden * w.stufe[int(stufe)].team[std::max(0, spielerzahl() - 1)] *
               (1 - w.held[int(p.held)].ruestung) * (1 - w.k.pfad_schutz * float(p.pfad[size_t(Pf::Schutz)])) * (p.engel ? .5f : 1) *
-              (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() *
+              (helfer ? .6f : 1) * arenaStark(.4f) * arenaWucht() * wolkenWucht() *
               (p.kraft != Kr::Riese  ? 1
                : parade.z != PZ::Aus ? .35f
                                      : .5f);
@@ -426,6 +426,11 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
         p.t = 0;
     }
     if (p.z == SZ::Blase || p.z == SZ::Getroffen) lastFaellt(i);  // sofort, nicht erst im nächsten Takt
+}
+
+// Vorher hieß dort jeder zweite Treffer Blase, egal wie hart. Nur Pimms Kuppel half: Gruppen ohne ihn kamen auf 0 bis 30 %, mit ihm auf 60 bis 100 %
+float Welt::wolkenWucht() const {
+    return plan.wolke ? w.k.wolken_wucht : 1;
 }
 
 // ---------- Anvisieren ----------

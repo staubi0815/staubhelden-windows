@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. fahnen: so viele stehen im Lager der Kobolde (lager), sie müssen zum Mast (heim). Zahl nach Spielern, allein zwei. raub: Kobolde holen sie sich auch vom Mast zurück. Drittes Ziel: Wimpel am Weg.",
+  "haerte": [1, 1, 2.4, 1],
   "nummer": "2-2", "name": "Fahnenklau", "musik": "fahnen",
   "wald": true, "nacht": 0.2, "sammeln": "wimpel",
   "start": [0, 2], "ziel": [186, 2],

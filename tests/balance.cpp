@@ -189,6 +189,7 @@ int main(int c, char** v) {
             ls << lf.rdbuf();
             plan = LevelPlan::lade(ls.str(), d);
             if (const char* q = std::getenv("HAERTE")) plan.haerte.fill(float(std::atof(q)));  // zum Ausprobieren
+            if (c > 4) plan.haerte.fill(float(std::atof(v[4])));                                 // ebenso, als vierte Angabe nach der Stufe
         }
         printf(imLevel ? "\nLevel %s, ohne Erkunden:\n" : "Arena:\n", was);
         printf("%-8s %-8s | %s\n", "Stufe", "Spieler", "geschafft / Neustarts / Minuten bei 1, 2, 3, 4 Spielern");

@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. bewohner: rufen aus Sackgassen und laufen dann mit. mindestens: so viele müssen am Ziel sein. Zwei Lichtungen mit je mehreren Abzweigen. Auf der zweiten sitzt der Krake, er gibt seine zwei Bewohner (gefangen) immer frei.",
+  "haerte": [1, 1, 2.5, 1],
   "nummer": "2-3", "name": "Verlaufen!", "musik": "suche",
   "wald": true, "nacht": 0.56, "sammeln": "bewohner", "mindestens": 3,
   "start": [0, 2], "ziel": [150, -4],

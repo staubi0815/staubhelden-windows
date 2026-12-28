@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-4.md. spiel schiff braucht 44 mal 26 m: Links und rechts ist nur ein Streifen Ufer, dazwischen Wasser. Das Schiff steht in der Mitte.",
+  "haerte": [1, 1, 3.2, 1],
   "nummer": "5-4",
   "name": "Kanonenbucht",
   "musik": "strand",

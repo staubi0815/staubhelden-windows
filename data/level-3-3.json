@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. spiel rollen: braucht genau 136 m Weg, die drei Mauern stehen alle 42 m (siehe rollen.cpp). muetze: hat ein Wicht verloren, zum Einsammeln. Beim Wichtelturm rollt wieder eine Schneekugel, Eisfelsen und Schneehaufen werfen seine Polonaise um.",
+  "haerte": [1, 1, 1.9, 1],
   "nummer": "3-3", "name": "Die große Kugel", "musik": "schnee",
   "schnee": true, "sammeln": "muetzen",
   "start": [0, 2], "ziel": [272, 2],

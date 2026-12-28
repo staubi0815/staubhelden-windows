@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. spiel billard: kugelrunde Schleime in die brunnen schießen, an bande (Federpilz) prallen sie ab. Kurzer Weg, ein Kampf gegen Schleime, dann der Schleimkönig.",
+  "haerte": [1, 1, 1.5, 1],
   "nummer": "1-5", "name": "Der Schleimkönig", "musik": "schleim",
   "start": [0, 2], "ziel": [122, 4],
   "boden": [

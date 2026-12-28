@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. wald: Tannen und Moos. glocke: wer sie streift, weckt alle Schläfer im Umkreis von 11 m, mit bis pendelt sie dorthin. schlaefer: schar schläft dort. Drittes Ziel: Flüsterblumen im Vorbeigehen wecken. spiel busch: Kampfplatz ab 96 m Länge, alle schieben ein Gebüsch an sechs Eulen vorbei (src/sim/busch.cpp). kraft zeit: Zeitlupe.",
+  "haerte": [1, 1, 2.7, 1],
   "nummer": "2-1", "name": "Der leise Pfad", "musik": "wald",
   "wald": true, "nacht": 0.52, "sammeln": "blumen",
   "start": [0, 2], "ziel": [272, -16],

@@ -18,15 +18,20 @@ int main(int n, char** a) {
     if (n < 3) return puts("messe_wolken <Level> <Runden> <Härte…>"), 1;
     const std::string nr = a[1];
     const int runden = std::max(1, atoi(a[2]));
-    const Werte w = Werte::lade(lies("data/werte.json"));
+    const int gold = getenv("GOLD") ? atoi(getenv("GOLD")) : (1 << (nr.back() - '1')) - 1;  // was man bis dahin gewonnen hat. 31: die erwachte Rüstung
+    Werte w = Werte::lade(lies("data/werte.json"));
+    if (const char* o = getenv("WUCHT")) w.k.wolken_wucht = float(atof(o));
     const LevelPlan urplan = LevelPlan::lade(lies("data/level-" + nr + ".json"), nr);
+    const char* team = getenv("TEAM");  // 0421: feste Helden wie in messe_kampagne, sonst jede Runde andere
+    const char* wahl = getenv("WAHL");  // 0120: ihre Waffen
     for (int h = 3; h < std::max(4, n); h++) {
         LevelPlan plan = urplan;
         if (h < n) plan.haerte[3] = float(atof(a[h]));
         printf("%s, Härte %.2f\n", nr.c_str(), double(plan.haerte[3]));
-        for (int stein = 0; stein < 2; stein++)
+        for (int stein = getenv("KURZ") != nullptr; stein < 2; stein++)  // KURZ: nur mit Steinen, Können .95, zu dritt
             for (float k : {.8f, .95f})
                 for (int viele = 3; viele <= 4; viele++) {
+                    if (getenv("KURZ") && (k < .9f || viele > 3)) continue;
                     struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; std::array<int, 18> ort{}; std::array<int, 8> lang{}, weh{}; };
                     std::vector<R> r(static_cast<size_t>(runden));
                     std::vector<std::thread> faden;
@@ -36,13 +41,13 @@ int main(int n, char** a) {
                             for (int s = f; s < runden; s += kerne) {
                                 Welt x;
                                 std::array<int, 4> wer{-1, -1, -1, -1};
-                                for (int i = 0; i < viele; i++) wer[size_t(i)] = (s + i) % 5;
+                                for (int i = 0; i < viele; i++) wer[size_t(i)] = team ? team[i] - '0' : (s + i) % 5;
                                 x.starteLevel(w, plan, Stufe::Hardcore, wer, uint32_t(s * 77 + 5));
                                 x.lerne(6);
                                 for (int i = 0; i < viele; i++) {
                                     auto& p = x.sp[size_t(i)];
-                                    p.computer = p.gelernt = true, p.wahl = (s + i) % 3;
-                                    if (const char* g = getenv("GOLD")) p.gold = atoi(g);  // 31: die erwachte Rüstung
+                                    p.computer = p.gelernt = true, p.wahl = wahl ? wahl[i] - '0' : team ? i % 3 : (s + i) % 3;
+                                    p.gold = gold;
                                     if (stein) x.steineTragen(i, {3, 3, 0, 3, 0, 0, 0, 0});
                                 }
                                 auto& q = r[size_t(s)];
@@ -54,6 +59,9 @@ int main(int n, char** a) {
                                     x.tick(e);
                                     for (auto& p : x.sp) nach += p.aktiv ? p.leben : 0;
                                     if (x.kampf >= 0) q.lang[size_t(std::min(x.kampf, 7))]++, q.weh[size_t(std::min(x.kampf, 7))] += std::max(0, vor - nach);
+                                    if (getenv("STURZ"))
+                                        for (auto& z : x.ereignisse)
+                                            if (z.art == EA::TeichPlumps) printf("Sturz %s Held %d bei %.0f %.0f\n", nr.c_str(), int(x.sp[size_t(z.wert)].held), double(z.pos.x), double(z.pos.z));
                                     for (auto& z : x.ereignisse)
                                         if (z.art == EA::Blase) q.blasen++, q.ort[size_t(x.kampf >= 0 ? std::min(x.kampf, 5) : x.zug.k >= 0 ? 6 + std::min(x.zug.k, 5) : 12 + std::min(x.kampfZahl, 5))]++;
                                 }

@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-6-1.json, Bauplan in docs/LEVEL-6-2.md. spiel eimer braucht 38 mal 18 m, spiel frost 36 mal 24 m.",
+  "haerte": [1, 1, 2.8, 1],
   "nummer": "6-2",
   "name": "Kalte Füße",
   "musik": "glut",

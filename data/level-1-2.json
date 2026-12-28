@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. laterne auf einem Kampfplatz: Solange sie aus ist, kommen dort Knochlinge aus der Erde. Es gelten Spielerzahl + 1 Laternen, die ersten in dieser Liste zuerst. laterne am Weg: zählt fürs dritte Ziel.",
+  "haerte": [1, 1, 1.8, 1],
   "nummer": "1-2", "name": "Klappernde Nacht", "musik": "nacht",
   "nacht": 0.9, "sammeln": "laternen",
   "start": [0, 2], "ziel": [176, -18],

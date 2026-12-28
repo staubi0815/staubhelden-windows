@@ -674,22 +674,25 @@ bool Welt::begehbar(V2 p, float r) const {
         if (flaecheOffen(f) && f.drin(p, r)) return true;
     return false;
 }
-bool Welt::gerade(V2 a, V2 b) const {  // freie Bahn?
+bool Welt::gerade(V2 a, V2 b, bool ohneNass) const {  // freie Bahn?
     int n = int(laenge(b - a) / .5f) + 1;
-    for (int k = 1; k < n; k++)
-        if (!begehbar(a + (b - a) * (float(k) / n), .45f)) return false;
+    for (int k = 1; k < n; k++) {
+        const V2 q = a + (b - a) * (float(k) / n);
+        if (!begehbar(q, .45f)) return false;
+        if (ohneNass && std::none_of(plan.boden.begin(), plan.boden.end(), [&](auto& f) { return !f.nass && flaecheOffen(f) && f.drin(q, .3f); })) return false;
+    }
     return true;
 }
 // Nächstes Zwischenziel um Ecken herum: von Fläche zu Fläche, jeweils durch die Stelle, an der sie sich überlappen
-V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
+V2 Welt::trocken(V2 von, V2 nach, bool& geht, bool ohneNass) const {
     geht = true;
-    if (gerade(von, nach)) return nach;
+    if (gerade(von, nach, ohneNass)) return nach;
     const auto& F = plan.boden;
     const int n = std::min(64, int(F.size()));
     int davor[64], reihe[64], a = 0, b = 0, ende = -1;  // rückwärts vom Ziel, damit der erste Treffer der Start ist
     float best = 1e9f;
     for (int i = 0; i < n; i++) davor[i] = -2;
-    auto da = [&](int i) { return flaecheOffen(F[i]); };
+    auto da = [&](int i) { return flaecheOffen(F[i]) && !(ohneNass && F[i].nass); };
     for (int i = 0; i < n; i++)
         if (da(i) && F[i].drin(nach, .3f)) {
             if (F[i].drin(von, .3f)) return nach;  // beide auf derselben Fläche, nur einer dicht am Rand: Sonst wäre die nächste Stelle der eigene Standort, und er zappelt
@@ -714,7 +717,7 @@ V2 Welt::trocken(V2 von, V2 nach, bool& geht) const {
             if (laenge(t - von) < best) best = laenge(t - von), q = t, ende = k;
         }
     }
-    geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return flaecheOffen(f) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
+    geht = ende >= 0 || std::any_of(F.begin(), F.end(), [&](auto& f) { return flaecheOffen(f) && !(ohneNass && f.nass) && f.drin(von, 0) && f.drin(nach, 0); });  // beide ganz am Rand derselben Fläche
     return q;
 }
 bool Welt::fremd(V2 von, V2 nach) const {  // von hier kommt man nicht zu Fuß dorthin
@@ -724,6 +727,9 @@ bool Welt::fremd(V2 von, V2 nach) const {  // von hier kommt man nicht zu Fuß d
 }
 V2 Welt::wegZu(V2 von, V2 nach) const {
     bool geht, hin;
+    // Zwischen den Inseln ist Wasser oder nur Luft. Führt eine Brücke hinüber, dann über sie, auch wenn man daneben steht
+    if (kampf < 0 && std::any_of(plan.boden.begin(), plan.boden.end(), [](auto& f) { return f.nass; }))
+        if (const V2 t = trocken(von, nach, geht, true); geht) return t;
     const V2 q = trocken(von, nach, geht);
     if (geht) return q;
     for (auto& s : plan.treibsand)  // auf manche Insel führt nur der Treibsand

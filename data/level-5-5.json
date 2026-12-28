@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-5-1.json, Bauplan in docs/LEVEL-5-5.md. spiel sandburg braucht 28 mal 18 m: vor dem Wall ist nur Meer. Der Bosskampf braucht oben Platz für die Häuser und den Moorkraken.",
+  "haerte": [1, 1, 2.6, 1],
   "nummer": "5-5",
   "name": "Der Einsiedler",
   "musik": "strand",

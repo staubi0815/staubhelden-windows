@@ -136,7 +136,7 @@ struct WaffeWerte {
     X(waechter_schutz) X(stoss_pause) X(stoss_betaeubt) X(stoss_schaden) X(rennen) X(sprung_pause) X(orb_kraft) X(kugel_radius) X(licht_schaden) X(licht_kugel) X(faecher_kraft) X(faecher_winkel) X(roll_schaden) X(roll_weit) X(roll_betaeubt) \
         X(feuer_brand) X(feuer_radius) X(feuer_schaden) X(eis_langsam) X(eis_treffer) X(eis_dauer) X(eis_radius)       \
             X(eis_schaden) X(licht_treffer) X(licht_radius) X(licht_heilt) X(kuppel_radius) X(kuppel_dauer)            \
-                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
+                X(arm_weit_voll) X(arm_kraft) X(kegel_dauer) X(kegel_kurz) X(haufen_lockt) X(haufen_dauer) X(haufen_radius) X(haufen_schaden) X(haufen_pause) X(buh_betaeubt) X(luft_ab) X(luft_doppelt) X(luft_schwer) X(luft_kurz) X(luft_schlag) X(luft_radius) X(sturz_schaden) X(sturz_radius) X(sturz_betaeubt) X(hammer_welle) X(hammer_wurf) X(hammer_ruhe) X(speer_eng) X(speer_hart) X(hagel_schaden) X(huepf_schaden) X(huepf_hoch) X(grab_tempo) X(grab_kurz) X(grab_lang) X(grab_pause) X(grab_schaden) X(grab_radius) X(grab_welle) X(lauf_runa) X(lauf_pimm) X(lauf_finn) X(lauf_tamo) X(lauf_klapper) X(lauf_spur) X(pfad_schaden) X(pfad_schutz) X(pfad_stern) X(pfad_gegner) X(huelle_zeit) X(bruch_herz) X(bruch_not) X(bruch_stern) X(bruch_kraft) X(bruch_item) X(last_krug) X(last_kiste) X(last_fass) X(last_radius) X(last_weit) X(last_betaeubt) X(last_tempo) X(item_herzen) X(item_wolke) X(item_zeit) X(item_pause) X(item_pause_hart) X(stink_takt) X(helfer_zeit) X(helfer_schaden) X(helfer_pause) X(trank_zeit) X(kuppel_pause) X(kuppel_haelt) X(wolken_wucht) X(kuppel_licht) X(kreis_dauer) X(pfeil_kraft) X(scharf_kraft)          \
                     X(markiert_dauer) X(markiert_mehr) X(wurf_weite) X(wurf_pause) X(bombe_radius) X(bombe_schaden)    \
                         X(meister_radius) X(meister_schaden) X(meister_pause) X(netz_radius) X(netz_dauer)             \
                             X(netz_schaden) X(netz_pause) X(kombi_splittern) X(kombi_dampf) X(kombi_volltreffer)       \
@@ -2328,7 +2328,7 @@ struct LevelPlan {
     std::vector<FlugPlan> flug;
     std::vector<Seilstrecke> seil;
     bool sturm = false;                // 7-3: Rüdiger schnarcht
-    std::array<float, STUFEN> haerte{1, 1, 1, 1};  // ab Level 31 je Stufe härter: Schaden mal so viel, dazu ein paar Gegner mehr
+    std::array<float, STUFEN> haerte{1, 1, 1, 1};  // je Level und Stufe: Schaden mal so viel, dazu ein paar Gegner mehr
     std::vector<Flaeche> meer, watt, steg;  // Wasser fürs Bild, nasser Sand mit Flutwelle, Holz über dem Sand
     int soll = 0;             // so viele Gegner gehören in die Schneehaufen
     int mindestens = 0;       // so viele Bewohner müssen am Ziel dabei sein
@@ -4088,6 +4088,7 @@ struct Welt {
     }
     int punkte(int i) const { return sp[i].punkte * w.auf.held[int(sp[i].held)] / 100; }
     int ladezeit(int i) const;    // Ticks bis zum aufgeladenen Schlag
+    float wolkenWucht() const;     // in den Wolken viele Gegner, aber Treffer, die man auch mal wegsteckt
     int abwehrZeit(int i) const;  // Wartezeit von Kuppel, Bombe oder Netz
     float schutzRadius(int i) const;
     float wurfRadius(int i) const;
@@ -4128,8 +4129,8 @@ struct Welt {
         V2 d = p - karren.pos;
         return !karren.da || (std::max(d.x, -d.x) < KARREN_X && std::max(d.z, -d.z) < KARREN_Z);
     }
-    bool gerade(V2 a, V2 b) const;
-    V2 trocken(V2 von, V2 nach, bool& geht) const;  // wie wegZu, aber nie durch den Treibsand
+    bool gerade(V2 a, V2 b, bool ohneNass = false) const;
+    V2 trocken(V2 von, V2 nach, bool& geht, bool ohneNass = false) const;  // ohneNass: auch nicht durchs Wasser zwischen den Inseln  // wie wegZu, aber nie durch den Treibsand
     V2 wegZu(V2 von, V2 nach) const;  // dorthin, notfalls das nächste Zwischenziel um die Ecke
     bool fremd(V2 von, V2 nach) const;  // von hier kommt man nicht zu Fuß dorthin
     const Ding* fehlender() const;    // am Ende des Wegs: der nächste Bewohner, der noch fehlt

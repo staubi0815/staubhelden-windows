@@ -815,10 +815,11 @@ static std::vector<Flaeche> strandLand(const LevelPlan& p);
 static float landTiefe(const std::vector<Flaeche>& L, V2 p);
 static float fwNacht = 0;  // Abend beim Feuerwerk, freunde.h
 static void antwortLeer();
+static void dunkelWeg();
 void viewBuehne(const LevelPlan* plan) {
     antwortLeer();
     leeren();
-    fwNacht = 0;
+    fwNacht = 0, dunkelWeg();
     for (auto& k : kulisse) rlUnloadVertexArray(k.f.vao), rlUnloadVertexBuffer(k.f.vbo);
     kulisse.clear();
     if (boden.vao) rlUnloadVertexArray(boden.vao), rlUnloadVertexBuffer(boden.vbo), UnloadTexture(tKarte);
@@ -1718,7 +1719,7 @@ static int symbolWahl(const Spieler& p) {
     static const int M[HELDEN][3] = {{0, 1, 2}, {3, 4, 5}, {11, 7, 6}, {25, 21, 27}, {37, 38, 39}}, ANFANG[HELDEN] = {0, 23, 22, 24, 37};
     return p.gelernt ? M[int(p.held)][p.wahl] : ANFANG[int(p.held)];
 }
-static int symbolAngriff(const Spieler& p) {  // Netz und Bombe liegen auf B, mit A schießt Finn weiter mit dem Bogen
+static int symbolAngriff(const Spieler& p) {  // Netz und Bombe liegen auf ZL, mit A schießt Finn weiter mit dem Bogen
     return p.held == Held::Schuetze && !(p.gelernt && p.wahl == SCHARF) ? 22 : symbolWahl(p);
 }
 static int symbolAbwehr(const Spieler& p) {
@@ -3614,6 +3615,7 @@ static void spielerForm(int i, float x, float y, float r, float a = 1);
 #include "antwort.h"
 #include "edel.h"
 #include "dorf.h"
+static void dunkelWeg() { niDunkel = tuTief = tuWisch = tiTief = tiGuss = tiNacht = 0; }  // sonst bleibt es Nacht, wenn jemand mitten im Bauch von Nimbus aufhört
 
 // Trommelpfähle: Farbe je Richtung. Ein Pfahl, der wieder antwortet, leuchtet am Boden
 static Color pfahlFarbe(int art) {
@@ -5586,7 +5588,7 @@ void viewHilfe(const Welt& w) {
         const char* voll[9] = {"A", "A+R", "B", "X", "Y", "R", "ZL", tamo ? "Kreuz" : "L", "ZR"};
         const char* quer[9] = {"rechts", "+ links", "unten", "oben", "links", "links", "SR", "SL", "Stick"};
         const char* was[9] = {w.sp[i].held == Held::Schnitzer ? "trommeln, halten: laden" : w.sp[i].held == Held::Klapper ? "Arm werfen, halten: laden" : "Angriff, halten: laden", kf[h], luft[h], sp[h], "helfen, öffnen, heben", hu[h],
-                              ab[h], tamo ? "anderes Totem" : "Ziel anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
+                              symbolAbwehr(w.sp[i]) == 7 ? "Netz zielen, werfen" : ab[h], tamo ? "anderes Totem" : "Ziel anvisieren", e ? "Item, lang: nächstes" : "Item, Steuerkreuz wählt"};
         wgPause = w.takt;
         if (w.plan.arena) wgStand(w, i, x, y - 58);
         for (int n = 0; n < w.sp[i].lernt && !w.plan.arena; n++) DrawTexturePro(tSymbol, sym(wgZeichen(LERNT[h][n])), {x + float(n) * 46.f, y - 58, 42, 42}, {}, 0, WHITE);

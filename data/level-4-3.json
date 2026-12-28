@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-3.md.",
+  "haerte": [1, 1, 2.9, 1],
   "nummer": "4-3", "name": "Unser Hof", "musik": "burg",
   "burg": true, "nacht": 0.35,
   "start": [0, 2], "ziel": [222, 2],

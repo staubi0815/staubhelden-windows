@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. spiel glocken: acht Klangplatten vor der großen Glocke, Noten in src/sim/glocken.cpp. feuerschale: steht nur beim Brummelyeti, rollt er hinein, schmilzt sein Schnee. Die laternen am Weg sind hier kleine Feuerkörbe, drittes Ziel: alle brennen.",
+  "haerte": [1, 1, 1.6, 1],
   "nummer": "3-5", "name": "Der Brummelyeti", "musik": "schnee",
   "schnee": true, "nacht": 0.35, "sammeln": "laternen",
   "start": [0, 2], "ziel": [144, 4],

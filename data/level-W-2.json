@@ -1,7 +1,7 @@
 {
   "_hinweis": "Bauplan in docs/LEVEL-W-2.md. blitz: x, z, wann (0 immer, 1 und 2 im Wechsel), Radius. ableiter: Stimmgabeln. kette: drei Plätze der Gewitterwolke, 10,5 bis 12,5 m vor dem Tor.",
   "nummer": "W-2",
-  "haerte": [1, 1, 1, 2.0],
+  "haerte": [1, 1, 1, 2.6],
   "name": "Das Donnerorchester",
   "musik": "donner",
   "strand": true,

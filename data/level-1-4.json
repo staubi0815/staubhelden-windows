@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. karren: Oma Hild zieht ihren Karren den Weg entlang, solange Helden in der Nähe sind. In der Mitte jedes Kampfplatzes hält er, dort beginnt der Kampf. Haufen auf dem Weg halten ihn auf. busch: schar springt heraus, wenn Karren oder Helden näher kommen. Drittes Ziel: alle fünf Kuchen heil ans Ziel.",
+  "haerte": [1, 1, 2.8, 1],
   "nummer": "1-4", "name": "Omas Karren", "musik": "karren",
   "karren": true,
   "start": [0, 3], "ziel": [510, 4],

@@ -8,8 +8,9 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr float GRIFF_R[13] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
+constexpr float GRIFF_R[6] = {1.5f, 1.25f, 1.6f, 1.5f, 1.6f, ECHO_R}, ZWEI_WEIT = 13, HAELT_R = 1.6f, LAEUFER = 8.5f, LAEUFER_R = .85f;
 constexpr int GEDULD = 60 * TAKT, RUHE[STUFEN] = {118, 95, 84, 74}, ZIEHT = 55, PUSTET[STUFEN] = {90, 98, 108, 118};
+float griffR(int art) { return art < int(std::size(GRIFF_R)) ? GRIFF_R[art] : 0; }  // spätere Arten haben ihre eigenen Griffe
 bool oben(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 }  // namespace
 // ---------- Zweier ----------
@@ -19,7 +20,7 @@ bool Welt::flaecheOffen(const Flaeche& f) const {
 int Welt::zweiBei(V2 p, int& griff) const {  // an welchem Zweier und an welchem Griff steht jemand hier
     for (size_t k = 0; k < plan.zwei.size() && k < zwei.size(); k++)
         for (int g = 0; g < 2 && !zwei[k].offen; g++)
-            if (laenge(plan.zwei[k].griff[g] - p) < GRIFF_R[plan.zwei[k].art]) return griff = g, int(k);
+            if (laenge(plan.zwei[k].griff[g] - p) < griffR(plan.zwei[k].art)) return griff = g, int(k);
     return -1;
 }
 bool Welt::zweiHeld(int i, const Eingabe& e) {  // Y halten: Er stemmt und steht fest
@@ -93,7 +94,7 @@ void Welt::zweiTakt() {
         for (int g = 0; g < 2; g++) {
             z.wer[size_t(g)] = -1;
             for (int i = 0; i < MAX_SPIELER; i++)
-                if (const auto& p = sp[size_t(i)]; oben(p) && p.y < .3f && laenge(p.pos - q.griff[g]) < GRIFF_R[q.art] && (q.art || p.stemmt > 0) && i != z.wer[0]) {
+                if (const auto& p = sp[size_t(i)]; oben(p) && p.y < .3f && laenge(p.pos - q.griff[g]) < griffR(q.art) && (q.art || p.stemmt > 0) && i != z.wer[0]) {
                     z.wer[size_t(g)] = i;
                     break;
                 }
