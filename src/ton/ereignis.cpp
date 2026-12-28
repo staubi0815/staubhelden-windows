@@ -54,6 +54,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::PerfekterBlock:
                 s(K::PerfekterBlock);
                 break;
+            case EA::SchildPlatzt: s(K::SchwungGross, 1, .7f), s(K::PerfekterBlock, .9f, .7f), s(K::Klappern, .7f, .8f); break;
+            case EA::SchildHeil: s(K::PerfekterBlock, .6f, 1.5f); break;
+            case EA::SerieVoll: s(K::PerfekterBlock, .4f, 1.8f); break;
             case EA::Schmerz:
                 s(K::Schmerz, .9f, z);
                 break;

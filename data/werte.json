@@ -1,8 +1,8 @@
 {
   "_hinweis": "Alle Spielwerte. Zeiten in Ticks (60 = 1 Sekunde), Leben in halben Herzen, Strecken in Metern.",
   "helden": {
-    "ritter":   {"leben": 16, "tempo": 5.0, "schaden": 3, "takt": 24, "reichweite": 1.9, "spezial_schaden": 5, "spezial_radius": 3.0, "ruestung": 0.2},
-    "magier":   {"leben": 9,  "tempo": 5.0, "schaden": 2, "takt": 22, "reichweite": 9.5, "spezial_schaden": 1, "spezial_radius": 3.4, "ruestung": 0},
+    "ritter":   {"leben": 16, "tempo": 5.0, "schaden": 3, "takt": 24, "reichweite": 1.9, "spezial_schaden": 5, "spezial_radius": 3.0, "ruestung": 0.3},
+    "magier":   {"leben": 11, "tempo": 5.0, "schaden": 2, "takt": 19, "reichweite": 9.5, "spezial_schaden": 1, "spezial_radius": 3.4, "ruestung": 0},
     "schuetze": {"leben": 12, "tempo": 5.6, "schaden": 2, "takt": 21, "reichweite": 11.0, "spezial_schaden": 3, "spezial_radius": 2.8, "ruestung": 0},
     "schnitzer": {"leben": 13, "tempo": 5.2, "schaden": 2, "takt": 24, "reichweite": 2.1, "spezial_schaden": 2, "spezial_radius": 2.8, "ruestung": 0.1},
     "klapper": {"leben": 11, "tempo": 5.4, "schaden": 2, "takt": 22, "reichweite": 5.6, "spezial_schaden": 4, "spezial_radius": 1.0, "ruestung": 0}
@@ -15,7 +15,7 @@
   "kampf": {
     "_pfahl": "Tamos Trommelpfähle: ruhe = Takte, bis ein Pfahl wieder antwortet, pause = bis zum nächsten Aufstellen. donner_ruhe: so lange betäubt denselben Gegner kein Donner mehr. hart_: mal Schaden und Ruhe auf Hardcore, sonst wäre er dort allein viel stärker als die anderen",
     "_totem": "selbst: so oft schlägt ein Totem von allein, halb: mal Schaden dabei, freund: mal Schaden, wenn ein Freund darauf haut, weit: so weit reicht Tamos Trommel. totem_: das Riesentotem (Dauer, Takte je Welle, mal Radius, Heilung je Welle)",
-    "pfahl_selbst": 110, "pfahl_halb": 0.5, "pfahl_freund": 1.7, "pfahl_weit": 9, "totem_zeit": 420, "totem_takt": 60, "totem_gross": 1.4, "totem_heilt": 1,
+    "pfahl_selbst": 150, "pfahl_halb": 0.5, "pfahl_freund": 1.7, "pfahl_weit": 9, "totem_zeit": 420, "totem_takt": 60, "totem_gross": 1.4, "totem_heilt": 1,
     "arm_weit_voll": 9, "arm_kraft": 2.5, "kegel_dauer": 200, "kegel_kurz": 34, "haufen_lockt": 7, "haufen_dauer": 150, "haufen_radius": 2.6, "haufen_schaden": 3, "haufen_pause": 200, "buh_betaeubt": 90,
     "pfahl_radius": 3.0, "pfahl_ruhe": 60, "pfahl_pause": 70,
     "donner_schaden": 3, "donner_betaeubt": 42, "donner_ruhe": 150, "hart_pfahl": 0.5, "hart_ruhe": 1.9, "donner_gross": 1.6, "herz_schaden": 2, "herz_vorrat": 6, "herz_nach": 240, "mut_schaden": 2, "mut_gross": 1.5, "mut_dauer": 240, "mut_kraft": 1.3, "mut_tempo": 1.12,
@@ -27,7 +27,8 @@
     "laden": 45, "laden_hammer": 58, "laden_tempo": 0.6,
     "kraft_radius": 2.4, "kraft_schaden": 6, "klinge_radius": 3.1, "klinge_schaden": 9,
     "beben_radius": 3.2, "beben_schaden": 8, "beben_betaeubt": 80, "stich_weite": 5.0, "stich_schaden": 9,
-    "_schild": "Schutz: Umkreis, in dem Freunde mitgeschützt sind",
+    "_schild": "Schutz: Umkreis, in dem Freunde mitgeschützt sind. haelt: so viel Schaden schluckt er auf Schwer, dann zerplatzt er und kommt nach aus Takten wieder. knall: Schaden und Umkreis der Druckwelle. serie: so viel stärker wird Finns Pfeil je Treffer in Folge, höchstens fünfmal. muerbe: wen Pimm einfriert, der nimmt so viel mehr Schaden",
+    "schild_haelt": 12, "schild_aus": 300, "schild_knall": 10, "schild_weit": 3.8, "serie_mehr": 0.05, "muerbe_mehr": 1.25,
     "schild_tempo": 0.7, "schild_fenster": 18, "schild_betaeubt": 45, "schild_schutz": 2.0, "waechter_schutz": 3.4,
     "stoss_pause": 45, "stoss_betaeubt": 60, "stoss_schaden": 3,
     "rennen": 1.4, "sprung_pause": 45,

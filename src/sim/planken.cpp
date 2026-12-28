@@ -176,7 +176,8 @@ bool Welt::plSpiel() {
     const float ziel = float(spiel.runde) * PL_RUNDE;
     int da = 0, fehlt = 0;
     for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[i].aktiv) plO(i).x > ziel - .1f && !s.faellt[size_t(i)] && sp[i].y < .05f ? da++ : fehlt++;
+        if (sp[i].aktiv)  // wer schon auf der nächsten Strecke ist, war längst da, auch wenn er dort gerade ins Wasser plumpst
+            plO(i).x > ziel + PL_UFER || (plO(i).x > ziel - .1f && !s.faellt[size_t(i)] && sp[i].y < .05f) ? da++ : fehlt++;
     if (da && fehlt && da + fehlt > 1)  // wer sich gar nicht rührt, hält die anderen nicht auf
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && !s.faellt[size_t(i)] && plO(i).x < ziel - .1f && s.still[size_t(i)] > 9 * TAKT) s.nass[size_t(i)] = 99, plPlatsch(i);

@@ -155,6 +155,11 @@ void Welt::schuebeAus(std::vector<Art> wer, std::vector<Art> grosse, int nr, boo
             if (!s.wer.empty() || !s.grosse.empty()) neue.push_back(s);
         }
     }
+    if (arenaDa())  // im Wellenmodus kommt jeder Schub von woanders, ab Welle 3 oft von zwei Seiten zugleich
+        for (size_t k = 1; k < neue.size(); k++) {
+            neue[k].seite = seiteWaehlen(neue[k - 1].seite);
+            neue[k].seite2 = zwei && neue[k].wer.size() > 3 && (k % 2 || k + 1 == neue.size()) ? seiteWaehlen(neue[k].seite) : -1;
+        }
     if (!schuebe.empty()) neue[0].nach = int(8 * TAKT * ruhig);
     schuebe.insert(schuebe.end(), neue.begin(), neue.end());
 }
@@ -166,13 +171,19 @@ void Welt::schuebePlanen() {
     if (!allein && plan.kampf[size_t(kampf)].parade > welle) bis = std::min(bis, plan.kampf[size_t(kampf)].parade);
     for (int n = welle; n < bis; n++) {
         std::vector<Art> wer = schar(n, hart() && !allein && plan.nummer < "7" ? STURMFLUT : 1);
-        for (int k = arena ? arenaWelle() < 3 ? 2 : 3 : 0; k > 0; k--) {  // im Wellenmodus ist jede Welle so lang wie drei bis vier Scharen
+        for (int k = arena ? arenaWelle() < 3 ? 5 : arenaWelle() < 10 ? 8 : 6 : 0; k > 0; k--) {  // im Wellenmodus ist jede Welle so lang wie sechs bis neun Scharen. Ab 11 sind die Scharen selbst schon groß
             const auto mehr = schar(n, .8f);
             wer.insert(wer.end(), mehr.begin(), mehr.end());
         }
         if (arena && arenaWelle() > 9) {  // wer so weit ist, räumt dichte Scharen schnell weg, zu mehreren erst recht
             const auto mehr = schar(n, .3f + .25f * float(mitspieler() - 1) + .15f * float(int(stufe)));
             wer.insert(wer.end(), mehr.begin(), mehr.end());
+        }
+        for (size_t mal = !arena || wer.size() < 14 ? 1 : wer.size() < 24 ? 2 : 3; mal > 1; mal--) {  // mehrere Drehbücher hintereinander: länger statt nur dichter. Die Großen kommen im letzten
+            const std::vector<Art> vorn(wer.begin(), wer.begin() + long(wer.size() * 4 / (4 * mal + 1)));
+            wer.erase(wer.begin(), wer.begin() + long(vorn.size()));
+            std::vector<Art> grosse;
+            grosse.swap(starke), schuebeAus(vorn, {}, n, false), grosse.swap(starke);
         }
         schuebeAus(wer, starke, n, n == welle && !arena);
     }

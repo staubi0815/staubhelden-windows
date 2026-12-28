@@ -415,7 +415,7 @@ static void sammler(int r) {
                     q.weg = norm(d.pos - p.pos) * (nah > 3 ? .5f : .3f), q.angriff = x.takt % 20 < 4;
                 if (Eingabe t; x.teichWeg(0, d.pos, t)) q = t;  // von Blatt zu Blatt hinüber
                 for (auto& b : x.dinge)  // ein Krug steht im Weg: zerschlagen, wie es jeder tun würde
-                    if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.35f &&
+                    if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.5f &&
                         laenge(q.weg) > .3f && punkt(norm(q.weg), norm(b.pos - p.pos)) > .5f)
                         q.weg = norm(b.pos - p.pos) * .4f, q.angriff = x.takt % 12 < 4;
                 e[0] = q;
