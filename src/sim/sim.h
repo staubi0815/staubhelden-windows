@@ -1706,7 +1706,7 @@ struct Froschmaul {
     int rutscht = 0;  // so oft ist die Zunge am Brummer abgerutscht, weil keiner half. Dann wird er müde
 };
 // 8-2, nebel.cpp
-constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 1.6f;  // NB_NIMMT: so nah an der Laterne wirkt Y
+constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 2.1f;  // NB_NIMMT: so nah an der Laterne wirkt Y
 struct Gabel {  // drei Gassen von a bis b, z ist ihre Mitte
     float a = 0, b = 0;
     std::array<float, 3> z{};
@@ -2125,7 +2125,7 @@ struct Granit {
 };
 // 8-5, grossmaul.cpp und zaehne.cpp
 enum { GM_ZU, GM_AUF, GM_KLEMMT, GM_GURGELT };
-constexpr float GM_LANG = 26, GM_QUER = 17, GM_GREIFT = 2.1f, GM_NIMMT = 1.6f, ZP_LANG = 22, ZP_QUER = 13, ZP_GREIFT = 1.9f, ZP_ZIEHT = 3.4f;
+constexpr float GM_LANG = 26, GM_QUER = 17, GM_GREIFT = 2.5f, GM_NIMMT = 1.6f, ZP_LANG = 22, ZP_QUER = 13, ZP_GREIFT = 1.9f, ZP_ZIEHT = 3.4f;
 constexpr int ZP_ZAEHNE = 10;
 struct GmBalken {
     V2 pos;
@@ -3776,6 +3776,12 @@ struct Welt {
     Wertung wertung;       // nur bei Minispielen aus dem Menü
     bool frist() const;    // es läuft eine feste Zeit
     int rundeNr() const { return spiel.runde + wertung.dran; }
+    bool zpAnTuba(V2 p) const { return laenge(p - zpTuba()) < ZP_ZIEHT || laenge(p - zpTuba() + V2{1.6f, 0}) < ZP_ZIEHT - .3f; }  // der ganze gelbe Kreis gilt
+    bool mitMensch() const {  // spielt ein Mensch gerade wirklich mit? Dann lassen ihm die Computerfreunde etwas übrig
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[size_t(i)].aktiv && !sp[size_t(i)].computer && sp[size_t(i)].z != SZ::Blase && spieltMit(i)) return true;
+        return false;
+    }
     bool amZiel() const;                                  // Spiel auf Zeit: Alles ist geschafft, es wird nur noch gejubelt
     int wert() const { return wertung.regel.art == WA::Zeit ? spielTakte + wertung.strafe * TAKT : wertung.punkte; }  // danach gibt es Sterne
     bool letzteRunde(int n);

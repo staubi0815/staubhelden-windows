@@ -151,7 +151,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (antwortMensch(w, i)) antworte(i, e.art == EA::SxRichtig, 'Y', e.art == EA::SxRichtig ? "Richtig!" : std::string(TextFormat(wer == 1 ? "%d von %d stimmt" : "%d von %d stimmen", wer, int(e.nach.z))), w.sp[size_t(i)].pos);
             break;
         }
-        case EA::BuBricht: alle("Krach! Die Platte ist durch!"); break;
+        case EA::BuBricht: antwortDa.fill(false), alle("Krach! Die Platte ist durch!"); break;
         case EA::BuStampft:
             if (e.nach.z < .5f) nein('A', "Erst noch Edelsteine sammeln!");
             else if (e.nach.z < 1.5f && w.spielerzahl() > 1) ja('A', "Jetzt noch ein Freund!");
@@ -248,7 +248,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::GrKichert: ja('Y', "Hihihi! Weiter kitzeln!"); break;
         case EA::GrDrueber: ja('B', "Drüber!"); break;
         case EA::GrStolpert: nein('B', "Nicht gesprungen!"); break;
-        case EA::DnHaelt: alle("Gehalten!", 1.5f); break;
+        case EA::DnHaelt: alle(e.nach.z > 0 ? "Fast alle stehen noch. Das gilt!" : "Gehalten!", 1.5f); break;
         case EA::DnWeiter: antworte(-1, false, 'S', e.nach.x > 0 ? "Ein Haus ist gerutscht. Noch einmal!" : "Lauft dorthin, wo es hochgeht!", e.pos, 1.5f); break;
         case EA::GmKlemmt: e.wert >= 0 ? ja('Y', "Festhalten!") : alle("Das Maul klemmt: draufhauen!"); break;
         case EA::GmFrueh: nein('Y', "Zu früh! Erst wenn er Haaa macht"); break;

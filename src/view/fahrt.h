@@ -145,7 +145,7 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e) {
     const V2 mit = w.karren.pos + V2{2.5f, 0};
     switch (e.art) {
         case EA::SpielRunde:
-            if (e.wert > 1) melden(int(e.wert) < w.teile() ? int(e.wert) % 2 ? "Immer weiter bergab!" : "Es wird noch steiler!" : "Ein Rad ist ab! Haltet dagegen!", GELB, 170);
+            if (e.wert > 1) melden(int(e.wert) < w.teile() ? int(e.wert) % 2 ? "Immer weiter bergab!" : "Es wird noch steiler!" : (w.spielerzahl() > 1 ? "Ein Rad ist ab! Er zieht nach unten: Lenkt nach oben!" : "Ein Rad ist ab! Er zieht nach unten: Lenk nach oben!"), GELB, 170);
             if (int(e.wert) == w.teile()) ringsum(FA::Funke, w.karren.pos, .6f, 12, .5f, 34, {190, 134, 84, 255}, .12f, .14f);
             return true;
         case EA::KarrenHuepft:

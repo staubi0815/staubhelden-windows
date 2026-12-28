@@ -482,7 +482,7 @@ static bool pyEreignis(const Welt& w, const Ereignis& e) {
         case EA::KurbelDreht: plus(FA::Ring, o, .1f, 1.6f, 16, SPF[i]), sagtEinmal("Rassel, rassel!", o, STEINSAND); return true;
         case EA::KeWelle: ringsum(FA::Staub, o + V2{5, 0}, .2f, 16, .8f, 30, STEINSAND, .1f, .04f); return true;
         case EA::KeRollt: ringsum(FA::Staub, o, .1f, 6, .45f, 20, STEINSAND, .05f, .02f); return true;
-        case EA::KeTrifft: ringsum(FA::Stern, o, 1, e.nach.x > .5f ? 11 : 6, .38f, 30, SPF[i], .08f, .08f), ringsum(FA::Staub, o, .8f, 6, .5f, 28, BINDE, .08f, .05f), wackel = std::max(wackel, e.nach.x > .5f ? .16f : .06f); return true;
+        case EA::KeTrifft: sagtEinmal(HN[int(w.sp[size_t(i)].held)], o, SPF[i]), ringsum(FA::Stern, o, 1, e.nach.x > .5f ? 11 : 6, .38f, 30, SPF[i], .08f, .08f), ringsum(FA::Staub, o, .8f, 6, .5f, 28, BINDE, .08f, .05f), wackel = std::max(wackel, e.nach.x > .5f ? .16f : .06f); return true;
         case EA::KeWackelt: plus(FA::Ring, o, .1f, 2, 18, GOLDGELB), sagtEinmal("Noch eine!", o, GOLDGELB); return true;
         case EA::KeAlle:
             for (int k = -2; k < 3; k++) ringsum(FA::Stern, o + V2{0, k * 2.4f}, 1, 6, .42f, 40, GOLDGELB, .07f, .12f);

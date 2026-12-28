@@ -53,7 +53,7 @@ bool Welt::zpHeld(int i, const Eingabe& e) {  // Y halten: schrubben oder ziehen
     if (!(e.sprung || e.hilf) || p.z != SZ::Frei || p.y > .3f || s.fertig || blaseBei(i) >= 0) return false;
     V2 zu;
     if (zpTubaRunde()) {
-        if (laenge(p.pos - zpTuba()) > ZP_ZIEHT || s.welle) return false;
+        if (!zpAnTuba(p.pos) || s.welle) return false;
         s.zieht[size_t(i)] = true;
         zu = zpTuba() + V2{-1.5f - .35f * float(i % 2), (float(i) - 1.5f) * 1.25f};
     } else {

@@ -119,6 +119,16 @@ static bool buZeile(const Welt& w) {
         for (auto& r : s.reihen)
             for (auto& f : r) oben += f.gem;
     const bool stampft = std::any_of(s.wer.begin(), s.wer.end(), [](auto& b) { return b.stampft > 0; });
+    for (int i = 0; i < MAX_SPIELER; i++) {  // oben aus dem Bild gerutscht: ein Pfeil in seiner Farbe zeigt, wo er steckt
+        const auto& p = w.sp[size_t(i)];
+        if (!p.aktiv || p.computer || !viewArt[i] || s.fertig) continue;
+        const Vector2 m = bildOrt({p.pos.x, w.buHoch(s.wer[size_t(i)].y) + .6f, p.pos.z}, kam);
+        if (m.y > 60) continue;
+        const float y = 66 + 5 * sinf(w.takt * .2f);
+        DrawTriangle({m.x, y - 4}, {m.x - 26, y + 34}, {m.x + 26, y + 34}, {40, 30, 62, 255});
+        DrawTriangle({m.x, y + 4}, {m.x - 18, y + 30}, {m.x + 18, y + 30}, SPF[i]);
+        viewText(HN[int(p.held)], m.x, y + 38, 26, SPF[i], 1);
+    }
     viewText(s.fertig                  ? "Unten angekommen!"
              : w.wellenPause > 0       ? "Buddelschacht"
              : s.schluss               ? "Hinein in die Schatzkammer!"

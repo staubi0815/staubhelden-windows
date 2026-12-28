@@ -2584,8 +2584,11 @@ void viewEreignisse(const Welt& w) {
                 if (e.art == EA::PerfekterBlock) plus(FA::Ring, e.pos, .7f, 1.5f, 16, {190, 230, 255, 255});
                 break;
             case EA::Schmerz:
-                wackel = .5f;
+                wackel = std::max(wackel, e.wert >= 4 ? .8f : .5f);
                 plus(FA::Staub, e.pos, .7f, 1.1f, 18, {255, 190, 180, 255});
+                plus(FA::Ring, e.pos, .9f, 1.2f + .15f * std::min(e.wert, 6.f), 18, {255, 90, 70, 255});
+                if (const V2 d = e.nach - e.pos; laenge(d) > .4f)  // ein roter Schweif zeigt, woher der Treffer kam
+                    for (int i = 0; i < 6; i++) plus(FA::Funke, e.pos + norm(d) * (std::min(laenge(d), 3.2f) * float(i + 1) / 6), .9f, .75f - .07f * float(i), 34 - 3 * i, {255, 96, 70, 255});
                 break;
             case EA::Heilung:
                 plus(FA::Funke, e.pos, 1.4f, .5f, 36, {130, 255, 150, 255}, {0, .03f, 0});

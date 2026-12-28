@@ -396,13 +396,17 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     if (zufall.f(0, 1) < s - e) e++;
     if ((hart() || zielArt() == ZM::Voll) && p.leben == p.maxLeben) e = std::min(e, p.leben - 1);  // volle Herzen halten immer einen Treffer aus
     if (plan.arena) e = std::min(e, std::max(2, int(float(p.maxLeben) * (hart() ? .7f : .45f))));  // auch in Welle 30 wirft kein einziger Treffer um
+    if (zielArt() == ZM::Voll && !hart()) {  // ein Boss nimmt nie fast alle Herzen auf einmal: sonst weiß niemand, was da war
+        constexpr std::array TEIL{.25f, .34f, .5f};
+        e = std::min(e, std::max(2, int(std::lround(float(p.maxLeben) * TEIL[size_t(stufe)]))));
+    }
     if (e && !p.computer) schummel.treffer++;
     if (schummel.heil) e = 0;
     p.leben -= e;
     p.verloren += e;
     p.schutz = 60;
     p.schub = p.schub - d * (p.kraft == Kr::Riese ? 1.5f : 5.f) * (erwacht(i) ? VOLL_STEHT : 1.f);
-    if (e) melde(EA::Schmerz, p.pos, float(e));
+    if (e) melde(EA::Schmerz, p.pos, float(e), El::Kein, von);
     dornen(i, angreifer);
     if (p.leben <= 0 && kann(i, Kann::Goldherz) && !p.goldWeg) {  // einmal je Welle steht er einfach wieder auf
         p.goldWeg = true, p.leben = std::max(2, p.maxLeben / 3), p.schutz = 150;

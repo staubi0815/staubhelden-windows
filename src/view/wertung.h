@@ -102,18 +102,25 @@ static void kristallBoden(const Welt& w) {  // leuchtender Fleck darunter, damit
     }
 }
 static std::vector<JuZahl> wertZahlen;
+static float wertHoch(const Welt& w, V2 o) {  // im Schacht steht die Zahl neben dem, den es betrifft
+    if (w.spiel.art != SA::Buddeln) return 0;
+    float nah = 3, h = 0;
+    for (size_t i = 0; i < 4; i++)
+        if (w.sp[i].aktiv && std::fabs(w.sp[i].pos.x - o.x) < nah) nah = std::fabs(w.sp[i].pos.x - o.x), h = w.buHoch(w.buddel.wer[i].y);
+    return h;
+}
 static bool wertEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::WertPunkt: {
             const int wer = int(e.nach.z);
             for (auto& z : wertZahlen)  // gleiche Stelle, gleicher Augenblick: zusammenzählen
                 if (w.takt - z.start < 8 && laenge(z.o - e.pos) < 1.2f) if (z.n > 0) return z.n += int(e.wert), true;
-            if (wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.f, int(e.wert), w.takt, wer >= 0 && wer < 4 ? wer : -1});
+            if (wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.f + wertHoch(w, e.pos), int(e.wert), w.takt, wer >= 0 && wer < 4 ? wer : -1});
             if (e.nach.x > 0) plus(FA::Ring, e.pos, .3f, 2.2f, 16, KRISTALL_LILA), ringsum(FA::Stern, e.pos, .7f, e.wert > 1 ? 10 : 5, .5f, 24, e.wert > 1 ? KRISTALL_GOLD : Color{226, 200, 255, 255}, .06f, .06f);
             return true;
         }
         case EA::WertFehler:
-            if (e.wert > 0 && wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.9f + (w.spiel.art == SA::Kugel ? w.skHoehe(e.pos - w.steinkugel.pos) : 0.f), -int(e.wert), w.takt, -1});
+            if (e.wert > 0 && wertZahlen.size() < 14) wertZahlen.push_back({e.pos, 1.9f + wertHoch(w, e.pos) + (w.spiel.art == SA::Kugel ? w.skHoehe(e.pos - w.steinkugel.pos) : 0.f), -int(e.wert), w.takt, -1});
             return true;
         case EA::WertLos: {
             if (w.bossKampf()) return true;  // beim Boss zählt der Boss, die Uhr sieht man auch so

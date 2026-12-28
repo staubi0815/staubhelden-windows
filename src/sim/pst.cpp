@@ -150,6 +150,11 @@ bool Welt::psHeld(int i, const Eingabe& e) {
         const float ganz = s.heim[n] ? HEIM : PUSTET, u = 1 - float(--s.weg[n]) / ganz;
         p.pos.x = m.x + s.von[n] + (s.nach[n] - s.von[n]) * u * (2 - u);
         p.y = s.heim[n] ? 5 * u * (1 - u) : 0;
+        if (s.heim[n]) {  // jeder landet auf seiner Bahn, sonst stehen sie aufeinander
+            int nr = 0;
+            for (int k = 0; k < i; k++) nr += sp[size_t(k)].aktiv;
+            p.pos.z += (m.z + (float(nr) - float(spielerzahl() - 1) / 2) * 2.4f - .5f - p.pos.z) * .12f;
+        }
         p.blick = {1, 0};
         s.ruht[n] = 0;
         if (!s.weg[n]) p.y = 0, s.heim[n] = false;
