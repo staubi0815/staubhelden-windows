@@ -178,7 +178,6 @@ void takt(const Welt& w) {
             case EA::BuddlerWarnt: rings(e.pos, 3.5f, .2f, .05f, 16); break;
             case EA::PlPlatsch: nur(e.wert, .4f, .2f, 14); break;
             case EA::PlMuschel: nur(e.wert, 0, .2f, 4); break;
-            case EA::PlFischTrifft: nur(e.wert, .3f, .25f, 9); break;
             case EA::FlRumst: alle(.45f, .2f, 16); break;
             case EA::FlSinkt: alle(.4f, .1f, 26); break;
             case EA::FlWelle: alle(.3f, .2f, 40); break;

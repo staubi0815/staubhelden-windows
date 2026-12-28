@@ -15,11 +15,9 @@ static void seilStueck(Vector3 a, Vector3 b, SigTon t) {
     sigAn(s, t);
 }
 static bool leuchterDa(const Welt& w) { return riDa(w) && w.zielArt() == ZM::Voll && w.boss.z != BZ::Befreit; }
-static void kerzenRegen(const Welt& w);
 static void leuchterBild(const Welt& w) {
     if (!leuchterDa(w)) return;
     const float T = float(w.takt);
-    kerzenRegen(w);
     for (int k = 0; k < int(w.ritter.leuchter.size()); k++) {
         const auto& q = w.ritter.leuchter[size_t(k)];
         const bool haengt = q.z == LZ_HAENGT, reif = haengt && w.aufgabe() == ZS::Leuchter && w.leuchterReif(k);
@@ -55,30 +53,29 @@ static void leuchterBild(const Welt& w) {
         }
     }
 }
-static void kerzenRegen(const Welt& w) {  // die Kerzen, die beim Aufstampfen herunterfallen
-    if (!leuchterDa(w) || w.boss.z != BZ::Angriff) return;
-    for (auto& q : w.gf)
-        if (q.lebt && q.form == GF::Kreis && q.von == w.boss.teil[0] && q.t < q.ansage && laenge(q.pos - w.ge[size_t(q.von)].pos) > .4f) {
-            const float f = float(q.t) / float(q.ansage), y = 9 * (1 - f * f) + .1f;
-            stelle(T_LEUCHTERKERZE, q.pos, y, float(q.t) * .1f, .3f, .5f * sinf(float(q.t) * .2f));
-            flammeBild(q.pos, y + 1.1f, .45f, float(w.takt), 1);
-        }
-}
 static void leuchterBoden(const Welt& w) {  // hier kracht es herunter
     if (!leuchterDa(w)) return;
     const float T = float(w.takt);
+    const auto& g = w.ge[size_t(w.boss.teil[0])];
+    const int dran = w.leuchterNah(w.boss.z == BZ::Angriff && w.boss.angriff == 4 ? g.nach : g.pos);  // nur um diesen geht es gerade
     for (int k = 0; k < int(w.ritter.leuchter.size()); k++) {
         const auto& q = w.ritter.leuchter[size_t(k)];
         kreis(q.ort, .045f, 1.7f, {40, 30, 62, 90}, .5f, .5f);
         if (q.z == LZ_FAELLT) kreis(q.ort, .06f, 2.9f, SIG_ROT, .12f, .25f);
-        if (q.z != LZ_HAENGT || w.aufgabe() != ZS::Leuchter) continue;
+        if (q.z != LZ_HAENGT || w.aufgabe() != ZS::Leuchter || k != dran) continue;
         const bool reif = w.leuchterReif(k);
+        if (reif) zielWinkel(q.haken, q.ort, T);  // vom Seil zum Leuchter: Die zwei gehören zusammen
         for (int n = 0; n < 12; n++) {  // gestrichelter Kreis: hier soll er hin. Steht er drin, dreht er sich
             const float a = (float(n) + (reif ? T * .04f : 0)) * PI / 6, b = a + PI / 10;
             auto e = [](float x) { return V2{sinf(x), cosf(x)}; };
             viereck(q.ort + e(a) * 2.7f, q.ort + e(a) * 2.95f, q.ort + e(b) * 2.95f, q.ort + e(b) * 2.7f, .055f, sigHell(SIG_GELB, reif ? .95f : .5f));
         }
     }
+}
+static void leuchterKamera(const Welt& w, V2& ziel, float& weit) {  // Seile und Leuchter bleiben im Bild
+    if (!leuchterDa(w) || w.aufgabe() != ZS::Leuchter) return;
+    const V2 m = w.feldMitte();
+    ziel.z = std::min(ziel.z, m.z - w.feldHalb().z + 8.6f), weit = std::max(weit, 36.f);
 }
 struct Schildflug {  // sein Schild saust davon
     V2 p;
