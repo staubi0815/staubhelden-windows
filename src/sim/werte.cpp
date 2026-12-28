@@ -20,7 +20,7 @@ Werte Werte::lade(const std::string& text) {
             if (b.contains("wucht"))
                 for (size_t s = 0; s < STUFEN; s++) w.boss[i].wucht[s] = b["wucht"].at(s);
             w.boss[i].gruppe = b.value("gruppe", 1.f);
-            w.boss[i].zaeh = b.value("zaeh", 1.f), w.boss[i].zaehGruppe = b.value("zaehGruppe", 0.f);
+            w.boss[i].zaeh = b.value("zaeh", 1.f), w.boss[i].zaehGruppe = b.value("zaehGruppe", 0.f), w.boss[i].eile = b.value("eile", 0.f);
             w.boss[i].lebenZiel = b.value("leben_ziel", 0);
             if (w.boss[i].leben <= 0) throw std::runtime_error("Leben muss größer als 0 sein");
         }

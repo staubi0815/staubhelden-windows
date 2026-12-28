@@ -86,7 +86,7 @@ static void gbFracht(const Welt& w) {
             const bool haelt = z.offen || z.wurm || w.frHaelt(int(k), j) >= 0;
             gbSchienen(o + ast * .5f, o + ast * 3.9f);
             stelle(T_GB_HEU, o + ast * 4.6f, 0, float(j) * 2.1f, f.z == FR_LIEGT && f.weiche == j ? 1.3f + .1f * sinf(T * .5f) * std::max(0.f, 1 - f.t / 20.f) : 1.25f);
-            gbWeiche(o, haelt ? V2{1, 0} : ast, haelt ? GBGRUEN : GBROT, 0);
+            gbWeiche(o, haelt ? V2{1, 0} : ast, haelt ? GBGRUEN : f.z == FR_ROLLT && f.weiche == j ? GBGELB : GBSTEIN, 0);
             gbHebel(w.frHebel(int(k), j), haelt ? -.6f : .5f, haelt ? GBGRUEN : WHITE);
         }
         const V2 o = z.offen ? q.griff[1] : w.frOrt(int(k));
@@ -218,7 +218,7 @@ static void gbBoden(const Welt& w) {
         if (f.z == FR_STEHT && f.wer < 0) kreis(w.frOrt(k), .05f, 1.5f + .08f * sinf(T * .1f), GOLDGELB, .1f, .1f);
         for (int j = 0; j < FR_WEICHEN; j++) {
             const bool haelt = w.frHaelt(k, j) >= 0, dran = f.z == FR_ROLLT && f.weiche == j;
-            kreis(w.frHebel(k, j), .05f, 1.0f + (dran ? .14f * sinf(T * .3f) : 0), haelt ? GBGRUEN : dran ? GBROT : GBGELB, dran ? .16f : .08f, haelt ? .22f : dran ? .2f : .06f);
+            kreis(w.frHebel(k, j), .05f, 1.0f + (dran ? .14f * sinf(T * .3f) : 0), haelt ? GBGRUEN : dran ? GOLDGELB : Color{200, 196, 224, 255}, dran ? .16f : .08f, haelt ? .22f : dran ? .2f : .06f);
         }
     }
     for (auto& g : w.ge) {
@@ -330,7 +330,7 @@ static void gbZeichen(const Welt& w) {
                 continue;
             }
             if (f.z == FR_ROLLT && f.weiche < FR_WEICHEN && w.frHaelt(fk, f.weiche) < 0 && fabsf(p.pos.x - w.plan.zwei[size_t(fk)].griff[0].x - 12) < 20) {
-                viewText("Zur roten Weiche!", o.x, o.y + hops, 28, GBROT, 1);
+                viewText("Zur gelben Weiche!", o.x, o.y + hops, 28, GBGELB, 1);
                 continue;
             }
         }

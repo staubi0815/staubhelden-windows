@@ -367,9 +367,9 @@ void Welt::scharRein() {
     if (arenaDa()) return;  // dort hat er sein eigenes Gefolge
     int da = 0;
     for (auto& g : ge) da += g.lebt && int(g.art) < ARTEN;
-    if (da > spielerzahl() / 2 || --boss.panzer.schar > 0) return;
+    if (da > int(float(spielerzahl() / 2) * zielEile()) || --boss.panzer.schar > 0) return;
     boss.panzer.schar = 9 * TAKT;
-    const int n = spielerzahl() + std::max(0, int(stufe) - 1);
+    const int n = std::min(9, int(float(spielerzahl() + std::max(0, int(stufe) - 1)) * zielEile() + .5f));
     const V2 m = feldMitte(), h = feldHalb();
     const float seite = zufall.n() % 2 ? 1.f : -1.f, z = zufall.f(-.2f, .6f) * h.z;
     for (int k = 0; k < n; k++)
@@ -386,6 +386,7 @@ int Welt::zielGruppe() const {  // so viele spielen außer dem ersten wirklich m
     for (int i = 0; i < MAX_SPIELER; i++) n += dabei(i);
     return std::max(0, n - 1);
 }
+float Welt::zielEile() const { return zielArt() == ZM::Voll && stufe >= Stufe::Schwer ? 1 + bossWerte().eile * float(zielGruppe()) : 1; }
 float Welt::zielLeben() const { return zielLeben(zielGruppe()); }
 float Welt::zielLeben(int gruppe) const {  // Gruppen räumen im K.O. zusammen ab, also hält er bei ihnen mehr aus
     constexpr std::array JE{0.f, .16f, .18f, .35f};

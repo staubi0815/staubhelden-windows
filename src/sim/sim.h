@@ -1419,6 +1419,7 @@ struct BossWerte {
     float gruppe = 1;                             // so stark wächst der Schaden mit jedem weiteren Helden, mal so viel wie sonst
     float zaeh = 1;                               // Boss mit Ziel: im Abenteuer so viel mal mehr Leben als in der Arena
     float zaehGruppe = 0;                            // und je weiterem Helden noch um so viel mehr
+    float eile = 0;                               // auf Schwer und Hardcore je weiterem Helden: kürzere Pausen und mehr Gefolge
     int lebenZiel = 0;                            // so viel Leben hat er im Abenteuer, wenn es in der Arena anders ist. 0: überall gleich
 };
 struct BossRegeln {                            // gelten für alle, Zeiten in Ticks, Gruppen nach Schwierigkeit
@@ -2357,6 +2358,7 @@ struct Spieler {
     int wut = 0, licht = 0;  // Wächterin: gehaltene Schläge. Licht: Treffer bis zur Heilung
     uint64_t gestossen = 0;
     float rettung = 0;                        // in der Blase: 0 … 1, bis sie platzt
+    int blasen = 0;                           // so oft steckte er in diesem Kampf schon in einer
     int hilfe = 0, retter = -1, rettet = -1;  // hilfe: gerade hält jemand Y. rettet: wen dieser Held befreit
     int oeffnet = -1;                         // Truhe, die dieser Held gerade öffnet
     bool tippt = false;                       // hat Y erst am geladenen Katapult gedrückt, nicht schon beim Laden
@@ -3954,6 +3956,8 @@ struct Welt {
     int totemNah(int i) const;         // sein Totem, das ein Trommelschlag erreicht, -1 = keins
     float totemRadius(const Pfahl& q) const { return pfahlRadius(q.besitzer) * (q.riese ? w.k.totem_gross * (kann(q.besitzer, Kann::Weiter) ? 1.25f : 1.f) : 1.f); }
     float rettzeit(int i) const;  // Ticks, bis dieser Held allein eine Blase öffnet
+    float zielEile() const;       // 1: wie immer, größer: der Boss drängt eine Gruppe
+    float blaseDick(int i) const;  // Schwer und Hardcore: Mit jedem Mal im selben Kampf wird sie dicker, 1: wie immer
     int rettbar(int i) const { return sp[i].z == SZ::Blase ? -1 : blaseBei(i); }  // Blase in Reichweite, sonst -1
     bool ruhig() const { return gegnerzahl() == 0; }
     // Die Waffe nimmt man aus der Rüstkammer mit, im Level steht sie fest. Tamo wechselt seine Totems jederzeit, im Dorf probiert jeder alles aus,

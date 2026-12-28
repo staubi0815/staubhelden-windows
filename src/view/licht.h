@@ -127,7 +127,7 @@ static void lichtBoden(const Welt& w) {
     const float T = w.takt;
     if (l.taut || l.fertig || l.aus) return;
     if (l.pusten) return kreis(l.ort, .06f, LI_PUST, GOLDGELB, .1f, .06f);
-    if (l.z == LZ::Boden) kreis(l.ort, .05f, 1.3f, FEUERROT, .16f + .08f * sinf(T * .3f), .4f);
+    if (l.z == LZ::Boden) kreis(l.ort, .05f, 1.3f, GOLDGELB, .16f + .08f * sinf(T * .3f), .4f);  // aufheben, also Gelb
     if (l.z == LZ::Schale) kreis(l.ort, .05f, 1.9f + .1f * sinf(T * .1f), GOLDGELB, .12f, .2f);
     if (l.wz == WZ::Ruhe || l.z == LZ::Schale) return;
     const float an = l.wz == WZ::Ansage ? std::min(1.f, l.wt / 12.f) : 1;

@@ -221,6 +221,7 @@ static void hinPfeil(V2 p, float hoch, Color c, float takt) {  // hüpfender Pfe
     };
     pf(4, {52, 42, 92, 245}), pf(0, c);
 }
+static int katKann = 0;  // so viele Treffer sitzen schon. Danach stehen keine Sätze mehr im Feld
 static void katapultZeichen(const Welt& w) {
     if (w.kampf < 0 || w.wahlZeit || w.gewonnen || w.wellenPause > 0) return;
     bool feind = false, hilfe = false;
@@ -251,7 +252,7 @@ static void katapultZeichen(const Welt& w) {
         if (d.wer >= 0) {  // golden heißt: jetzt!
             const Vector2 m = oben(d.pos, 2.6f, 30);
             const bool jetzt = imKreis(w, w.katapultZiel(d));
-            if (viewArt[d.wer]) viewText(jetzt ? "Y loslassen!" : "Stick: frei zielen", m.x, m.y, jetzt ? 34.f : 28.f, jetzt ? GOLDGELB : WHITE, 1);
+            if (viewArt[d.wer] && (jetzt || katKann < 2)) viewText(jetzt ? "Y loslassen!" : "Stick: frei zielen", m.x, m.y, jetzt ? 34.f : 28.f, jetzt ? GOLDGELB : WHITE, 1);
             if (d.hilfT > 0) viewText("Riesenstein!", m.x, m.y - 32, 30, {190, 255, 200, 255}, 1);
             else if (hier >= 0) {
                 const Vector2 q = oben(w.sp[hier].pos, 2.4f, 20);
@@ -261,14 +262,22 @@ static void katapultZeichen(const Welt& w) {
         }
         if (d.nr) {
             if (hier >= 0) tastenRing(oben(d.pos, 2.6f, 16), 0, viewArt[hier] == 2, "halten und zielen!", w.takt, false, 0);
-            else if (feind) hinPfeil(d.pos, 2.5f, {150, 236, 130, 255}, w.takt);
+            else if (feind) {  // nur, wenn wirklich jemand frei ist: Wer einen Stein trägt oder selbst zielt, wird sonst weggeschickt
+                bool frei = false;
+                for (int i = 0; i < 4; i++) {
+                    auto& p = w.sp[i];
+                    if (!p.aktiv || !viewArt[i] || p.z != SZ::Frei || p.stein) continue;
+                    frei |= std::none_of(w.dinge.begin(), w.dinge.end(), [&](auto& o) { return o.art == DA::Katapult && &o != &d && (o.wer == i || (o.nr && laenge(o.pos - p.pos) < KAT_R)); });
+                }
+                if (frei) hinPfeil(d.pos, 2.5f, {150, 236, 130, 255}, w.takt);
+            }
             continue;
         }
         // leer: erst der Weg zum Haufen, dann der Weg zurück
         if (traegt >= 0) {
             if (w.dingBei(traegt) != int(k)) hinPfeil(d.pos, 2.5f, c, w.takt);
         } else if (feind) {
-            if (hier >= 0 && haufen) {
+            if (hier >= 0 && haufen && katKann < 2) {
                 const Vector2 m = oben(d.pos, 2.4f, 24);
                 viewText("Leer! Holt einen Stein", m.x, m.y, 28, c, 1);
             }
@@ -305,6 +314,7 @@ static bool katapultEreignis(const Welt& w, const Ereignis& e) {
     switch (e.art) {
         case EA::SpielRunde:
             if (w.spiel.art != SA::Katapult) return false;
+            if (e.wert < 2) katKann = 0;
             if (e.wert > 1)
                 melden(e.wert < 3 ? "Die nächsten sind schneller!" : "Ein Turm auf Rädern! Er braucht drei Treffer",
                        GOLDGELB, 200);
@@ -333,6 +343,7 @@ static bool katapultEreignis(const Welt& w, const Ereignis& e) {
         case EA::SteinTrifft: {
             const bool gross = e.nach.x > 2;
             const int n = int(e.wert);
+            katKann += n > 0;
             wackel = std::max(wackel, gross ? .75f : .3f);
             plus(FA::Ring, o, .07f, e.nach.x * 1.7f, 22, n ? GOLDGELB : STEINWEISS);
             plus(FA::Funke, o, .8f, gross ? 4.f : 2.f, 11, WHITE);

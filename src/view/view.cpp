@@ -4026,6 +4026,8 @@ static void effekte(const Welt* w) {
                 float y = 1.25f + skDeck(*w, i) + tiefeDeck(*w, i) + sinf(w->takt * .06f + i) * .15f;
                 float v = w->sp[i].rettung, zitter = v > 0 ? sinf(w->takt * 1.1f) * .06f * v : 0;
                 steht({w->sp[i].pos.x + zitter, y, w->sp[i].pos.z}, 2.5f + .7f * v, 0, zuv(5), {190, 230, 255, 220});
+                if (w->sp[i].z == SZ::Blase)  // Schwer und Hardcore: Jede weitere Schicht heißt, dass das Wecken länger dauert
+                    for (int n = 1; n <= int((w->blaseDick(i) - 1) * 1.5f + .9f) && n < 6; n++) steht({w->sp[i].pos.x + zitter, y, w->sp[i].pos.z}, 2.5f + .7f * v + .16f * float(n), 0, zuv(5), {150, 196, 255, 200});
                 steht({w->sp[i].pos.x - .4f, y + .45f, w->sp[i].pos.z}, .5f, 0, zuv(6), WHITE);
             }
     if (w)

@@ -510,7 +510,7 @@ void Welt::bossTakt() {
     if (kampf >= 0 && b.z != BZ::Befreit && b.phase && b.zahl >= 2 && !kugelKam && !arenaDa() && plan.kampf[kampf].kraft != Kr::Keine)
         kugelLegen(plan.kampf[kampf].kraft, plan.kampf[kampf].kraftOrt, false);
     auto& g = ge[b.vorn()];
-    const int pause = w.br.pause[int(stufe)] * (zielFest() ? 2 : b.phase ? 3 : 4) / 4, luecke = zielFest() ? 24 : w.br.luecke[int(stufe)];  // am Panzer nützt eine Lücke niemandem
+    const int pause = int(float(w.br.pause[int(stufe)] * (zielFest() ? 2 : b.phase ? 3 : 4) / 4) / zielEile()), luecke = zielFest() ? 24 : w.br.luecke[int(stufe)];  // am Panzer nützt eine Lücke niemandem
     switch (b.z) {
         case BZ::Auftritt:
             if (b.t > 110) bossZustand(BZ::Laeuft, 60);

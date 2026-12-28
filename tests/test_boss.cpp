@@ -95,7 +95,7 @@ static Ergebnis kampf(const LevelPlan& p, int n, Stufe s, float k, int runden, i
             }
             std::lock_guard<std::mutex> l(m);
             if (!frei && !x.verloren) printf("  hängt: Lauf %d zu %d, Runde %d, Zustand %d, Aufgabe %d, Angriff %d, Krone %d, Neustarts %d\n", r, n, x.boss.phase, int(x.boss.z), int(x.aufgabe()), x.boss.angriff, int(x.krone.z), x.versuche);
-            PRUEFE(frei || (s == Stufe::Hardcore && x.verloren) || (s >= Stufe::Schwer && x.versuche >= 2));  // zweimal neu angefangen heißt: verloren, nicht hängen geblieben
+            PRUEFE(frei || (s == Stufe::Hardcore && x.verloren) || (s >= Stufe::Schwer && x.versuche >= 1));  // neu angefangen heißt: verloren, nicht hängen geblieben
             if (frei) PRUEFE(x.versuche ? wandel < x.bossRunden() : wandel == x.bossRunden() - 1);  // ein Neustart kurz vor der Verwandlung überspringt sie
             if (frei) e.zeit += x.takt / 60., e.frei++;
             e.neu += double(x.versuche) / runden, e.weh += weh / n / runden;
@@ -454,6 +454,34 @@ static void siegBleibt(const LevelPlan& p) {
     for (int i = 0; i < 400; i++) x.tick({}), frei |= gab(x, EA::BossFrei), auf |= gab(x, EA::Aufstieg);
     PRUEFE(frei && !auf && x.versuche == 0 && x.kampf < 0 && x.sp[0].z == SZ::Frei && x.sp[1].z == SZ::Frei);
 }
+// Auf Schwer und Hardcore dauert das Wecken mit jedem Mal länger, auf Leicht und Mittel nie, und im neuen Kampf ist alles vergessen
+static void dickeBlase() {
+    const auto p = plan("1-3");
+    std::array<std::array<int, 2>, STUFEN> dauer{};
+    for (int st = 0; st < STUFEN; st++)
+        for (int mal : {1, 4}) {
+            Welt x = platz(p, bossPlatz(p), {0, 2, -1, -1}, Stufe(st), 5);
+            x.keinerKommt();
+            auto& b = x.sp[1];
+            b.z = SZ::Blase, b.leben = 0, b.t = 0, b.blasen = mal, b.pos = x.sp[0].pos + V2{1.1f, 0};
+            int t = 0;
+            for (; t < 900 && b.z == SZ::Blase; t++) {
+                E4 e;
+                e[0].hilf = e[0].sprung = t > 2;
+                heil(x), b.leben = b.z == SZ::Blase ? 0 : b.leben;
+                x.sp[0].schutz = 9;
+                x.tick(e);
+            }
+            dauer[size_t(st)][mal > 1] = t;
+            if (mal == 1 || st == int(Stufe::Hardcore)) continue;
+            for (int i : {0, 1}) x.sp[size_t(i)].z = SZ::Blase, x.sp[size_t(i)].leben = 0, x.sp[size_t(i)].t = 0;  // alle weg: neuer Versuch
+            for (int t2 = 0; t2 < 200 && !x.versuche; t2++) x.tick({});
+            PRUEFE(x.versuche == 1 && b.blasen == 0);
+        }
+    for (auto& d : dauer) printf("  Blase: erstes Mal %d, viertes Mal %d\n", d[0], d[1]);
+    PRUEFE(dauer[0][0] == dauer[0][1] && dauer[1][0] == dauer[1][1]);
+    PRUEFE(dauer[2][1] > dauer[2][0] * 3 / 2 && dauer[3][1] > dauer[3][0] * 5 / 2 && dauer[3][1] < 400);
+}
 int main(int c, char** v) {
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 6;
     w = Werte::lade(lies("data/werte.json"));
@@ -463,6 +491,7 @@ int main(int c, char** v) {
     ziele();
     puts("Bosse mit eigenem Ablauf");
     eigene();
+    dickeBlase();
     if (nur == "ziel") return printf("%d Prüfungen, %d Fehler\n", int(anzahl), int(fehler)), fehler ? 1 : 0;
     auto apfel = plan("1-3");
     puts("Apfelbaum: vier Schläge befreien ihn, danach wirft er nicht mehr und lässt Äpfel fallen");

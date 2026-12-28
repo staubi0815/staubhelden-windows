@@ -86,7 +86,7 @@ static void loeweTier(const Welt& w, int i) {
 static void loeweBoden(const Welt& w, const Gegner& g) {  // Ringe laufen zur Mitte: So weit reicht der Sog
     if (g.z != GZ::Ansage || g.zahl != 3) return;
     const float an = std::min(1.f, g.t / 34.f), T = w.takt;
-    kreis(g.pos, .05f, 5 * (.4f + .6f * an), mitA(an < 1 ? GOLDGELB : ROT, .8f), .13f, .1f + .08f * an);
+    kreis(g.pos, .05f, 5 * (.4f + .6f * an), mitA(an < 1 ? Color{255, 150, 124, 255} : ROT, .8f), .13f, .1f + .08f * an);
     for (int k = 0; k < 3 && an >= 1; k++) {
         const float f = fmodf(T * .017f + k / 3.f, 1.f);
         kreis(g.pos, .055f, 1.4f + 3.5f * (1 - f), mitA(SANDHELL, .75f * std::min(1.f, 3 * f)), .1f, 0);

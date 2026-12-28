@@ -3120,6 +3120,13 @@ static int zielBilder(int nur) {
                         mach("text", w.panzerDa() && w.boss.panzer.seit == 27 * TAKT), mach("nein", w.takt > 400 && seitPrall == 4 && viewAntwort & 2), mach("hilfe", w.boss.panzer.hilfe == 25);
                         continue;
                     }
+                    if (n == 4 && t > 200 && !da.count("blase")) {  // Hardcore: Links steckt er zum ersten Mal in einer, rechts zum vierten Mal
+                        da.insert("blase");
+                        Welt x = w;
+                        x.stufe = Stufe::Hardcore;
+                        for (int i : {1, 2}) x.sp[size_t(i)].z = SZ::Blase, x.sp[size_t(i)].blasen = i == 1 ? 1 : 4, x.sp[size_t(i)].pos = x.sp[0].pos + V2{i == 1 ? -2.6f : 2.6f, .5f};
+                        zweimal((std::string("z") + std::to_string(int(art)) + "-4-blase").c_str(), [&] { viewZeichne(x, {}, true); });
+                    }
                     mach("panzer", (w.panzerDa() || w.eigenPanzer()) && !offen && w.boss.t > 6), mach("prallt", (w.panzerDa() || w.eigenPanzer()) && seitPrall == 3), mach("aufgabe", offen > 14 && w.takt % 60 == 30 && seitHieb > 24);
                     mach("angriff", w.boss.z == BZ::Angriff && w.boss.t == w.boss.ansage * 3 / 4), mach("hieb", seitHieb == 3), mach("stueck", seitStueck == 10);
                     mach("ko0", w.boss.z == BZ::Wanken && w.boss.t == 12), mach("ko", w.boss.z == BZ::Wanken && w.boss.t == 90), mach("rappelt", w.boss.z == BZ::Rappelt && w.boss.t == 24), mach("wandel", w.boss.z == BZ::Wandel && w.boss.t == 100), mach("tau", w.tauLaeuft() && w.tau.runde == 1 && w.tau.t == 30);

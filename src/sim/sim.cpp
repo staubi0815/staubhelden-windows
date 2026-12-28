@@ -52,7 +52,7 @@ void Welt::starte(const Werte& werte, Stufe s, const std::array<int, MAX_SPIELER
 
 void Welt::welleStarten(int n) {
     welle = n;
-    for (auto& p : sp) p.goldWeg = false;
+    for (auto& p : sp) p.goldWeg = false, p.blasen = n ? p.blasen : 0;
     if (arenaDa()) torHeil();
     warteschlange.clear(), schuebe.clear(), schub = 0, bossWartet = false;
     lueckenSuchen();
@@ -648,7 +648,7 @@ void Welt::neuerVersuch() {
     for (int i = 0; i < MAX_SPIELER; i++)
         if (sp[i].aktiv) {
             sp[i].z = SZ::Frei, sp[i].voll = false, sp[i].ladung = 0, sp[i].wiederAuf = 0;
-            sp[i].rettung = 0, sp[i].rettet = sp[i].oeffnet = -1;
+            sp[i].rettung = 0, sp[i].blasen = 0, sp[i].rettet = sp[i].oeffnet = -1;
             sp[i].leben = sp[i].maxLeben, sp[i].herzVorrat = int(w.k.herz_vorrat), sp[i].herzUhr = 0;
             sp[i].schutz = 120, sp[i].gleit = {};
             sp[i].pos = feldMitte() + V2{-3.f + i * 2.f, 4.f};

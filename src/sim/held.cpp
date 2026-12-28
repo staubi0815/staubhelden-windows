@@ -405,7 +405,7 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
     if (p.leben <= 0) {
         if (klapperFaellt(i)) return;
         p.leben = 0;
-        p.z = SZ::Blase, schummel.blasen++;
+        p.z = SZ::Blase, schummel.blasen++, p.blasen++;
         p.t = p.ladung = 0;
         p.anvisiert = p.rettet = p.oeffnet = -1;
         p.rettung = 0;
@@ -785,6 +785,12 @@ float Welt::rettzeit(int i) const {
     return w.k.retten / f;
 }
 
+// Sonst weckt sich eine Gruppe endlos gegenseitig auf, und härtere Schläge ändern nichts. Über den Wolken kostet jede Blase schon eine Feder, die Arena hat ihren eigenen Ausgleich
+float Welt::blaseDick(int i) const {
+    constexpr std::array JE{0.f, 0.f, .35f, .8f};
+    if (!level || kampf < 0 || plan.arena || plan.wolke || spiel.art != SA::Keins) return 1;
+    return 1 + JE[size_t(stufe)] * float(std::clamp(sp[size_t(i)].blasen - 1, 0, 6));
+}
 // Die Blase platzt: halbe Herzen, kurz geschützt, und die Druckwelle macht Platz.
 void Welt::befreie(int i, int retter) {
     auto& p = sp[i];
@@ -1130,7 +1136,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         auto& b = sp[blase];
         b.hilfe = 2;
         b.retter = i;
-        b.rettung += 1 / rettzeit(i);
+        b.rettung += 1 / rettzeit(i) / blaseDick(blase);
         if (b.rettung >= 1) befreie(blase, i), p.rettet = -1;
         return;
     }
