@@ -130,13 +130,16 @@ static void kaBuehne() {  // leere Bühne im Dorf, die Kamera von vorn
     rucksackLeer(), meldungZeit = 0;
     kam.up = {0, 1, 0}, kam.target = {0, -.95f, 1.2f}, kam.position = {0, 5.6f, 19.4f};
 }
-static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, int gold = 0, float glanz = 0) {
+static void kaFigurAn(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, V2 wo, V2 blick, int gold = 0, float glanz = 0) {
     auto& f = held == int(Held::Ritter) && waffe ? fig[5 + waffe] : figurVon(held);
     static int alt[4] = {-1, -1, -1, -1};
     const int jetzt = held * 4 + (held == int(Held::Ritter) ? waffe : 0);
     if (alt[i] != jetzt) bSp[i].anim = -1, alt[i] = jetzt;
     pose(f, bSp[i], f.finde(tut), zeit * 24 + float(i) * 7, true);
-    ein(f, bSp[i], {-6.2f + float(i) * 4.13f, 1.4f}, hoch, {0, 1}, 1.15f, {255, 216, 112, 255}, glanz, kostuem).gold = gold;
+    ein(f, bSp[i], wo, hoch, blick, 1.15f, {255, 216, 112, 255}, glanz, kostuem).gold = gold;
+}
+static void kaFigur(int i, int held, int waffe, int kostuem, const char* tut, float zeit, float hoch, int gold = 0, float glanz = 0) {
+    kaFigurAn(i, held, waffe, kostuem, tut, zeit, hoch, {-6.2f + float(i) * 4.13f, 1.4f}, {0, 1}, gold, glanz);
 }
 static void kaSzene(const Einstellung& e, const std::function<void()>& mehr = {}) {
     lagen.clear(), uhr(), lampenZahl = 0;

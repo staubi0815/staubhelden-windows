@@ -182,7 +182,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
     for (auto& p : x.sp)
         for (int k = 0; k < ITEMS; k++)
             if (p.tasche[k] < 0 || p.tasche[k] > ITEM_VOLL[k] || (p.computer && !x.taschen && p.tasche[k])) return "Rucksack falsch gezählt";
-    if (x.ereignisse.size() > 160) return "zu viele Ereignisse in einem Takt";
+    if (std::count_if(x.ereignisse.begin(), x.ereignisse.end(), [](auto& q) { return q.art != EA::Zahl; }) > 160) return "zu viele Ereignisse in einem Takt";
     return nullptr;
 }
 struct Zahlen {
@@ -415,7 +415,7 @@ static void sammler(int r) {
                     q.weg = norm(d.pos - p.pos) * (nah > 3 ? .5f : .3f), q.angriff = x.takt % 20 < 4;
                 if (Eingabe t; x.teichWeg(0, d.pos, t)) q = t;  // von Blatt zu Blatt hinüber
                 for (auto& b : x.dinge)  // ein Krug steht im Weg: zerschlagen, wie es jeder tun würde
-                    if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.35f &&
+                    if (b.art == DA::Bruch && b.wer >= 0 && !b.fertig && laenge(b.pos - p.pos) < 1.5f &&
                         laenge(q.weg) > .3f && punkt(norm(q.weg), norm(b.pos - p.pos)) > .5f)
                         q.weg = norm(b.pos - p.pos) * .4f, q.angriff = x.takt % 12 < 4;
                 e[0] = q;

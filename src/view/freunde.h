@@ -487,8 +487,7 @@ static bool fdEreignis(const Welt& w, const Ereignis& e) {
             ringsum(FA::Stern, o, 1.6f, 9, .45f, 40, GOLDGELB, .07f, .09f);
             return true;
         case EA::FwTopf:
-            melden("Der Topf ist voll: X macht Goldregen!", GOLDGELB, 110);
-            return true;
+            return true;  // oben steht es schon, und nur, solange er voll ist
         case EA::FwDunkel:
             wackel = std::max(wackel, .4f), melden("Oh nein, alles dunkel!", LAVA, 110);
             return true;

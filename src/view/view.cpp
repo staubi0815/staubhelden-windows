@@ -1911,7 +1911,7 @@ void viewKamera(const Welt& w, bool sofort) {
     } else if (w.spiel.art == SA::Kristalle) {  // alle vier Kristalle
         ziel = w.feldMitte() + V2{0, .4f}, weit = 35;
     } else if (w.spiel.art == SA::Hof) {  // Torte, Türme und alle drei Tore
-        ziel = w.feldMitte() + V2{0, .5f}, weit = 54;  // steil von oben wie im Heckengarten, siehe unten
+        ziel = w.feldMitte() + V2{0, .5f}, weit = 58;  // steil von oben wie im Heckengarten, siehe unten
     } else if (w.spiel.art == SA::Suppe) {  // Kessel, Rezept und alle Regale
         ziel = w.feldMitte() + V2{0, -.9f}, weit = 38;
     } else if (w.spiel.art == SA::Teller) {  // der Küchenmeister ragt hinter dem Tisch auf
@@ -2589,6 +2589,22 @@ void viewEreignisse(const Welt& w) {
                     plus(FA::Funke, e.pos, .9f, .4f, 18, {170, 220, 255, 255}, {sinf(a) * .1f, .08f, cosf(a) * .1f});
                 }
                 if (e.art == EA::PerfekterBlock) plus(FA::Ring, e.pos, .7f, 1.5f, 16, {190, 230, 255, 255});
+                break;
+            case EA::SchildPlatzt:
+                wackel = std::max(wackel, .7f);
+                for (int i = 0; i < 18; i++) {
+                    const float a = float(i) * .349f;
+                    plus(i % 3 ? FA::Funke : FA::Staub, e.pos, .8f, i % 3 ? .5f : .8f, 26, i % 2 ? Color{170, 220, 255, 255} : Color{255, 235, 170, 255}, {sinf(a) * .17f, .06f, cosf(a) * .17f});
+                }
+                plus(FA::Ring, e.pos, .08f, e.wert * 1.05f, 20, {150, 215, 255, 255});
+                plus(FA::Ring, e.pos, .7f, e.wert * .8f, 15, WHITE);
+                break;
+            case EA::SchildHeil:
+                plus(FA::Ring, e.pos, .8f, 1.3f, 18, {190, 230, 255, 255});
+                for (int i = 0; i < 6; i++) plus(FA::Funke, e.pos, .9f, .35f, 20, {190, 230, 255, 255}, {sinf(float(i) * 1.05f) * .05f, .07f, cosf(float(i) * 1.05f) * .05f});
+                break;
+            case EA::SerieVoll:
+                plus(FA::Ring, e.pos, .8f, 1.2f, 16, {255, 214, 90, 255});
                 break;
             case EA::Schmerz:
                 wackel = std::max(wackel, e.wert >= 4 ? .8f : .5f);
@@ -3856,9 +3872,11 @@ static void effekte(const Welt* w) {
                 if (p.z == SZ::Schild)
                     kreis(p.pos, .055f, w->schutzRadius(i), mitA({150, 215, 255, 200}, puls), .1f, .16f);
                 float weit = 1.45f + std::min(8, p.wut) * .06f;
+                const float voll = p.schildWeg / w->schildHaelt(i);  // fast voll: rot und blinkend, gleich knallt es
+                const bool rot = voll > .65f && w->takt % (voll > .85f ? 10 : 18) < (voll > .85f ? 5 : 9);
                 for (float h : {.35f, .7f, 1.05f})
                     flach(zei(7), p.pos, h, weit, r,
-                          mitA(p.wut > 2 ? Color{255, 220, 130, 255} : Color{160, 220, 255, 255}, puls));
+                          mitA(rot ? Color{255, 80, 60, 255} : p.wut > 2 ? Color{255, 220, 130, 255} : Color{160, 220, 255, 255}, puls));
             }
         }
         pfahlBoden(*w);
@@ -4050,7 +4068,8 @@ static void effekte(const Welt* w) {
                 if (s.voll && s.art == GA::Pfeil) {
                     c = {255, 170, 40, 255};
                     steht({s.pos.x, .84f, s.pos.z}, dick ? 2.4f : 1.3f, 0, zuv(6), {255, 150, 30, 190});
-                }
+                } else if (s.art == GA::Pfeil && s.besitzer >= 0 && w->sp[size_t(s.besitzer)].held == Held::Schuetze && w->sp[size_t(s.besitzer)].serie >= 5)
+                    c = {255, 214, 90, 255};  // volle Serie
                 for (int i = n; i >= 0; i--) {
                     float f = 1 - float(i) / (n + 1);
                     steht({s.pos.x - r.x * i * .11f, .85f + s.hoch + i * .035f * (s.hoch > 0), s.pos.z - r.z * i * .11f},
@@ -4187,6 +4206,7 @@ static void effekte(const Welt* w) {
                                          : 1.7f,
                       0, suv(7), {255, 255, 255, 225});
             if (g.eis > 0) steht({g.pos.x, hoch, g.pos.z}, .6f, 0, suv(4), WHITE);
+            else if (g.muerbe > 0) steht({g.pos.x, hoch, g.pos.z}, .42f, 0, suv(4), mitA(WHITE, g.muerbe < 45 && g.muerbe % 10 < 5 ? .25f : .8f));  // noch mürbe vom Eis
             if (g.markiert > 0)
                 steht({g.pos.x, hoch + .1f, g.pos.z}, .7f + .06f * sinf(w->takt * .2f), 0, suv(11), WHITE);
         }
@@ -5479,7 +5499,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
             kraftRing(x + 230, y + 10, 19, p, w.takt);
         else
             DrawTexturePro(tSymbol, sym(symbolAngriff(p)), {x + 230 - wg / 2, y + 10 - wg / 2, wg, wg}, {}, 0, WHITE);
-        float rest = std::clamp(float(p.abwehrPause) / w.abwehrZeit(i), 0.f, 1.f);
+        float rest = p.schildAus ? float(p.schildAus) / w.w.k.schild_aus : std::clamp(float(p.abwehrPause) / w.abwehrZeit(i), 0.f, 1.f);
         auto q = sym(symbolAbwehr(p));
         DrawTexturePro(tSymbol, q, {x + 247, y - 8, 36, 36}, {}, 0, rest > 0 ? Color{110, 100, 130, 200} : WHITE);
         q.y += q.height * rest;
