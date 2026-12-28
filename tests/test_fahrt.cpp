@@ -215,6 +215,39 @@ int main() {
         e[0].hoch = true, x.tick(e);
         PRUEFE(gab(x, EA::KarrenHuepft) && x.fahrt.hops >= 0);
     }
+    puts("Doppelsprung: Wer zu früh springt und in der Luft noch einmal drückt, kommt hinüber. Nur einmal je Sprung, und oben springt nichts im Bild");
+    for (int st = 0; st < STUFEN; st++)
+        for (int zweit : {0, 9, 14, 24, 34}) {  // 0: ohne zweiten Druck
+            auto x = nurStaemme(1, Stufe(st), 9);
+            while (x.fahrt.tempo < x.fahrtTempo(0) - .2f) x.tick({});
+            const float weit = x.fahrt.tempo * float(x.fahrtHops()) / 60 * 1.05f;
+            x.fahrt.strecke.clear(), x.fahrt.strecke.push_back({FD::Stamm, x.karren.pos + V2{weit, 0}});
+            int rums = 0, sprung = 0;
+            float sprungweit = 0, vor = 0;
+            for (int t = 0; t < 110; t++) {
+                E4 e{};
+                e[0].hoch = t == 0 || (zweit && t == zweit) || (zweit && t == zweit + 8);  // der dritte Druck merkt sich höchstens den nächsten Sprung
+                x.tick(e);
+                rums += gab(x, EA::KarrenRumst), sprung += gab(x, EA::KarrenHuepft) && t < zweit + 14;
+                sprungweit = std::max(sprungweit, std::fabs(x.fahrtHoehe() - vor)), vor = x.fahrtHoehe();
+            }
+            if (rums != !zweit || sprung > 2) printf("  Stufe %d, zweiter Druck nach %d Takten: %d Rumse, %d Sprünge\n", st, zweit, rums, sprung);
+            PRUEFE(rums == !zweit && (!zweit || sprung == 2) && sprungweit < .3f);
+        }
+    puts("Beim großen Sprung am Ende jubelt B");
+    {
+        auto x = nurStaemme(1, Stufe::Leicht, 9);
+        x.haltepunkt = 2, x.fahrt.strecke.clear();
+        int juhu = 0;
+        for (int t = 0; t < 60 * 60 && x.kampf == nr && !(x.fahrt.aus && x.fahrt.hops < 0); t++) {
+            x.fahrt.strecke.clear();
+            E4 e{};
+            e[0].hoch = x.fahrt.flug && t % 6 < 3, e[0].weg = {0, -.15f};
+            x.tick(e), juhu += gab(x, EA::KarrenJubelt);
+        }
+        printf("  %d-mal\n", juhu);
+        PRUEFE(juhu >= 3 && juhu <= 8);
+    }
     puts("Jede Strecke ist ohne Rums zu schaffen, vor der Rampe liegt nichts");
     for (int st = 0; st < STUFEN; st++) {
         int geht = 0;

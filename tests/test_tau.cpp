@@ -116,6 +116,25 @@ int main() {
         printf("  halten %d s, loslassen %d s\n", dauer[0] / 60, dauer[1] / 60);
         PRUEFE(dauer[1] < dauer[0]);
     }
+    puts("Tauziehen heißt hämmern: Wer im Schnaufen weiter zieht, ist schneller fertig, aber nicht beliebig schnell. Beim Stemmen hilft es nicht");
+    for (int st = 0; st < 4; st++) {
+        int runden[2] = {};
+        for (int viel = 0; viel < 2; viel++) {
+            Welt x = seil(1, Stufe(st), 3);
+            hin(x);
+            for (int t = 0; t < 60 * 90 && x.boss.z == BZ::Zieht; t++) {
+                E4 e = halt;
+                const bool schnauft = x.tau.z == TZ::Schnauft;
+                e[0].angriff = schnauft && x.tau.t > 8 && (viel ? t % 6 < 3 : x.tau.t < 12);
+                runden[viel] = x.tau.runde;
+                x.sp[0].leben = x.sp[0].maxLeben;
+                x.tick(e);
+                PRUEFE(x.tau.nach[0] <= 5 && (viel || !x.tau.nach[0]));
+            }
+        }
+        printf("  Stufe %d: einmal %d Runden, gehämmert %d\n", st, runden[0], runden[1]);
+        PRUEFE(runden[1] < runden[0] && runden[1] >= 3);
+    }
     puts("Steht niemand am Seil, geht es trotzdem weiter. Beim Neustart kommt das Seil nicht noch einmal");
     {
         Welt x = seil(1, Stufe::Leicht, 9);

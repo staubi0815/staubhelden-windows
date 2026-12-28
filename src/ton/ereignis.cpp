@@ -525,7 +525,9 @@ void tonEreignisse(const Welt& w, float mitteX) {
             case EA::KarrenHuepft:
                 s(K::Kick, .9f, e.wert < 0 ? .8f : 1.2f);
                 if (e.wert < 0) s(K::SchwungGross, 1, .6f), s(K::Kombi, 1);
+                if (e.nach.x > 0) s(K::Schwung, .6f, 1.3f);
                 break;
+            case EA::KarrenJubelt: s(K::Kombi, .7f, 1.1f + .12f * e.wert); break;
             case EA::KarrenLandet:
                 s(K::Klonk, .9f, e.wert > 0 ? .6f : .9f * z);
                 if (e.wert > 0) s(K::Rums, 1, .8f), s(K::Gefunden, 1);
@@ -3916,7 +3918,8 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Eule, .8f, .6f), s(K::Anvisiert, .8f, 1.2f);
                 break;
             case EA::TauRuck:
-                s(K::Klonk, .7f, .8f * z), s(K::SchwungGross, .5f, 1.1f * z);
+                s(K::Klonk, e.nach.x > 0 ? .4f : .7f, (e.nach.x > 0 ? 1.f : .8f) * z);
+                if (e.nach.x <= 0) s(K::SchwungGross, .5f, 1.1f * z);
                 break;
             case EA::TauGemeinsam:
                 s(K::Kombi, .9f), s(K::Trommel, .7f, 1.2f);

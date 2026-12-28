@@ -238,6 +238,9 @@ struct Fahrt {  // Karren ohne Bremse
     float tempo = 0, quer = 0, schwung = 0;
     int hops = -1, ruhe = 0;     // hops: Takte in der Luft
     int bereit = -1, merkt = 0;  // wer kurz vor dem Landen schon wieder gedrückt hat, und wie lange das noch gilt
+    bool zwei = false;           // zum zweiten Mal in der Luft abgestoßen, wie zu Fuß
+    float ab = 0;                // aus dieser Höhe
+    std::array<int, 4> jubelt{};
     bool flug = false, aus = false;  // großer Sprung am Ende, danach rollt er aus
     int wackelt = 0, umgekippt = 0, patzer = 0, sterne = 0, seit = 999;  // seit: Takte seit dem letzten Rums
     std::array<float, 4> lehnt{};
@@ -669,6 +672,7 @@ struct Teller {
 };
 // 4-5 Lanzenstechen. Alles von der Platzmitte aus: hinten die Schranke, dahinter reitet der Ritter, davor die Helden
 constexpr float LZ_LANG = 84, LZ_QUER = 17, LZ_OBEN = -1.4f, LZ_UNTEN = 5.6f, LZ_RITTER = -3.8f, LZ_SCHRANKE = -2.6f, LZ_HUERDE = 1.7f, LZ_SPUR = 1.6f;
+constexpr float flacher(float h) { return h < 2.2f ? h : 2.2f + (h - 2.2f) * .35f; }  // der Doppelsprung auf Karren und Pony bleibt im Bild
 constexpr int LZ_RUNDEN = 4, LZ_HOPS = 36, LZ_PLUMPS = 100, LZ_SENKT = 26, LZ_IDEAL = 9, LZ_WENDE = 76, LZ_FERTIG = 230;
 constexpr float lzVersatz(int i) { return i % 2 ? -.95f : .95f; }  // zwei reiten vorn, zwei hinten, so verdeckt keiner den anderen
 struct LzDing {
@@ -683,7 +687,10 @@ struct LzReiter {
     int stoss = -1, gab = 0, neben = 0;    // seit A. gab nach dem Treffen: 1 daneben, 2 getroffen, 3 genau
     int merkt = 0;
     bool drueber = false;  // in diesem Sprung über eine Hürde
-    float hoch() const { const float u = float(hops) / LZ_HOPS; return hops < 0 ? 0 : 6.8f * u * (1 - u); }
+    bool zwei = false;  // Doppelsprung, aus der Höhe ab
+    float ab = 0;
+    int dauer() const { return zwei ? int(LZ_HOPS * (.5f + std::sqrt(.25f + ab / 6.8f))) : LZ_HOPS; }
+    float hoch() const { const float u = float(hops) / LZ_HOPS; return hops < 0 ? 0 : flacher(std::max(0.f, (zwei ? ab : 0) + 6.8f * u * (1 - u))); }
 };
 struct Lanze {
     std::array<LzReiter, 4> r;
@@ -2785,6 +2792,7 @@ struct Tau {
     bool gemeinsam = false;
     std::array<int, MAX_SPIELER> platz{-1, -1, -1, -1}, rutscht{}, ruck{};  // ruck: Takt im Schnaufen
     std::array<bool, MAX_SPIELER> frueh{}, wieder{};  // zu früh gezogen, und wer nach dem Ausrutschen von selbst wieder anpackt
+    std::array<int, MAX_SPIELER> nach{}, zugT{};  // so oft hat er in diesem Schnaufen nachgezogen, zuletzt wann
     std::array<int, MAX_SPIELER> zuletzt{};  // in dieser Runde hatte jemand das Seil zuletzt in der Hand
 };
 enum class KH : uint8_t { Faehrt, Allein, Staub, Gegner, Kampf, Ziel };  // warum der Karren steht
@@ -2982,7 +2990,7 @@ enum class EA : uint16_t {
     SeilZug,        // das Tor schwingt auf, wert = Spieler
     InsHeu,         // der Anklopfer ist durchs offene Tor gerast
     AusHeu,         // er kommt mit Heu auf dem Kopf zurück
-    KarrenHuepft,   // wert = Spieler, -1: der große Sprung
+    KarrenHuepft,   // wert = Spieler, -1: der große Sprung. nach.x = 1: Doppelsprung
     KarrenLandet,   // wert = 1: nach dem großen Sprung
     KarrenRumst,    // wert = Kuchen vorher
     KarrenKratzt,
@@ -3043,7 +3051,7 @@ enum class EA : uint16_t {
     TauPackt,        // wert = Spieler
     TauStemmt,       // er zieht, festhalten. wert = Runde
     TauSchnauft,     // jetzt ziehen
-    TauRuck,         // wert = Spieler
+    TauRuck,         // wert = Spieler, nach.x = 1: nachgezogen
     TauGemeinsam,    // alle zugleich
     TauRutscht,      // im falschen Moment gezogen
     TauGewonnen,
@@ -3381,6 +3389,7 @@ enum class EA : uint16_t {
     NiHolt, NiFest, NiHicks, NiSteckt, NiFliegt, NiKlein, NiRegen, NiReihen, NiSaugt, NiPrustet, NiSchluck, NiSchatten, NiHoltAus, NiTrifft, NiZerplatzt, NiFlackert, NiTausch,  // Nimbus. Fest, Fliegt, Schluck: wert = Held. Schatten: wert = wen er nachmacht
     ChTakt, ChTon, ChKlonk, ChStill, ChTeil, ChFertig,  // Zugabe. Takt: wert = Schlag, nach.x = Teil. Ton: wert = Halbton, nach.x = Platz, nach.z = genau. Klonk: wert = Held, nach.x = 1 zu früh, 2 zu spät
     WalKommt, WalWirkt,  // Walpfeife. Kommt: wert = Held
+    KarrenJubelt,  // B beim großen Sprung am Ende. wert = Held
     GoldPrallt, GoldFunke,  // die erwachte Rüstung: Ein Treffer prallt ab. Statt in der Blase steht er gleich wieder. wert = Held
     PdZielt, PdSaust, PdZuHoch, PdFasst, PdLos, PdTraf,  // Papierdrache. wert = Held, bei Zielt und Saust der Gegner. Fasst: nach.x 1 abgelöst. Los: nach.x 1 abgerutscht
     KetteGut, KetteReisst,  // Gut: wert = Lampen, nach = Wolke. Reisst: wert 1 = es hat jemanden erwischt
@@ -4153,6 +4162,7 @@ struct Welt {
     float katapultR(const Ding& d) const { return d.hilfT > 0 ? RIESEN_R : STEIN_R; }
     float fahrtHoehe() const;
     bool fahrtStamm() const;
+    int fahrtDauer() const;  // so lange dauert der laufende Sprung
     int fahrtHops() const { return stufe == Stufe::Leicht ? 56 : 44; }  // Takte in der Luft. Auf Leicht ein großer Satz
     int apfelHaengt() const { constexpr int H[STUFEN] = {40, 26, 18, 12}; return H[int(stufe)]; }  // so lange hängt der Tennisapfel vor dem Helden
     float fahrtTempo(int runde) const;

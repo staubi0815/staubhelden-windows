@@ -87,8 +87,8 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
             sagt("Puh ...", e.pos + V2{-2.6f, 1}, WHITE);
             return true;
         case EA::TauRuck:
-            ringsum(FA::Staub, e.pos, .15f, 5, .5f, 20, {206, 184, 150, 255}, .06f, .02f);
-            wackel = std::max(wackel, .15f);
+            ringsum(FA::Staub, e.pos, .15f, e.nach.x > 0 ? 3 : 5, .5f, 20, {206, 184, 150, 255}, .06f, .02f);
+            wackel = std::max(wackel, e.nach.x > 0 ? .08f : .15f);
             return true;
         case EA::TauGemeinsam:
             wackel = std::max(wackel, .6f);

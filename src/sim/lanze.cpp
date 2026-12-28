@@ -45,7 +45,7 @@ void Welt::lzAnritt() {
     const int r = spiel.runde, n = spielerzahl(), st = int(stufe);
     s.z = 0, s.t = 0, s.x = -float(s.richtung) * RAND, s.tempo = 0, s.ritter = float(s.richtung) * RAND;
     s.dinge.clear(), s.spurDa = false, s.wechselt = 0, s.traf = 0, s.wert = 0;
-    for (auto& q : s.r) q.hops = -1, q.wackelt = q.raus = 0, q.stoss = -1, q.gab = 0;
+    for (auto& q : s.r) q.hops = -1, q.zwei = false, q.wackelt = q.raus = 0, q.stoss = -1, q.gab = 0;
     const float d = float(s.richtung);
     auto stelle = [&](int art, float weit, float z) { s.dinge.push_back({art, {-d * RAND + d * weit, std::clamp(z, LZ_OBEN + .4f, LZ_UNTEN - .4f)}}); };
     const float mitte = (LZ_OBEN + LZ_UNTEN) / 2, halb = (LZ_UNTEN - LZ_OBEN) / 2;
@@ -94,10 +94,12 @@ void Welt::lzHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
     if (r.wackelt > 0) r.wackelt--;
     if (r.raus > 0) r.raus--;
     if (r.stoss >= 0 && ++r.stoss > LZ_SENKT + 14 && s.z != 1) r.stoss = -1;
-    if (r.hops >= 0 && ++r.hops > LZ_HOPS) r.hops = -1, melde(EA::LzLandet, m + V2{s.x, r.z}, float(i), El::Kein, {std::exchange(r.drueber, false) ? 1.f : 0.f, 0});
+    if (r.hops >= 0 && ++r.hops > r.dauer()) r.hops = -1, r.zwei = false, melde(EA::LzLandet, m + V2{s.x, r.z}, float(i), El::Kein, {std::exchange(r.drueber, false) ? 1.f : 0.f, 0});
     if (neuB) r.merkt = 18;  // springt sofort. Kurz vor dem Landen ist schon der nächste Sprung gemeint
     if (r.merkt > 0) r.merkt--;
-    if (los && r.merkt && r.hops < 0 && !r.wackelt && !r.raus) r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
+    if (los && r.merkt && r.hops < 0 && !r.wackelt && !r.raus) r.hops = 0, r.merkt = 0, r.zwei = false, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i));
+    else if (neuB && los && r.hops > 3 && !r.zwei && !r.raus && (r.hops < LZ_HOPS / 2 || r.hoch() > .5f))  // in der Luft noch einmal, wie zu Fuß
+        r.ab = r.hoch(), r.zwei = true, r.hops = 0, r.merkt = 0, melde(EA::LzHuepft, m + V2{s.x, r.z}, float(i), El::Kein, {1, 0});
     // A senkt die Lanze. Kurz vor dem Ritter zählt es, und zwar nur einmal. Auf Leicht darf man danach noch einmal
     if (neuA && los && r.stoss < 0 && !r.raus) {
         const int bis = lzBis();
@@ -230,7 +232,7 @@ bool Welt::lzSpiel() {
                 s.schwung = std::min(1.f, s.schwung + 1.35f / float(std::max(3, ringe)));
                 gutschrift(i, 1);
                 melde(EA::LzRing, m + q.pos, float(i), El::Kein, {s.schwung, 0});
-            } else if (q.art == 1 && ab < LZ_HUERDE + .15f && r.hops > 3 && r.hops < LZ_HOPS - 2) {
+            } else if (q.art == 1 && ab < LZ_HUERDE + .15f && (r.zwei ? r.hoch() > .37f : r.hops > 3 && r.hops < LZ_HOPS - 2)) {
                 r.drueber = true;
             } else if (q.art == 1 && ab < LZ_HUERDE + .15f) {
                 q.weg = true, r.wackelt = 40;

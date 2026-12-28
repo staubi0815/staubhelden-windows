@@ -264,7 +264,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             antworte(i, e.wert > 0, 'Y', e.wert > 1 ? TextFormat("%d getroffen!", int(e.wert)) : e.wert > 0 ? "Getroffen!" : "Daneben!", w.sp[size_t(i)].pos);
             break;
         }
-        case EA::TauRuck: ja('A', "Zieh!"); break;
+        case EA::TauRuck: if (e.nach.x <= 0) ja('A', "Zieh!"); break;
         case EA::TauRutscht: nein('A', "Zu früh! Warte auf Grün"); break;
         case EA::BossWankt:
             if (int(w.takt) - antwortZuletzt > 40 || int(w.takt) < antwortZuletzt) alle("Geschafft! Jetzt draufhauen!", w.boss.art == BA::Baumriese || w.boss.art == BA::Staubkoenig ? 4 : 3.6f);

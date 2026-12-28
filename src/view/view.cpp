@@ -4594,7 +4594,7 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A("Hit_A"), t * .9f, false, .4f);
     else if (tauHaelt(w, i))  // beide Hände am Seil, der Ruck geht durch den ganzen Körper
         pose(f, b, A("2H_Melee_Attack_Chop"),
-             w.tau.z == TZ::Schnauft && w.tau.ruck[i] ? 6 + 10 * std::min(1.f, (w.tau.t - w.tau.ruck[i]) / 12.f)
+             w.tau.z == TZ::Schnauft && w.tau.ruck[i] ? 6 + 10 * std::min(1.f, (w.tau.t - w.tau.zugT[i]) / 12.f)
                                                       : 14 + .6f * sinf(w.takt * (w.tau.z == TZ::Stemmt ? .9f : .15f)),
              false, .3f);
     else if (p.rettet >= 0 || p.oeffnet >= 0)  // beide Hände an der Blase oder Truhe

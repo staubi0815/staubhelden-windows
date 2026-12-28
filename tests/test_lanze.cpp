@@ -186,6 +186,23 @@ int main(int c, char** v) {
             const bool reicht = frueh < .55f;
             PRUEFE(hoch == 1 && spaet == 0 && rums == !reicht && drueber == reicht, "Stufe %d, B %.2f s vorher: gesprungen %d nach %d Takten, gerumpelt %d, drüber %d", int(st), double(frueh), hoch, spaet, rums, drueber);
         }
+    for (int zweit : {0, 8, 16, 26}) {  // Doppelsprung wie zu Fuß: zu früh gesprungen, in der Luft noch einmal
+        Welt x = neu(1, Stufe::Mittel);
+        los(x);
+        auto& s = x.lanze;
+        s.dinge.clear();
+        for (int t = 0; t < 90; t++) x.tick(NIX);
+        s.dinge = {{1, {s.x + .68f * s.tempo, s.r[0].z}}};
+        int hoch = 0, rums = 0;
+        float ruck = 0, vor = 0;
+        for (int t = 0; t < 80; t++) {
+            E4 e{};
+            e[0].hoch = t == 0 || (zweit && t == zweit);
+            x.tick(e), hoch += war(x, EA::LzHuepft), rums += war(x, EA::LzRumpelt);
+            ruck = std::max(ruck, std::fabs(s.r[0].hoch() - vor)), vor = s.r[0].hoch();
+        }
+        PRUEFE(rums == !zweit && hoch == 1 + (zweit > 0) && ruck < .35f, "zweiter Druck nach %d: gesprungen %d, gerumpelt %d, Ruck %.2f", zweit, hoch, rums, double(ruck));
+    }
     puts("Lanzenstechen: Sekunden / Wiederholungen / Plumpser bei 1-4 Spielern");
     for (float k : {.4f, .7f})
         for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore}) {

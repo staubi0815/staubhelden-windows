@@ -9,7 +9,7 @@ static float laengs(V2 a, V2 b) { return a.x * b.x + a.z * b.z; }
 static float fahrtNick(const Welt& w) {  // Nase hoch (positiv) oder runter
     auto& r = w.fahrt;
     if (w.spiel.art != SA::Talfahrt || w.kampf < 0) return 0;
-    if (r.hops >= 0) return (r.flug ? .4f : .28f) * cosf(PI * r.hops / (r.flug ? 92.f : 36.f));
+    if (r.hops >= 0) return (r.flug ? .4f : .28f) * cosf(PI * float(r.hops) / float(w.fahrtDauer()));
     const float h = w.fahrtHoehe();
     return h > 0 ? .4f * sqrtf(h / FAHRT_KANTE) : 0;
 }
@@ -156,6 +156,11 @@ static bool fahrtEreignis(const Welt& w, const Ereignis& e) {
         case EA::KarrenHuepft:
             ringsum(FA::Staub, o, .2f, e.wert < 0 ? 16 : 8, .9f, 26, {226, 214, 178, 255}, .1f, .02f);
             if (e.wert < 0) sagt("Huiiiiii!", mit, GELB);
+            if (e.nach.x > 0) plus(FA::Ring, o, w.fahrtHoehe(), 2.4f, 18, WHITE);
+            return true;
+        case EA::KarrenJubelt:  // wer mitjubelt, streut Sterne
+            ringsum(FA::Stern, o, w.fahrtHoehe() + 1.6f, 6, .4f, 34, WHITE, .07f, .1f);
+            if (worte.empty() || worte.back().zeit > 16) sagt(int(e.wert) % 2 ? "Jippie!" : "Juhu!", o + V2{0, -1.2f}, SPF[size_t(e.wert)]);
             return true;
         case EA::KarrenLandet:
             wackel = std::max(wackel, e.wert > 0 ? 1.f : .25f);

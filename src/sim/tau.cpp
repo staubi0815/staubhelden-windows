@@ -7,6 +7,7 @@ namespace sim {
 // je Schwierigkeit: so viel holt er je Runde, so lange schnauft er, so nah beieinander zählt als gemeinsam
 static constexpr float HOLT[STUFEN] = {.03f, .05f, .065f, .09f};
 static constexpr int SCHNAUFT[STUFEN] = {100, 78, 58, 46}, GEMEINSAM[STUFEN] = {45, 28, 20, 18};
+static constexpr int NACH = 5;  // so oft lohnt es sich, weiter zu ziehen. Beim Tauziehen drückt jeder schnell hintereinander
 static constexpr int KULANZ = 14;  // kurz zu spät ist noch kein Fehler
 bool Welt::tauLaeuft() const { return bossKampf() && boss.z == BZ::Zieht && tau.z != TZ::Aus; }
 V2 Welt::tauPlatz(int k) const {
@@ -39,9 +40,13 @@ void Welt::tauStarten() {
 void Welt::tauRuck(int i) {
     auto& p = sp[i];
     if (tau.z == TZ::Schnauft) {
-        if (tau.ruck[i]) return;
         const int alle = tauAlle();
-        tau.ruck[i] = std::max(1, tau.t);
+        if (tau.ruck[i]) {
+            if (tau.nach[i] >= NACH) return;
+            tau.nach[i]++, tau.zugT[i] = tau.t, tau.zug += .022f / float(alle);
+            return melde(EA::TauRuck, p.pos, float(i), El::Kein, {1, 0});
+        }
+        tau.ruck[i] = tau.zugT[i] = std::max(1, tau.t);
         tau.zug += .17f / alle;
         melde(EA::TauRuck, p.pos, float(i));
         int zogen = 0, erster = 1 << 20;
@@ -126,7 +131,7 @@ void Welt::tauSpiel() {
             const float fehlt = 1 - float(haelt) / alle, muede = t.runde > 9 ? 1 + (t.runde - 9) * .5f : 1;
             t.zug -= HOLT[s] * (1 + (alle == 2 ? .5f : 1.4f) * fehlt) * muede / t.dauer;
             if (t.t < t.dauer) break;
-            t.ruck.fill(0), t.gemeinsam = false;
+            t.ruck.fill(0), t.nach.fill(0), t.gemeinsam = false;
             weiter(TZ::Schnauft, SCHNAUFT[s]);
             melde(EA::TauSchnauft, riese);
             break;

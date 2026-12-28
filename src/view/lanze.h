@@ -23,7 +23,7 @@ static LzPferd lzPony(const Welt& w, int i) {
     const float lauf = std::min(1.f, s.tempo / 9);
     p.dreh = float(s.richtung) * PI / 2 - float(s.richtung) * lzWendet(w) - .06f * r.v * float(s.richtung);
     p.y = r.hoch() + (r.hops < 0 ? .16f * lauf * fabsf(sinf(lzGang[i])) : 0);
-    p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / LZ_HOPS) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : .07f * lauf * cosf(lzGang[i]);
+    p.nick = r.hops >= 0 ? -.42f * cosf(PI * float(r.hops) / float(r.dauer())) : r.wackelt ? .22f * sinf(float(r.wackelt) * .5f) * float(r.wackelt) / 40 : .07f * lauf * cosf(lzGang[i]);
     return p;
 }
 static float lzSchaden(const Welt& w) {  // so viele Stücke Rüstung fehlen ihm schon

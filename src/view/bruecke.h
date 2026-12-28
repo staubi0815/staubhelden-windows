@@ -311,12 +311,12 @@ static void tauZeichen(const Welt& w) {
     const bool jetzt = t.z == TZ::Schnauft;
     const float v = std::min(1.f, float(t.t) / std::max(1, t.dauer)), r = jetzt ? 60 + 4 * sinf(T * .5f) : 46;
     tauKnopf(w, m, r, v, jetzt);
-    viewText(jetzt ? "Jetzt ziehen!" : v > .72f ? "Gleich ..." : "Nur festhalten!", m.x, m.y - r - 74, jetzt ? 48 : 36, jetzt ? Color{160, 246, 140, 255} : Color{255, 176, 130, 255}, 1);
+    viewText(jetzt ? "Ziehen, ziehen!" : v > .72f ? "Gleich ..." : "Nur festhalten!", m.x, m.y - r - 74, jetzt ? 48 : 36, jetzt ? Color{160, 246, 140, 255} : Color{255, 176, 130, 255}, 1);
     float x = m.x - 21 * float(w.spielerzahl() - 1);
     for (int i = 0; i < 4; i++) {  // wer in dieser Runde schon gezogen hat, leuchtet
         if (!w.sp[i].aktiv) continue;
         const Vector2 q{x, m.y + r + 40};
-        DrawCircleV(q, 17, {40, 30, 62, 240}), DrawCircleV(q, 13, jetzt && t.ruck[i] ? SPF[i] : Color{92, 82, 118, 255});
+        DrawCircleV(q, 17, {40, 30, 62, 240}), DrawCircleV(q, jetzt ? 13 + 1.4f * float(t.nach[i]) : 13, jetzt && t.ruck[i] ? SPF[i] : Color{92, 82, 118, 255});
         if (jetzt && t.ruck[i]) DrawTexturePro(tZeichen, zei(3), {q.x - 10, q.y - 10, 20, 20}, {}, 0, WHITE);
         x += 42;
     }

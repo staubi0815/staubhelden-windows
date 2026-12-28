@@ -9,7 +9,7 @@
 | Purzelbaum des Schützen, alle Kostüme (Umfärbung der CC0-Figuren und eigene Zusatzteile), Häuser, Kleiderschrank, Ball, Wimpel, Klangsteine, Hammer, Speer, Totempfahl, Tamos Trommel und Schlägel, Symbole für Waffen, Elemente und Verbesserungen, Bogen, Bäume, Büsche, Steine, Spieluhr, Staubhaufen, Schild, Klangplatten, Laterne, Erdloch, Sternkeks, Apfelbaum, Schüttelbaum, Baumriese, Wurzeln, Burgtor, Bretter, Oma Hild, Schleime, Schleimkönig, Karren, Kobolde, Glocken, Glockenkäfer, Blumen, Fahnen, Zelt, Dorfbewohner, Tannen, Zaun, Pilze, Boden, Buchseite, Staub, Symbole | eigene Erzeugung in `tools/assets_backen.py` | eigen |
 | Schriftzug „Staubhelden“ (`fertig/titel.png`), Symbol (`symbol.jpg`) | aus der Schrift Fredoka und Bildern des Spiels, `tools/titel_backen.py` | eigen |
 | Alle Klänge, die Spieluhr und alle Lieder | Klänge berechnet in `src/ton/ton.cpp`, Noten in `data/musik.json` | eigen |
-| Melodie im Glockenspiel von 3-5: Refrain von „Jingle Bells“ | James Pierpont, 1857 | gemeinfrei |
+| Melodie im Glockenspiel von 3-5 und zweites Lied der Spieluhr: „Jingle Bells“, eigener Satz | James Pierpont, 1857 | gemeinfrei |
 | Melodie der Riesenorgel in 4-2: „Ode an die Freude“, eigener Satz | Ludwig van Beethoven, 1824 | gemeinfrei |
 | Instrumente der Musik (`fertig/instrumente.bin`, gebaut mit `tools/instrumente_backen.py`), Aufnahmen gestimmt und im Klang bearbeitet: | alle von GitHub, Lizenzdateien am 24.12.2026 einzeln geprüft | |
 | – Orchester: Bläser, Streicher, Pauken, Schlagwerk | sgossner/VSCO-2-CE, sgossner/VCSL (Versilian Studios) | CC0 1.0 |
