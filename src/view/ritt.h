@@ -163,11 +163,12 @@ static void rittBoden(const Welt& w) {
         const float weit = laenge(v), lauf = fmodf(w.takt * .03f, 1.f);
         bool gut = c.da && c.rast > 0 && laenge(c.pos - z) < 3.4f;
         for (auto& k : w.ritt.kobold) gut |= k.h.t < 0 && k.rast > 0 && !k.gefangen && laenge(k.pos - z) < 2.3f;
-        const Color f = gut ? GOLD2 : SPF[i];
+        const Color f = gut ? GOLD2 : WHITE;  // rot wäre auch die Farbe des ersten Spielers, und Rot heißt: weg da!
         if (!fliegt)
             for (float s = 1.2f + lauf * .7f; s < weit - 1.9f; s += .7f)
                 kreis(w.sp[i].pos + v * (s / weit), .33f, .11f, mitA(f, .9f), .06f, 1);
         kreis(z, .36f, 2.3f, f, gut ? .2f : .13f, gut ? .34f : .18f);
+        kreis(z, .365f, .7f, SPF[i], .16f, .5f);  // in der Mitte steht, wem er gehört
     }
     for (auto& k : w.ritt.kobold)  // müde: jetzt!
         if (k.rast > 0 && !k.gefangen && k.h.t < 0)

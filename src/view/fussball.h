@@ -123,9 +123,16 @@ static void fussZeichen(const Welt& w) {
     if (bannerZeit > 0 && bannerOben) return;  // erst die Überschrift
     // Spielstand: links wir mit goldenen Bällen, rechts sie. Beim Tor hüpft die Zahl
     const float X = 640, Y = 92, hops = std::max(0.f, 1 - (w.takt - fbTorTakt) / 30.f);
-    DrawRectangleRounded({X - 118, Y - 24, 236, 56}, 1, 10, {40, 30, 62, 225});
-    DrawRectangleRounded({X - 112, Y - 18, 92, 44}, 1, 10, {255, 206, 88, 255});
-    DrawRectangleRounded({X + 20, Y - 18, 92, 44}, 1, 10, {176, 120, 232, 255});
+    static float klar = 1;  // liegt der Ball dahinter oder steht dort eine Figur, wird die Tafel durchsichtig
+    const auto dahinter = [&](V2 o) { const Vector2 q = bildOrt({o.x, .6f, o.z}, kam); return fabsf(q.x - X) < 150 && q.y > Y - 60 && q.y < Y + 74; };
+    bool deckt = false;
+    for (auto& g : w.ge) deckt |= g.lebt && g.art == Art::Ball && dahinter(g.pos);
+    for (auto& p : w.sp) deckt |= p.aktiv && !p.computer && dahinter(p.pos);
+    klar += ((deckt ? .25f : 1.f) - klar) * .15f;
+    const auto matt = [&](Color c) { return Color{c.r, c.g, c.b, (unsigned char)(float(c.a) * klar)}; };
+    DrawRectangleRounded({X - 118, Y - 24, 236, 56}, 1, 10, matt({40, 30, 62, 225}));
+    DrawRectangleRounded({X - 112, Y - 18, 92, 44}, 1, 10, matt({255, 206, 88, 255}));
+    DrawRectangleRounded({X + 20, Y - 18, 92, 44}, 1, 10, matt({176, 120, 232, 255}));
     viewText(TextFormat("%d", f.tore), X - 66, Y - 16 - 6 * hops, 40 + 14 * hops, WHITE, 1);
     viewText(TextFormat("%d", f.gegen), X + 66, Y - 16, 40, WHITE, 1);
     viewText(":", X, Y - 18, 40, WHITE, 1);

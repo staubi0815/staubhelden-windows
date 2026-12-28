@@ -275,6 +275,11 @@ static void hsZeichen(const Welt& w) {
             if (w.eigenRatlos() > 25 * TAKT) viewText("Hau drauf!", m.x, m.y - 40 + 3 * sinf(w.takt * .2f), 30, GOLDGELB, 1);
             kuStand(std::clamp(u.muede, 0.f, 1.f), KZTRAUM, m.x, m.y, 120);
         }
+        for (const auto& u : z.fuss)  // wieder frei, aber schon müde: Was ihr geschafft habt, bleibt
+            if (u.z == KZF_DA && u.muede > .05f) {
+                const Vector2 m = bildOrt({u.ort.x, 1.9f, u.ort.z}, kam);
+                kuStand(std::min(1.f, u.muede), KZTRAUM, m.x, m.y, 80);
+            }
         if (w.kzWackelt())
             for (int s = 0; s < 2; s++) {
                 const V2 k = w.kzKordel(s);

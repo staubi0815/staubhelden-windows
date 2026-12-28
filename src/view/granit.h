@@ -343,7 +343,7 @@ static void grZeichen(const Welt& w) {
         viewText(TextFormat("Gehalten: %d von %d", std::min(s.geschafft, soll), soll), 150, 48, 22, WHITE, 1);
         kuStand(float(s.geschafft) / float(std::max(1, soll)), GOLDGELB, 150, 82, 200);
         if (s.z == DN_RUHE) return;
-        const V2 o = w.feldMitte() - V2{s.dort.x * DN_RX * .8f, s.dort.z * DN_RZ * .75f};
+        const V2 o = w.feldMitte() - V2{s.dort.x * DN_RX * .8f, s.dort.z * DN_RZ * .95f};
         const Vector2 m = bildOrt({o.x, 1.4f + dnHoch(w, o - w.feldMitte()), o.z}, kam);
         freiText(w, "Hierhin!", {m.x, m.y - 96}, 44, GTMOOS);
         return;

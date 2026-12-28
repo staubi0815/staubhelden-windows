@@ -238,7 +238,8 @@ bool Welt::fwComputer(int i, float koennen, Eingabe& e) const {
     const size_t n = size_t(i);
     if (hopser.fliegt[n] || s.fertig || s.steht || s.dunkel || wellenPause > 0) return true;
     const uint32_t h = (uint32_t(s.uhr / 40) * 2654435761u + uint32_t(i + 3) * 40503u) >> 16;
-    if (float(h % 100) > 50 + 55 * koennen) return true;  // träumt kurz
+    const bool mensch = mitMensch();
+    if (float(h % 100) > (50 + 55 * koennen) * (mensch ? .6f : 1.f)) return true;  // träumt kurz, neben einem Menschen öfter
     const V2 von{fwGolem(fwGolemVon(i)), FW_HAUS}, z = s.ziel[n];
     auto spaeter = [](const FwFunke& f, int t) { return f.o + f.v * (float(t) * DT); };
     float best = -1e9f;
@@ -262,7 +263,7 @@ bool Welt::fwComputer(int i, float koennen, Eingabe& e) const {
     wo = wo + V2{sinus(a), kosinus(a)} * daneben;
     const V2 d = wo - z;
     e.weg = laenge(d) > 1.6f ? norm(d) : d * .55f;
-    if (s.topf >= fwTopfVoll() && s.funken.size() >= 4 && laenge(d) < 2) return e.spezial = !sp[n].vorher.spezial, true;
+    if (s.topf >= fwTopfVoll() && s.funken.size() >= 4 && laenge(d) < 2 && (!mensch || s.uhr % (12 * TAKT) < TAKT)) return e.spezial = !sp[n].vorher.spezial, true;
     if (laenge(d) < .75f && s.vorrat[n] >= 1 && s.uhr % 6 == 0) e.angriff = !sp[n].vorher.angriff;
     return true;
 }

@@ -27,7 +27,7 @@ int Welt::sfPlatz(int i) const {  // 0 Steuerrad, 1 und 2 Kanonen, 3 Kugelkiste
 }
 int Welt::sfLeckBei(int i) const {
     int b = -1;
-    float nah = 1.5f;
+    float nah = 2.1f;
     if (sfLaeuft())
         for (size_t k = 0; k < schiff.leck.size(); k++)
             if (const float d = laenge(sp[i].pos - sfOrt(schiff.leck[k].o)); d < nah) nah = d, b = int(k);
@@ -132,6 +132,7 @@ bool Welt::sfHeld(int i, Eingabe& e, bool neuA) {
         melde(EA::SfDicht, o, float(i), El::Kein, {float(s.leck.size()), 0});
         return true;
     }
+    if (platz != 1 && platz != 2 && std::any_of(s.leck.begin(), s.leck.end(), [&](auto& q) { return laenge(p.pos - sfOrt(q.o)) < 3.6f; })) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 1}), true;
     if (platz != 1 && platz != 2) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(platz == 0 ? WK_LENKEN : s.traegt[n] ? WK_KUGEL : WK_PLATZ), 0}), true;
     const size_t k = size_t(platz - 1);
     p.blick = {0, k ? 1.f : -1.f};

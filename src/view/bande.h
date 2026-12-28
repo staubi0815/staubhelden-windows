@@ -4,7 +4,7 @@ static Vorstellung vorstellung(int art) {
         case Art::Topfling:
             return {"Ein Topfling!", "Von vorn prallt alles ab. Lauft um ihn herum!"};
         case Art::Guckguck:
-            return {"Eine Guckguck-Rüstung!", "Schaut hin, dann steht sie still. Und dann von hinten hauen!"};
+            return {"Eine Guckguck-Rüstung!", "Hinschauen hält sie kurz auf. Haut sie von hinten!"};
         case Art::Trommelmaus:
             return {"Eine Trommelmaus!", "Ihr Trommeln macht alle schneller. Schnappt sie zuerst!"};
         case Art::Flatterling:
@@ -134,6 +134,7 @@ static void bandeBild(const Welt& w, int i) {
             visier[i] += ((steif ? 0.f : offen ? 1.f : .62f) - visier[i]) * (steif ? .45f : .16f);
             const float hub = laeuft && !steif ? .13f * fabsf(sinf(t * 1.4f)) : 0;
             float kipp = 0, quer = laeuft && !steif ? .13f * sinf(t * 1.4f) : 0;
+            if (steif && g.lauert > 25) quer = .05f * sinf(g.lauert * .9f);  // gleich hält sie es nicht mehr aus
             if (g.z == GZ::Ansage) kipp = an < .85f ? -.26f * an : .4f;
             if (wirr || (g.z == GZ::Pause && offen)) quer = .15f * sinf(g.t * .16f);
             guckguckLage(g.pos, hub, dreh, visier[i], kipp, quer, ton, 1.12f * da * ruck);

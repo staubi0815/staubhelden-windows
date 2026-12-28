@@ -20,8 +20,9 @@ bool da(const Spieler& p) { return p.aktiv && p.z != SZ::Blase; }
 int Welt::echoSoll(int k) const { return std::min(8, ECHO_LANG[int(stufe)] + (quak[size_t(k)].runde > 0) + (quak[size_t(k)].runde > 1 && stufe > Stufe::Mittel) + (k > 0)); }
 void Welt::echoWuerfeln(int k) {
     auto& q = quak[size_t(k)];
-    q.lang = echoSoll(k);
-    for (int n = 0; n < q.lang; n++) {
+    const int kennt = q.runde > 0 ? q.lang : 0;  // dieselbe Folge wie eben, sie wird nur länger
+    q.lang = std::max(kennt, echoSoll(k));
+    for (int n = kennt; n < q.lang; n++) {
         int s = int(zufall.n() % 2);
         if (n > 1 && q.folge[size_t(n - 1)] == q.folge[size_t(n - 2)]) s = 1 - q.folge[size_t(n - 1)];  // nie dreimal derselbe
         if (n == q.lang - 1 && std::all_of(q.folge.begin(), q.folge.begin() + n, [&](int8_t f) { return f == q.folge[0]; })) s = 1 - q.folge[0];  // jeder kommt dran
@@ -264,6 +265,7 @@ bool Welt::bsTreffer(int i, int schaden, V2 richtung, int held, Ha art) {
     float kraft = std::clamp(5 + float(schaden) * .8f, 6.f, 19.f) * (art == Ha::Neben ? .5f : 1.f) / bsMasse(g);
     if (stufe != Stufe::Leicht && held >= 0 && sumo.steht[size_t(held)] > STEHT) kraft *= .45f;  // nur stehen und hauen genügt ab Mittel nicht, man muss hinter sie laufen
     if (laenge(richtung) < .05f) richtung = held >= 0 ? g.pos - sp[size_t(held)].pos : g.blick * -1.f;
+    if (const V2 aus = g.pos - feldMitte(); laenge(aus) > BS_R - 1.7f && punkt(norm(richtung), norm(aus)) > -.1f) richtung = norm(richtung) + norm(aus) * .8f;  // am Rand rutscht sie hinein, nicht daran entlang
     g.schub = g.schub + norm(richtung) * kraft, g.blitz = 8;
     if (held >= 0) g.geschubst = held, sterneDazu(held, 2);
     if (g.z == GZ::Ansage && g.zahl == 5 && bsMasse(g) < 4) {  // aus dem Tritt gebracht

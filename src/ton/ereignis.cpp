@@ -3696,7 +3696,7 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 s(K::Puff, .4f, 1.3f);
                 break;
             case EA::WuKlau:
-                s(K::Geklaut, .8f);
+                s(K::Geklaut, 1.2f);
                 break;
             case EA::WuKlaps:
                 s(K::Pluff, .8f), s(K::Treffer, .5f, z);

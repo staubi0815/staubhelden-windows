@@ -11,6 +11,7 @@
 #include <sstream>
 #include "../src/stand/aufnahme.h"
 using namespace sim;
+#include <utility>
 static int fehler = 0;
 #define PRUEFE(x) \
     if (!(x)) printf("FEHLER Zeile %d: %s\n", __LINE__, #x), fehler++
@@ -97,8 +98,37 @@ int main(int c, char** v) {
         const std::string alter = getenv("ALTER") ? getenv("ALTER") : "";
         if (std::filesystem::is_directory(v[1])) return fputs(aufnahme::uebersicht(v[1], karte, alter).c_str(), stdout) < 0;
         const std::string t = lies(v[1]);
-        const auto r = aufnahme::spiele(t, werte, karte, {}, true, alter);
+        // SPUR=1: Wer fegt wie viele weg, und wie lange stehen die Gegner in Reichweite, ohne auszuholen? Je Gegnerart: gelaufen, wartet nah am Helden, holt aus, steht still, betäubt
+        const bool spur = getenv("SPUR");
+        std::array<int, MAX_SPIELER> weg{}, davor{}, held{};
+        std::array<std::array<long, 5>, ARTEN> macht{};
+        std::array<V2, MAX_GEGNER> wo{};
+        const auto r = aufnahme::spiele(t, werte, karte, [&](Welt& x, int) {
+            if (!spur) return;
+            for (size_t i = 0; i < MAX_SPIELER; i++) {
+                const int n = x.sp[i].besiegt;
+                weg[i] += std::max(0, n - davor[i]), davor[i] = n, held[i] = int(x.sp[i].held);
+            }
+            for (size_t n = 0; n < MAX_GEGNER; n++) {
+                const auto& g = x.ge[n];
+                const bool still = laenge(g.pos - std::exchange(wo[n], g.pos)) < .008f;
+                if (!g.lebt || int(g.art) >= ARTEN || x.kampf < 0 || x.spiel.art != SA::Keins) continue;
+                float weit = 1e9f;
+                for (auto& p : x.sp)
+                    if (p.aktiv && p.z != SZ::Blase) weit = std::min(weit, laenge(p.pos - g.pos));
+                auto& m = macht[size_t(g.art)];
+                if (g.z == GZ::Ansage) m[2]++;
+                else if (g.z == GZ::Betaeubt) m[4]++;
+                else if (still) m[3]++;
+                else if (g.z == GZ::Laeuft || g.z == GZ::Pause) m[weit < werte.gegner[size_t(g.art)].reichweite + .3f]++;
+            }
+        }, true, alter);
         fputs(r.bericht.c_str(), stdout);
+        if (spur) {
+            for (size_t i = 0; i < MAX_SPIELER; i++) printf("Spieler %d, Held %d: %d weggefegt\n", int(i) + 1, held[i], weg[i]);
+            for (size_t k = 0; k < ARTEN; k++)
+                if (const auto& m = macht[k]; m[0] + m[1] + m[2] + m[3] + m[4]) printf("%-14s läuft %4.0f s  wartet %4.0f s  holt aus %4.0f s  steht %4.0f s  betäubt %4.0f s\n", GEGNER_NAMEN[k], double(m[0]) / 60, double(m[1]) / 60, double(m[2]) / 60, double(m[3]) / 60, double(m[4]) / 60);
+        }
         return !r.lesbar || !r.gleich;
     }
     if (c > 1) ORDNER = "aufnahme-zeit/";  // beides darf zugleich laufen

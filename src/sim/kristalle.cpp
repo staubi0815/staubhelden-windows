@@ -1,12 +1,12 @@
 // 4-2 „Vier Lichter": Vier Kristalle leuchten nacheinander auf, jeder mit eigener Farbe, eigenem Zeichen und eigenem Ton.
-// Dann hauen die Helden sie in derselben Reihenfolge an (A). Drei Runden, jede etwas länger. Ein Fehler tut nicht weh:
-// Es wird noch einmal vorgespielt, und danach glimmt der nächste richtige schon vor. Die vier Töne sind d e f g, die
-// letzte Runde ist der Anfang der „Ode an die Freude": Wer aufpasst, erkennt sie später an der Orgel wieder
+// Dann hauen die Helden sie in derselben Reihenfolge an (A). Vier Runden mit derselben Folge, jedes Mal kommt hinten etwas
+// dazu: So wächst mit, was man sich schon gemerkt hat. Ein Fehler tut nicht weh: Es wird noch einmal vorgespielt, und danach
+// glimmt der nächste richtige schon vor. Die vier Töne sind d e f g, zum Dank spielen sie den Anfang der „Ode an die Freude"
 #include <algorithm>
 #include <cmath>
 #include "sim.h"
 namespace sim {
-constexpr int SCHRITT[STUFEN] = {52, 42, 34, 28}, ZEIT[STUFEN] = {15 * TAKT, 11 * TAKT, 8 * TAKT, 6 * TAKT}, LANG[3][STUFEN] = {{2, 3, 4, 4}, {3, 4, 4, 6}, {4, 5, 6, 8}};
+constexpr int SCHRITT[STUFEN] = {52, 42, 34, 28}, ZEIT[STUFEN] = {15 * TAKT, 11 * TAKT, 8 * TAKT, 6 * TAKT}, LANG[KR_RUNDEN][STUFEN] = {{2, 3, 4, 5}, {3, 4, 5, 7}, {4, 5, 7, 9}, {5, 6, 8, 10}};
 constexpr int HILFT[STUFEN] = {1, 2, 3, 99}, PATZER = 3, ZUGLEICH = 75, RUHT = 14, EBEN = 34;  // ZUGLEICH: so lange wartet der erste auf den zweiten, nach zwei Versuchen länger: dann schafft es auch einer allein
 constexpr float KR_NAH = 2.5f;
 static const int LIED[8] = {1, 1, 2, 3, 3, 2, 1, 0};
@@ -17,17 +17,22 @@ int Welt::krZeit() const { return ZEIT[int(stufe)] * (spielerzahl() == 1 ? 3 : 2
 bool Welt::krHilft() const { return kristalle.fehler >= HILFT[int(stufe)] || (helfer && !hart()); }
 void Welt::krFolge() {
     auto& q = kristalle;
-    const int st = int(stufe), r = std::clamp(spiel.runde, 1, 3) - 1;
-    q.folge.clear();
-    for (int k = 0, davor = -1; k < LANG[r][st]; k++) {
-        int a = LIED[k];
-        if (r == 0) {
-            do a = int(zufall.n() % 4);
-            while (a == davor);
+    const int st = int(stufe), r = std::clamp(spiel.runde, 1, KR_RUNDEN) - 1;
+    // Reicht die Zeit im Minispiel noch, wächst die letzte Runde weiter. Ganz am Ende beginnt eine neue Folge
+    if (size_t(LANG[r][st] + q.mehr) > KR_LAENGSTE) q.folge.clear(), q.mehr = 0;
+    const size_t lang = size_t(LANG[r][st] + q.mehr);
+    while (q.folge.size() < lang) {
+        const size_t k = q.folge.size();
+        // Zu mehreren kommen später zwei zugleich, erst nah beieinander, dann weit
+        if (spielerzahl() > 1 && (int(k) == LANG[2][st] - 1 || int(k) == LANG[3][st] - 1)) {
+            q.folge.push_back(int(k) == LANG[2][st] - 1 ? 2 | 4 : 1 | 8);
+            continue;
         }
-        q.folge.push_back(uint8_t(1 << a)), davor = a;
+        uint8_t a;
+        do a = uint8_t(1 << zufall.n() % 4);
+        while (k && a == q.folge[k - 1]);
+        q.folge.push_back(a);
     }
-    if (r > 0 && spielerzahl() > 1) q.folge.push_back(r == 1 ? 2 | 4 : 1 | 8);  // zum Schluss zwei zugleich, erst nah beieinander, dann weit
     q.fehler = 0;
 }
 void Welt::krZeigen(int ruhe_) {
@@ -37,7 +42,7 @@ void Welt::krZeigen(int ruhe_) {
 void Welt::krStarten() {
     kristalle = Kristalle{};
     kristalle.da = true, kristalle.saat = zufall.n();
-    spiel.runde = std::min(haltepunkt, 2) + 1;
+    spiel.runde = std::min(haltepunkt, KR_RUNDEN - 1) + 1;
     krFolge(), krZeigen(haltepunkt ? 80 : 150);  // erst, wenn die Überschrift weg ist
 }
 // Steht er an einem Kristall, gilt A ihm, auch mitten in der Rolle gedrückt. Weiter weg schlägt er ganz gewöhnlich in die Luft
@@ -90,9 +95,10 @@ bool Welt::krSpiel() {
             if (q.hat >> k & 1) q.leuchtet[size_t(k)] = std::max(q.leuchtet[size_t(k)], 14);  // wartet auf den zweiten
     q.t++;
     const int st = int(stufe);
+    bool davorLang = false;  // die letzte Runde war schon dran
     switch (q.z) {
         case KL::Zeigt: {
-            const int s = SCHRITT[st] + 5 * std::min(3, q.fehler);
+            const int s = SCHRITT[st] * (22 - std::clamp(int(q.folge.size()) - 3, 0, 6)) / 22 + 5 * std::min(3, q.fehler);  // was man schon kennt, geht flotter
             if (q.t < 0 || q.t % s) return true;
             if (q.schritt == int(q.folge.size())) {
                 q.z = KL::Spielt, q.t = 0, q.schritt = 0;
@@ -121,7 +127,9 @@ bool Welt::krSpiel() {
             return true;
         case KL::Richtig:
             if (q.t < 80) return true;
-            if (!letzteRunde(3)) {
+            davorLang = spiel.runde >= KR_RUNDEN;
+            if (!letzteRunde(KR_RUNDEN)) {
+                q.mehr += davorLang;
                 haltepunkt = spiel.runde++;
                 krFolge(), krZeigen(30);
                 melde(EA::SpielRunde, feldMitte(), float(spiel.runde));

@@ -13,14 +13,11 @@ float Welt::lauftempo(const Gegner& g) const {
     return w.gegner[int(g.art)].tempo * w.stufe[int(stufe)].tempo * (g.frost > 0 || g.stinkt > 0 ? .4f : 1.f) *
            (g.munter > 0 ? 1.35f : 1.f) * (regel() == Rg::Eilig ? 1.35f : regel() == Rg::Riesen ? .8f : 1.f);
 }
-bool Welt::gesehen(const Gegner& g) const {  // schaut gerade irgendein Held zu ihr hin?
-    for (auto& p : sp) {
-        if (!p.aktiv || p.z == SZ::Blase) continue;
-        const V2 d = g.pos - p.pos;
-        if (laenge(d) < GUCK_WEIT && punkt(norm(d), p.blick) > .5f) return true;
-    }
-    return false;
+bool Welt::gesehen(const Gegner& g, int wer) const {  // schaut der Held, den sie jagt, gerade zu ihr hin? Die anderen zählen nicht: Zu dritt schaut immer jemand, und dann stand sie nur herum
+    const V2 d = g.pos - sp[size_t(wer)].pos;
+    return laenge(d) < GUCK_WEIT && punkt(norm(d), sp[size_t(wer)].blick) > .5f;
 }
+constexpr int GUCK_MUT[STUFEN] = {100, 75, 55, 40};  // so lange hält sie das Anstarren aus, dann kommt sie trotzdem, bis sie einmal zugestoßen hat
 bool Welt::darfAngreifen() const {  // nur wenige greifen gleichzeitig an, die anderen warten
     int n = 0;
     for (auto& o : ge) n += o.lebt && (o.z == GZ::Ansage || ((o.art == Art::Schnecke || o.art == Art::Spinne || o.art == Art::Kugelblitz) && o.zahl == 1) || (o.art == Art::Hagelritter && o.zahl > 0) || (o.art == Art::Papierdrache && (o.zahl == 1 || o.zahl == 2))) && !o.gekickt && !o.trug && o.art != Art::Schatz;
@@ -63,8 +60,9 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
                 g.z = GZ::Ansage, g.t = 0, g.dauer = ansagezeit(a.ansage);
             return true;
         }
-        case Art::Guckguck: {  // schleicht nur, solange niemand hinsieht. Dreht sich dabei auch
-            if (gesehen(g)) {
+        case Art::Guckguck: {  // schleicht nur, solange er nicht hinsieht. Dreht sich dabei auch
+            if (g.lauert < GUCK_MUT[int(stufe)] && gesehen(g, ziel)) {
+                if (++g.lauert == GUCK_MUT[int(stufe)]) return g.starr = g.frist = 0, true;
                 if (g.starr <= 0 && g.frist > 24) melde(EA::GuckStarr, g.pos);
                 g.starr = 10, g.frist = 0;
                 return true;
@@ -76,7 +74,7 @@ bool Welt::bandeLaeuft(int i, int ziel, float weit) {
             if (weit >= a.reichweite)
                 g.pos = g.pos + d * (v * std::max(.3f, punkt(d, g.blick)) * DT);
             else if (punkt(d, g.blick) > .8f && darfAngreifen())
-                g.z = GZ::Ansage, g.t = 0, g.frist = 0, g.dauer = ansagezeit(a.ansage);
+                g.z = GZ::Ansage, g.t = 0, g.frist = 0, g.lauert = 0, g.dauer = ansagezeit(a.ansage);
             return true;
         }
         case Art::Trommelmaus: {

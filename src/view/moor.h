@@ -396,6 +396,7 @@ static bool moEreignis(const Welt& w, const Ereignis& e) {
         case EA::FmDaneben: plus(FA::Funke, o, FM_HOCH, .5f, 9, {200, 210, 214, 255}); return true;
         case EA::FmKlebt: plus(FA::Ring, o, FM_HOCH, 2, 16, SPF[i]), sagtEinmal("Er klebt! Hilf mir!", o * .5f + w.fmSitz(i) * .5f, SPF[i]); return true;
         case EA::FmPlumps:
+            std::erase_if(worte, [](auto& q) { return !strcmp(q.t, "Er klebt! Hilf mir!"); });
             ringsum(FA::Stern, o, FM_HOCH, 14, .45f, 36, GOLDGELB, .1f, .08f), ringsum(FA::Funke, o, .2f, 14, .5f, 28, MOWASSER, .09f, .1f), sagtEinmal("Plumps!", o, GOLDGELB), wackel = std::max(wackel, .18f);
             return true;
         case EA::FmRutscht: ringsum(FA::Funke, o, FM_HOCH, 5, .35f, 18, MOROSA, .05f, .04f), sagtEinmal("Abgerutscht!", o, {255, 190, 170, 255}); return true;

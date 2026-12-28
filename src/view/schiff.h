@@ -218,6 +218,9 @@ static void sfZeichen(const Welt& w) {
         const Vector2 q = bildOrt({o.x, hoch, o.z}, kam);
         tastenRing({std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 26, 190.f, 600.f)}, 0, viewArt[i] == 2, text, int(w.takt), false, welche);
     };
+    bool seite[2] = {};
+    for (auto& d : s.dinge)
+        if (!d.weg && (d.art == SF_TURM || d.art == SF_FESTUNG) && fabsf(d.o.x - s.fahrt) < 12) seite[d.o.z > 0] = true;
     for (int i = 0; i < 4; i++) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.computer || !viewArt[i] || p.z == SZ::Blase) continue;
@@ -237,8 +240,8 @@ static void sfZeichen(const Welt& w) {
         else if ((k == 1 || k == 2) && !s.laed[size_t(k - 1)] && !s.traegt[size_t(i)])
             hinPfeil(m + SF_PLATZ[3], 2, GOLDGELB, float(w.takt));
         else if (s.traegt[size_t(i)])
-            for (int q = 0; q < 2; q++)
-                if (s.laed[size_t(q)] < SF_VOLL) hinPfeil(m + SF_PLATZ[q + 1], 2, GOLDGELB, float(w.takt));
+            for (int q = 0; q < 2; q++)  // steht nur auf einer Seite etwas zum Treffen, dann nur dorthin
+                if (s.laed[size_t(q)] < SF_VOLL && (seite[q] || !seite[1 - q])) hinPfeil(m + SF_PLATZ[q + 1], 2, GOLDGELB, float(w.takt));
     }
 }
 

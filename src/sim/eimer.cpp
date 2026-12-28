@@ -67,6 +67,7 @@ void Welt::eiWirft(int i) {
     auto& p = sp[size_t(i)];
     auto& q = s.e[size_t(eiTraegt(i))];
     const V2 o = lavaO(i);
+    if (!q.voll && laenge(o - EI_QUELLE) < EI_NAH + 1.5f) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_FUELLEN), 0});  // noch leer: erst volllaufen lassen
     int wen = -1;
     float best = 1e9f;
     for (int k = 0; k < MAX_SPIELER; k++) {
@@ -135,7 +136,7 @@ void Welt::eiHeld(int i, bool neuA, bool neuY) {
         }
         const int n = s.kr.scheibe(wo, GUSS, haelt);
         gutschrift(i, 3), s.guss++;
-        return void(melde(EA::EiGiesst, lavaOrt(wo), float(i), El::Kein, {float(n), 0}));
+        return void(melde(EA::EiGiesst, lavaOrt(wo), float(i), El::Kein, {float(n), wo.x < s.vorn.x - 1.2f || laenge(wo - s.vorn) > 5 ? 1.f : 0.f}));
     }
     int was = -1;
     float nah = 1.75f;

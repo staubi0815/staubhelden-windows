@@ -359,7 +359,7 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"Y", "Gelbes Fass aufheben, A wirft. Blinkt es rot, schnell weg damit!"}, {"S", "Holt er Luft: hinter einen Felsen stellen"}, {"A", "Liegt er da und leuchtet grün: alle drauf!"}}},
         {"Der Staubkönig!",
          "Zerschlagt seine Kristalle, dann fällt er um!",
-         {{"A", "Lila Kristalle: kaputt schlagen"}, {"Y", "Steckt die Faust fest: Klangstein anspielen"}, {"S", "Goldenes Licht: schnell hineinstellen"}}},
+         {{"A", "Lila Kristalle kaputt schlagen. Sitzt er am Boden: draufhauen!"}, {"Y", "Steckt die Faust fest: Klangstein anspielen"}, {"S", "Goldenes Licht: schnell hineinstellen"}}},
         {"Kettenkarl!",
          "Seine Kugel ist schwer, aber langsam!",
          {{"S", "Kreist die Kugel: Abstand halten"}, {"B", "Fegt die Kette über den Boden: drüberspringen"}, {"A", "Steckt die Kugel fest: draufhauen!"}}},

@@ -337,7 +337,7 @@ static void gmZeichen(const Welt& w) {
                 if (std::fabs(b.x - o.x) < 210 && std::fabs(b.y - o.y) < 64) o.y = b.y - 64 < 130 ? b.y + 74 : b.y - 64;
             if (s.welle && x < 1e8f && p.pos.x < x && p.pos.x > x - 6) continue;  // die Welle sieht er selbst
             if (tuba) {
-                if (s.welle || laenge(p.pos - w.zpTuba()) > ZP_ZIEHT) continue;
+                if (s.welle || !w.zpAnTuba(p.pos)) continue;
                 if (!s.offen && !s.zieht[size_t(i)]) continue;  // „warten" steht schon oben
                 belegt.push_back(o);
                 if (w.zpGleichZu() && s.zieht[size_t(i)]) freiText(w, "Gleich loslassen …", o, 30, GOLDGELB);
@@ -365,7 +365,7 @@ static bool zpZeile(const Welt& w) {
              : w.zpGleichZu()                 ? "Gleich macht er zu …"
              : w.zpTubaRunde()                ? (s.offen ? (viele ? "Aaaaaa! Zieht alle mit Y!" : "Aaaaaa! Zieh mit Y!") : "Mmmh! Maul zu: loslassen und warten!")
              : w.spiel.runde == 1             ? (viele ? "Putzt jeden Zahn blank!" : "Putz jeden Zahn blank!")
-                                              : "Zuckerschleime! Haut sie weg, sonst kleben sie die Zähne zu!",
+                                              : "Zuckerschleime! Haut sie mit A weg, sonst kleben sie die Zähne zu!",
              640, 8, 30, WHITE, 1);
     return true;
 }

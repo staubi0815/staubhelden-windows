@@ -50,10 +50,14 @@ void Welt::ruMelonen() {
 // Fliegt etwas ins offene Maul? Wahr: geschluckt
 bool Welt::ruFrisst(int ding, int wer, V2 o) {
     auto& b = boss;
-    if (!ruOffen()) return false;
+    if (b.art != BA::Ruediger || b.teil[0] < 0) return false;
     auto& r = ruediger;
     const V2 kopf = ge[size_t(b.teil[0])].pos;
     if (laenge(o - kopf) > ge[size_t(b.teil[0])].dick + 1.5f) return false;
+    if (!ruOffen()) {  // die Melone prallt ab. Warum, sagt ihm das Spiel
+        if (wer >= 0 && melone(dinge[size_t(ding)]) && !b.luft && b.z != BZ::Befreit && b.z != BZ::Auftritt) melde(EA::WinkNein, sp[size_t(wer)].pos, float(wer), El::Kein, {float(b.z == BZ::Wanken ? WK_SATT : WK_MAULZU), 0});
+        return false;
+    }
     dinge[size_t(ding)].fertig = true, dinge[size_t(ding)].t = 0;
     if (!melone(dinge[size_t(ding)])) return melde(EA::RuBaeh, kopf, float(wer)), true;  // Krüge spuckt er aus
     r.geduld = 0;

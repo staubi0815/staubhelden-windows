@@ -49,14 +49,15 @@ struct WinkWort {
 };
 static const WinkWort WINKWORT[WINKE] = {  // in der Reihenfolge von Wink in sim.h
     {'B', "Eine Lücke! Hüpfen!"}, {'A', "Hau den Fels weg!"}, {'A', "Zu hoch zum Hüpfen! Hau ihn weg"}, {'S', "Balken! Gleis wechseln"},
-    {'B', "Vor der Spalte springen!"}, {'S', "Schneller! Die Lava kommt"}, {'S', "Aus dem roten Kreis!"},
+    {'B', "Erst ganz am Rand springen!"}, {'S', "Schneller! Die Lava kommt"}, {'S', "Aus dem roten Kreis!"},
     {'Y', "Erst zuschauen!"}, {'Y', "Der ist schon vergeben!"}, {'Y', "Näher an einen Krug!"}, {'A', "Erst Luft holen!"},
     {'Y', "Hol dir einen Eimer!"}, {'X', "Der Topf ist noch nicht voll!"}, {'Y', "Hier liegt nichts!"}, {'A', "Das mag er nicht!"},
     {'B', "Zu schwer zum Springen!"}, {'A', "Geh ans Steuer, an die Kanone oder zum Leck!"}, {'A', "Erst Sand holen!"}, {'A', "Hier ist es schon fest!"},
     {'A', "Erst den Eimer ausleeren!"}, {'S', "Hoch und runter lenken!"}, {'A', "Bring die Kugel zur Kanone!"}, {'Y', "Geh zu einer Säule!"}, {'A', "Schütt ihn am Wall aus!"}, {'A', "Länger halten, dann loslassen!"},
     {'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"},
     {'A', "Pst! Nur schleichen!"}, {'B', "Pst! Nicht hüpfen!"}, {'A', "Nicht hauen, dagegenlaufen!"}, {'A', "Erst ganz hinauf!"}, {'A', "Beide Hände voll!"},
-    {'Y', "Noch näher heran!"}, {'S', "Lauf zum Krebskind hin!"}, {'Y', "Nimm einen Glutbrocken daneben!"}, {'S', "Erst das Krebskind ins Nest!"}
+    {'Y', "Noch näher heran!"}, {'S', "Lauf zum Krebskind hin!"}, {'Y', "Nimm einen Glutbrocken daneben!"}, {'S', "Erst das Krebskind ins Nest!"},
+    {'S', "Bleib an der Quelle, bis er voll ist!"}, {'A', "Er ist satt! Jetzt draufhauen!"}, {'A', "Sein Maul ist zu! Warte noch"}
 };
 static void antwortEreignis(const Welt& w, const Ereignis& e) {
     if (!w.level || viewRuhig) return;
@@ -151,7 +152,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
             if (antwortMensch(w, i)) antworte(i, e.art == EA::SxRichtig, 'Y', e.art == EA::SxRichtig ? "Richtig!" : std::string(TextFormat(wer == 1 ? "%d von %d stimmt" : "%d von %d stimmen", wer, int(e.nach.z))), w.sp[size_t(i)].pos);
             break;
         }
-        case EA::BuBricht: alle("Krach! Die Platte ist durch!"); break;
+        case EA::BuBricht: antwortDa.fill(false), alle("Krach! Die Platte ist durch!"); break;
         case EA::BuStampft:
             if (e.nach.z < .5f) nein('A', "Erst noch Edelsteine sammeln!");
             else if (e.nach.z < 1.5f && w.spielerzahl() > 1) ja('A', "Jetzt noch ein Freund!");
@@ -235,6 +236,9 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::BumerangBonk: alle("Bonk! Draufhauen!"); break;
         case EA::KlPlatsch: e.nach.x > 0 ? ja('A', "Mitten ins Gesicht!") : nein('A', "Daneben!"); break;
         case EA::RuHapps: ja('A', TextFormat("Happs! %d von %d", int(e.nach.x), int(e.nach.z))); break;
+        case EA::EiGiesst:
+            if (e.nach.z > 0) nein('A', "Weiter vorn gießen, am Ende vom Steg!");
+            break;
         case EA::RuBaeh: nein('A', "Bäh! Er will Melonen"); break;
         case EA::RuSatt: alle("Satt und müde: draufhauen!"); break;
         case EA::RkPackt: ja('Y', "Gepackt! Weiter rütteln"); break;
@@ -248,7 +252,7 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::GrKichert: ja('Y', "Hihihi! Weiter kitzeln!"); break;
         case EA::GrDrueber: ja('B', "Drüber!"); break;
         case EA::GrStolpert: nein('B', "Nicht gesprungen!"); break;
-        case EA::DnHaelt: alle("Gehalten!", 1.5f); break;
+        case EA::DnHaelt: alle(e.nach.z > 0 ? "Fast alle stehen noch. Das gilt!" : "Gehalten!", 1.5f); break;
         case EA::DnWeiter: antworte(-1, false, 'S', e.nach.x > 0 ? "Ein Haus ist gerutscht. Noch einmal!" : "Lauft dorthin, wo es hochgeht!", e.pos, 1.5f); break;
         case EA::GmKlemmt: e.wert >= 0 ? ja('Y', "Festhalten!") : alle("Das Maul klemmt: draufhauen!"); break;
         case EA::GmFrueh: nein('Y', "Zu früh! Erst wenn er Haaa macht"); break;

@@ -171,7 +171,7 @@ static void suZeile(const Welt& w) {
              : w.wellenPause > 0       ? "Suppe kochen"
              : s.pause                 ? "Lecker! Gleich kommt die nächste"
              : s.alles                 ? viele ? "Alles drin! Jetzt alle zusammen rühren: A" : "Alles drin! Jetzt rühren: A"
-             : s.kocht > .5f           ? "Sie kocht über! Schnell rühren: A am Kessel"
+             : s.kocht > .55f          ? (s.kocht > .8f ? "Sie kocht gleich über! Schnell: A am Kessel" : "Sie brodelt! Rühren hilft: A am Kessel")
              : maus                    ? viele ? "Eine Küchenmaus! Erwischt sie mit A" : "Eine Küchenmaus! Erwisch sie mit A"
              : s.faehrt > 0            ? "Huch, die Regale rollen!"
              : allein && viele         ? "Der Kürbis ist schwer. Geht zusammen!"

@@ -2584,8 +2584,11 @@ void viewEreignisse(const Welt& w) {
                 if (e.art == EA::PerfekterBlock) plus(FA::Ring, e.pos, .7f, 1.5f, 16, {190, 230, 255, 255});
                 break;
             case EA::Schmerz:
-                wackel = .5f;
+                wackel = std::max(wackel, e.wert >= 4 ? .8f : .5f);
                 plus(FA::Staub, e.pos, .7f, 1.1f, 18, {255, 190, 180, 255});
+                plus(FA::Ring, e.pos, .9f, 1.2f + .15f * std::min(e.wert, 6.f), 18, {255, 90, 70, 255});
+                if (const V2 d = e.nach - e.pos; laenge(d) > .4f)  // ein roter Schweif zeigt, woher der Treffer kam
+                    for (int i = 0; i < 6; i++) plus(FA::Funke, e.pos + norm(d) * (std::min(laenge(d), 3.2f) * float(i + 1) / 6), .9f, .75f - .07f * float(i), 34 - 3 * i, {255, 96, 70, 255});
                 break;
             case EA::Heilung:
                 plus(FA::Funke, e.pos, 1.4f, .5f, 36, {130, 255, 150, 255}, {0, .03f, 0});
@@ -6111,6 +6114,10 @@ void viewKleider(int seite) {  // alle Kostüme zum Prüfen, seite 1: von hinten
     szene(nullptr, ohne);
 }
 
+void viewNurErster(float an) {
+    DrawRectangleRounded({390, 658, 500, 46}, .5f, 8, Fade({44, 32, 58, 255}, .88f * an));
+    viewText("Hier wählt nur der erste Controller", 640, 668, 25, Fade({255, 236, 190, 255}, an), 1);
+}
 void viewFrage(float zeit) {
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 130});
     DrawRectangleRounded({250, 210, 780, 270}, .16f, 8, {40, 30, 62, 235});

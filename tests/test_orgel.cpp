@@ -7,6 +7,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 #include "../src/sim/sim.h"
 using namespace sim;
 static int fehler = 0, anzahl = 0;
@@ -47,16 +48,16 @@ int main(int c, char** v) {
     const int runden = c > 1 ? atoi(v[1]) : 4;
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-4-2.json"), "4-2");
-    puts("Vier Lichter: Erst vorspielen, dann in derselben Reihenfolge. Drei Runden, jede länger");
+    puts("Vier Lichter: Erst vorspielen, dann in derselben Reihenfolge. Vier Runden mit derselben Folge, jede länger");
     for (Stufe st : ALLE)
         for (int n : {1, 3}) {
             Welt x = neu(SA::Kristalle, n, st);
             PRUEFE(x.krLaeuft() && x.spiel.runde == 1, "startet nicht");
-            size_t lang = 0;
-            for (int r = 1; r <= 3; r++) {
+            std::vector<uint8_t> davor;
+            for (int r = 1; r <= KR_RUNDEN; r++) {
                 warte(x, KL::Spielt);
-                PRUEFE(x.spiel.runde == r && x.kristalle.folge.size() > (r > 1 && st < Stufe::Schwer ? lang : 0), "Runde %d: %zu nach %zu", x.spiel.runde, x.kristalle.folge.size(), lang);
-                lang = x.kristalle.folge.size();
+                PRUEFE(x.spiel.runde == r && x.kristalle.folge.size() > davor.size() && std::equal(davor.begin(), davor.end(), x.kristalle.folge.begin()), "Runde %d: %zu nach %zu", x.spiel.runde, x.kristalle.folge.size(), davor.size());
+                davor = x.kristalle.folge;
                 const auto f = x.kristalle.folge;
                 for (int m : f) {
                     int i = 0;

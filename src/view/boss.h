@@ -383,7 +383,7 @@ static void gefahrBild(const Gefahr& f, int takt) {
 static void tauLeiste(const Welt& w);
 static float kzMuede(const Welt& w) {  // so viel von den nötigen Füßen schläft schon
     const auto& u = w.knarz.fuss[size_t(w.knarz.dran)];
-    return (float(w.kzSchlafen()) + (u.z == KZF_STECKT ? std::min(1.f, u.muede) : 0.f)) / float(w.kzSoll());
+    return (float(w.kzSchlafen()) + (u.z == KZF_STECKT || u.z == KZF_DA ? std::min(1.f, u.muede) : 0.f)) / float(w.kzSoll());
 }
 static const char* wiName(const Welt& w);  // winde.h
 static void bossLeiste(const Welt& w) {

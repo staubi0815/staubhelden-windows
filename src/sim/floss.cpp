@@ -238,7 +238,7 @@ bool Welt::flComputer(int i, float koennen, Eingabe& e) const {
     for (auto& k : s.krabbe)
         if (k.z == 1 || k.z == 2) {
             const float l = laenge(k.o - o);
-            bool naeher = false;  // einer genügt
+            bool naeher = mitMensch() && (k.z == 1 || k.t < 3 * TAKT);  // einer genügt, und der Mensch darf zuerst
             for (int q = 0; q < MAX_SPIELER; q++) naeher |= q != i && sp[q].aktiv && sp[q].computer && laenge(sp[q].pos - m - k.o) + (q > i ? .01f : 0) < l;
             if (!naeher && l < nah) nah = l, wen = &k;
         }

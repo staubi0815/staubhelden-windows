@@ -451,7 +451,7 @@ void Welt::geschosseUndZonen() {
         };
         ksVoll = s.voll && s.art != GA::Feind;
         bool stern = s.voll && s.art == GA::Zauber && !s.rollt;
-        const float dick = s.klinge ? .8f : s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.rollt ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
+        const float dick = s.klinge ? .8f : s.art == GA::Arm ? (s.voll ? .55f : .2f) : s.rollt ? .75f : stern ? .4f : s.voll ? .2f : s.art == GA::Zauber ? .14f : s.art == GA::Pfeil ? .16f : 0;  // Zauberkugeln treffen etwas breiter, seit sie nicht mehr suchen
         if (s.art == GA::Arm) {
             if (s.lebt = armFliegt(s); !s.lebt) continue;
         } else

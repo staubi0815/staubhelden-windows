@@ -52,7 +52,7 @@ static void krZeile(const Welt& w) {
     const auto& q = w.kristalle;
     const bool zwei = q.z == KL::Spielt && size_t(q.schritt) < q.folge.size() && std::popcount(unsigned(q.folge[size_t(q.schritt)])) > 1;
     viewText(w.wellenPause > 0     ? "Vier Lichter"
-             : q.z == KL::Zeigt    ? (q.fehler ? "Schaut noch einmal gut hin!" : "Schaut gut hin und merkt es euch!")
+             : q.z == KL::Zeigt    ? (q.fehler ? "Schaut noch einmal gut hin!" : w.spiel.runde > 1 ? "Dieselbe Folge, und einer kommt dazu!" : "Schaut gut hin und merkt es euch!")
              : q.z == KL::Falsch   ? "Fast!"
              : q.z == KL::Richtig  ? "Richtig!"
              : q.z == KL::Lied     ? "Das klingt ja wie ein Lied!"
@@ -72,7 +72,7 @@ static void krZeichen(const Welt& w) {  // so viele Schritte sind es, so viele s
         const float r = da ? 14 : dran ? 12 + 2 * sinf(w.takt * .15f) : zeigt ? 14 : 9;
         DrawCircleV({X + k * 42, Y}, r, da ? GOLDGELB : zeigt ? WHITE : dran ? Color{226, 214, 255, 255} : Color{112, 96, 146, 255});
     }
-    viewText(TextFormat("Runde %d von 3", w.spiel.runde), 640, Y + 30, 24, GOLDGELB, 1);
+    viewText(TextFormat("Runde %d von %d", w.spiel.runde, KR_RUNDEN), 640, Y + 30, 24, GOLDGELB, 1);
 }
 static bool krEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;

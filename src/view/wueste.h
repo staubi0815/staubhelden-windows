@@ -267,10 +267,12 @@ static bool wsZeile(const Welt& w) {
     const auto& s = w.teppich;
     const bool viele = w.spielerzahl() > 1, geier = std::any_of(s.geier.begin(), s.geier.end(), [](auto& g) { return g.z == 1 || g.z == 2; });
     const bool haengt = std::any_of(s.haengt.begin(), s.haengt.end(), [](int h) { return h > 0; });
+    bool mensch = false;  // wer selbst hängt, muss erst hinauf. Der Geier kann warten
+    for (size_t i = 0; i < 4; i++) mensch |= s.haengt[i] > 0 && w.sp[i].aktiv && !w.sp[i].computer;
     viewText(s.fertig            ? "Da unten ist die Oase!"
              : w.wellenPause > 0 ? "Fliegender Teppich"
              : s.pause           ? s.faden <= 0 ? "Die Mäuse nähen ihn schnell wieder zusammen" : "Weiter so!"
-             : geier             ? viele ? "Ein Geier! Verscheucht ihn mit A!" : "Ein Geier! Verscheuch ihn mit A!"
+             : geier && !mensch  ? viele ? "Ein Geier! Verscheucht ihn mit A!" : "Ein Geier! Verscheuch ihn mit A!"
              : haengt            ? "Festhalten! B drücken und wieder hochklettern"
              : viele             ? "B gibt Schwung, vorn hebt sich die Nase. Sprecht euch ab!"
                                  : "B gibt Schwung nach oben. Nicht zu oft!",

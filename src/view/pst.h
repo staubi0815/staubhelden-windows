@@ -300,6 +300,12 @@ static void psZeichen(const Welt& w) {
         if (s.grosse) viewText("Der Riesenteddy!", 150, 48, 24, WHITE, 1);
         else viewText(TextFormat("Gebracht: %d von %d", std::min(s.da, w.psSoll()), w.psSoll()), 150, 48, 22, WHITE, 1);
         kuStand(voll, GOLDGELB, 150, 82, 200);
+        if (!s.grosse && w.spielerzahl() > 1)
+            for (int i = 0; i < MAX_SPIELER; i++)  // hat gebracht, und es liegt nichts mehr da
+                if (const auto& p = w.sp[size_t(i)]; p.aktiv && !p.computer && viewArt[i] && s.traegt[size_t(i)] < 0 && !s.weg[size_t(i)] && s.da < w.psSoll() && p.pos.x > w.feldMitte().x + PS_ZIEL - 2) {
+                    const Vector2 q = bildOrt({p.pos.x, 2.6f, p.pos.z}, kam);
+                    freiText(w, "Geschafft! Warte auf die anderen", {std::min(q.x, 1000.f), q.y - 20}, 28, WHITE);
+                }
         const bool still = s.z == PS_STILL, gleich = s.z == PS_GLEICH;
         const char* wort = still ? "STEHEN!" : gleich ? "Gleich …" : "LAUFT!";
         const Color c = still ? PSROT : gleich ? GOLDGELB : PSGRUEN;

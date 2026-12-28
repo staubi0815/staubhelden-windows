@@ -3224,6 +3224,7 @@ static int spielBilder() {
     std::array<Platz, 4> p;
     for (int i = 0; i < 4; i++) p[size_t(i)] = {true, i == 0, i == 3, i};
     zweimal("spiele-6-menue", [&] { viewMenue(p, Stufe::Hardcore, "Abenteuer: Die Wiese", 1, {true, true, true, false}, {}, 1.f); });
+    zweimal("spiele-7-nur-erster", [&] { viewMenue(p, Stufe::Leicht, "Abenteuer: Die Wiese", 0, {true, true, true, false}, {}, 1.f), viewNurErster(1); });
     return !w.gewonnen;
 }
 // Jedes Minispiel aus dem Menü mitten im Spiel, mit Uhr, Zähler und Sternen. teil: jedes dritte ab hier
@@ -3923,7 +3924,7 @@ int main(int c, char** v) {
     stand::Stand st = ablage.lade(), alt = st;  // alt: so liegt er auf der Karte
     if (!ablage.hinweis.empty()) schreibe("protokoll.txt", (ablage.hinweis + "\n").c_str());
     auto wende = [&] {  // Optionen wirken sofort
-        ton::lautstaerke(st.wunsch.musik / 10.f, st.wunsch.klang / 10.f);
+        ton::lautstaerke(st.wunsch.musik * .07f, st.wunsch.klang * .07f);  // 10 ist halb so laut wie gemischt: ganz aufgedreht war es im Wohnzimmer zu laut
         viewWackeln = st.wunsch.wackeln, viewZeichenGross = st.wunsch.zeichen, viewZahlen = st.wunsch.zahlen;
     };
     auto geladen = [&] {  // ein Spielstand ist neu da
@@ -4015,6 +4016,7 @@ int main(int c, char** v) {
     bool testAuf = false;
     int testKampf = -1, testAb = 0, testDavor = 0, testTreffer = 0, testBlasen = 0;
     bool pause = false, ende = false, hilfe = false;  // hilfe: Tastenbild vor dem ersten Kampf
+    double chefSagt = 0;  // so lange steht noch da, dass hier der erste Controller wählt
     double fort[4] = {}, bHalten = 0, mHalten = 0;    // Controller fehlt seit, B und Minus gehalten seit
     double rest = 0, letzte = GetTime(), messAb = 0, protAb = GetTime();
     int mess = 0, bildNr = 0, bilder = 0, langsam = 0, zaeh = 0;
@@ -4114,11 +4116,22 @@ int main(int c, char** v) {
         auto P = [](const Knoepfe& q) { return q.start; };
         auto R = [](const Knoepfe& q) { return q.schulterR; };
         auto M = [](const Knoepfe& q) { return q.minus; };
+        // In den Menüs wählt nur der erste Controller, sonst blättern die Kinder durcheinander. Drückt ein anderer, sagt es ein Schild
+        int chef = 0;
+        for (int i = 3; i >= 0; i--)
+            if (k[i].da) chef = i;
+        auto nurChef = [&] {
+            return wo == Bildschirm::Karte || wo == Bildschirm::Spiele || wo == Bildschirm::SpielStufen || wo == Bildschirm::Arena || wo == Bildschirm::ArenaErgebnis || wo == Bildschirm::SpielErgebnis ||
+                   wo == Bildschirm::Ergebnis || wo == Bildschirm::Erfolge || (wo == Bildschirm::Optionen && optZurueck != Bildschirm::Spiel);
+        };
         auto einer = [&](auto f) {
             bool j = false;
-            for (int i = 0; i < 4; i++) j |= neu(i, f);
+            for (int i = 0; i < 4; i++) j |= neu(i, f) && (i == chef || !nurChef());
             return j;
         };
+        chefSagt = std::max(0., chefSagt - dt);
+        for (int i = 0; i < 4; i++)
+            if (i != chef && nurChef() && (neu(i, A) || neu(i, B) || neu(i, X) || neu(i, Y))) chefSagt = 1.6;
         auto ernten = [&] {  // Gesammelte Diamanten in die Kasse. Auch wer abbricht oder verliert, behält sie
             if (w.level && w.plan.wolke && w.takt) st.punkte("wolke_" + w.plan.nummer, 0, w.wolkeWeit());  // der beste Versuch steht auf der Karte
             if (w.edel) st.diamanten += w.diaKasse() - edelGut, geerntet += w.diaKasse() - edelGut, edelGut = w.diaKasse();
@@ -4504,7 +4517,7 @@ int main(int c, char** v) {
                                 p.held = (p.held + d) % HELDEN;
                             while (!frei(p.held));
                 }
-                if (neu(i, A) && modus >= M_ERFOLGE)
+                if (i == chef && neu(i, A) && modus >= M_ERFOLGE)
                     (modus == M_ERFOLGE ? erfAuf : optAuf) = true;
                 else if (neu(i, A)) {
                     if (!p.dabei || p.computer) {
@@ -4522,7 +4535,8 @@ int main(int c, char** v) {
                 }
                 auto hoch = [](const Knoepfe& q) { return q.spiel.weg.z < -.6f || q.spiel.kreuz == 0; };
                 auto runter = [](const Knoepfe& q) { return q.spiel.weg.z > .6f || q.spiel.kreuz == 2; };
-                modus = (modus + neu(i, runter) + (MENUE - 1) * neu(i, hoch)) % MENUE, arena = modus == M_ARENA;
+                if (i == chef) modus = (modus + neu(i, runter) + (MENUE - 1) * neu(i, hoch)) % MENUE, arena = modus == M_ARENA;
+                else if (neu(i, runter) || neu(i, hoch) || neu(i, X) || neu(i, Y)) chefSagt = 1.6;
                 // Schutzengel erst beim Loslassen und nur mit der Taste allein: L+R und SL+SR trennen und verbinden Hälften
                 bool r = k[i].schulterR, l = k[i].schulterL;
                 if (r && !a[i].schulterR) engelTaste[i] = true;
@@ -4531,8 +4545,8 @@ int main(int c, char** v) {
                     if (engelTaste[i] && p.dabei && !p.computer) p.engel = !p.engel;
                     engelTaste[i] = false;
                 }
-                if (neu(i, X)) stufe = Stufe((int(stufe) + 1) % STUFEN);
-                if (neu(i, Y)) {
+                if (i == chef && neu(i, X)) stufe = Stufe((int(stufe) + 1) % STUFEN);
+                if (i == chef && neu(i, Y)) {
                     int leer = -1, com = -1;
                     for (int n = 0; n < 4; n++) {
                         if (!platz[n].dabei && leer < 0) leer = n;
@@ -5360,6 +5374,7 @@ int main(int c, char** v) {
                 pfRuettel(i, v[size_t(i)].tief * a, v[size_t(i)].hoch * a);
             }
         }
+        if (chefSagt > 0) viewNurErster(float(std::min(1., chefSagt * 4)));
         startBild++;
         const bool zeigt = startBild <= 8 || startBild == 10 || startBild == 40 || startBild == 90 || startBild == 150 || startBild == 240;
         if (zeigt) {

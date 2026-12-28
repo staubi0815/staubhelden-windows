@@ -174,6 +174,7 @@ struct SmileyBild {  // „Wie war das?“ nach einem Minispiel oder Boss
     float uebrig = 1;                     // so viel Zeit ist noch, 1 bis 0
 };
 void viewSmiley(const SmileyBild& b, float zeit);
+void viewNurErster(float an);     // Schild „Hier wählt nur der erste Controller“, an: 0 bis 1
 void viewFrage(float zeit);       // Glühwürmchen bieten Hilfe an
 int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Minispiel, Aufgabe oder Boss, 0: nichts
 bool viewTafel(const sim::Welt& w, int nr, float zeit);

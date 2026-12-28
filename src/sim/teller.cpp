@@ -202,7 +202,8 @@ bool Welt::teComputer(int i, float koennen, Eingabe& e) const {
                 if (!rest[k] || (!q.art && s.traegt[size_t(h)] >= TE_VOLL)) continue;
                 const float weit = std::max(0.f, laenge(sp[h].pos - feldMitte() - q.nach) - q.r * .6f), zeit = float(q.dauer - q.t);
                 if (weit / tempo > zeit + 12) continue;
-                if (const float wert = weit + zeit * .02f; wert < best) best = wert, wer = h, wo = int(k);
+                if (const float wert = weit * (sp[h].computer || !spieltMit(h) ? 1.f : .45f) + zeit * .02f; wert < best)
+                    best = wert, wer = h, wo = int(k);  // ein Mensch in der Nähe geht vor
             }
         }
         if (wer < 0) break;

@@ -67,7 +67,7 @@ bool Welt::dnSpiel() {
             const bool hilft = s.versuche - s.geschafft > HILFE;  // so lange lässt er niemanden zappeln
             const bool stemmt = s.gegen >= STEMMT[st], hielt = stemmt && (!s.fiel || hilft);  // Bleibt alles von selbst stehen, zählt es nicht
             if (hielt) s.geschafft++;
-            melde(hielt ? EA::DnHaelt : EA::DnWeiter, o, float(s.geschafft), El::Kein, {stemmt ? 1.f : 0.f, 0});
+            melde(hielt ? EA::DnHaelt : EA::DnWeiter, o, float(s.geschafft), El::Kein, {stemmt ? 1.f : 0.f, s.fiel ? 1.f : 0.f});
             if (s.geschafft >= dnSoll()) {
                 for (auto& p : sp)
                     if (p.aktiv) p.leben = std::min(p.maxLeben, p.leben + 2);

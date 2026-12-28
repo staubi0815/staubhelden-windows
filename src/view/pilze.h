@@ -237,16 +237,17 @@ static void pgTakt(const Welt& w) {
 }
 static void gkZeichen(const Welt& w) {
     const auto& s = w.stube;
-    if (w.wellenPause > 0 || (bannerZeit > 0 && bannerOben) || s.fertig) return;
+    if (w.wellenPause > 0 || s.fertig) return;
     const V2 m = w.feldMitte();
     for (auto& q : s.kind) {  // ein Schatten am Boden zeigt, wo es landet
         if (q.z != GK_FLIEGT || q.hops >= 3) continue;
         const float u = std::clamp(float(q.t) / float(std::max(1, q.dauer)), 0.f, 1.f);
         const Vector2 o = bildOrt({m.x + q.nach, .12f, m.z + .8f}, kam);
         const float r = (q.dick ? 52.f : 34.f) * (.45f + .55f * u);
-        DrawEllipse(int(o.x), int(o.y), r + 4, r * .3f + 3, {40, 30, 62, 190}), DrawEllipse(int(o.x), int(o.y), r, r * .3f, mitA(q.dick ? Color{255, 130, 160, 255} : GOLDGELB, .45f + .5f * u));
+        DrawEllipse(int(o.x), int(o.y), r + 4, r * .3f + 3, {40, 30, 62, 190}), DrawEllipse(int(o.x), int(o.y), r, r * .3f, mitA(q.dick ? Color{255, 130, 160, 255} : GOLDGELB, .62f + .38f * u));
         if (q.dick && w.spielerzahl() > 1 && !s.wurm) viewText("Zu zweit!", o.x, o.y - 236 + 5 * sinf(w.takt * .15f), 28, {255, 170, 190, 255}, 1);
     }
+    if (bannerZeit > 0 && bannerOben) return;
     DrawRectangleRounded({36, 8, 228, 104}, .25f, 8, {40, 30, 62, 200});
     viewText(TextFormat("Runde %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
     viewText(TextFormat("Im Bett: %d von %d", s.imBett, int(s.kind.size())), 150, 48, 24, WHITE, 1);

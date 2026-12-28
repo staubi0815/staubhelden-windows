@@ -179,7 +179,7 @@ static bool glockenEreignis(const Welt& w, const Ereignis& e) {
         }
         case EA::GsKlonk:
             plus(FA::Staub, o, .2f, .7f, 16, {200, 196, 214, 255});
-            tasteNein(w, int(e.nach.x), 'A', e.nach.z > 1.5f ? "Zu spät!" : e.nach.z > .5f ? "Zu früh!" : e.nach.z > -.5f ? "Falsche Platte!" : "Erst auf eine Platte!");
+            tasteNein(w, int(e.nach.x), 'A', e.nach.z > 1.5f ? "Zu spät!" : e.nach.z > .5f ? "Zu früh!" : e.nach.z > -.5f ? "Warte auf den Ring!" : "Erst auf eine Platte!");
             break;
         case EA::SpielRunde:
             return w.spiel.art == SA::Glocken;

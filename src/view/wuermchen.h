@@ -130,7 +130,8 @@ static bool wuEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::WuKlau:
             plus(FA::Staub, o, .9f, 1.2f, 24, {170, 140, 210, 255});
-            sagt("Geklaut!", o, {214, 180, 255, 255});
+            plus(FA::Ring, o, .9f, 2.2f, 20, {255, 96, 80, 255});
+            sagt("Geklaut! Hau den Falter!", o, {255, 150, 130, 255}), wackel = std::max(wackel, .15f);
             break;
         case EA::WuKlaps:
             ringsum(FA::Staub, o, 1.5f, 6, .9f, 28, {170, 140, 210, 255}, .06f, .03f);

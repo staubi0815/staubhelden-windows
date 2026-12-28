@@ -241,7 +241,7 @@ static void lichtZeile(const Welt& w) {
              : w.spiel.runde == 0 ? "Trag das Licht"
              : l.z == LZ::Schale  ? "Nehmt Funkel mit!"
              : l.z == LZ::Boden   ? "Funkel ist hingefallen!"
-             : l.wz == WZ::Weht   ? (l.schutz ? "Gut so, Funkel ist geschützt!" : "Schützt Funkel vor dem Wind!")
+             : l.wz == WZ::Weht   ? (l.schutz == 3 && w.spielerzahl() > 1 ? "Stellt euch vor Funkel, in den grünen Kreis!" : l.schutz ? "Gut so, Funkel ist geschützt!" : "Schützt Funkel vor dem Wind!")
              : l.wz == WZ::Ansage ? (w.spielerzahl() > 1 ? "Gleich weht es! Stellt euch davor"
                                                          : "Gleich weht es! Hände davor oder hinter einen Fels")
                                   : "Bringt Funkel zum nächsten Feuer",

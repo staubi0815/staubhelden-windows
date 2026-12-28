@@ -435,6 +435,7 @@ void takt(const Welt& w) {
             case EA::BuFund: nur(e.wert, .08f, .35f, 7); break;
             case EA::BuKlonk: nur(e.wert, .3f, .1f, 6); break;
             case EA::BuPlatt: nur(e.wert, .5f, .2f, 18); break;
+            case EA::WuKlau: nur(e.wert, .45f, .25f, 16); break;
             case EA::BuStampft: nur(e.wert, .35f, .05f, 8); break;
             case EA::BuBricht: alle(.5f, .15f, 20); break;
             case EA::BuFertig: alle(.3f, .15f, 18); break;

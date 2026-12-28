@@ -50,7 +50,7 @@ enum class Art : uint8_t {
     Socke,  // kommt immer zu zweit
     Robbe,  // saust auf dem Bauch geradeaus und prallt ab
     Wicht,  // Schneewicht, steht mit anderen übereinander
-    Guckguck,  // Rüstung, geht nur, wenn kein Held hinsieht
+    Guckguck,  // Rüstung, erstarrt kurz, wenn der Held hinsieht, den sie jagt
     Krabbe,    // Schnappkrabbe, hält einen Helden fest
     Buddler,   // wühlt sich unter dem Sand heran
     Murmel,    // Magmurmel, zerplatzt in immer kleinere
@@ -1198,6 +1198,8 @@ struct Steinkugel {
 };
 // 4-2 Vier Lichter
 enum class KL : uint8_t { Zeigt, Spielt, Falsch, Richtig, Lied };
+constexpr int KR_RUNDEN = 4;
+constexpr size_t KR_LAENGSTE = 13;
 struct Kristalle {
     bool da = false;
     KL z = KL::Zeigt;
@@ -1206,6 +1208,7 @@ struct Kristalle {
     std::vector<uint8_t> folge;                                // je Schritt ein Bit für jeden Kristall
     std::array<int, 4> leuchtet{}, ruht{}, eben{}, merkt{};  // eben: gerade richtig angeschlagen. merkt: A mitten in der Rolle, je Held
     int spaet = 0;                                           // so oft kam der zweite schon zu spät
+    int mehr = 0;                                            // im Minispiel mit Zeit: so viel länger als die letzte Runde
     uint32_t saat = 0;
 };
 // 4-2 Riesenorgel: acht Tasten quer zum Weg, davor die Gitter, dahinter die Bahnen. Maße in x ab dem linken Rand des Platzes
@@ -1706,7 +1709,7 @@ struct Froschmaul {
     int rutscht = 0;  // so oft ist die Zunge am Brummer abgerutscht, weil keiner half. Dann wird er müde
 };
 // 8-2, nebel.cpp
-constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 1.6f;  // NB_NIMMT: so nah an der Laterne wirkt Y
+constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 2.1f;  // NB_NIMMT: so nah an der Laterne wirkt Y
 struct Gabel {  // drei Gassen von a bis b, z ist ihre Mitte
     float a = 0, b = 0;
     std::array<float, 3> z{};
@@ -2125,7 +2128,7 @@ struct Granit {
 };
 // 8-5, grossmaul.cpp und zaehne.cpp
 enum { GM_ZU, GM_AUF, GM_KLEMMT, GM_GURGELT };
-constexpr float GM_LANG = 26, GM_QUER = 17, GM_GREIFT = 2.1f, GM_NIMMT = 1.6f, ZP_LANG = 22, ZP_QUER = 13, ZP_GREIFT = 1.9f, ZP_ZIEHT = 3.4f;
+constexpr float GM_LANG = 26, GM_QUER = 17, GM_GREIFT = 2.5f, GM_NIMMT = 1.6f, ZP_LANG = 22, ZP_QUER = 13, ZP_GREIFT = 1.9f, ZP_ZIEHT = 3.4f;
 constexpr int ZP_ZAEHNE = 10;
 struct GmBalken {
     V2 pos;
@@ -2854,7 +2857,7 @@ enum Wink { WK_LUECKE, WK_FELS, WK_FELSHOCH, WK_BALKEN, WK_SPALTE, WK_LAVA, WK_S
             WK_EIMER, WK_TOPF, WK_NICHTS, WK_MAGNICHT, WK_SCHWER, WK_PLATZ, WK_SAND, WK_FEST, WK_ERSTLEEREN,
             WK_LENKEN, WK_KUGEL, WK_SAEULE, WK_WALL, WK_HALTEN,
             WK_FRUEH, WK_SCHWEIF, WK_FUNKEL, WK_YLANG, WK_BACH, WK_STEIN,
-            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WK_NAEHER, WK_KIND, WK_BROCKEN, WK_NEST, WINKE };
+            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WK_NAEHER, WK_KIND, WK_BROCKEN, WK_NEST, WK_FUELLEN, WK_SATT, WK_MAULZU, WINKE };
 enum class EA : uint16_t {
     Treffer,
     Staub,
@@ -3776,6 +3779,12 @@ struct Welt {
     Wertung wertung;       // nur bei Minispielen aus dem Menü
     bool frist() const;    // es läuft eine feste Zeit
     int rundeNr() const { return spiel.runde + wertung.dran; }
+    bool zpAnTuba(V2 p) const { return laenge(p - zpTuba()) < ZP_ZIEHT || laenge(p - zpTuba() + V2{1.6f, 0}) < ZP_ZIEHT - .3f; }  // der ganze gelbe Kreis gilt
+    bool mitMensch() const {  // spielt ein Mensch gerade wirklich mit? Dann lassen ihm die Computerfreunde etwas übrig
+        for (int i = 0; i < MAX_SPIELER; i++)
+            if (sp[size_t(i)].aktiv && !sp[size_t(i)].computer && sp[size_t(i)].z != SZ::Blase && spieltMit(i)) return true;
+        return false;
+    }
     bool amZiel() const;                                  // Spiel auf Zeit: Alles ist geschafft, es wird nur noch gejubelt
     int wert() const { return wertung.regel.art == WA::Zeit ? spielTakte + wertung.strafe * TAKT : wertung.punkte; }  // danach gibt es Sterne
     bool letzteRunde(int n);
@@ -4838,7 +4847,7 @@ private:
     void fahnenTakt();
     bool kobold(int i, float tempo);
     // Staubbande
-    bool gesehen(const Gegner& g) const;
+    bool gesehen(const Gegner& g, int wer) const;
     bool darfAngreifen() const;
     void geschafft(int g, int held);
     bool bandeLaeuft(int i, int ziel, float weit);

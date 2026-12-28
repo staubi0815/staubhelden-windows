@@ -45,8 +45,12 @@ static void guckguck() {
         x.sp[0].leben = x.sp[0].maxLeben = 40;
         int g = setze({4, 2}, {-1, 0});
         x.sp[0].pos = {-4, 2}, x.sp[0].blick = {1, 0};
-        for (int t = 0; t < 120; t++) x.tick({});
+        for (int t = 0; t < 36; t++) x.tick({});
         PRUEFE(laenge(x.ge[g].pos - V2{4, 2}) < .1f && x.ge[g].z == GZ::Laeuft);
+        int kam = 0;  // starrt er weiter, hält sie es nicht mehr aus und stößt trotzdem zu
+        for (int t = 0; t < 420 && !kam; t++) x.tick({}), kam = x.ge[g].z == GZ::Ansage;
+        PRUEFE(kam);
+        x.sp[0].leben = 40, g = setze({4, 2}, {-1, 0});
         int los = 0, offen = 0;
         x.sp[0].blick = {-1, 0};
         for (int t = 0; t < 400 && !offen; t++) {
@@ -166,7 +170,7 @@ int main() {
         for (int t = 0; t < 90; t++) x.tick({});
         PRUEFE(x.ge[g].leben < 60 && x.fallTreffer == 1);
     }
-    puts("Guckguck-Rüstung: steht, solange jemand hinsieht, und kommt sonst. Von hinten ist sie verwundbar");
+    puts("Guckguck-Rüstung: erstarrt kurz, wenn ihr Held hinsieht, und kommt sonst. Von hinten ist sie verwundbar");
     guckguck();
     puts("Computerfreunde kommen auf allen Stufen durch 4-1 und passen auf die Fallen auf");
     for (int s = 0; s < STUFEN; s++)
