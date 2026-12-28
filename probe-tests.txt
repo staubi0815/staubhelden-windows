@@ -1,0 +1,10 @@
+zufall 1 2-3
+zufall 1 3-3
+zufall 1 6-3
+zufall 1 7-2
+zufall 1 7-5
+zufall 1 8-3
+zufall 1 9-1
+zufall 1 9-4
+zufall 1 W-2
+zufall 1 W-5
