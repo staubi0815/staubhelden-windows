@@ -79,7 +79,7 @@ bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
         for (auto& q : s.kind)
             if (q.z == 1 && laenge(p.pos - feldMitte() - q.o) < 1.6f) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_ERSTLEEREN), 0}), true;
     if (!neuA || s.ruht[n]) return true;
-    if (s.kindVon(i) >= 0) return true;  // beide Hände voll
+    if (s.kindVon(i) >= 0) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NEST), 0}), true;  // beide Hände voll
     if (const int k = wlSandBei(p.pos); k >= 0 && !s.eimer[n]) {
         s.ruht[n] = SCHAUFELT;
         if (const V2 d = feldMitte() + WL_SAND[k] - p.pos; laenge(d) > .1f) p.blick = norm(d);
@@ -88,7 +88,10 @@ bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
         return true;
     }
     const int k = wlWallBei(p.pos);
-    if (k < 0) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(s.eimer[n] ? WK_WALL : WK_SAND), 0}), true;
+    if (k < 0) {
+        const bool kind = !s.eimer[n] && std::any_of(s.kind.begin(), s.kind.end(), [&](auto& q) { return q.z == 1 && laenge(p.pos - feldMitte() - q.o) < 3.5f; });
+        return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(s.eimer[n] ? WK_WALL : kind ? WK_KIND : WK_SAND), 0}), true;
+    }
     auto& q = s.wall[size_t(k)];
     p.blick = {0, -1}, s.ruht[n] = 8;
     if (s.eimer[n]) {

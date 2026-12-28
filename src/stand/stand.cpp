@@ -174,7 +174,7 @@ int Stand::arena(int schwer) const {
 int Stand::arenaWeiter(int schwer) const {
     const auto i = best.find("arena_weiter");
     const int n = i == best.end() ? 0 : i->second[size_t(std::clamp(schwer, 0, 3))];
-    return n >= 10 && n % 10 <= 3 ? n : 0;
+    return n >= 10 ? n : 0;
 }
 bool Stand::arenaHalt(int schwer, int wert) {
     if (wert == arenaWeiter(schwer)) return false;

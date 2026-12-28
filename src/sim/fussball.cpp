@@ -238,6 +238,7 @@ bool Welt::fussSpiel() {
     auto& f = fuss;
     if (f.fertig) {
         for (int i = 0; i < f.n; i++) f.k[size_t(i)].v = {};
+        f.v = f.v * .9f, f.y = std::max(0.f, f.y - 4 * DT), f.ort = f.ort + f.v * DT;
         return ++f.fertig < FERTIG;
     }
     if (f.jubel) {

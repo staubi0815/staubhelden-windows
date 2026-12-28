@@ -8,7 +8,7 @@
 namespace sim {
 namespace {
 constexpr int FERTIG = 190, PAUSE = 130, HELL = 70, TIPP = 26 * TAKT, MOTTE[STUFEN] = {13 * TAKT, 9 * TAKT, 6 * TAKT, 4 * TAKT};
-constexpr float NAH = 1.9f, DICK = .62f, W2 = .70710678f;
+constexpr float NAH = 2.3f, DICK = .62f, W2 = .70710678f;
 constexpr V2 RICHTUNG[8] = {{1, 0}, {W2, W2}, {0, 1}, {-W2, W2}, {-1, 0}, {-W2, -W2}, {0, -1}, {W2, -W2}};
 struct Bau {
     V2 lampe;
@@ -115,12 +115,16 @@ void Welt::spRunde() {
     s.strahl = spRechne(s.sp);
 }
 // Wahr: Y hat hier schon gewirkt
-bool Welt::spHeld(int i, bool neuY) {
+bool Welt::spHeld(int i, bool neuY, bool winkt) {
     auto& s = spiegel;
     auto& p = sp[i];
     s.ruhe[size_t(i)] = std::max(0, s.ruhe[size_t(i)] - 1);
     const int b = spBei(i);
-    if (b < 0) return false;
+    if (b < 0) {
+        if (winkt && spLaeuft() && !s.fertig && !s.pause && wellenPause <= 0 && p.z == SZ::Frei && blaseBei(i) < 0 && std::any_of(s.sp.begin(), s.sp.end(), [&](auto& q) { return laenge(spOrt(spPlatz(q)) - p.pos) < NAH + 1.4f; }))
+            melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 0});
+        return false;
+    }
     auto& q = s.sp[size_t(b)];
     if (q.schiene >= 0 && p.laeuft && laenge(spOrt(spPlatz(q)) - p.pos) < 1.35f) {  // dagegenlaufen schiebt ihn eine Raste weiter
         const V2 d = spOrt(spPlatz(q)) - p.pos;
@@ -132,6 +136,7 @@ bool Welt::spHeld(int i, bool neuY) {
         }
     }
     if (!neuY || p.z != SZ::Frei || blaseBei(i) >= 0 || s.ruhe[size_t(i)]) return false;
+    if (s.hell && !q.blind) return true;  // alles leuchtet schon: Jetzt dreht keiner mehr etwas weg
     s.ruhe[size_t(i)] = 7;
     if (const V2 d = spOrt(spPlatz(q)) - p.pos; laenge(d) > .1f) p.blick = norm(d);
     if (q.blind) {
@@ -148,6 +153,9 @@ bool Welt::spHeld(int i, bool neuY) {
 bool Welt::spSpiel() {
     auto& s = spiegel;
     const V2 m = feldMitte();
+    if (s.fertig || s.pause > 0)
+        for (auto& k : s.motte)  // auch die letzten Motten zerfallen
+            if (k.z == 3 && ++k.t > 30) k.z = 0;
     if (s.fertig) return ++s.fertig < FERTIG;
     if (s.pause > 0) {
         if (--s.pause == 0) spRunde(), melde(EA::SpRunde, m, float(spiel.runde));

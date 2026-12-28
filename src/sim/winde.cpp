@@ -269,6 +269,7 @@ bool Welt::wiHieb(int i, int held, V2 richtung) {  // Wer schläft, wird mit jed
         if (g.blitz > 0) return true;
         g.blitz = 8, boss.panzer.prall.fill(0);
         auto& m = winde.muede[size_t(k)];
+        if (m <= 0) m = wiLang(), melde(EA::WiMuede, g.pos, float(winde.wer[size_t(k)]));  // eben erst eingeschlafen
         m = std::min(wiLang(), m + WACHHAU);
         if (held >= 0) sterneDazu(held, 2);
         melde(EA::WiKnufft, g.pos, float(held), El::Kein, richtung);

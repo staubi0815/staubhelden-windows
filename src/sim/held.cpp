@@ -418,13 +418,13 @@ void Welt::schadeSpieler(int i, int schaden, V2 von, int angreifer) {
         if (klapperFaellt(i)) return;
         p.leben = 0;
         p.z = SZ::Blase, schummel.blasen++, p.blasen++;
-        p.t = p.ladung = 0;
+        p.t = p.ladung = 0, p.voll = false;
         p.anvisiert = p.rettet = p.oeffnet = -1;
         p.rettung = 0;
         melde(EA::Blase, p.pos, float(i));
     } else if (e && p.z != SZ::Spezial && p.kraft != Kr::Riese) {
         p.z = SZ::Getroffen;
-        p.t = 0;
+        p.t = 0, p.voll = false;  // sonst wäre der nächste kurze Schlag geschenkt aufgeladen
     }
     if (p.z == SZ::Blase || p.z == SZ::Getroffen) lastFaellt(i);  // sofort, nicht erst im nächsten Takt
 }
@@ -892,7 +892,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuA = losA = neuB = neuS = e.angriff = e.abwehr = e.spezial = false;
         if (p.itemZielt) neuY = e.sprung = e.hilf = false;
     }
-    if (p.last >= 0) {  // tragen.cpp. Freunden helfen und Truhen öffnen geht weiter
+    if (p.last >= 0 && !p.sinkt && !nass[size_t(i)]) {  // tragen.cpp. Freunden helfen und Truhen öffnen geht weiter
         const bool frei = blaseBei(i) < 0 && dingBei(i) < 0, weicht = p.zielt > 0 && (neuR || neuH || (neuY && frei));
         lastHeld(i, e, neuA, neuY, weicht);
         neuR = weicht && (neuR || (neuY && !nurHilfe));  // Wer gerade zielt, darf wegrollen und behält es in der Hand
@@ -996,7 +996,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (suLaeuft()) {  // Zutaten tragen und werfen, rühren, Mäuse verscheuchen
         const bool trug = suppe.traegt[size_t(i)] >= 0;
-        if (suHeld(i, neuA, neuY) || trug) {
+        if (suHeld(i, neuA, neuY, neuY && nurHilfe) || trug) {
             neuA = losA = neuB = neuR = e.angriff = e.abwehr = false;
             if (blaseBei(i) < 0) neuY = e.sprung = false;
         }
@@ -1015,7 +1015,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuS = e.spezial = false;
     }
     if (spLaeuft()) {  // Spiegel drehen, Motten verscheuchen
-        if (spHeld(i, neuY)) neuY = e.sprung = false;
+        if (spHeld(i, neuY, neuY && nurHilfe)) neuY = e.sprung = false;
         if (spBei(i) >= 0 && blaseBei(i) < 0) neuR = false;
         neuS = e.spezial = false;
     }
@@ -1157,6 +1157,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (p.z != SZ::Frei) p.rennt = false;
     if (!e.angriff && !(losA && p.z == SZ::Frei)) p.ladung = 0;
     int blase = p.z == SZ::Frei && e.sprung ? blaseBei(i) : -1;
+    if (const int r = p.rettet; blase >= 0 && r >= 0 && sp[size_t(r)].aktiv && sp[size_t(r)].z == SZ::Blase && laenge(sp[size_t(r)].pos - p.pos) < w.k.retten_weite) blase = r;  // wer angefangen hat, bleibt dabei, auch wenn eine zweite näher treibt
     if (blase >= 0 && (p.yFrisch > 0 || p.rettet == blase)) {  // Y halten: jeder Helfer füllt den Ring weiter
         p.rettet = blase;
         p.ladung = 0;
@@ -1174,12 +1175,12 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (tauHeld(i, e, neuA) || drTuchHeld(i, e) || koenigHeld(i, e)) return;
     if (brueckeHeld(i, e)) return;
     if (krakeHeld(i, e)) return;  // treibt eine Blase heran, zieht er weiter. Neu drücken befreit
-    if (blase < 0 && katapultHeld(i, e, neuA, neuB, neuS)) return;
+    if ((blase < 0 || p.schuetze >= 0) && katapultHeld(i, e, neuA, neuB, neuS)) return;  // wer schon zielt, zielt weiter
     int kiste = blase < 0 && p.z == SZ::Frei && e.sprung ? dingBei(i) : -1;
     const DA vor =
         kiste >= 0 ? dinge[kiste].art : DA::Truhe;  // bei Steinen und Katapult reicht es, Y gedrückt zu lassen
     if (kiste >= 0 &&
-        (p.yFrisch > 0 || p.oeffnet == kiste || vor == DA::Steine || vor == DA::Katapult || vor == DA::Seil)) {
+        (p.yFrisch > 0 || p.oeffnet == kiste || bossKampf() || vor == DA::Steine || vor == DA::Katapult || vor == DA::Seil)) {
         p.oeffnet = kiste;  // dieselbe Taste öffnet Truhen
         if (vor == DA::Seil) p.stein = false;
         p.ladung = 0;

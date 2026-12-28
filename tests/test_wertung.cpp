@@ -105,6 +105,15 @@ int main(int c, char** v) {
             PRUEFE(x.wertung.punkte == std::max(0, sicher - 5), "%s: nach dem Neustart %d statt %d", spielName(a), x.wertung.punkte, sicher);
         }
     }
+    if (teil == 0) {  // Spiele auf Zeit: Nach dem Ziel steht die Uhr, auch solange noch gejubelt wird
+        Welt x = neu(SA::Planken, 2, Stufe::Mittel);
+        for (int t = 0; t < 200; t++) schritt(x);
+        const int vor = x.spielTakte;
+        x.planken.fertig = 1;
+        PRUEFE(vor > 0 && x.amZiel(), "Planken: nicht am Ziel");
+        for (int t = 0; t < 60; t++) schritt(x);
+        PRUEFE(x.spielTakte == vor, "Planken: die Uhr läuft nach dem Ziel weiter, %d statt %d", x.spielTakte, vor);
+    }
     if (teil == 0) {  // Kristalle: einsammeln, golden zählt fünf, liegen gelassene verschwinden
         Welt x = neu(SA::Billard, 1, Stufe::Leicht);
         for (int t = 0; t < 3 * TAKT; t++) x.tick({});

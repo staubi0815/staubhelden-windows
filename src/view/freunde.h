@@ -407,6 +407,7 @@ static bool fdZeile(const Welt& w) {
         viewText(s.fertig                         ? "Was für ein Feuerwerk!"
                  : w.wellenPause > 0              ? "Feuerwerk"
                  : s.dunkel                       ? "Alle Lichter sind aus. Die Mäuse zünden sie wieder an!"
+                 : s.steht && w.wertung.dran > 0 ? "Geschafft! Gleich kommen noch mehr Funken"
                  : s.steht                        ? s.freunde == 1 ? "Der Schleimkönig hat das Feuerwerk gesehen!" : "Der Brummelyeti ist auch da!"
                  : s.topf >= w.fwTopfVoll()       ? "Der Topf ist voll: X macht Goldregen!"
                  : riese                          ? viele ? "Ein Riesenfunke! Trefft ihn dreimal!" : "Ein Riesenfunke! Triff ihn dreimal!"
@@ -496,7 +497,7 @@ static bool fdEreignis(const Welt& w, const Ereignis& e) {
             melden("Noch einmal! Jetzt sind es weniger Funken", GOLDGELB, 110);
             return true;
         case EA::FwRunde:
-            melden(e.wert < 2.5f ? "Jetzt kommen dicke Brocken!" : "Die letzte Runde!", LAVA, 110);
+            melden(e.wert < 2.5f ? "Jetzt kommen dicke Brocken!" : w.rundeNr() < w.teile() ? "Noch mehr Funken!" : "Die letzte Runde!", LAVA, 110);
             return true;
         case EA::FwFreund:
             melden(TextFormat("%s kommt!", std::array{"Der Schleimkönig", "Der Brummelyeti", "Der Knochenritter"}[size_t(std::min(i, 2))]), GOLDGELB, 120), ringsum(FA::Stern, o, 1.2f, 10, .45f, 40, GOLDGELB, .09f, .08f);

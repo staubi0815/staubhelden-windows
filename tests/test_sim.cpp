@@ -706,6 +706,30 @@ int main() {
         lauf(x, nix, 10);
         PRUEFE(laenge(x.ge[g].pos - x.sp[0].pos) > 1.6f);
     }
+    puts("Befreien geht weiter, auch wenn eine zweite Blase näher treibt");
+    {
+        auto x = leer(w, {0, 1, 2, -1});
+        for (int i : {0, 2}) x.sp[size_t(i)].leben = 0, x.sp[size_t(i)].z = SZ::Blase, x.sp[size_t(i)].t = 0;
+        x.sp[0].pos = {5, 0}, x.sp[1].pos = {3.8f, 0}, x.sp[2].pos = {-8, 0};
+        E4 e{};
+        e[1].sprung = true;
+        lauf(x, e, 40);
+        PRUEFE(x.sp[1].rettet == 0);
+        bool platzt = false;
+        for (int t = 0; t < int(w.k.retten) + 5 && !platzt; t++) {
+            x.sp[2].pos = x.sp[1].pos + V2{-.7f, 0};
+            x.tick(e);
+            for (auto& q : x.ereignisse) platzt |= q.art == EA::Befreit && q.wert == 0;
+        }
+        PRUEFE(platzt && x.sp[2].z == SZ::Blase);
+    }
+    puts("Ein Treffer im Kraftschlag schenkt keinen zweiten");
+    {
+        auto x = leer(w, {0, -1, -1, -1});
+        x.sp[0].voll = true, x.sp[0].z = SZ::Angriff, x.sp[0].t = 0;
+        for (int t = 0; t < 30 && x.sp[0].z != SZ::Getroffen; t++) x.sp[0].schutz = 0, x.schmerzTest(0, 5, x.sp[0].pos + V2{1, 0}, -1);
+        PRUEFE(x.sp[0].z == SZ::Getroffen && !x.sp[0].voll);
+    }
     puts("Pimm befreit schneller");
     {
         auto x = leer(w, {0, 1, -1, -1});
@@ -1077,6 +1101,20 @@ int main() {
         x.sp[1].leben = x.sp[2].leben = 1;
         lauf(x, nix, 2);
         PRUEFE(saft() && x.sp[1].leben == 1 + int(w.k.saft_heilt) && x.sp[2].leben == 1);
+    }
+    puts("Hingelegter Herzsaft wird nicht für einen Freund in der Blase verschwendet");
+    {
+        auto x = lv({0, 1, -1, -1});
+        x.kampfZahl = 1;
+        x.sp[0].pos = {42, -20}, x.sp[1].pos = {44, -20};
+        lauf(x, nix, 5);
+        x.sp[1].z = SZ::Blase, x.sp[1].leben = 0, x.sp[1].t = 0;
+        x.ha[0] = {}, x.ha[0].lebt = x.ha[0].saft = true, x.ha[0].pos = x.sp[0].pos;
+        const auto da = [&] { return std::count_if(x.ha.begin(), x.ha.end(), [](auto& h) { return h.lebt && h.saft; }); };
+        lauf(x, nix, 40);
+        PRUEFE(da() == 1);
+        x.sp[0].leben = 1, lauf(x, nix, 2);
+        PRUEFE(!da() && x.sp[0].leben == 1 + int(w.k.saft_heilt));
     }
     puts("Klangkiste: versteckt, aber erreichbar, zählt als zweites Ziel");
     {

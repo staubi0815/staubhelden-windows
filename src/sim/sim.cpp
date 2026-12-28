@@ -172,7 +172,7 @@ void Welt::gegner(int i) {
         if (g.blitz > 0) g.blitz--;
         return;
     }
-    if (level && (!plan.eis.empty() || g.steckt || g.gleich)) {
+    if (level && (!plan.eis.empty() || g.steckt || g.gleich || ((g.rutscht || laenge(g.schub) > 2.6f) && std::any_of(dinge.begin(), dinge.end(), [](auto& d) { return d.art == DA::Schneehaufen; })))) {
         schneeTakt(i);
         if (!g.lebt) return;
     }
@@ -470,7 +470,7 @@ void Welt::geschosseUndZonen() {
                     melde(EA::Block, s.pos);
                     break;
                 }
-            if (s.gold && goldZurueck(s)) continue;
+            if (s.lebt && s.gold && goldZurueck(s)) continue;
             for (int k = 0; k < MAX_SPIELER && s.lebt; k++) {
                 auto& p = sp[k];
                 if (!p.aktiv || p.z == SZ::Blase || p.y > 1 || laenge(p.pos - s.pos) >= .6f) continue;
@@ -686,7 +686,7 @@ void Welt::ablauf() {
         juengste = std::min(juengste, p.t);
     }
     if (andere && alleWeg && (!engel || (juengste > ENGEL_WARTEN && !rettet))) {
-        const bool frei = boss.art != BA::Keiner && boss.z == BZ::Befreit;  // schon gewonnen
+        const bool frei = (boss.art != BA::Keiner && boss.z == BZ::Befreit) || (spiel.art == SA::Krake && krake.frei);  // schon gewonnen
         if (frei || (juengste > 100 && level && kampf < 0 && (!hart() || plan.wolke))) {    // unterwegs geht es einfach weiter
             for (int i = 0; i < MAX_SPIELER; i++)
                 if (sp[i].aktiv && sp[i].z == SZ::Blase) befreie(i, -1);
@@ -715,7 +715,7 @@ void Welt::ablauf() {
         if (!wellenPause && std::exchange(bossWartet, false)) bossStarten(bossHier());
         return;
     }
-    spielTakte++;
+    if (!amZiel()) spielTakte++;  // die Uhr bleibt stehen, sobald es geschafft ist, nicht erst nach dem Jubeln
     if (paradeAblauf() || spielAblauf()) return;
     if (nachschub > 0 && takt % 13 == 0 && da < 10 + 3 * spielerzahl()) {  // Futter für die Superkraft
         // am Tor kommen auch sie von rechts und laufen zu den Helden: Die Belohnung soll das Tor nicht kosten
@@ -910,10 +910,12 @@ void Welt::auswahl(const std::array<Eingabe, MAX_SPIELER>& ein) {
                 melde(EA::Gewaehlt, p.pos, float(i));
             }
         }
+        if (laenge(e.weg) >= .2f || e.ok || e.kreuz >= 0) p.regt = takt;
         p.vorher = e;
         fertig &= p.gewaehlt;
     }
     if (!fertig) return;
+    for (auto& p : sp) p.regt = std::min(takt, p.regt + wahlZeit);  // Warten auf die anderen zählt nicht als untätig, sonst käme die nächste Welle für einen allein
     wahlZeit = 0;
     if (--offen > 0) auswahlStarten();
 }
@@ -978,6 +980,7 @@ void Welt::koerperTrennen() {
             g.pos = g.pos - n * (std::min(r - l, .15f) * (schwer(g.art) ? .05f : .2f));
             imFeld(g.pos, .5f);
         }
+        if (amArm(int(&p - sp.data()))) continue;  // Granits Arm führt über den Rand hinaus
         imFeld(p.pos, .5f);
         dingeFest(p.pos, .45f, norm(p.pos - stand[int(&p - sp.data())]), p.y), bachRand(p.pos, .45f), lichtRand(p.pos, .45f), rollRand(p.pos, .45f), schlachtRand(p.pos, .45f), dsRand(p.pos, .45f), loRand(p.pos, .45f), mbRand(p.pos, .45f), gaRand(p.pos, .45f), suRand(p.pos, .45f), teRand(p.pos, .45f), flRand(p.pos, .45f), sgRand(p.pos, .45f), spRand(p.pos, .45f), lfRand(p.pos, .45f), sfRand(p.pos, .45f), wlRand(p.pos, .45f), fuRand(p.pos, .45f), lrRand(p.pos, .45f), eiRand(p.pos, .45f), frRand(p.pos, .45f), fwRand(p.pos, .45f), zgRand(p.pos, .45f), drRand(p.pos, .45f), dfRand(p.pos, .45f);
         imFeld(p.pos, .3f);  // ein Schneehaufen oder Podest am Rand schiebt niemanden vom Weg
@@ -1011,8 +1014,8 @@ void Welt::tick(const std::array<Eingabe, MAX_SPIELER>& ein) {
             V2 r = l > 1e-3f ? norm(d) : V2{1, 0};
             p.pos = p.pos - r * ((nah - l) * .2f);
             q.pos = q.pos + r * ((nah - l) * .2f);
-            imFeld(p.pos, .5f);
-            imFeld(q.pos, .5f);
+            if (!amArm(i)) imFeld(p.pos, .5f);
+            if (!amArm(k)) imFeld(q.pos, .5f);
         }
     const bool lahm = zeitlupe() && takt % 4;
     // Während Klappers Kopf kegelt, laufen die Gegner dem Körper nach. Der ist leer, da tut ihm nichts weh

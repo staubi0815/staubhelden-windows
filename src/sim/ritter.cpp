@@ -39,6 +39,8 @@ void Welt::ritterTakt() {
     if (b.z != BZ::Angriff) {
         r.wache = false;
         for (auto& q : r.wurf) q.da = false;
+        for (auto& f : gf)  // hört der Wirbel vorzeitig auf, geht sein Kreis mit
+            if (f.zeigt && f.von == b.teil[0]) f.lebt = false;
     }
     if (r.ruhe > 0) r.ruhe--;
     if (!r.ab || b.teil[1] < 0) return;

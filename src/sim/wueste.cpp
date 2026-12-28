@@ -29,7 +29,7 @@ void Welt::sandTakt() {
         auto& p = sp[size_t(i)];
         if (p.sandRuhe > 0) p.sandRuhe--;
         if (!p.aktiv || p.sinkt) continue;
-        const bool geht = p.z != SZ::Blase && p.z != SZ::Luft && p.z != SZ::Rolle && p.kraft != Kr::Riese && p.y < .2f && p.sandRuhe <= 0 && p.rettet < 0 && p.oeffnet < 0;  // wer gerade hilft, steht fest
+        const bool geht = p.z != SZ::Blase && p.z != SZ::Haufen && p.z != SZ::Luft && p.z != SZ::Rolle && p.kraft != Kr::Riese && p.y < .2f && p.sandRuhe <= 0 && p.rettet < 0 && p.oeffnet < 0;  // wer gerade hilft, steht fest
         const int k = geht ? sandBei(p.pos, SAND_R) : -1;
         if (k < 0) {
             p.sinkTief = std::max(0, p.sinkTief - 3);

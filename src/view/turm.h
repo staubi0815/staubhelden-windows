@@ -212,7 +212,7 @@ static bool turmEreignis(const Welt& w, const Ereignis& e) {
         case EA::SpSetzt: sagtEinmal("Blind!", o, MOTTENLILA), zerfaellt(1.6f, 5, .4f); return true;
         case EA::SpMotteWeg: zerfaellt(1.5f, 10, .5f), ringsum(FA::Stern, o, 1.5f, 6, .34f, 26, e.wert < 0 ? LICHTGELB : WHITE, .06f, .06f); return true;
         case EA::SpGlas: ringsum(FA::Stern, o, 1.6f, 8, .42f, 32, LICHTGELB, .07f, .08f), plus(FA::Ring, o, 1.5f, 1.9f, 22, LICHTGELB); return true;
-        case EA::SpRunde: melden(e.wert < 3 ? "Dieser Spiegel schickt zwei Strahlen los!" : "Einer steht auf Schienen: dagegenlaufen schiebt ihn!", GOLDGELB, 150); return true;
+        case EA::SpRunde: melden(std::none_of(w.spiegel.sp.begin(), w.spiegel.sp.end(), [](auto& q) { return q.schiene >= 0; }) ? "Dieser Spiegel schickt zwei Strahlen los!" : "Einer steht auf Schienen: dagegenlaufen schiebt ihn!", GOLDGELB, 150); return true;
         case EA::SpGeschafft:
         case EA::SpFertig:
             for (V2 g : w.spiegel.glas) ringsum(FA::Stern, w.spOrt(g), 1.6f, 14, .5f, 46, LICHTGELB, .1f, .11f);

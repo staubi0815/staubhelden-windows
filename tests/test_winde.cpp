@@ -6,6 +6,11 @@
 #include <fstream>
 #include <sstream>
 #include "../src/sim/sim.h"
+namespace sim {
+struct Pruefer {
+    static void hieb(Welt& x, int g) { x.wiHieb(g, 0, {1, 0}); }
+};
+}  // namespace sim
 using namespace sim;
 using E4 = std::array<Eingabe, 4>;
 static Werte werte;
@@ -145,6 +150,11 @@ static void muede() {
         x.sp[0].pos = g.pos + V2{0, 1.5f}, e[0].ziel = {0, -1}, e[0].angriff = x.takt % 10 < 4;
     });
     PRUEFE(wach == 0 && x.wiMuede(0), "ist trotzdem %d mal aufgewacht, %d Schläge", wach, knufft);
+    // Ein Schlag genau beim Einschlafen verkürzt den Schlaf nicht
+    auto y = platz(3, 4, false);
+    bis(y, [&] { return y.panzerDa(); }, 400, [&](E4&) { heil(y); });
+    y.windeTest(0), Pruefer::hieb(y, y.boss.teil[0]);
+    PRUEFE(y.winde.muede[0] == y.wiLang() && zaehl(y, EA::WiMuede) == 1, "Schlag beim Einschlafen: noch %d statt %d", y.winde.muede[0], y.wiLang());
     x.windeTest(1), x.windeTest(2);
     PRUEFE(x.boss.z == BZ::Wanken, "alle drei schlafen, aber kein K.O.");
 }

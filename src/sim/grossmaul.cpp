@@ -136,7 +136,7 @@ void Welt::gmTakt() {  // läuft immer mit
         if (q.neu && !--q.neu) melde(EA::GmBalkenDa, q.pos, float(k));
         if (q.wer < 0) continue;
         const auto& p = sp[size_t(q.wer)];
-        if (!p.aktiv || p.z == SZ::Blase || p.z == SZ::Getroffen || p.graebt || b.z == BZ::Befreit) gmLegt(q.wer, true);
+        if (!p.aktiv || laesstLos(p) || p.graebt || b.z == BZ::Befreit) gmLegt(q.wer, true);
         else q.pos = p.pos;
     }
     if (b.z == BZ::Befreit) {  // „Aaaaah." Er legt sich nach rechts und macht das Maul ganz weit auf
@@ -209,7 +209,7 @@ bool Welt::gmAngriff() {
                 if (s < -1 || s > HAPS_LANG || std::fabs(q) > HAPS_HALB || p.y > 1.6f) continue;
                 const int vorher = p.leben;
                 schadeSpieler(k, schaden + 1, g.pos, nr);
-                if (p.leben >= vorher || p.z == SZ::Blase) continue;
+                if (p.leben >= vorher || p.z == SZ::Blase || p.z == SZ::Haufen) continue;  // Klapper setzt sich an Ort und Stelle wieder zusammen
                 V2 hin = m + V2{(float(k) - 1.5f) * 2, 1.5f};  // gekaut und ausgespuckt
                 imFeld(hin, .7f);
                 melde(EA::GmKaut, p.pos, float(k));

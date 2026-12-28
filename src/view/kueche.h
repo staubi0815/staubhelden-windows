@@ -373,7 +373,7 @@ static bool kuEreignis(const Welt& w, const Ereignis& e) {
             if (e.wert > .5f) sagtEinmal("Autsch, heiß!", o, {255, 150, 110, 255});
             break;
         case EA::TeVoll:
-            if (antwortMensch(w, i)) tasteNein(w, i, 'S', "Hände voll! Erst zum Stapel");
+            if (antwortMensch(w, i)) e.nach.x > 0 ? sagtEinmal("Noch zu heiß!", o, {255, 150, 110, 255}) : tasteNein(w, i, 'S', "Hände voll! Erst zum Stapel");
             else sagtEinmal("Erst zum Stapel!", o, {150, 226, 255, 255});
             break;
         case EA::TeLacht:

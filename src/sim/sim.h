@@ -501,6 +501,7 @@ struct Glocken {
     float schlag = 32;                                        // Takte je Schlag
     std::vector<Klangnote> note;
     int eis = 3, soll = 0, getroffen = 0, kette = 0, versuch = 0, fertig = 0;  // eis: so viele Schichten sind noch da
+    int gelang = 2;                                                            // letzte Strophe: 0 noch einmal, 1 gut, 2 dazu eine Schicht weg
     std::array<int, 4> schlug{};
     std::array<int, GS_TOENE> klingt{};
 };
@@ -645,6 +646,7 @@ constexpr float SU_LANG = 24, SU_QUER = 16, SU_KESSEL = 1.75f;
 constexpr int SU_RUNDEN = 4, SU_ARTEN = 6;  // Möhre, Pilz, Käse, Fisch, Zwiebel, Kürbis (schwer)
 struct SuZutat {
     int art = 0, z = 0, t = 0, dauer = 1, wer = -1;  // z: 0 liegt, 1 fliegt, 2 landet im Kessel. wer: hat sie geworfen
+    bool beute = false;                              // einer Maus abgenommen
     V2 o, von, nach;
     float hoch() const { return z ? 1.f + 4 * (1 + .12f * laenge(nach - von)) * float(t) / float(dauer) * (1 - float(t) / float(dauer)) : 0; }
 };
@@ -1341,6 +1343,7 @@ struct Einsiedler {
     std::array<V2, 4> ab;
     int gerumst = 0, wirbelt = 0, risse = 0;             // so oft hat es am Haus schon gekracht
     float winkel = 0, dreht = 0, weit = 0;               // Anker beim Wirbel
+    int salven = 1;                                      // so oft schießt er in dieser Breitseite
     bool zu = false;                                     // Deckel zu
     std::array<int, 2> schloss{}, schlossTeil{-1, -1};   // so viele Schläge hält es noch aus, Körper zum Draufhauen
     int anker = 0, ankerT = 0, ankerTeil = -1, zug = 0;  // 0 an Bord, 1 fliegt, 2 steckt. zug: so fest wird schon gezerrt
@@ -2850,7 +2853,7 @@ enum Wink { WK_LUECKE, WK_FELS, WK_FELSHOCH, WK_BALKEN, WK_SPALTE, WK_LAVA, WK_S
             WK_EIMER, WK_TOPF, WK_NICHTS, WK_MAGNICHT, WK_SCHWER, WK_PLATZ, WK_SAND, WK_FEST, WK_ERSTLEEREN,
             WK_LENKEN, WK_KUGEL, WK_SAEULE, WK_WALL, WK_HALTEN,
             WK_FRUEH, WK_SCHWEIF, WK_FUNKEL, WK_YLANG, WK_BACH, WK_STEIN,
-            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WINKE };
+            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WK_NAEHER, WK_KIND, WK_BROCKEN, WK_NEST, WINKE };
 enum class EA : uint16_t {
     Treffer,
     Staub,
@@ -3771,6 +3774,7 @@ struct Welt {
     Wertung wertung;       // nur bei Minispielen aus dem Menü
     bool frist() const;    // es läuft eine feste Zeit
     int rundeNr() const { return spiel.runde + wertung.dran; }
+    bool amZiel() const;                                  // Spiel auf Zeit: Alles ist geschafft, es wird nur noch gejubelt
     int wert() const { return wertung.regel.art == WA::Zeit ? spielTakte + wertung.strafe * TAKT : wertung.punkte; }  // danach gibt es Sterne
     bool letzteRunde(int n);
     int teile() const { return kampf >= 0 ? plan.kampf[size_t(kampf)].teile() : 3; }  // so viele Abschnitte hat das Minispiel, im Abenteuer immer drei
@@ -4570,9 +4574,9 @@ private:
     // suppe.cpp
     void suStarten();
     void suRunde();
-    bool suHeld(int i, bool neuA, bool neuY);
+    bool suHeld(int i, bool neuA, bool neuY, bool winkt);
     int suFreund(int i) const;  // dieser Freund steht in Blickrichtung und hat die Hände frei, sonst -1
-    void suHinein(int art, int wer, V2 von);
+    void suHinein(int art, int wer, V2 von, bool beute = false);
     void suSpuckt(int art);
     bool suSpiel();
     void suRand(V2& p, float r) const;
@@ -4717,6 +4721,7 @@ private:
     void spieler(int i, const Eingabe& e);
     void angriffStarten(int i, V2 weg);
     void koerperTrennen();
+    bool amArm(int i) const { return boss.art == BA::Granit && granit.auf[size_t(i)] > 0; }
     void gegner(int i);
     void schadeGegner(int g, int schaden, V2 richtung, float stoss, int vonSpieler, Ha art, El el = El::Kein);
     float kombi(int g, int von, Ha art, El el);
@@ -4852,7 +4857,7 @@ private:
     void taStarten(), taRunde(), taFaellt(int i), taAtmet(int i, float wie, int freund), taHeld(int i, const Eingabe& e, bool neuA, bool neuStoss);
     bool taSpiel();
     void spStarten(), spRunde(), spRand(V2& p, float r) const;
-    bool spSpiel(), spHeld(int i, bool neuY);
+    bool spSpiel(), spHeld(int i, bool neuY, bool winkt);
     void lfStarten(), lfRunde(), lfRand(V2& p, float r) const;
     bool lfSpiel(), lfHeld(int i, const Eingabe& e, bool neuA);
     void wlStarten(), wlWelle(), wlRand(V2& p, float r) const;

@@ -52,7 +52,7 @@ void aufstellen(Welt& w, const Werte& werte, const LevelPlan& plan, const Start&
     w.starteLevel(werte, plan, Stufe(s.stufe), h, s.saat);
     if (s.arena) {
         w.arenaAb(s.arenaPlatz);
-        if (s.arenaLeben) w.leben = s.arenaLeben;
+        if (s.arenaPlatz > 0 || s.arenaLeben) w.leben = s.arenaLeben;  // 0 heißt beim Weiterspielen wirklich: keiner mehr übrig
     }
     for (int i = 0; i < 4; i++) {
         const auto& m = s.wer[size_t(i)];

@@ -86,7 +86,8 @@ void Welt::juRieseTreffer(int wer, int n) {
     if (s.hp > 0) return;
     s.fertig = 1;
     if (s.riesenGe >= 0) ge[size_t(s.riesenGe)].lebt = false, s.riesenGe = -1;
-    s.torte.clear(), s.ballon.clear();
+    for (auto& t : s.torte) t.weg = true;  // juTorten läuft vielleicht gerade darüber und räumt danach selbst auf
+    s.ballon.clear();
     if (s.art == JU_TORTEN)  // der Rülpser bläst alle durcheinander
         for (auto& p : sp)
             if (p.aktiv) p.schub = p.schub + norm(p.pos - s.riese + V2{.01f, .1f}) * 17;
@@ -281,6 +282,7 @@ void Welt::juTorten() {
     const V2 m = feldMitte(), h = feldHalb();
     const bool offen = juMund();
     for (auto& t : s.torte) {
+        if (t.weg) continue;
         t.t++, t.o = t.o + t.v * DT, t.vh -= 7 * DT, t.h += t.vh * DT;
         bool platsch = t.h <= .1f;
         if (t.wer < 0) {  // von einem Kobold: Springen und Rollen helfen

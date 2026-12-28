@@ -309,17 +309,18 @@ static void berta() {
             for (int k = 0; k < BT_GLOCKEN; k++) haufen += g.lebt && g.art == Art::Haufen && laenge(g.pos - x.btGlocke(k)) < .3f;
         PRUEFE(haufen == BT_GLOCKEN, "%d Glockenkörper", haufen);
     }
+    for (float weg : {.45f, .8f, 1.7f, 2.9f})
     for (int k = 0; k < 2; k++) {  // sie steht dicht an derselben Wand und fährt schräg an
         Welt x = vorBerta(2, Stufe::Mittel, 3);
         for (int i = 0; i < 2; i++) x.sp[size_t(i)].pos = plan.kampf[BOSSPLATZ].f.mitte() + V2{i ? 2.f : -2.f, 7.5f};
-        x.ge[size_t(x.boss.teil[0])].pos = x.btGlocke(1 - k) + V2{0, 2.9f};
+        x.ge[size_t(x.boss.teil[0])].pos = x.btGlocke(1 - k) + V2{0, weg};
         Pruefer::klingt(x, k, 0);
         int steckt = 0, rums = 0;
         for (int t = 0; t < 8 * TAKT && !steckt; t++) {
             for (auto& p : x.sp) p.leben = 9;
             x.tick(E4{}), steckt += zaehl(x, EA::BtSteckt), rums += zaehl(x, EA::BtRums);
         }
-        PRUEFE(steckt == 1 && !rums, "flach an Glocke %d: steckt %d, rums %d", k, steckt, rums);
+        PRUEFE(steckt == 1 && !rums, "flach an Glocke %d aus %.1f m: steckt %d, rums %d", k, double(weg), steckt, rums);
     }
     for (int spaet : {5, 60}) {  // im Tunnel geläutet: Sie gräbt bis zur Glocke
         Welt x = vorBerta(2, Stufe::Mittel, 3);

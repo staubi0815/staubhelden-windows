@@ -51,8 +51,9 @@ void Welt::niBereit() {  // vor jeder Runde
     for (auto& q : s.schatten)
         if (q.ge >= 0) ge[size_t(q.ge)].lebt = false, q.ge = -1;
     if (s.teil != NI_BAUCH) return;
+    const int fehlen = zielStuecke() - zielFertig();  // nach einem K.O. kommt die Aufgabe kürzer
     int n = 0;
-    for (int i = 0; i < MAX_SPIELER; i++) {
+    for (int i = 0; i < MAX_SPIELER && n < fehlen; i++) {
         if (!sp[size_t(i)].aktiv) continue;
         auto& q = s.schatten[size_t(n)];
         const float a = float(n) * 1.5708f + .8f;

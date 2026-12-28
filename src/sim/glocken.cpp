@@ -166,7 +166,7 @@ bool Welt::glockenSpiel() {
     if (l.t < l.lang * l.schlag + l.fenster + 20) return true;
     const float gut = l.soll ? float(l.getroffen) / l.soll : 1;
     if (gut < glockenQuote()) {
-        l.versuch += mitgemacht(), l.pause = RUHE;
+        l.versuch += mitgemacht(), l.pause = RUHE, l.gelang = 0;
         melde(EA::GsNochmal, feldMitte(), gut);
         return true;
     }
@@ -174,10 +174,11 @@ bool Welt::glockenSpiel() {
         if (sp[i].aktiv) gutschrift(i, 10);
     l.versuch = 0;
     if (l.eis == 1 && !letzteRunde(3)) {  // aus dem Menü auf den höheren Stufen: noch eine lange Strophe
-        melde(EA::GsSchmilzt, grosseGlocke(), 1, El::Kein, {gut, 0});
-        l.pause = RUHE;
+        melde(EA::GsSchmilzt, grosseGlocke(), 1, El::Kein, {gut, 1});
+        l.pause = RUHE, l.gelang = 1;
         return true;
     }
+    l.gelang = 2;
     melde(EA::GsSchmilzt, grosseGlocke(), float(--l.eis), El::Kein, {gut, 0});
     if (l.eis == 0) {
         l.fertig = 1;

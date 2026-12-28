@@ -2,13 +2,15 @@
 static const Color GOLDGELB{255, 206, 72, 255}, APFELROT{255, 120, 92, 255}, SCHLEIMGRUEN{150, 236, 130, 255},
     BRUNNENBLAU{130, 210, 255, 255};
 static float ballDreh[MAX_GEGNER] = {}, ballHoch[MAX_GEGNER] = {};
+static int ballDa[MAX_GEGNER] = {};  // so lange ist er schon da
 static void ballSpur(const Welt& w) {  // Drehung läuft mit dem Tempo mit, goldene Funken hinter dem Goldapfel
     for (int i = 0; i < MAX_GEGNER; i++) {
         auto& g = w.ge[i];
         if (!g.lebt || g.art != Art::Ball) {
-            ballDreh[i] = 0, ballHoch[i] = 1;
+            ballDreh[i] = 0, ballHoch[i] = 1, ballDa[i] = 0;
             continue;
         }
+        ballDa[i]++;
         const float v = laenge(g.schub);
         ballDreh[i] += v * .025f;
         ballHoch[i] += (1 - ballHoch[i]) * .16f;
@@ -35,7 +37,7 @@ static float tennisHoehe(const Gegner& g, Stufe s) {
 }
 static void ballBild(const Welt& w, int i) {
     auto& g = w.ge[i];
-    const float T = w.takt, blitz = g.blitz > 0 ? .7f * g.blitz / 8 : 0, da = std::min(1.f, .3f + g.t / 14.f);
+    const float T = w.takt, blitz = g.blitz > 0 ? .7f * g.blitz / 8 : 0, da = std::min(1.f, .3f + ballDa[i] / 14.f);
     switch (g.sorte) {
         case BS::Gold: {
             const float weg = g.t > 480 - 90 && g.t / 6 % 2 ? .75f : 1;  // blinkt, bevor er verschwindet

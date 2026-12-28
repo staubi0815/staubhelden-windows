@@ -490,7 +490,7 @@ static bool pyEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::KeAuf: plus(FA::Ring, o, .1f, 2, 20, BINDE), ringsum(FA::Staub, o, .2f, 9, .6f, 28, STEINSAND, .06f, .04f), sagtEinmal("Bin wieder da!", o, BINDE); return true;
         case EA::KeDrueckt: sagtEinmal("Hab dich lieb!", o, {255, 170, 190, 255}); return true;
-        case EA::KeRunde: melden(e.wert < 2.5f ? "Zweite Runde: Sie rutschen hin und her!" : "Letzte Runde: Sie kommen näher!", GOLDGELB, 110); return true;
+        case EA::KeRunde: melden(e.wert < 2.5f ? "Zweite Runde: Sie rutschen hin und her!" : w.frist() || w.rundeNr() < w.teile() ? "Weiter! Sie kommen näher" : "Letzte Runde: Sie kommen näher!", GOLDGELB, 110); return true;
         case EA::KeFertig: melden("Die Mumien verbeugen sich. Hihi!", GOLDGELB, 130); return true;
         case EA::SxTafel: plus(FA::Ring, o, .1f, 2.4f, 18, GOLDGELB), ringsum(FA::Staub, o + V2{0, -2.5f}, .1f, 14, .6f, 28, STEINSAND, .08f, .04f); return true;
         case EA::SxZu:

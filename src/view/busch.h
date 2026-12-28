@@ -47,8 +47,9 @@ static void buschBild(const Welt& w) {
         eulenBild(w, o, wach, wach ? (b.erwischt ? 1.f : buschDreht(b)) : 0,
                   wach && (b.erwischt || b.eule == EU::Schaut), k, atan2f(b.pos.x - o.x, b.pos.z - o.z));
     }
-    static std::array<Ding, 12> schelle;  // dieselben Glocken wie vorher im Wald
-    for (size_t k = 0; an && k < std::min(b.glocken.size(), schelle.size()); k++) {
+    static std::vector<Ding> schelle;  // dieselben Glocken wie vorher im Wald
+    if (schelle.size() < b.glocken.size()) schelle.resize(b.glocken.size());
+    for (size_t k = 0; an && k < b.glocken.size(); k++) {
         auto& g = b.glocken[k];
         schelle[k].art = DA::Glocke, schelle[k].pos = b.glocke(g, w.takt), schelle[k].loch = b.glocke(g, w.takt + 1), schelle[k].pendelt = g.laeuft(), schelle[k].nr = g.ruht;
         if (imBlick(schelle[k].pos, 30)) glockenBild(w, schelle[k]);

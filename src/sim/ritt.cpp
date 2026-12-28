@@ -279,7 +279,9 @@ bool Welt::rittSpiel() {
             r.chef.da = true;
             r.chef.leben = r.chef.voll = leben[st] + n / 2;
             r.chef.h.von = r.chef.pos = {plan.kampf[kampf].f.b.x - 2, feldMitte().z};
-            los(r.chef.h, r.chef.pos, feldMitte() + V2{5, 0}, 60);
+            r.chef.ziel = feldMitte() + V2{5, 0};
+            los(r.chef.h, r.chef.pos, r.chef.ziel, 60);
+            melde(EA::RittAnsage, r.chef.ziel, RITT_BUMS);
         }
         melde(EA::SpielRunde, feldMitte(), float(s.runde));
         return true;

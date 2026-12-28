@@ -131,8 +131,8 @@ static void fahrtZeile(const Welt& w) {  // wie weit es noch bis unten ist
     DrawRectangleRounded({X - 14, Y - 12, B + 28, 24}, 1, 10, {40, 30, 62, 190});
     DrawRectangleRounded({X, Y - 5, B, 10}, 1, 8, {92, 76, 122, 255});
     if (v > .02f) DrawRectangleRounded({X, Y - 5, B * v, 10}, 1, 8, {255, 206, 72, 255});
-    for (int k = 1; k < 3; k++)
-        DrawCircleV({X + B * k / 3.f, Y}, 6, v * 3 >= k ? Color{255, 238, 170, 255} : Color{130, 114, 160, 255});
+    for (int k = 1; k < w.teile(); k++)
+        DrawCircleV({X + B * float(k) / float(w.teile()), Y}, 6, v * float(w.teile()) >= float(k) ? Color{255, 238, 170, 255} : Color{130, 114, 160, 255});
     DrawTexturePro(tWelt, wfeld(13), {X + B * v - 20, Y - 22, 40, 40}, {}, 0, WHITE);
 }
 static bool fahrtEreignis(const Welt& w, const Ereignis& e) {

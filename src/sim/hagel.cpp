@@ -272,7 +272,7 @@ bool Welt::kanoneHeld(int i, const Eingabe& e, bool neuY) {
     } else if (neuY)
         s.druck[size_t(i)] = true;
     p.blick = norm(hkLuke(k, s.zeigt) - plan.zwei[size_t(k)].griff[0]);
-    p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1;
+    p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1, p.schutz = std::max(0, p.schutz - 1);
     return true;
 }
 void Welt::kanoneTakt(int k) {

@@ -1,5 +1,6 @@
 // PC: Tastatur für Spieler 1, Gamepads für alle.
 #include "platform.h"
+#include <cmath>
 #include <cstdlib>
 #include <raylib.h>
 #include <SDL2/SDL.h>
@@ -18,7 +19,13 @@ void pfLies(std::array<Knoepfe, 4>& k) {
     if (IsKeyPressed(KEY_F11)) kernVollbild(!kernVoll());
     for (int i = 0; i < 4; i++) {
         Knoepfe n;
-        n.da = i == 0 || IsGamepadAvailable(i);
+        static bool amPad = false;  // Spieler 1 spielt gerade mit dem Controller. Fällt der aus, macht das Spiel Pause, bis eine Taste kommt
+        if (i == 0) {
+            bool taste = false;
+            for (int q = KEY_SPACE; q < KEY_KB_MENU && !taste; q++) taste = IsKeyDown(q);
+            if (taste) amPad = false;
+        }
+        n.da = IsGamepadAvailable(i) || (i == 0 && !amPad);
         n.geraet = IsGamepadAvailable(i) ? 6 : 5;
         if (IsGamepadAvailable(i)) {
             n.spiel.weg = {GetGamepadAxisMovement(i, 0), GetGamepadAxisMovement(i, 1)};
@@ -43,6 +50,11 @@ void pfLies(std::array<Knoepfe, 4>& k) {
             n.zusatz = t(GAMEPAD_BUTTON_RIGHT_FACE_UP);
             n.start = t(GAMEPAD_BUTTON_MIDDLE_RIGHT);
             n.minus = t(GAMEPAD_BUTTON_MIDDLE_LEFT);
+            if (i == 0) {
+                bool knopf = std::fabs(n.spiel.weg.x) + std::fabs(n.spiel.weg.z) > .5f;
+                for (int q = GAMEPAD_BUTTON_LEFT_FACE_UP; q <= GAMEPAD_BUTTON_RIGHT_THUMB && !knopf; q++) knopf = t(q);
+                if (knopf) amPad = true;
+            }
         }
         if (i == 0) {
             if (IsKeyDown(KEY_LEFT)) n.spiel.weg.x = -1;
@@ -53,7 +65,7 @@ void pfLies(std::array<Knoepfe, 4>& k) {
             n.spiel.abwehr |= IsKeyDown(KEY_C), n.zurueck |= IsKeyDown(KEY_C);
             n.spiel.spezial |= IsKeyDown(KEY_V);
             n.spiel.item |= IsKeyDown(KEY_R);
-            n.spiel.sprung |= IsKeyDown(KEY_S), n.spiel.renn |= IsKeyDown(KEY_F);
+            n.spiel.sprung |= IsKeyDown(KEY_S), n.spiel.renn |= IsKeyDown(KEY_F), n.schulterR |= IsKeyDown(KEY_F);
             n.spiel.hoch |= IsKeyDown(KEY_SPACE);
             n.spiel.naechster |= IsKeyDown(KEY_D), n.schulterR |= IsKeyDown(KEY_D);
             for (int q = 0; q < 4; q++)

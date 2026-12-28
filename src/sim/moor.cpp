@@ -375,7 +375,7 @@ bool Welt::krokoHeld(int i, const Eingabe& e, bool neuY) {  // Y halten: das Mau
     if (wen < 0) return false;
     const auto& g = ge[size_t(wen)];
     p.zieht = wen, p.stemmt = 2;
-    p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1, p.blick = g.blick * -1.f;
+    p.rennt = p.laeuft = false, p.ladung = 0, p.schub = p.gleit = {}, p.rettet = p.oeffnet = -1, p.blick = g.blick * -1.f, p.schutz = std::max(0, p.schutz - 1);
     p.pos = p.pos + (krokoMaul(g) + g.blick * .45f - p.pos) * .15f;
     return true;
 }

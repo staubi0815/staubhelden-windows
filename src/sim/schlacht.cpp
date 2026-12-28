@@ -257,7 +257,7 @@ void Welt::schlachtBurgen() {
             if (b.t > unten[st] + (n < 2 ? 30 : 0)) b.oben = true, b.t = 0, b.warf = 0;
             continue;
         }
-        const int je[STUFEN] = {99, 99, n < 2 ? 50 : 34, 24};  // Ab Schwer werfen sie mehrmals, bevor sie sich ducken
+        const int je[STUFEN] = {200, 99, n < 2 ? 50 : 34, 24};  // Ab Schwer werfen sie mehrmals, bevor sie sich ducken
         if (b.t >= 44 && (b.t - 44) % je[st] == 0 &&
             b.t < oben[st] -
                       8) {  // Er zielt auf den, der auf seiner Seite ist. Den können nur die Freunde drüben schützen

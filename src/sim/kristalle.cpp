@@ -152,7 +152,7 @@ bool Welt::krComputer(int i, float koennen, Eingabe& e) const {
     const int ganz = q.folge[size_t(q.schritt)], soll = ganz & ~q.hat;
     const bool zwei = ganz & (ganz - 1);
     // Zwei zugleich: Der Freund stellt sich schon an den, der vom Menschen weiter weg ist, und haut mit ihm
-    const bool wartet = mensch && q.t < 6 * TAKT && !(q.hat && soll);
+    const bool wartet = mensch && q.t < (krZeit() ? std::min(6 * TAKT, krZeit() / 2) : 6 * TAKT) && !(q.hat && soll);
     if (wartet && !zwei) return true;
     // Wer geht wohin? Die Verteilung mit dem kürzesten Weg für beide zusammen, sonst tauschen zwei Freunde ewig die Plätze
     int ziel[2] = {-1, -1}, wer[2] = {-1, -1}, wie = 0, nah = -1;

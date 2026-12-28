@@ -90,7 +90,8 @@ bool Welt::vzHeld(int i, const Eingabe& e, bool neuRolle, bool neuY) {
         return true;
     }
     if (p.z == SZ::Blase) {  // seine Gans trägt ihn mit. Ein Freund daneben, und die Blase platzt
-        if (s.drache.haelt == i) s.drache.haelt = -1;
+        p.t++;  // schlafen alle, macht ablauf() alle wieder wach
+        if (s.drache.haelt == i) s.drache.haelt = -1, s.drache.z = VK_SCHWEBT, s.drache.t = 0, melde(EA::VzDraLos, p.pos, float(i), El::Kein, {1, 0});
         int freund = -1;
         for (int j = 0; j < MAX_SPIELER; j++)
             if (j != i && vzWach(j) && laenge(s.o[size_t(j)] - o) < 1.75f) freund = j;

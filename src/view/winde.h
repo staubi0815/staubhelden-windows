@@ -141,7 +141,7 @@ static void wiBoden(const Welt& w) {
     const V2 m = w.feldMitte(), h = w.feldHalb();
     if (b.phase && s.zahl == WINDE && w.panzerDa())  // außen zieht der Wind im Kreis, in der Mitte ist es still
         for (int k = 0; k < 26; k++) {
-            const float a = k * 2.399f - T * (b.phase > 1 ? .017f : .012f), r = .8f + .13f * float(k % 3), da = .5f * std::min(1.f, .4f + .6f * fabsf(sinf(T * .03f + k)));
+            const float a = k * 2.399f + T * (b.phase > 1 ? .017f : .012f), r = .8f + .13f * float(k % 3), da = .5f * std::min(1.f, .4f + .6f * fabsf(sinf(T * .03f + k)));
             V2 v = m + V2{sinf(a) * h.x * r, cosf(a) * h.z * r};
             for (int q = 1; q <= 4; q++) {
                 const V2 z = m + V2{sinf(a + q * .06f) * h.x * r, cosf(a + q * .06f) * h.z * r}, e = norm(z - v), n{-e.z * .05f, e.x * .05f};

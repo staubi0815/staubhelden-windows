@@ -301,6 +301,12 @@ static void graben() {
         for (int t = 0; t < 240 && !platt; t++) x.tick(E4{}), wackelt += zaehl(x, EA::BuWackelt), platt += zaehl(x, EA::BuPlatt), wann = t;
         PRUEFE(wackelt == 1 && platt == 1 && wann > 40, "gewackelt %d, platt %d nach %d Takten", wackelt, platt, wann);
         PRUEFE(b.platt > 0 && x.sp[0].leben == x.sp[0].maxLeben, "platt tut nicht weh");
+        // Fällt noch einer hinterher, zerbröselt auch der und steckt nicht in ihm fest
+        x.buddel.reihen[size_t(y - 4)][size_t(f)].art = 2;
+        int weg = 0;
+        platt = 0;
+        for (int t = 0; t < 240 && !weg; t++) b.platt = 30, x.tick(E4{}), weg += zaehl(x, EA::BuWeg), platt += zaehl(x, EA::BuPlatt);
+        PRUEFE(weg == 1 && !platt && x.buddel.reihen[size_t(y)][size_t(f)].art == BU_LUFT, "zweiter Klotz: weg %d, platt %d, Feld %d", weg, platt, int(x.buddel.reihen[size_t(y)][size_t(f)].art));
     }
     {  // ohne Edelsteine bricht sie gar nicht
         Welt x = buddeln(2, Stufe::Mittel, 3);

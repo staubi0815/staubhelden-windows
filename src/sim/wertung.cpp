@@ -78,16 +78,16 @@ int wertPunkte(SA a, const Ereignis& e) {
         case EA::KarrenPlatsch: return 1;
         case EA::KuchenFang: return a == SA::Talfahrt ? 2 : 0;  // der Rums davor hat mehr gekostet
         case EA::SchlTorJa: return 1 + int(e.wert > 0);
-        case EA::GsTon: return x > 1 ? 2 : 1;
+        case EA::GsTon: return x > 3 ? 0 : x > 1 ? 2 : 1;  // 4: Den Ton haben die Wichte gespielt
         case EA::SkNote: return 2;
         case EA::SkPlatt: case EA::SkKegel: return 1;
         case EA::OgTon: return x < 0 || x > 2 ? 0 : 1 + int(x > 0);
-        case EA::HofHeim: return int(e.wert);
+        case EA::EuleGlaubt: return 3;
         case EA::HofGeschafft: return int(x);  // was nach der Runde noch auf dem Tisch steht
         case EA::AbTrifft: case EA::AbHeim: return 1;
         case EA::AbSchloss: return 3;
         case EA::LzRing: return 1;
-        case EA::LzTrifft: return x > 1 ? 4 : 2;
+        case EA::LzTrifft: return x > 1 ? 4 : x > 0 ? 2 : 0;
         case EA::LzKracht: return x > 0 ? 3 : 0;
         case EA::FlGlocke: return 2;
         case EA::FlKrabbeWeg: return 1;
@@ -176,9 +176,11 @@ int wertFehler(SA a, const Ereignis& e) {
         case EA::FuHeiss: return 2;
         case EA::FuTrifft: return e.wert >= 0;
         case EA::LrRumst: return 3;
-        case EA::LrKlaut: case EA::LrZerfaellt: return 2;
+        case EA::LrKlaut: return int(x);
+        case EA::LrZerfaellt: return 2;
         case EA::EiWeg: return 2;
-        case EA::FrStarr: return 3;
+        case EA::FrSchmilzt: return 3;
+        case EA::FrWarm: return 2;
         case EA::FwDaneben: return 1;
         case EA::FwHaus: return 3;
         case EA::ZgAutsch: return 3;
@@ -202,7 +204,7 @@ int wertFehler(SA a, const Ereignis& e) {
 }
 // Wer eine Strecke noch einmal anfangen muss, bekommt für dieselben Kristalle nicht doppelt
 static bool nochmal(EA a) {
-    return a == EA::Neustart || a == EA::GsNochmal || a == EA::LzFast || a == EA::SfNochmal || a == EA::LrNochmal || a == EA::LrSchleife || a == EA::WlNochmal ||
+    return a == EA::Neustart || a == EA::GsNochmal || a == EA::LzFast || a == EA::SfNochmal || a == EA::LrNochmal || a == EA::WlNochmal ||
            a == EA::FuNochmal || a == EA::TpNochmal || a == EA::FlNochmal || a == EA::FwDunkel;
 }
 bool Welt::frist() const { return wertung.an && wertung.regel.art == WA::Frist; }
@@ -222,6 +224,29 @@ void Welt::wertungStarten(SA a) {
     wertung.kommt = 5 * TAKT;
     for (auto& k : plan.kampf)
         if (k.spiel == a) wertung.zugabe = k.mehr;
+}
+bool Welt::amZiel() const {
+    switch (spiel.art) {
+        case SA::Planken: return planken.fertig;
+        case SA::Eimer: return eimer.fertig;
+        case SA::Schlacht: return schlacht.fertig > 0;
+        case SA::Rollen: return roll.fertig > 0;
+        case SA::Licht: return licht.fertig > 0;
+        case SA::Spiegel: return spiegel.fertig;
+        case SA::Sphinx: return sphinx.fertig;
+        case SA::Laterne: return nb.fertig;
+        case SA::Sumo: return sumo.fertig;
+        case SA::Zaehne: return zaehne.fertig;
+        case SA::Buddeln: return buddel.fertig;
+        case SA::Gluehkinder: return stube.fertig;
+        case SA::Pst: return pst.fertig;
+        case SA::Dorfnot: return dorfnot.fertig;
+        case SA::Bruecke: return bruecke.fertig > 0;
+        case SA::Mauer: return mauerball.fertig;
+        case SA::Frost: return frost.fertig;
+        case SA::Zugleich: return zg.fertig;
+        default: return false;
+    }
 }
 int Welt::sterne() const { return sterneFuer(wertung.art, int(stufe), spielerzahl(), wert()); }
 int sollZeit(SA a, int st, int spieler) { return SOLL[size_t(a)][size_t(std::clamp(st, 0, 3))][size_t(std::clamp(spieler, 1, 4) - 1)]; }

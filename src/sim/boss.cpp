@@ -131,7 +131,7 @@ void Welt::gefahrenTakt() {
             if (h.saft) {
                 float r = w.k.saft_radius + .7f * (spielerzahl() - 1);
                 bool noetig = false;
-                for (auto& q : sp) noetig |= q.aktiv && q.leben < q.maxLeben && laenge(q.pos - h.pos) < r;
+                for (auto& q : sp) noetig |= q.aktiv && q.z != SZ::Blase && q.leben < q.maxLeben && laenge(q.pos - h.pos) < r;
                 if (!noetig) continue;
                 melde(EA::Saft, h.pos, r);
                 for (int k = 0; k < MAX_SPIELER; k++)

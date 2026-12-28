@@ -82,6 +82,11 @@ bool Welt::lfSpiel() {
     auto& s = feuer;
     const V2 m = feldMitte();
     const int st = int(stufe), n = spielerzahl();
+    if (s.fertig || s.pause > 0) {  // die letzten Staubschiffe zerfallen noch
+        s.traegt.fill(0);
+        for (auto& q : s.schiff)
+            if (q.z > 1 && ++q.t > (q.z == 3 ? 90 : 45)) q.z = 0;
+    }
     if (s.fertig) {
         s.winkel += .012f, s.glut = 1;
         return ++s.fertig < FERTIG;

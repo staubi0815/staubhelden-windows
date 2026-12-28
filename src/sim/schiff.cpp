@@ -148,6 +148,11 @@ bool Welt::sfSpiel() {
     auto& s = schiff;
     const V2 m = feldMitte();
     const int st = int(stufe), n = spielerzahl();
+    if (s.fertig || s.pause > 0) {  // die besiegte Festung zerfällt noch, die letzten Kugeln fliegen aus
+        for (auto& d : s.dinge) d.fort += d.weg, d.ruckt = std::max(0, d.ruckt - 1);
+        for (auto& q : s.kugel) q.o.z += (q.runter ? SCHUSS : -SCHUSS) * DT, q.t++;
+        std::erase_if(s.kugel, [](auto& q) { return q.t > 70; });
+    }
     if (s.fertig) {
         if (++s.fertig == SF_LAND) {  // drüben an Land
             int nr = 0;

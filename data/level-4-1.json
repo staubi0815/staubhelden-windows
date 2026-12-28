@@ -39,7 +39,7 @@
     {"was": "saft", "ort": [74, 5]},
     {"was": "klangkiste", "ort": [86, 13.2], "dreh": 180},
     {"was": "saft", "ort": [134, 5]},
-    {"was": "schild", "ort": [138, -2.4], "text": "Stellt euch alle auf die Kugel! Vorn stehen heißt: vorwärts rollen."},
+    {"was": "schild", "ort": [138, -2.4], "text": "Stellt euch alle auf die Kugel! Sie rollt von selbst. Bleibt oben und springt!"},
     {"was": "goldtruhe", "ort": [372, -1.6], "inhalt": "herz"}
   ],
   "podeste": [[78.1, 4.6, 2, "herz"], [137.4, 4.6, 1, "stern"]],

@@ -134,14 +134,14 @@ void Welt::zgHeld(int i, const Eingabe& e, bool neuA, bool neuY, bool neuH) {
     }
     if (s.tat) return;
     int was = -1;
-    float nah = 1.9f;
+    float nah = 2.3f;
     for (size_t q = 0; q < s.dinge.size(); q++)
         if (s.dinge[q].z == 0 && laenge(s.dinge[q].o - o) < nah && s.autsch[n] == 0) nah = laenge(s.dinge[q].o - o), was = int(q);
     if (was < 0 && laenge(ZG_EIS - o) < NAH && s.freund[ZG_YETI].da) {
         ZgDing d;
         d.art = ZG_YETI, s.dinge.push_back(d), was = int(s.dinge.size()) - 1;
     }
-    if (was < 0) return void(melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NICHTS), 0}));
+    if (was < 0) return void(melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(s.freund[ZG_GOLEM].da && laenge(ZG_ORT[ZG_GOLEM] - o) < NAH + 1 ? WK_BROCKEN : WK_NICHTS), neuA ? 1.f : 0.f}));
     auto& d = s.dinge[size_t(was)];
     d.z = 1, d.wer = i, d.t = 0;
     melde(EA::ZgNimmt, p.pos, float(i), El::Kein, {float(d.art), 0});

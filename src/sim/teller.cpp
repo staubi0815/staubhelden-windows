@@ -114,7 +114,7 @@ void Welt::teLandet(TeWurf& q) {
             melde(EA::TeFaengt, sp[i].pos, float(i), El::Kein, {0, float(s.traegt[size_t(i)])});
             return;
         }
-    if (!da.empty()) melde(EA::TeVoll, sp[da[0]].pos, float(da[0]));
+    if (!da.empty()) melde(EA::TeVoll, sp[da[0]].pos, float(da[0]), El::Kein, {s.traegt[size_t(da[0])] < TE_VOLL ? 1.f : 0.f, 0});  // 1: Er pustet noch auf seine Finger
     s.scherben++;
     melde(EA::TeScherben, o, 0, El::Kein, {0, float(da.size())});
 }

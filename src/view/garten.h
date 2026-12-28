@@ -133,7 +133,7 @@ static void gaZeile(const Welt& w) {
     for (auto& p : w.sp) blase += p.aktiv && p.z == SZ::Blase, alle += p.aktiv;
     const bool nochEine = s.strophe + 1 < s.strophen;
     viewText(s.fertig        ? "Das Lied ist wieder ganz!"
-             : s.pause       ? "Geschafft! Der Garten verwandelt sich"
+             : s.pause       ? "Geschafft! Gleich geht es weiter"
              : s.angst > 0   ? viele ? "Jetzt haben sie Angst! Fangt sie!" : "Jetzt haben sie Angst! Fang sie!"
              : blase == alle ? "Alle erwischt! Gleich geht es weiter"
              : blase         ? blase > 1 ? "Befreit eure Freunde aus den Blasen! Y halten" : "Hol deinen Freund aus der Blase! Y halten"
@@ -179,7 +179,7 @@ static bool gaEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::GaRunde:
             snprintf(banner, 64, "Runde %d!", int(e.wert));
-            snprintf(banner2, 64, "%s", e.nach.x < .5f ? "Der Garten sieht jetzt anders aus" : w.garten.geist.size() > 3 ? "Jetzt sind alle vier Geister wach" : "Noch ein Geist ist aufgewacht");
+            snprintf(banner2, 64, "%s", w.wertung.dran > 0 ? "Neue Noten sind da" : e.nach.x < .5f ? "Der Garten sieht jetzt anders aus" : w.garten.geist.size() > 3 ? "Jetzt sind alle vier Geister wach" : "Noch ein Geist ist aufgewacht");
             bannerZeit = 120, bannerOben = true;
             break;
         case EA::GaFertig:

@@ -2991,6 +2991,7 @@ struct Auftrag {
     bool luft = false;             // Trugbild: wirft keinen Schatten
     int gold = 0;                  // goldene Teile, je eines ein Bit
     int held = 0;                  // Spielernummer ab 1, auch ohne Umriss
+    float durch = 0;               // so durchscheinend: ein anderer Spieler steht dahinter
 };
 static std::vector<Auftrag> auf;
 std::vector<TextSpur>* viewTextSpur = nullptr;
@@ -3112,6 +3113,13 @@ static Auftrag& ein(Figur& f, Bild& b, V2 p, float y, V2 blick, float skal, Colo
                    std::clamp(kleid, 0, KOSTUEME)});
     return auf.back();
 }
+static const float NULLORT[4] = {0, 0, 0, 0};
+// Die Grafik rundet den Anteil ab: Bei zwei Proben je Punkt wäre „45 Prozent" gar nichts. Eine Probe bleibt deshalb immer, bis das Ding wirklich fort ist
+static float deckung(float durch) {
+    if (durch < .02f) return 1;
+    const int k = std::clamp(int(lroundf((1 - durch) * float(probenJe))), durch > .96f ? 0 : 1, probenJe);
+    return k >= probenJe ? 1.f : (float(k) + .25f) / float(probenJe);
+}
 static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  // 1: alle außer den Spielern, 2: nur sie
     rlEnableShader(p);
     for (auto& a : auf) {
@@ -3129,6 +3137,10 @@ static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  //
         rlSetUniform(o.skal, &a.skal, RL_SHADER_UNIFORM_FLOAT, 1);
         rlSetUniform(o.form, a.form, RL_SHADER_UNIFORM_VEC4, 1);
         rlSetUniform(o.kn, a.b->jetzt, RL_SHADER_UNIFORM_VEC4, a.f->knochen * 3);
+        if (welche == 2 && rProben.id)
+            kernDeckung(deckung(a.durch));
+        else if (welche == 2)
+            rlSetUniform(o.durch, &a.durch, RL_SHADER_UNIFORM_FLOAT, 1);
         rlEnableVertexArray(a.f->vao);
         rlDrawVertexArrayElements(0, a.f->indizes, 0);
         viewDreiecke += a.f->indizes / 3;
@@ -3139,7 +3151,28 @@ static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  //
             viewDreiecke += n / 3, viewAufrufe++;
         }
     }
+    if (welche == 2 && rProben.id) kernDeckung(1);
+    if (welche == 2) rlSetUniform(o.durch, NULLORT, RL_SHADER_UNIFORM_FLOAT, 1);
     rlDisableVertexArray();
+}
+// Pimms Hut ist groß: Wer vor der Figur eines anderen Spielers steht, wird durchscheinend. Freunde ohne Spieler stärker, sie sucht ja niemand
+constexpr float VOR_FREUND = .75f, VOR_SPIELER = .5f;
+static float heldDurch[MAX_SPIELER] = {};
+static void heldenDurch(const Welt& w) {
+    auto& durch = heldDurch;
+    float soll[MAX_SPIELER] = {};
+    for (auto& a : auf)
+        for (auto& q : auf) {
+            if (!a.wer || !q.wer || a.wer == q.wer || w.sp[size_t(q.wer - 1)].computer) continue;
+            const float vor = a.ort[2] - q.ort[2], quer = fabsf(a.ort[0] - q.ort[0]);
+            if (vor > .12f && vor < 1.9f && quer < (vor < 1.3f ? .85f : .6f)) soll[a.wer - 1] = w.sp[size_t(a.wer - 1)].computer ? VOR_FREUND : VOR_SPIELER;
+        }
+    static int vorhin = 0;
+    const float f = w.takt < vorhin || w.takt > vorhin + 12 ? 1 : .2f;  // weich, außer zwischen den Bildern ist viel Zeit vergangen
+    vorhin = w.takt;
+    for (int i = 0; i < MAX_SPIELER; i++) durch[i] += (soll[i] - durch[i]) * f;
+    for (auto& a : auf)
+        if (a.wer) a.durch = durch[a.wer - 1] > .04f ? durch[a.wer - 1] : 0;
 }
 // Damit niemand seine Figur aus den Augen verliert: Rand in Spielerfarbe, hinter Gegnern und Mauern eine Fläche in dieser Farbe.
 // Muss nach allem anderen und vor den Helden selbst gezeichnet werden
@@ -3161,10 +3194,10 @@ static void umrisse(const Matrix& vp) {
         rlSetUniform(oRand.kn, a.b->jetzt, RL_SHADER_UNIFORM_VEC4, a.f->knochen * 3);
         rlEnableVertexArray(a.f->vao);
         for (int k = 0; k < 5; k++) {  // erst die Fläche, dann viermal leicht versetzt der Rand
-            const float dick = !k ? 0 : bLevel && bPlan.burg ? 3.8f : 2.4f, durch = 0;
+            const float dick = !k ? 0 : bLevel && bPlan.burg ? 3.8f : 2.4f, durch = rProben.id ? 0 : a.durch;
             const float rand[2] = {(k & 1 ? dick : -dick) / 640, (k & 2 ? dick : -dick) / 360};
             rlSetUniform(uRand, rand, RL_SHADER_UNIFORM_VEC2, 1), rlSetUniform(uRandDurch, &durch, RL_SHADER_UNIFORM_FLOAT, 1);
-            if (rProben.id) kernDeckung(k ? 1.f : .9f);
+            if (rProben.id) kernDeckung(a.durch > 0 ? deckung(a.durch) : k ? 1.f : .9f);  // durch die Lücken scheint der Held dahinter
             if (k)
                 rlEnableDepthTest();
             else
@@ -3206,15 +3239,8 @@ static void lage(const Orte& o, const float* ort, float skal, float kipp, const 
     rlSetUniform(o.skal, &skal, RL_SHADER_UNIFORM_FLOAT, 1);
     rlSetUniform(o.kipp, &kipp, RL_SHADER_UNIFORM_FLOAT, 1);
 }
-static const float NULLORT[4] = {0, 0, 0, 0};
 // Kulisse unter Staub: Schild, Tor und Spieluhr. Alles, womit man etwas tut, bleibt klar zu erkennen.
 static bool verstaubt(int was) { return was == T_SCHILD || was == T_TOR || was == T_UHR; }
-// Die Grafik rundet den Anteil ab: Bei zwei Proben je Punkt wäre „45 Prozent" gar nichts. Eine Probe bleibt deshalb immer, bis das Ding wirklich fort ist
-static float deckung(float durch) {
-    if (durch < .02f) return 1;
-    const int k = std::clamp(int(lroundf((1 - durch) * float(probenJe))), durch > .96f ? 0 : 1, probenJe);
-    return k >= probenJe ? 1.f : (float(k) + .25f) / float(probenJe);
-}
 static void dinge(const Orte& o, bool licht, int staub = -1) {
     for (auto& l : lagen) {
         if (staub >= 0 && verstaubt(l.was) != (staub == 1)) continue;
@@ -4386,6 +4412,7 @@ static void szene(const Welt* w, const Einstellung& e) {
     if (bHoehle.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bHoehle, false, false, false, true);
     if (bHimmel.vao && !ohneStrand) strandMalen(vp, e.schatten, st, w, bHimmel, false, false, false, false, true);
     spur("Bild: Boden");
+    if (w) heldenDurch(*w);
     if (!ohneRand) umrisse(vp);
     if (viewMisst) spur("Bild: Raender");
     figuren(pFig, oFig, true, 2);
@@ -4812,7 +4839,7 @@ static void ichZeichen(const Welt& w) {
         for (auto& g : w.ge) eng += g.lebt && laenge(g.pos - V2{o.x, o.z}) < 3.2f;
         for (int k = 0; k < 4; k++) eng += k != i && w.sp[k].aktiv && laenge(w.sp[k].pos - V2{o.x, o.z}) < 1.4f;
         const bool taucht = w.taLaeuft() && !w.tauchen.fertig;
-        const float soll = taucht || eng > 2 || frisch[i] > 0 || w.takt < 200 || viewZeichenGross ? 1.f : alle > 1 ? .4f : 0.f;
+        const float soll = p.computer && heldDurch[i] > .2f ? .4f : taucht || eng > 2 || frisch[i] > 0 || w.takt < 200 || viewZeichenGross ? 1.f : alle > 1 ? .4f : 0.f;
         gr[i] += (soll - gr[i]) * .12f;
         if (gr[i] < .05f) continue;
         const Vector2 m = bildOrt({o.x, o.y + (taucht && w.tauchen.traegt[size_t(i)] >= 0 ? 3.2f : 2.15f) * p.gross, o.z}, kam);

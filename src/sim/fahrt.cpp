@@ -6,6 +6,7 @@ namespace sim {
 constexpr float FAHRT_AB = 6, SPUR = 2.8f;               // hier geht es los, so weit liegen die drei Spuren auseinander
 static float rampeAb(int teile) { return FAHRT_AB + float(teile) * FAHRT_RUNDE + 3; }  // Kante der Rampe
 constexpr int FLUG = 92, KUCHEN_LUFT = 80;
+constexpr float FELS_HOCH = 1.9f;  // höher als ein einfacher Hüpfer
 static V2 sitz(int i) { return {i < 2 ? 1.15f : -1.15f, i % 2 ? 1.f : -1.f}; }
 int Welt::fahrtDauer() const { return fahrt.flug ? FLUG : fahrt.zwei ? int(float(fahrtHops()) * (.5f + std::sqrt(.25f + fahrt.ab / 7))) : fahrtHops(); }  // aus der Höhe fällt er länger
 float Welt::fahrtHoehe() const {  // so hoch ist der Karren gerade
@@ -215,7 +216,7 @@ bool Welt::talfahrt() {
         }
         switch (h.art) {
             case FD::Fels:
-                if (r.aus || std::fabs(dx) > 2.f || dz > 1.75f) break;
+                if (r.aus || std::fabs(dx) > 2.f || dz > 1.75f || hoch > FELS_HOCH) break;  // mit dem Doppelsprung geht es darüber
                 h.weg = true;
                 melde(EA::Splittern, h.pos);
                 if (r.wackelt > 0) {  // tut nicht noch einmal weh, aber durch nichts fährt man einfach hindurch

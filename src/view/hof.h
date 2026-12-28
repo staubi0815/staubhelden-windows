@@ -200,7 +200,7 @@ static void hofZeichen(const Welt& w) {
             ring(h.kiste[size_t(k2)].pos, 1.7f, "aufheben", 0);
         else if (h.los && hofHaute[size_t(i)] < 4)
             for (int n = 0; n < HOF_PLAETZE; n++)
-                if (const V2 o = hofPlatzOrt(w.plan.kampf[size_t(w.kampf)].f, n); h.turm[size_t(n)].stufe && laenge(o - p.pos) < 2.1f) ring(o, 3.2f, "draufhauen!", 1);
+                if (const V2 o = hofPlatzOrt(w.plan.kampf[size_t(w.kampf)].f, n); h.turm[size_t(n)].stufe && laenge(o - p.pos) < 2.1f) ring(o, 3.2f, "draufhauen!", 1), hofHaute[size_t(i)] += p.z == SZ::Angriff && p.t == 1;
     }
 }
 static bool hofEreignis(const Welt& w, const Ereignis& e) {

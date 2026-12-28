@@ -450,6 +450,7 @@ void Welt::zielTakt() {
     p.ohne = std::any_of(orte.begin(), orte.end(), [](auto& o) { return o.jetzt; }) ? 0 : p.ohne + 1;
     scharRein();
     if (b.art == BA::Schleimkoenig) koenigSpuckt();
+    if (b.art == BA::Baumriese && aufgabe() == ZS::Wurzel && (b.z == BZ::Laeuft || b.z == BZ::Luecke || b.z == BZ::Angriff)) wurzelnKnoten();  // auch zwischen seinen Angriffen
     if (b.art == BA::Baumriese && aufgabe() == ZS::Wurzel && p.ohne > 0 && p.ohne % 150 == 0) {  // es sollen immer zwei unterwegs sein
         int da = 0;
         for (auto& g : ge) da += g.lebt && g.art == Art::Wurzel && g.knoten < 0 && g.z == GZ::Laeuft;

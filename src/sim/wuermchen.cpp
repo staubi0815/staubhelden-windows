@@ -227,7 +227,12 @@ void Welt::wuFalter() {
 }
 bool Welt::wuSpiel() {
     auto& l = wuerm;
-    if (l.fertig) return ++l.fertig < FERTIG;
+    if (l.fertig) {
+        wuSchwarm();
+        for (auto& f : l.f)  // die letzten Falter trudeln davon
+            if (f.z && ++f.t > 40) f.z = 0;
+        return ++l.fertig < FERTIG;
+    }
     l.uhr++;
     wuHelden();
     wuSchwarm();

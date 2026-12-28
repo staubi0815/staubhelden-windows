@@ -33,7 +33,7 @@ void Welt::walTakt() {
     for (auto& s : gs)
         if (s.lebt && s.art == GA::Feind) s.lebt = false;
     for (auto& g : ge)
-        if (g.lebt && !steht(g.art) && g.art != Art::Teil && g.z != GZ::Schlaeft && laenge(g.pos - wal.ort) < WAL_WEIT) melde(EA::Staub, g.pos, 1), g.lebt = false, besiegt++;
+        if (g.lebt && !steht(g.art) && g.art != Art::Teil && g.z != GZ::Schlaeft && laenge(g.pos - wal.ort) < WAL_WEIT) melde(EA::Staub, g.pos, 1), kuchenZurueck(g), g.lebt = false, besiegt++;
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[size_t(i)];
         if (!p.aktiv) continue;

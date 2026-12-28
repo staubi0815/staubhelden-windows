@@ -29,7 +29,7 @@ void Welt::gwRunde() {
     s.flieger.clear(), s.bolzen.clear(), s.staub.clear();
     s.mitte = {0, GW_AB - 5}, s.richtung = zufall.n() % 2 ? 1.f : -1.f, s.dreht = 0;
     s.t = 0, s.wirft = WIRFT[int(stufe)], s.nah = false, s.goldDa = false, s.goldKommt = GOLDZEIT / 2 + int(zufall.n() % 200);
-    s.heu.fill(GW_HEUVOLL);
+    s.heu.fill(GW_HEUVOLL), s.steht.fill(0), s.niest.fill(0);
     auto dazu = [&](V2 o, int art) {
         GwFlieger f;
         f.platz = o, f.art = art, f.leben = art == 0 ? 1 : art == 1 ? 3 : 6 + 4 * n;

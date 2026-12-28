@@ -8,7 +8,7 @@
 namespace sim {
 namespace {
 constexpr int WELLEN[STUFEN] = {0, 5, 4, 3}, FERTIG = 190, PAUSE = 120, KRABBENZEIT[STUFEN] = {11 * TAKT, 8 * TAKT, 6 * TAKT, 5 * TAKT};
-constexpr float NAH = 1.75f, WURF = 7, KARREN = 1.35f;
+constexpr float NAH = 2.1f, WURF = 7, KARREN = 1.35f;
 bool schwer(int art) { return art >= SG_SCHWER; }
 }  // namespace
 bool Welt::sgLaeuft() const { return spiel.art == SA::Strandgut && kampf >= 0 && !gewonnen; }
@@ -55,6 +55,7 @@ void Welt::sgRunde() {
         q.art = k < klein ? int(zufall.n() % uint32_t(SG_SCHWER)) : SG_SCHWER + (k - klein + r) % (SG_ARTEN - SG_SCHWER);
         s.st.push_back(q);
     }
+    for (auto& p : sp) p.flutNr = 0;  // die Wellen zählen wieder von vorn
     flutUhr = flutRunde() - 1;  // gleich ist wieder Ebbe, und alles liegt da
 }
 // Aus der Hand: geworfen, hingelegt oder verloren
@@ -99,9 +100,10 @@ bool Welt::sgHeld(int i, bool neuA, bool neuY, bool winkt) {
     s.seit[n]++;
     if (s.traegt[n] < 0) {
         const int b = sgBei(i);
-        if (b < 0 && winkt && p.z == SZ::Frei && !s.fertig && !s.pause && wellenPause <= 0 && blaseBei(i) < 0 && dingBei(i) < 0 &&
-            std::none_of(s.st.begin(), s.st.end(), [&](auto& q) { return q.z == 2 && laenge(sgOrt(q.o) - p.pos) < NAH + 1; }))
-            melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NICHTS), 0});  // knapp davor gilt der Druck gleich noch
+        if (b < 0 && winkt && p.z == SZ::Frei && !s.fertig && !s.pause && wellenPause <= 0 && blaseBei(i) < 0 && dingBei(i) < 0) {
+            const bool fast = std::any_of(s.st.begin(), s.st.end(), [&](auto& q) { return q.z == 2 && laenge(sgOrt(q.o) - p.pos) < NAH + 1.4f; });
+            melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(fast ? WK_NAEHER : WK_NICHTS), 0});
+        }
         if (b < 0 || !(neuY || p.hebT > 0) || p.z != SZ::Frei || blaseBei(i) >= 0 || s.seit[n] < 6) return false;
         auto& q = s.st[size_t(b)];
         for (auto& k : s.krabbe)
@@ -232,7 +234,7 @@ bool Welt::sgSpiel() {
             float nah = 1e9f;
             int was = -1;
             for (size_t k = 0; k < s.st.size(); k++)
-                if (s.st[k].z == 2 && s.st[k].o.z < 3)
+                if (s.st[k].z == 2 && s.st[k].o.z < 3 && std::none_of(s.krabbe.begin(), s.krabbe.end(), [&](auto& a) { return a.z == 2 && a.hat == int(k); }))  // keine zwei am selben Stück
                     if (const float d = laenge(s.st[k].o - c.o); d < nah) nah = d, was = int(k);
             if (was >= 0) hin = s.st[size_t(was)].o;
             if (was >= 0 && nah < .7f) {

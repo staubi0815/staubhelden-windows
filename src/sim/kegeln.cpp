@@ -20,7 +20,7 @@ void Welt::keWelle() {
     auto& s = bahn;
     const V2 o = feldMitte();
     const int n = spielerzahl(), r = spiel.runde;
-    s.m.clear(), s.t = 0, s.um = 0;
+    s.m.clear(), s.t = 0, s.um = 0, s.warf.fill(0);
     auto dazu = [&](float x, float z, int reihe, bool dick) {
         KeMumie q;
         q.heim = q.pos = o + V2{x, z}, q.reihe = reihe, q.dick = dick, q.t = int(s.m.size()) * 7;
@@ -61,7 +61,7 @@ bool Welt::keHeld(int i, const Eingabe& e, bool neu, bool los) {
     auto& s = bahn;
     auto& p = sp[size_t(i)];
     const size_t n = size_t(i);
-    if (p.fest > 0 || s.fertig || s.pause || p.z != SZ::Frei) return s.laed[n] = 0, false;
+    if (p.fest > 0 || s.fertig || s.pause || wellenPause > 0 || p.z != SZ::Frei) return s.laed[n] = 0, false;
     if (neu && s.ruht[n]) s.vor[n] = s.ruht[n] <= 18;  // knapp zu früh getippt: Er rollt, sobald die neue Kugel da ist
     if (!s.laed[n] && !s.ruht[n] && (neu || e.angriff || s.vor[n])) s.laed[n] = 1, s.vor[n] = 0;  // wer A schon hält, holt gleich aus
     if (!s.laed[n]) return false;

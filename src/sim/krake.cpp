@@ -211,7 +211,8 @@ bool Welt::krakeSpiel() {
             if (k.arm[a].z == AZ::Zurueck) armTakt(a);
         if (k.niest > 0) {
             if (++k.niest == 80) {
-                melde(EA::KrakeNiest, k.ort, float(s.runde));
+                k.frei = s.runde == 3 && letzteRunde(3);  // im Minispiel-Menü kommt vielleicht noch eine Runde
+                melde(EA::KrakeNiest, k.ort, k.frei ? 3.f : float(std::min(s.runde, 2)));
                 for (auto& p : sp)
                     if (p.aktiv && p.z != SZ::Blase) p.schub = p.schub + norm(p.pos - k.ort) * 9.f;
                 for (auto& d : dinge)
@@ -220,7 +221,6 @@ bool Welt::krakeSpiel() {
                         break;
                     }
                 for (float x : {-2.5f, 2.5f}) lege(k.ort + V2{x, MOOR_Z + 2});
-                if (s.runde == 3 && letzteRunde(3)) k.frei = true;
             }
             if (k.niest < (k.frei ? 260 : 130)) return true;
             if (k.frei) return false;

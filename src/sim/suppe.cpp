@@ -9,7 +9,7 @@ namespace sim {
 constexpr float KOCHT[STUFEN] = {.00055f, .0009f, .0012f, .0015f}, MAUS_TEMPO[STUFEN] = {2.6f, 3.3f, 3.8f, 4.3f};
 constexpr float JE_ZUTAT[STUFEN] = {0, 9.5f, 7, 5.2f};  // Sekunden Frist je Zutat für einen allein, auf Leicht keine
 constexpr int MAUSZEIT[STUFEN] = {16 * TAKT, 11 * TAKT, 9 * TAKT, 7 * TAKT}, FERTIG = 190, PAUSE = 130, ROLLT = 70, ROLLZEIT = 9 * TAKT, KUERBIS = SU_ARTEN - 1;
-constexpr float NAH = 1.75f, WURF_WEIT = 7.5f;
+constexpr float NAH = 2.1f, WURF_WEIT = 7.5f;
 static const V2 PLATZ[SU_ARTEN] = {{-10.2f, 3.6f}, {-10.2f, -2.6f}, {-5.2f, -6.4f}, {5.2f, -6.4f}, {10.2f, -2.6f}, {10.2f, 3.6f}};
 static const V2 MAUSLOCH[2] = {{-10.8f, 7}, {10.8f, 7}};
 bool Welt::suLaeuft() const { return spiel.art == SA::Suppe && kampf >= 0 && !gewonnen; }
@@ -105,7 +105,7 @@ void Welt::suRunde() {
     s.drin.assign(s.soll.size(), 0);
 }
 // Landet im Kessel: gebraucht oder nicht?
-void Welt::suHinein(int art, int wer, V2 von) {
+void Welt::suHinein(int art, int wer, V2 von, bool beute) {
     auto& s = suppe;
     for (size_t k = 0; k < s.soll.size(); k++) {
         if (s.soll[k] != art || s.drin[k]) continue;
@@ -124,6 +124,7 @@ void Welt::suHinein(int art, int wer, V2 von) {
         return;
     }
     suSpuckt(art);
+    if (beute) return;  // schon wieder ersetzt, das ist kein Fehler
     melde(EA::SuFalsch, feldMitte(), float(wer), El::Kein, {float(art), 0});
 }
 void Welt::suSpuckt(int art) {  // im Bogen zurück auf den Boden, dorthin, wo Platz ist
@@ -153,7 +154,7 @@ bool Welt::suTrifft(int i) const {
     return punkt(norm(zum), sp[i].blick) > .75f || (suFehlt(art) > 0 && suFreund(i) < 0);
 }
 // Wahr: Er trägt etwas oder hat gerade etwas genommen, dann gilt A nicht mehr als Schlag
-bool Welt::suHeld(int i, bool neuA, bool neuY) {
+bool Welt::suHeld(int i, bool neuA, bool neuY, bool winkt) {
     auto& s = suppe;
     auto& p = sp[i];
     const size_t n = size_t(i);
@@ -162,7 +163,12 @@ bool Welt::suHeld(int i, bool neuA, bool neuY) {
     if (s.traegt[n] < 0) {
         if (!(neuY || p.hebT > 0) || p.z != SZ::Frei || blaseBei(i) >= 0 || s.alles) return false;
         const int b = suBodenBei(i), r = suRegalBei(i);
-        if (b < 0 && r < 0) return false;
+        if (b < 0 && r < 0) {
+            bool fast = false;
+            for (int k = 0; k < SU_ARTEN; k++) fast |= laenge(suRegal(k) - p.pos) - .5f < NAH + 1.4f;
+            if (fast && winkt && !s.fertig && !s.pause) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 0});
+            return false;
+        }
         const V2 wo = b >= 0 ? m + s.zutat[size_t(b)].o : suRegal(r);
         s.traegt[n] = b >= 0 ? s.zutat[size_t(b)].art : r, s.seit[n] = 0;
         if (b >= 0) s.zutat.erase(s.zutat.begin() + b);
@@ -228,7 +234,7 @@ bool Welt::suSpiel() {
         const SuZutat da = q;
         if (da.z == 2) {
             s.zutat.erase(s.zutat.begin() + int(k)), k--;
-            suHinein(da.art, da.wer, m);
+            suHinein(da.art, da.wer, m, da.beute);
             continue;
         }
         int wer = -1;
@@ -254,7 +260,7 @@ bool Welt::suSpiel() {
             if (q.z >= 1 && q.z <= 3 && laenge(m + q.o - p.pos) < 2.3f) {
                 if (q.hat >= 0 && !s.alles) {  // die Beute fliegt von selbst zurück in den Kessel
                     SuZutat z;
-                    z.art = q.hat, z.z = 2, z.wer = i, z.von = z.o = q.o, z.dauer = 34, s.zutat.push_back(z);
+                    z.art = q.hat, z.z = 2, z.wer = i, z.von = z.o = q.o, z.dauer = 34, z.beute = true, s.zutat.push_back(z);
                 }
                 q.hat = -1, q.z = 4, q.t = 0, traf = true;
                 gutschrift(i, 3);

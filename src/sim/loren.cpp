@@ -262,7 +262,11 @@ bool Welt::lrSpiel() {
         } else if (f.z == 2) {
             f.o = f.o + (zu - f.o) * .12f;
             if (s.lore[size_t(f.wen)].raus) f.z = 3, f.t = 0;
-            else if (f.t >= KLAUT) s.steine = std::max(s.steine >= s.soll ? s.soll : 0, s.steine - 2), f.z = 3, f.t = 0, melde(EA::LrKlaut, lrOrt(f.o), float(f.wen));
+            else if (f.t >= KLAUT) {
+                const int rest = std::max(s.steine >= s.soll ? s.soll : 0, s.steine - 2), weg = std::max(0, s.steine - rest);  // was fürs Tor reicht, bleibt
+                s.steine -= weg, f.z = 3, f.t = 0;
+                melde(EA::LrKlaut, lrOrt(f.o), float(f.wen), El::Kein, {float(weg), 0});
+            }
         } else if (f.t > 60)
             f = {};
         else

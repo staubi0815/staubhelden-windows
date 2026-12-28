@@ -87,6 +87,7 @@ struct Stand {
     bool arenaMerke(int schwer, int wellen);
     int arenaWeiter(int schwer) const;             // angefangener Lauf: geschaffte Karten * 10 + übrige Versuche, 0: keiner
     bool arenaHalt(int schwer, int wert);          // merkt ihn sich, 0 löscht ihn
+    static int wegNummer(int held, int davor) { return held + 5 * davor; }  // davor: So viele Plätze weiter vorn spielen denselben Helden. Jeder behält seine eigenen Wege
     static bool neueKarte(int alt, int neu) { return neu / 10 != alt / 10; }  // nur dann gelten auch die Wege neu: Wer mitten auf einer Karte verliert, fängt an ihrem Anfang wieder an
     std::array<int, 3> arenaPfad(int schwer, int held) const;                // dazu die drei Wege dieses Helden: Angriff, Spezial, Schutz
     void arenaPfad(int schwer, int held, const std::array<int, 3>& stufen);

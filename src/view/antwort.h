@@ -55,7 +55,8 @@ static const WinkWort WINKWORT[WINKE] = {  // in der Reihenfolge von Wink in sim
     {'B', "Zu schwer zum Springen!"}, {'A', "Geh ans Steuer, an die Kanone oder zum Leck!"}, {'A', "Erst Sand holen!"}, {'A', "Hier ist es schon fest!"},
     {'A', "Erst den Eimer ausleeren!"}, {'S', "Hoch und runter lenken!"}, {'A', "Bring die Kugel zur Kanone!"}, {'Y', "Geh zu einer Säule!"}, {'A', "Schütt ihn am Wall aus!"}, {'A', "Länger halten, dann loslassen!"},
     {'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"},
-    {'A', "Pst! Nur schleichen!"}, {'B', "Pst! Nicht hüpfen!"}, {'A', "Nicht hauen, dagegenlaufen!"}, {'A', "Erst ganz hinauf!"}, {'A', "Beide Hände voll!"}
+    {'A', "Pst! Nur schleichen!"}, {'B', "Pst! Nicht hüpfen!"}, {'A', "Nicht hauen, dagegenlaufen!"}, {'A', "Erst ganz hinauf!"}, {'A', "Beide Hände voll!"},
+    {'Y', "Noch näher heran!"}, {'S', "Lauf zum Krebskind hin!"}, {'Y', "Nimm einen Glutbrocken daneben!"}, {'S', "Erst das Krebskind ins Nest!"}
 };
 static void antwortEreignis(const Welt& w, const Ereignis& e) {
     if (!w.level || viewRuhig) return;
@@ -192,12 +193,12 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::DeckeFasst: ja('Y', "Festhalten und zusammen ziehen!"); break;
         case EA::DeckeSpannt: nein('Y', "Straff! Erst muss der andere nach"); break;
         case EA::WinkNein:
-            if (const int k = int(e.nach.x); k >= 0 && k < WINKE) nein(WINKWORT[k].taste, WINKWORT[k].text);
+            if (const int k = int(e.nach.x); k >= 0 && k < WINKE) nein(e.nach.z > 0 ? 'A' : WINKWORT[k].taste, WINKWORT[k].text);
             break;
         case EA::TpStreift: {  // alle zusammen hängen zu tief
             bool mensch = false;
             for (int i = 0; i < 4; i++) mensch |= antwortMensch(w, i);
-            if (mensch) antworte(-1, false, 'B', e.wert > .5f ? "Zu tief! Der Sand zupft einen Faden heraus" : "Zu tief! Schwung holen", e.pos, w.teppich.y + 3);
+            if (mensch) antworte(-1, false, 'S', e.wert > .5f ? "Zu tief! Der Sand zupft einen Faden heraus" : "Zu tief! Mit B Schwung holen", e.pos, w.teppich.y + 3);
             break;
         }
         case EA::EiSchwer: nein('B', "Zu schwer zum Springen!"); break;
@@ -283,12 +284,15 @@ static void antwortTakt(const Welt& w) {
         if (bossSchlug || bossTraf) bandGut = bossTraf ? -1 : 1, bandT = 60;
         bossSchlug = bossTraf = false;
     }
+    if (zuletzt == BZ::Wanken && w.boss.z != BZ::Wanken) antwortDa[4] = false;  // er steht wieder: „draufhauen" gilt nicht mehr
     zuletzt = w.boss.z;
     const Rat r = w.bossKampf() ? bossRat(w) : Rat{};
     for (int i = 0; i < 4; i++) {
         const size_t k = size_t(i);
         const auto& p = w.sp[k];
         const Eingabe jetzt = p.vorher, vor = std::exchange(antwortVorher[k], jetzt);
+        const bool neu = (jetzt.angriff && !vor.angriff) || (jetzt.sprung && !vor.sprung) || (jetzt.hoch && !vor.hoch) || (jetzt.spezial && !vor.spezial);
+        if (neu && antwortDa[k] && !antwort[k].gut && antwort[k].t >= 50) antwortDa[k] = false;  // er versucht es neu: Das alte X gilt nicht mehr
         if (!antwortMensch(w, i) || p.z == SZ::Blase || !w.bossKampf()) {
             antwortWartet[k] = sprungWartet[k] = 0;
             continue;

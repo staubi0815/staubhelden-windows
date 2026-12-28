@@ -44,7 +44,7 @@ static constexpr WertText WERTTEXT[SPIELE] = {
     {"Sammelt Kristalle und rettet die Mäuse! Heiße Füße kosten zwei.", "längerer Weg, schnellere Lava"},
     {"Jeder Feuerstein zählt. Rempler und Diebe kosten.", "längere Fahrt, mehr Fledermäuse"},
     {"Je schneller alle Mäuse da sind, desto besser. Verlorene Eimer kosten Zeit.", "mehr Brücken, Steine werden schnell heiß"},
-    {"Je schneller alle Spuren weg sind, desto besser. Festfrieren kostet Zeit.", "mehr Geister, kältere Füße"},
+    {"Je schneller alle Spuren weg sind, desto besser. Heiße Füße kosten Zeit.", "mehr Geister, kältere Füße"},
     {"Jeder Funke zählt, goldene drei. Was daneben fällt, kostet.", "mehr Runden, mehr und schnellere Funken"},
     {"Je schneller alles zugleich klappt, desto besser. Autsch kostet Zeit.", "Eis und Glut halten kürzer"},
     {"Kitzelt Fusseln weg und fangt Kristalle! Herunterfallen kostet zwei.", "mehr Fusseln, mehr Wind"},

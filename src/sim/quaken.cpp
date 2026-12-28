@@ -7,7 +7,7 @@
 #include "sim.h"
 namespace sim {
 namespace {
-constexpr int TON_LANG[STUFEN] = {40, 36, 30, 26}, ECHO_LANG[STUFEN] = {2, 3, 4, 5}, ECHO_RUNDEN = 3, ECHO_GEDULD = 40 * TAKT, ECHO_NOCHMAL = 11 * TAKT;
+constexpr int TON_LANG[STUFEN] = {40, 36, 30, 26}, ECHO_LANG[STUFEN] = {2, 3, 4, 5}, ECHO_RUNDEN = 3, ECHO_GEDULD = 40 * TAKT, ECHO_NOCHMAL = 11 * TAKT, ECHO_WACH = 25 * TAKT;  // wer so lange nichts drückt, zählt auf dem Stein nicht mit
 constexpr int ZUNGE_RUHE[STUFEN] = {150, 120, 95, 75}, RUND_LANG[STUFEN] = {380, 330, 280, 240};
 constexpr float ZUNGE_WEIT = 6.4f, ZUNGE_BREIT = .55f, KEGELT_WEIT = 9, KEGELT_TEMPO = 9.5f;
 constexpr int BS_RUHE[STUFEN] = {130, 105, 85, 68}, BS_DUCKT[STUFEN] = {52, 44, 37, 31}, BS_FERTIG = 200, BS_FLIEGT = 15, STEHT = 5 * TAKT;
@@ -37,7 +37,7 @@ void Welt::echoTakt(int k) {
     for (int g = 0; g < 2; g++) {
         z.wer[size_t(g)] = -1;
         for (int i = 0; i < MAX_SPIELER; i++)
-            if (const auto& p = sp[size_t(i)]; da(p) && laenge(p.pos - pl.griff[g]) < ECHO_R && i != z.wer[0]) {
+            if (const auto& p = sp[size_t(i)]; da(p) && laenge(p.pos - pl.griff[g]) < ECHO_R && i != z.wer[0] && (p.computer || takt - p.regt < ECHO_WACH)) {
                 z.wer[size_t(g)] = i;
                 break;
             }
@@ -107,7 +107,7 @@ bool Welt::echoHeld(int i, bool neuY) {  // Y auf dem Stein. Falsch: Er steht ga
     if (!neuY || kampf >= 0 || !da(sp[size_t(i)]) || blaseBei(i) >= 0) return false;
     for (size_t k = 0; k < zwei.size(); k++)
         for (int s = 0; s < 2 && plan.zwei[k].art == 5 && !zwei[k].offen; s++)
-            if (zwei[k].wer[size_t(s)] == i) return echoDrueckt(int(k), s, i), true;
+            if (zwei[k].wer[size_t(s)] >= 0 && laenge(sp[size_t(i)].pos - plan.zwei[k].griff[s]) < ECHO_R) return echoDrueckt(int(k), s, i), true;
     return false;
 }
 bool Welt::echoTon(int i, int k, int s) const {  // drückt der Computer jetzt

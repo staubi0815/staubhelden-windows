@@ -141,9 +141,11 @@ void Welt::buFaellt() {  // ein Schritt: Was keinen Halt hat, wackelt, dann fäl
             u = f, u.faellt = true, f = {};
             for (int i = 0; i < MAX_SPIELER; i++) {
                 auto& b = s.wer[size_t(i)];
-                if (!sp[size_t(i)].aktiv || b.platt || std::fabs(b.x - (float(x) + .5f)) > .5f + HALB * .6f || int(std::floor(b.y - .05f)) != y + 1) continue;
-                b.platt = PLATT[int(stufe)], b.graebt = 0, b.vy = 0;
-                melde(EA::BuPlatt, buOrt(b.x), float(i), El::Kein, {buHoch(b.y), 0});
+                if (!sp[size_t(i)].aktiv || std::fabs(b.x - (float(x) + .5f)) > .5f + HALB * .6f || int(std::floor(b.y - .05f)) != y + 1) continue;
+                if (!b.platt) {
+                    b.platt = PLATT[int(stufe)], b.graebt = 0, b.vy = 0;
+                    melde(EA::BuPlatt, buOrt(b.x), float(i), El::Kein, {buHoch(b.y), 0});
+                }
                 buWeg(x, y + 1, -1);  // auf seinem Kopf zerbröselt es
                 break;
             }

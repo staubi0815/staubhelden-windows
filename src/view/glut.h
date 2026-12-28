@@ -43,7 +43,7 @@ static const char* glPose(const Welt& w, int i) {
     if (const char* q = stkPose(w, i)) return q;
     if (w.dfLaeuft()) return drPose(w, i);
     if (fdLaeuft(w)) return fdPose(w, i);
-    if (w.eiLaeuft() || w.frLaeuft()) return w.hopser.fliegt[size_t(i)] ? "Jump_Idle" : w.eimer.fertig || w.frost.fertig ? "Cheer" : nullptr;
+    if (w.eiLaeuft() || w.frLaeuft()) return w.hopser.fliegt[size_t(i)] ? "Jump_Idle" : (w.eiLaeuft() ? w.eimer.fertig : w.frost.fertig) ? "Cheer" : nullptr;
     if (w.fuLaeuft()) return w.flucht.fliegt[size_t(i)] ? "Jump_Idle" : w.flucht.fertig ? "Cheer" : nullptr;
     if (!lrFaehrt(w)) return nullptr;
     const auto& l = w.loren.lore[size_t(i)];
@@ -356,7 +356,7 @@ static bool glZeile(const Welt& w) {
              : w.wellenPause > 0 ? "Lorenfahrt"
              : s.pause           ? "Festhalten, großer Sprung!"
              : maus              ? viele ? "Haut die Fledermaus mit A weg, sie klaut!" : "Hau die Fledermaus mit A weg, sie klaut!"
-             : s.extra           ? "Das Tor ist noch zu: mehr Edelsteine!"
+             : s.extra && s.steine < s.soll ? "Das Tor ist noch zu: mehr Edelsteine!"
              : w.spiel.runde < 2 ? "Hoch und runter: Gleis wechseln, B: hüpfen, A: Fels weghauen"
                                  : "Balken? Ausweichen! Lücke? Hüpfen!",
              640, 8, 30, WHITE, 1);
@@ -517,13 +517,13 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             melden("Eine Fledermaus! Sie will Edelsteine", {214, 170, 240, 255}, 80);
             return true;
         case EA::LrKlaut:
-            ringsum(FA::Stern, o, 1.6f, 5, .35f, 26, STEINBLAU, .07f, .08f), melden("Geklaut! Zwei Edelsteine weg", {214, 170, 240, 255}, 80);
+            ringsum(FA::Stern, o, 1.6f, 5, .35f, 26, STEINBLAU, .07f, .08f), melden(e.nach.x > 1 ? "Geklaut! Zwei Edelsteine weg" : e.nach.x > 0 ? "Geklaut! Ein Edelstein weg" : "Glück gehabt! Nichts geklaut", {214, 170, 240, 255}, 80);
             return true;
         case EA::LrMausWeg:
             plus(FA::Funke, o, 1.9f, 2.f, 10, WHITE), ringsum(FA::Staub, o, 1.9f, 8, .6f, 24, {206, 170, 226, 255}, .07f, .03f);
             return true;
         case EA::LrSchleife:
-            tuWisch = 1, melden(e.wert > .5f ? TextFormat("Das Tor ist zu! Noch %d Edelsteine", int(e.wert)) : "Fährt noch jemand mit? Wechselt mal das Gleis!", STEINBLAU, 130);
+            tuWisch = 1, melden(e.wert > .5f ? e.wert > 1.5f ? TextFormat("Das Tor ist zu! Noch %d Edelsteine", int(e.wert)) : "Das Tor ist zu! Noch ein Edelstein" : "Fährt noch jemand mit? Wechselt mal das Gleis!", STEINBLAU, 130);
             return true;
         case EA::LrRunde:
             if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Weiter! Jetzt kommen Fledermäuse" : "Letzte Strecke!", GOLDGELB, 100);

@@ -190,6 +190,23 @@ static void langerDrache() {
     PRUEFE(schleifen == VZ_SCHLEIFEN && d.z == VK_WEG, "langer Drache: %d Schleifen, %d mal gefasst, Zustand %d", schleifen, fasst, d.z);
     if (spur) printf("  langer Drache %d s, %d mal gefasst, %d mal los\n", t / TAKT, fasst, los);
 }
+static void blasen() {  // Wer die Schnur hält und umfällt, lässt sie los. Schläft der ganze Zug, geht es nach kurzer Zeit weiter
+    Welt x = oben(3, false);
+    auto& d = x.zug.drache;
+    x.plan.flug[0].drache = x.zug.s + 1;
+    for (int t = 0; t < 200 && d.z != VK_SCHWEBT; t++) x.zug.puste.fill(1), x.tick({});
+    d.z = VK_HAENGT, d.haelt = 1, d.t = 0;
+    x.sp[1].leben = 0, x.sp[1].z = SZ::Blase, x.sp[1].t = 0;
+    x.tick({});
+    PRUEFE(d.haelt < 0 && d.z != VK_HAENGT && zaehl(x, EA::VzDraLos) == 1, "Schnur: Halter %d, Zustand %d", d.haelt, d.z);
+    for (int i = 0; i < 3; i++) x.sp[size_t(i)].leben = 0, x.sp[size_t(i)].z = SZ::Blase, x.sp[size_t(i)].t = 0;
+    int t = 0, wach = 0;
+    for (; t < 400 && !wach; t++) {
+        x.tick({});
+        for (int i = 0; i < 3; i++) wach += x.sp[size_t(i)].z != SZ::Blase;
+    }
+    PRUEFE(wach == 3 && t < 200 && x.vzFliegt(), "alle in der Blase: nach %d Takten %d wach", t, wach);
+}
 static void computer() {  // kommen mit dem echten Himmel zurecht, zu dritt und zu viert
     const LevelPlan echt = LevelPlan::lade(lies("data/level-W-4.json"), "W-4");
     for (size_t k = 0; k < 3; k++) {
@@ -272,7 +289,7 @@ int main(int n, char** a) {
     spur = n > 1 && !strcmp(a[1], "spur");
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(PROBE, "W-4");
-    abflug(), wechsel(), lenken(), wolken(), boe(), schuesse(), langerDrache(), papierdrache(), kampf(), computer();
+    abflug(), wechsel(), lenken(), wolken(), boe(), schuesse(), langerDrache(), blasen(), papierdrache(), kampf(), computer();
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;
 }

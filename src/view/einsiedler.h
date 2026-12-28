@@ -102,7 +102,9 @@ static bool sandburgEreignis(const Welt& w, const Ereignis& e) {
         case EA::WlKlopft: ringsum(FA::Staub, o + V2{0, .7f}, .5f, 4, .35f, 16, SANDGELB, .04f, .03f); return true;
         case EA::WlFest: wlTat[i][2]++, sagtEinmal("Fest!", o, WHITE), ringsum(FA::Stern, o, .8f, 7, .35f, 28, GOLDGELB, .06f, .07f); return true;
         case EA::WlGleich: melden(viele ? "Gleich kommt sie! Alle hinter den Wall" : "Gleich kommt sie! Stell dich hinter den Wall", {255, 214, 120, 255}, 110); return true;
-        case EA::WlRollt: melden(viele ? "Stemmt euch dagegen, wo es rot leuchtet!" : "Stemm dich dagegen, wo es rot leuchtet!", {255, 170, 130, 255}, 100); return true;
+        case EA::WlRollt:
+            if (std::none_of(w.burg.wall.begin(), w.burg.wall.end(), [](auto& q) { return q.kraft > q.h + q.fest; })) return melden("Der Wall ist hoch genug!", {190, 240, 170, 255}, 100), true;
+            melden(viele ? "Stemmt euch dagegen, wo es rot leuchtet!" : "Stemm dich dagegen, wo es rot leuchtet!", {255, 170, 130, 255}, 100); return true;
         case EA::WlHaelt:
             spritzt(o + V2{0, -.6f}, 9, .6f), plus(FA::Ring, o + V2{0, -.6f}, .3f, 2, 18, GISCHT);
             if (e.nach.x > .5f) sagtEinmal("Gestemmt!", o, GOLDGELB), ringsum(FA::Stern, o, 1.2f, 7, .4f, 30, GOLDGELB, .07f, .08f);

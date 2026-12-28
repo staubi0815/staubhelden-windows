@@ -480,7 +480,9 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
          "Außen zieht jetzt der Wind im Kreis", "Pssst! Alle drei schlafen!"},
         {"Nimbus, der Himmelswal!", "Vor dem großen Hicks halten sich alle fest", "Der sitzt aber fest!",
          "Jetzt kommen die Hickse schneller", "Der Pfropf ist draußen!"}};
-    auto& t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
+    auto t = T[std::clamp(int(w.boss.art) - 1, 0, BOSSE - 1)];
+    if (w.plan.arena && w.boss.art == BA::Knochenritter) t.wie = "Geht zur Seite, wenn er wirft";  // hier hängen keine Leuchter
+    if (w.plan.arena && w.boss.art == BA::Schleimkoenig) t.halb2 = "Schießt auch ihnen die Pilze zurück";  // hier kullert keine Krone
     auto gross = [&](const char* a, const char* b, float z) {
         snprintf(banner, 64, "%s", a), snprintf(banner2, 64, "%s", b);
         bannerZeit = z;
@@ -515,7 +517,7 @@ static void bossEreignis(const Welt& w, const Ereignis& e) {
             else if (w.boss.art == BA::Schleimkoenig && w.boss.phase > 1) gross("Jetzt sind sie richtig sauer!", "", 150);
             else if (w.boss.art == BA::Brummelyeti && w.boss.phase > 1) gross("Oh, eine Wolke mit Eiszapfen!", "", 150);
             else if (w.boss.art == BA::Drache && w.boss.phase > 1) gross("Jetzt kitzelt es richtig!", "Unten knallt es, oben funkt es", 150);
-            else if (w.boss.art == BA::Knochenritter && w.boss.phase > 1) gross("Jetzt ist er wütend!", "Leuchter und Kopf, beides hilft", 150);
+            else if (w.boss.art == BA::Knochenritter && w.boss.phase > 1) gross("Jetzt ist er wütend!", w.plan.arena ? "Haltet zusammen!" : "Leuchter und Kopf, beides hilft", 150);
             else if (w.boss.art == BA::Einsiedler && w.boss.phase > 1) gross("Er zieht noch einmal um!", "Ein Schiff! Der Anker sitzt locker", 150);
             else if (w.boss.art == BA::DreiWinde && w.boss.phase > 1) gross("Noch einmal, ihr drei!", "Husch rennt jetzt zweimal", 150);
             else if (w.boss.art == BA::Nimbus && w.nimbus.teil == NI_MAUL) gross("Noch mehr Durst!", "Einen Schluck mehr als eben", 150);

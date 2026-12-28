@@ -120,14 +120,16 @@ void Welt::btFaehrt(int schaden) {  // eine Bohrfahrt weit, am Ende steckt sie o
     const V2 d = g.blick, vor = g.pos + d * (BT_TEMPO[int(stufe)] * DT), quer{d.z, -d.x};
     V2 innen = vor;
     imFeld(innen, .5f + BT_DICK * .8f);
-    if (laenge(innen - vor) > .01f) {
+    // Die Glocken hängen dicht an der Wand. Fährt sie zu einer, rutscht sie das letzte Stück daran entlang
+    const bool entlang = z.zielK >= 0 && !z.glocke[size_t(z.zielK)].verbogen && laenge(btGlocke(z.zielK) - innen) >= BT_NAH && punkt(btGlocke(z.zielK) - innen, d) > 0;
+    if (laenge(innen - vor) > .01f && !entlang) {
         g.pos = innen, z.faehrt = false;
         for (int k = 0; k < BT_GLOCKEN; k++)
             if (!z.glocke[size_t(k)].verbogen && laenge(btGlocke(k) - g.pos) < BT_NAH && (k == z.zielK || punkt(d, btWand(k)) > .25f)) return btBohrtFest(k);
         z.brummt = 1, z.zielK = -1;
         return melde(EA::BtRums, g.pos + d * BT_DICK);
     }
-    g.pos = vor;
+    g.pos = innen;
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[size_t(i)];
         const V2 l = p.pos - g.pos;
@@ -178,8 +180,8 @@ bool Welt::btAngriff() {
             for (int k = 0; k < 60; k++) {
                 V2 q = ende + g.blick * .5f, innen = q;
                 imFeld(innen, .5f + BT_DICK * .8f);
-                if (laenge(innen - q) > .01f) break;
-                ende = q;
+                if (z.zielK >= 0 ? laenge(btGlocke(z.zielK) - innen) < BT_NAH - .5f : laenge(innen - q) > .01f) break;
+                ende = innen;
             }
             if (auto* f = gefahr(GF::Bahn, g.pos, ende + g.blick * (BT_DICK + .3f), 0, BT_BREIT, los - zielt, int(laenge(ende - g.pos) / BT_TEMPO[st] * TAKT) + 4, 0, nr)) f->zeigt = true;
             melde(EA::BtZielt, g.pos, z.zielK >= 0 ? 1.f : 0.f);

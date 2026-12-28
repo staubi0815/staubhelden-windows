@@ -4164,7 +4164,7 @@ int main(int c, char** v) {
                 if (!computer) st.platz[i].held = platz[i].held;
                 m.waffe = computer ? (plan.nummer == "1-1" ? -1 : i % 3) : st.waffe(i);  // aus der Rüstkammer
                 if (!computer) m.waffen = st.waffen(m.held);
-                if (arena && arenaPlatz) m.pfad = st.arenaPfad(int(stufe), m.held);
+                if (arena && arenaPlatz) m.pfad = st.arenaPfad(int(stufe), stand::Stand::wegNummer(m.held, int(std::count_if(platz.begin(), platz.begin() + i, [&](auto& q) { return q.dabei && q.held == m.held; }))));
                 if (arena)  // in der Arena zählt ein eigener Rucksack, der aus dem Abenteuer bleibt zu
                     m.tasche[0] = 1;
                 else if (!computer && s.taschen) {
@@ -4384,6 +4384,7 @@ int main(int c, char** v) {
             }
         };
         auto kammerAuf = [&](Bildschirm zurueck, bool nurWaffe) {
+            dorfBild.lied = -1;  // die Spieluhr hört auf, sonst tanzen danach alle ohne Lied
             for (int i = 0; i < 4; i++) st.platz[i].held = platz[i].dabei && !platz[i].computer ? platz[i].held : st.platz[i].held;
             kammer = {}, kammer.nurWaffe = nurWaffe, kammer.arenaPause = nurWaffe && arena;
             kammerBild();
@@ -4395,6 +4396,7 @@ int main(int c, char** v) {
                 }
             } else {
                 kammerZurueck = zurueck, wo = Bildschirm::Kammer, st.gesehen = st.kleider();
+                if (zurueck != Bildschirm::Dorf) dorfPlanJetzt = dorfJetzt(st), viewBuehne(&dorfPlanJetzt);  // umgezogen wird immer im Dorf
             }
             seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
         };
@@ -4827,7 +4829,7 @@ int main(int c, char** v) {
             viewErnte(geerntet, st.diamanten, float(jetzt - seiteAb)), viewNeuesKleid(neuesKleid, float(jetzt - seiteAb));
             if (jetzt - seiteAb > 1.5 && einer(A)) {
                 if (w.gewonnen)  // endlos: dieselben Helden, von vorn, aber alle sind stärker
-                    viewBuehne(&plan), w.arenaWeiter(), kleidMerken(), siegZeit = 0, viewKamera(w, true), wo = Bildschirm::Spiel;
+                    viewBuehne(&plan), pause = false, w.arenaWeiter(), kleidMerken(), siegZeit = 0, viewKamera(w, true), wo = Bildschirm::Spiel;
                 else
                     zurArena();
             } else if (jetzt - seiteAb > 1.5 && einer(B)) {
@@ -4856,7 +4858,7 @@ int main(int c, char** v) {
                     kammerAuf(Bildschirm::Dorf, false);
                     break;
                 }
-                if (was == DorfOrt::Laden) laden.held = platz[i].held, laden.erklaert = !st.ladenGesehen, kaufAb = -99, wo = Bildschirm::Laden, seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
+                if (was == DorfOrt::Laden) dorfBild.lied = -1, laden.held = platz[i].held, laden.erklaert = !st.ladenGesehen, kaufAb = -99, wo = Bildschirm::Laden, seiteAb = jetzt, ton::spiel(ton::K::Truhe, .7f);
             }
             if (dorfBild.lied >= 0) {
                 dorfBild.lied += float(dt);
@@ -5135,10 +5137,11 @@ int main(int c, char** v) {
             if (pause) ton::leiser(.35f);
             if (arena) {  // jede geschaffte Welle zählt, gesichert wird nach jeder Runde
                 if (st.arenaMerke(int(stufe), w.gewonnen ? w.arenaWellen() * (w.zyklus + 1) : w.arenaGeschafft())) kleidNeu();
-                const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + w.leben;
+                const int alle = w.echteKarten(int(plan.kampf.size())), karten = alle * w.zyklus + (w.gewonnen ? alle : w.echteKarten(w.kampfZahl)), wert = w.verloren ? 0 : karten * 10 + std::min(w.leben, 9);
                 if (wert != arenaLief && (karten || w.verloren)) {
-                    for (auto& p : w.sp)
-                        if (p.aktiv && stand::Stand::neueKarte(arenaLief, wert)) st.arenaPfad(int(stufe), int(p.held), p.pfad);
+                    for (size_t i = 0; i < 4; i++)
+                        if (const auto& p = w.sp[i]; p.aktiv && stand::Stand::neueKarte(arenaLief, wert))
+                            st.arenaPfad(int(stufe), stand::Stand::wegNummer(int(p.held), int(std::count_if(w.sp.begin(), w.sp.begin() + long(i), [&](auto& q) { return q.aktiv && q.held == p.held; }))), p.pfad);
                     arenaLief = wert, st.arenaHalt(int(stufe), wert), gelernt();
                     ernten(), gespeichert = sichern();
                 }
@@ -5181,9 +5184,12 @@ int main(int c, char** v) {
                 gespeichert = sichern();
                 auto f = felder(st);
                 for (size_t i = 0; i < f.size(); i++)
-                    if (f[i].offen && !vorher[i].offen) frisch = f[i].nummer + " " + f[i].name;
+                    if (f[i].offen && !vorher[i].offen) {  // nach 9-5 gehen alle Wolken auf einmal auf, weiter geht es mit der ersten
+                        frisch = f[i].nummer + " " + f[i].name;
+                        break;
+                    }
             }
-            siegZeit = w.gewonnen ? siegZeit + (smileyFrage || (smileyAb >= 0 && smileyAb < 1.3) ? 0 : float(dt)) : 0;  // erst die Gesichter, dann weiter
+            siegZeit = w.gewonnen ? siegZeit + (pause || smileyFrage || (smileyAb >= 0 && smileyAb < 1.3) ? 0 : float(dt)) : 0;  // erst die Gesichter, dann weiter
             verlorenZeit = w.verloren ? verlorenZeit + (pause ? 0 : float(dt)) : 0;
             if (verlorenZeit > 3 && arena)  // alle Versuche verbraucht: So weit seid ihr gekommen
                 ernten(), sichern(), wo = Bildschirm::ArenaErgebnis, seiteAb = jetzt, verlorenZeit = 0;

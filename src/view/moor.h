@@ -389,7 +389,7 @@ static bool moEreignis(const Welt& w, const Ereignis& e) {
         case EA::KrokoLos: ringsum(FA::Staub, o, .5f, 10, .6f, 26, MORINDE, .1f, .06f), sagtEinmal("Losgezappelt!", o, {255, 200, 150, 255}); return true;
         case EA::KrokoFrueh: sagtEinmal("Erst zuschnappen lassen!", o, {255, 170, 150, 255}); return true;
         case EA::FmRunde:
-            if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Zweite Runde: Jetzt kommen Schwärme!" : "Letzte Runde: Der dicke Brummer!", GOLDGELB, 110);
+            if (e.wert > 1.5f) melden(e.wert < 2.5f ? "Zweite Runde: Jetzt kommen Schwärme!" : w.frist() || w.rundeNr() < w.teile() ? "Der dicke Brummer kommt!" : "Letzte Runde: Der dicke Brummer!", GOLDGELB, 110);
             return true;
         case EA::FmSchnappt: plus(FA::Ring, o + e.nach * .9f, .7f, .7f, 10, MOROSA); return true;
         case EA::FmHapps: ringsum(FA::Stern, o + V2{0, -.8f}, 1, e.nach.x > .5f ? 9 : 4, .32f, 24, e.nach.x > .5f ? GOLDGELB : MOHELL, .06f, .07f), sagtEinmal(e.nach.x > .5f ? "Gold!" : "Happs!", o, SPF[i]); return true;

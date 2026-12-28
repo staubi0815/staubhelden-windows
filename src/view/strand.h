@@ -214,9 +214,9 @@ static void strandFlut(const Welt* w, float* f) {
         case FP::Ruht: f[0] = 1, f[1] = w->flutUhr > w->flutRunde() ? std::max(0.f, 1 - wie * 3.5f) : 0; break;  // läuft ab
     }
 }
-static float flHoch(const Welt& w) {  // so hoch schwimmt das Floß
+static float flHoch(const Welt& w) {  // so hoch schwimmt das Floß. Nach zu vielen Rumsern sinkt es, mit allen darauf
     const auto& s = w.floss;
-    return .04f + .035f * sinf(w.takt * .05f) + (w.flLaeuft() ? s.hoch : 0);
+    return .04f + .035f * sinf(w.takt * .05f) + (w.flLaeuft() ? s.hoch - (s.sinkt ? .8f * std::max(0.f, float(s.sinkt - 30) / 80) : 0) : 0);
 }
 static bool plNass(const Welt& w, int i) { return w.plLaeuft() && w.planken.faellt[size_t(i)] > 0; }
 static float strandDeck(const Welt& w, int i) {  // so viel höher stehen die Helden
@@ -289,11 +289,11 @@ static void strandBild(const Welt& w) {
         const bool an = w.spiel.art == SA::Floss && w.kampf == platz, danach = !an && (w.kampfZahl > platz || s.fertig);
         const V2 o = null + (an ? s.o : danach ? V2{f.b.x - f.a.x - 7, 0} : V2{FL_AB, 0});
         if (imBlick(o, 40)) {
-            const float y = flHoch(w), k = an ? .075f * s.neigt : 0, r = an && s.rumst ? .05f * sinf(float(s.rumst) * .5f) * float(s.rumst) / 60 : .012f * sinf(T * .045f), sinkt = an && s.sinkt ? .8f * std::max(0.f, float(s.sinkt - 30) / 80) : 0;
-            stelle(T_FLOSS, o, y - sinkt, 0, 1, k).form[3] = r;
+            const float y = flHoch(w), k = an ? .075f * s.neigt : 0, r = an && s.rumst ? .05f * sinf(float(s.rumst) * .5f) * float(s.rumst) / 60 : .012f * sinf(T * .045f);
+            stelle(T_FLOSS, o, y, 0, 1, k).form[3] = r;
             const V2 m = o + V2{-3.f, -1.9f};
-            stelle(T_FLOSS_MAST, m, y + .1f + k * 1.9f - sinkt, 0, 1, k).form[3] = r;
-            auto& l = stelle(T_FLOSS_WIMPEL, m + V2{.08f, 0}, y + 2.42f - sinkt, .25f * sinf(T * .09f) + PI * (an ? 1 : 0), 1, 0);
+            stelle(T_FLOSS_MAST, m, y + .1f + k * 1.9f, 0, 1, k).form[3] = r;
+            auto& l = stelle(T_FLOSS_WIMPEL, m + V2{.08f, 0}, y + 2.42f, .25f * sinf(T * .09f) + PI * (an ? 1 : 0), 1, 0);
             l.form[1] = 1 + .15f * sinf(T * .2f);
             for (auto& c : s.krabbe)
                 if (c.z && an) {

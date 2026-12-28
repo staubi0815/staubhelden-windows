@@ -113,6 +113,10 @@ static void bauch() {
         if (eigener) PRUEFE(!ging && !traf && !weg && kling > 0, "eigener: getroffen %d, weg %d, Kling %d", traf, weg, kling);
         else PRUEFE(ging && weg == 2, "anderer: K.O. %d, weg %d, getroffen %d", ging, weg, traf);
     }
+    bis(x, [&] { return x.boss.z == BZ::Laeuft; }, 900, [&](E4&) { heil(x); });
+    int steht = 0;
+    for (auto& q : x.nimbus.schatten) steht += q.ge >= 0;
+    PRUEFE(x.panzerDa() && steht == x.zielStuecke() - x.zielFertig() && x.zielFertig() == 1, "nach dem K.O. stehen %d Schatten, es fehlen %d", steht, x.zielStuecke() - x.zielFertig());
     auto y = platz(2, 1, false);  // allein muss es auch gehen
     PRUEFE(y.zielStuecke() == 1 && y.niTrifft(0, y.nimbus.schatten[0].wem), "allein trifft er nicht");
 }

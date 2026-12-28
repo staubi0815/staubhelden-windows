@@ -127,6 +127,9 @@ int main() {
         PRUEFE(n.arenaWeiter(1) == 0 && n.arenaHalt(1, 32) && !n.arenaHalt(1, 32) && n.arenaWeiter(1) == 32 && n.arenaWeiter(2) == 0 && n.arenaHalt(1, 0) && n.arenaWeiter(1) == 0);
         n.arenaPfad(1, 3, {12, 7, 10}), n.arenaPfad(1, 0, {12, 12, 12});  // die drei Wege je Held und Stufe
         PRUEFE((n.arenaPfad(1, 3) == std::array{12, 7, 10}) && (n.arenaPfad(1, 0) == std::array{12, 12, 12}) && (n.arenaPfad(2, 3) == std::array{0, 0, 0}) && (n.arenaPfad(1, 4) == std::array{0, 0, 0}));
+        PRUEFE(n.arenaHalt(0, 64) && n.arenaWeiter(0) == 64 && n.arenaHalt(0, 79) && n.arenaWeiter(0) == 79);  // die Hüpfburg schenkt Versuche dazu
+        n.arenaPfad(1, Stand::wegNummer(1, 0), {3, 0, 0}), n.arenaPfad(1, Stand::wegNummer(1, 1), {0, 2, 1});  // zweimal Pimm: Jeder behält seine Wege
+        PRUEFE((n.arenaPfad(1, Stand::wegNummer(1, 0)) == std::array{3, 0, 0}) && (n.arenaPfad(1, Stand::wegNummer(1, 1)) == std::array{0, 2, 1}));
         PRUEFE(!Stand::neueKarte(23, 22) && !Stand::neueKarte(21, 20) && Stand::neueKarte(23, 33) && Stand::neueKarte(3, 13));  // ein Versuch weniger ist keine neue Karte
         PRUEFE(q.sichere(vorher));
     }

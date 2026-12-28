@@ -167,7 +167,7 @@ static bool gwEreignis(const Welt& w, const Ereignis& e) {
             break;
         case EA::GwRunde:
             snprintf(banner, 64, "Runde %d!", int(e.wert));
-            snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Zwei Treffer kurz nacheinander, dann platzen die Dicken" : "Der Anführer kommt mit zwei Ringen");
+            snprintf(banner2, 64, "%s", e.wert < 2.5f ? "Zwei Treffer kurz nacheinander, dann platzen die Dicken" : w.spielerzahl() > 1 ? "Der Anführer kommt mit drei Ringen" : "Der Anführer kommt mit zwei Ringen");
             if (e.wert < 2.5f && w.spielerzahl() == 1) snprintf(banner2, 64, "Dicke brauchen drei Treffer");
             bannerZeit = 120, bannerOben = true;
             break;

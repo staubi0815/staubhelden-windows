@@ -268,7 +268,7 @@ bool Welt::rollSpiel() {
     if (k.frist && k.zeit == k.frist - 10 * TAKT) melde(EA::RollSonne, k.pos);
     if (k.frist && k.zeit > k.frist) k.r -= .16f * DT * (1 + .4f * st);
     if (k.r < KAPUTT) {
-        k.weg = 1;
+        k.weg = 1, k.schiebt = 0;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (k.klebt[i] > 0) k.klebt[i] = 1;
         melde(EA::RollWeg, k.pos, float(k.patzer));

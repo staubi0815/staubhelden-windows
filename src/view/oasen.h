@@ -333,7 +333,7 @@ static bool oaEreignis(const Welt& w, const Ereignis& e) {
             melden(e.nach.x > .5f ? "Fips wartet! Lauft zu einem Krug und drückt Y" : "Noch einmal! Fips mischt jetzt langsamer", {255, 200, 150, 255}, 120);
             return true;
         case EA::HuRunde:
-            melden(e.wert < 2.5f ? "Zweite Runde: ein bisschen flinker!" : "Letzte Runde: ein Krug mehr!", GOLDGELB, 110);
+            melden(e.wert < 2.5f ? "Zweite Runde: ein bisschen flinker!" : w.frist() || w.rundeNr() < w.teile() ? "Und noch eine, mit einem Krug mehr!" : "Letzte Runde: ein Krug mehr!", GOLDGELB, 110);
             return true;
         case EA::HuFertig:
             for (int k = -2; k < 3; k++) ringsum(FA::Stern, w.feldMitte() + V2{k * 3.f, HU_REIHE}, 1.2f, 8, .45f, 46, WHITE, .08f, .13f);

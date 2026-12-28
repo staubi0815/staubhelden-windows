@@ -94,14 +94,14 @@ bool Welt::huHeld(int i, bool neu) {
     if (s.phase != HU_WAEHLT || !s.vor[n] || p.z == SZ::Blase) return s.vor[n] = 0, true;
     int b = -1;
     float nah = GREIFT;
-    bool vergeben = false;
+    bool vergeben = false, meiner = false;
     for (int k = 0; k < int(s.k.size()); k++)
         if (const float d = laenge(huOrt(k) - p.pos); d < nah) {
             const auto wer = std::find(s.wahl.begin(), s.wahl.end(), k);
-            if (wer == s.wahl.end()) nah = d, b = k;
-            else if (wer - s.wahl.begin() == i) return s.vor[n] = 0, melde(EA::HuWaehlt, huOrt(k), float(i), El::Kein, {float(k), 0}), true;  // das ist schon seiner
+            if (wer == s.wahl.end() || wer - s.wahl.begin() == i) nah = d, b = k, meiner = wer != s.wahl.end();
             else vergeben = true;
         }
+    if (meiner) return s.vor[n] = 0, melde(EA::HuWaehlt, huOrt(b), float(i), El::Kein, {float(b), 0}), true;  // der nächste ist schon seiner
     if (b < 0) {  // im Laufen gedrückt: Gleich ist er da
         if (--s.vor[n] == 0) nein(vergeben ? WK_VERGEBEN : WK_KRUG);
         return true;

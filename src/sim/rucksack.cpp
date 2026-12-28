@@ -93,6 +93,8 @@ bool Welt::itemBenutzen(int i) {
         if (!walPfeifen(i)) return false;
         p.itemPause = int(hart() ? w.k.item_pause_hart : w.k.item_pause);
         itemWaehlen(i, 1);
+        for (int k = 0; k < MAX_SPIELER; k++)  // sie ist für alle weg
+            if (k != i && sp[size_t(k)].aktiv && sp[size_t(k)].item == WALPFEIFE && !itemZahl(k, WALPFEIFE)) itemWaehlen(k, 1);
         return true;
     }
     if (!p.traegtItem(p.item)) return false;

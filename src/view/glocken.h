@@ -140,7 +140,8 @@ static void glockenZeile(const Welt& w) {
     const auto& l = w.glocken;
     viewText(l.fertig                   ? "Bimm, bamm! Die Glocke ist frei!"
              : w.spiel.runde == 0       ? "Das Glockenspiel"
-             : l.pause && l.versuch     ? "Fast! Dieselbe Strophe noch einmal"
+             : l.pause && !l.gelang     ? "Fast! Dieselbe Strophe noch einmal"
+             : l.pause && l.gelang < 2 ? "Wunderschön! Eine Strophe noch"
              : l.pause                  ? "Eine Schicht Eis ist weg!"
              : w.stufe == Stufe::Leicht ? "Stellt euch rechtzeitig auf die Platte. Noch schöner: A!"
              : w.spielerzahl() > 1      ? "Teilt euch die Platten auf! Schließt sich der Ring: A"
@@ -193,7 +194,7 @@ static bool glockenEreignis(const Welt& w, const Ereignis& e) {
                 plus(FA::Staub, o + V2{x, 1.5f}, y, 1.3f, 44, SCHNEEWEISS, {0, .02f, .02f});
                 if (k % 2) fliegt(T_SCHNEEBROCKEN, {o.x + x, y, o.z + 1.8f}, {x * .03f, .12f, .05f + .06f * zf()}, .8f);
             }
-            sagt(e.wert == 0 ? "BIMM! BAMM!" : "Es taut!", o + V2{0, 2}, GOLDGELB);
+            sagt(e.wert == 0 ? "BIMM! BAMM!" : e.nach.z > 0 ? "Zugabe!" : "Es taut!", o + V2{0, 2}, GOLDGELB);
             break;
         case EA::GsNochmal:
             sagt("Fast! Noch einmal!", o, {255, 206, 170, 255});

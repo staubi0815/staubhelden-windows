@@ -71,7 +71,7 @@ void Welt::taAtmet(int i, float wie, int freund) {
     auto& s = tauchen;
     const size_t n = size_t(i);
     const bool war = s.schlapp[n] > 0;
-    s.luft[n] = std::min(1.f, (war ? 0 : s.luft[n]) + wie), s.schlapp[n] = 0;
+    s.luft[n] = std::min(1.f, war ? std::max(wie, .7f) : s.luft[n] + wie), s.schlapp[n] = 0;  // nach der Rettung reicht es in Ruhe bis zur nächsten Blase
     if (freund >= 0) gutschrift(freund, war ? 8 : 3);
     melde(war ? EA::TaGerettet : EA::TaAtmet, sp[i].pos, float(i), El::Kein, {float(freund), 0});
 }

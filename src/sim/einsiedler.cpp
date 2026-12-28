@@ -302,7 +302,8 @@ bool Welt::einsiedler() {
         return true;
     }
     if (b.angriff == 4) {  // nach beiden Seiten, danach auf Lücke versetzt
-        const int salven = 1 + (st > 0 && aufgabe() != ZS::Anker), klein = std::max(ansagezeit(w.br.klein), 30), je = b.ansage + 20;
+        if (b.t == 1) s.salven = 1 + (st > 0 && aufgabe() != ZS::Anker);  // was angesagt ist, kommt auch
+        const int salven = s.salven, klein = std::max(ansagezeit(w.br.klein), 30), je = b.ansage + 20;
         for (int v = 0; v < salven; v++) {
             const int ab = 1 + v * je, lang = v ? klein : b.ansage;
             if (b.t == ab) {

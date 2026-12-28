@@ -37,7 +37,7 @@ void Welt::plBauen() {  // schon beim Levelstart, damit man sie von weitem sieht
                 q.fass = r == 2 && k % 2;
                 q.halb = {q.fass ? .95f : HALBX[r], HALBZ[r]};
                 q.o = {float(nr) * PL_RUNDE + PL_UFER + frei + HALBX[r] + k * (2 * HALBX[r] + frei), q.mitte};
-                q.muschel = (k * 2 + z + r + 4) % 4 == 0;
+                q.muschel = r == 2 ? k % 2 == 0 && (k + z + 5) % 3 == 0 : (k * 2 + z + r + 4) % 4 == 0;  // auf Fässern liegt nichts
                 s.alle += q.muschel;
                 s.p.push_back(q);
             }
@@ -57,7 +57,8 @@ void Welt::plPlatsch(int i) {
     auto& s = planken;
     auto& p = sp[i];
     const size_t n = size_t(i);
-    const float ab = float(spiel.runde - 1) * PL_RUNDE;
+    const int teil = std::clamp(int(plO(i).x / PL_RUNDE), spiel.runde - 1, teile() - 1);  // wer vorausläuft, bleibt auf seiner Strecke
+    const float ab = float(teil) * PL_RUNDE;
     int drueben = 0;
     for (int k = 0; k < MAX_SPIELER; k++) drueben += k != i && sp[k].aktiv && plO(k).x > ab + PL_RUNDE - .2f;
     s.nass[n] += s.huepft[n] || s.nass[n] >= 99;  // hineingelaufen ist kein Versuch
@@ -65,14 +66,15 @@ void Welt::plPlatsch(int i) {
     bool hinueber = drueben && (s.nass[n] >= 99 || (drueben == spielerzahl() - 1 && s.nass[n] > 1));
     const bool weiter = !hinueber && s.nass[n] >= GNADE[int(stufe)];
     s.von[n] = plO(i), s.faellt[n] = 1;
-    s.nachP[n] = !hinueber && stufe < Stufe::Schwer ? s.letzte[n] : -1;
+    s.nachP[n] = !hinueber && stufe < Stufe::Schwer && s.letzte[n] >= 0 && s.p[size_t(s.letzte[n])].runde == teil ? s.letzte[n] : -1;
     if (weiter) {  // die Planke in der nächsten Reihe, die ihm am nächsten treibt. Nach der letzten Reihe kommt das Ufer
-        const int l = s.letzte[n], reihe = l >= 0 ? s.p[size_t(l)].reihe + 1 : 0;
+        const int l = s.letzte[n], reihe = l >= 0 && s.p[size_t(l)].runde == teil ? s.p[size_t(l)].reihe + 1 : 0;
         float nah = 1e9f;
-        for (size_t k = 0; k < s.p.size(); k++)
-            if (const auto& q = s.p[k]; q.runde == spiel.runde - 1 && q.reihe == reihe && !q.weg && !q.fass)
-                if (const float d = std::fabs(q.o.z - s.von[n].z); d < nah) nah = d, s.nachP[n] = int(k);
-        hinueber = nah > 1e8f && reihe >= REIHEN[0];
+        for (int r = reihe; r < reihe + 2 && nah > 1e8f; r++)  // eine Reihe aus lauter Fässern lässt er aus
+            for (size_t k = 0; k < s.p.size(); k++)
+                if (const auto& q = s.p[k]; q.runde == teil && q.reihe == r && !q.weg && !q.fass)
+                    if (const float d = std::fabs(q.o.z - s.von[n].z); d < nah) nah = d, s.nachP[n] = int(k);
+        hinueber = nah > 1e8f;
         if (hinueber) s.nachP[n] = -1;
     }
     s.nach[n] = {ab + (hinueber ? PL_RUNDE : 0) + 2.f, -2.4f + i * 1.6f};

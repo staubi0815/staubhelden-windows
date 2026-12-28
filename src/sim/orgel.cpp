@@ -125,6 +125,7 @@ void Welt::ogStarten() {
     int nr = 0;
     for (int i = 0; i < MAX_SPIELER; i++) {
         if (!sp[i].aktiv) continue;
+        if (sp[i].z == SZ::Blase) befreie(i, -1);  // während der Orgel springt Y, da könnte ihm niemand helfen
         const float z = feldMitte().z + ((nr++ + .5f) / spielerzahl() - .5f) * OG_TOENE * OG_BREIT;
         if (std::fabs(sp[i].pos.x - x) > 7) sp[i].pos = {x, z};
         o.auf[size_t(i)] = -1, o.seit[size_t(i)] = 0;

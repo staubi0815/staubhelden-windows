@@ -73,7 +73,7 @@ static bool tauEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::TauDa:
-            melden(w.spielerzahl() > 1 ? "Er wirft euch ein Seil zu! Alle einmal Y drücken" : "Er wirft dir ein Seil zu! Drück einmal Y", GELB, 260);
+            melden(w.spielerzahl() > 1 ? "Er wirft euch ein Seil zu! Lauft hin und drückt Y" : "Er wirft dir ein Seil zu! Lauf hin und drück Y", GELB, 260);
             wackel = std::max(wackel, .6f);
             return true;
         case EA::TauPackt:

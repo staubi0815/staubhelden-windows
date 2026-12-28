@@ -37,7 +37,7 @@ void Welt::fwWelle() {
     const float mal = std::array{1.f, 1.35f, 1.65f, 1.95f}[size_t(spielerzahl() - 1)] * (helfer ? .75f : 1.f) * std::max(.45f, 1 - .22f * float(s.versuch));
     s.kommt = std::max(6, int(float(MENGE[int(stufe)][spiel.runde - 1]) * mal));
     s.riesen = spiel.runde == 3 ? 1 + (spielerzahl() > 2) : 0;
-    s.funken.clear(), s.uhr = 0, s.warte = 50, s.steht = s.dunkel = 0;
+    s.funken.clear(), s.uhr = 0, s.warte = 50, s.steht = s.dunkel = 0, s.vor.fill(0);
     s.ganz = s.kommt + s.riesen;
 }
 void Welt::fwStarten() {
