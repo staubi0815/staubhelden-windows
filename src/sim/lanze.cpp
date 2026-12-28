@@ -9,6 +9,8 @@ namespace sim {
 constexpr float TEMPO[STUFEN] = {8.2f, 9.2f, 10.2f, 11.2f}, BRAUCHT[STUFEN] = {.8f, 1.25f, 1.6f, 1.95f};
 constexpr int GUT[STUFEN] = {24, 17, 13, 10}, GENAU[STUFEN] = {10, 7, 5, 4};  // Takte neben dem richtigen Augenblick
 constexpr float RAND = LZ_LANG / 2 - 4, VORN = 14, RUTSCHT = 7.2f;
+constexpr float NAH = 10, RUHIG = .55f, ROT_AB = 25;  // eins nach dem anderen: erst Ringe, dann die rote Bahn, und die letzten Meter zum Stoß gehen langsam
+constexpr int ZAEHLT = 78;                            // ab so vielen Takten vorher gilt A als Stoß, so lange ist auch der Ring zu sehen
 bool Welt::lzLaeuft() const { return spiel.art == SA::Lanze && kampf >= 0 && !gewonnen; }
 int Welt::lzBis() const {  // so viele Takte bis zum Treffen
     const auto& s = lanze;
@@ -104,8 +106,8 @@ void Welt::lzHeld(int i, const Eingabe& e, bool neuA, bool neuB) {
     if (neuA && los && r.stoss < 0 && !r.raus) {
         const int bis = lzBis();
         r.stoss = 0;
-        if (s.z == 1 && bis < 78) r.gab = 1, r.neben = std::abs(bis - LZ_IDEAL);
-        melde(EA::LzSenkt, m + V2{s.x, r.z}, float(i), El::Kein, {s.z == 1 && bis < 110 && bis - LZ_IDEAL > lzFenster(false) ? 1.f : 0.f, 0});
+        if (s.z == 1 && bis < ZAEHLT) r.gab = 1, r.neben = std::abs(bis - LZ_IDEAL);
+        melde(EA::LzSenkt, m + V2{s.x, r.z}, float(i), El::Kein, {s.z != 1 || bis - LZ_IDEAL <= lzFenster(false) ? 0.f : bis < ZAEHLT ? 1.f : 2.f, 0});
     }
     if (r.stoss > LZ_SENKT && (!r.gab || (stufe == Stufe::Leicht && s.z == 1 && r.neben > lzFenster(false)))) r.stoss = -1, r.gab = 0;  // zu früh: Die Lanze geht wieder hoch
     const float hinten = r.raus ? 3.2f * sinus(3.14159f * float(r.raus) / LZ_PLUMPS) : r.wackelt ? 1.1f * float(r.wackelt) / 40 : 0;
@@ -192,15 +194,15 @@ bool Welt::lzSpiel() {
         return true;
     }
     const float ende = (d * RAND - s.x) * d;  // so weit noch bis zur Wende
-    const float soll = std::min(s.z == 4 ? 15.f : TEMPO[int(stufe)] * (1 + .04f * float(spiel.runde)) * eilig(), 1.5f + std::max(0.f, ende) * 1.3f);
+    const float soll = std::min(s.z == 4 ? 15.f : TEMPO[int(stufe)] * (1 + .04f * float(spiel.runde)) * eilig(), 1.5f + std::max(0.f, ende) * 1.3f) * (s.z == 1 && (d * VORN - s.x) * d < NAH ? RUHIG : 1.f);
     s.tempo += std::clamp(soll - s.tempo, -.25f, .13f);
     const float vorher = s.x;
     s.x += d * s.tempo * DT;
     if (s.z == 1) {
         const float weg = (d * VORN - s.x) * d;
         s.ritter = d * std::min(RAND, VORN + weg);
-        if (spiel.runde > 2 && weg < 19 && !s.spurDa) s.spurDa = true, melde(EA::LzSpur, m + V2{d * VORN, s.spur});
-        if (spiel.runde == LZ_RUNDEN && s.spurDa && !s.wechselt && weg < (stufe >= Stufe::Schwer ? 10.5f : 12.5f)) {
+        if (spiel.runde > 2 && weg < ROT_AB && !s.spurDa) s.spurDa = true, melde(EA::LzSpur, m + V2{d * VORN, s.spur});
+        if (spiel.runde == LZ_RUNDEN && stufe >= Stufe::Schwer && s.spurDa && !s.wechselt && weg < 14) {
             s.wechselt = 1, s.spur = LZ_OBEN + LZ_UNTEN - s.spur;
             melde(EA::LzSpur, m + V2{d * VORN, s.spur}, 1);
         }
