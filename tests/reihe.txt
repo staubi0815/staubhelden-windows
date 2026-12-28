@@ -121,7 +121,7 @@ test_krake
 test_krone
 test_kruste 2
 test_kueche
-test_lanze 4
+test_ponyjagd 4
 test_leuchtturm 5
 test_licht
 test_luft
