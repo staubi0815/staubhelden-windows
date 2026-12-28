@@ -410,7 +410,9 @@ static Eingabe laufen(const Welt& w, int i) {
         float hinten = 0;
         for (auto& q : w.sp)
             if (q.aktiv) hinten = std::max(hinten, laenge(q.pos - z));
-        if (spread < 11 || (!w.plan.blatt.empty() && w.plan.uferBei(p.pos) < 0) || hinten < weit(z) + 4) hin(z + V2{(i - 1.5f) * .5f, (i % 2) * .8f - .4f}, .4f);
+        V2 da = z + V2{(i - 1.5f) * .5f, (i % 2) * .8f - .4f};
+        if (!fuehrtHin(da)) da = z;  // neben dem Wegpunkt ist schon das geschlossene Tor
+        if (spread < 11 || (!w.plan.blatt.empty() && w.plan.uferBei(p.pos) < 0) || hinten < weit(z) + 4) hin(da, .4f);
     }
     return e;
 }
@@ -774,6 +776,12 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             e.angriff = zf < .35f + k * .65f && w.takt % 6 < 3;
     }
     e.spezial = nahe >= 3 && zf < k && w.takt % 8 < 4;
+    if (!ritter && !tamo)  // ein Klingkristall in der Schusslinie schluckt alles: zur Seite
+        for (auto& f : w.plan.klang) {
+            const V2 n = norm(d), o = f.pos - p.pos;
+            const float quer = o.x * n.z - o.z * n.x;
+            if (punkt(o, n) > 0 && punkt(o, n) < weit && std::fabs(quer) < 1) return e.weg = V2{n.z, -n.x} * (quer > 0 ? -1.f : 1.f), e;
+        }
     if (((q.art == Art::Teil && w.bossSchild()) || w.starkSchild(q)) && zf < .3f + k * .7f) {  // Schild: Abstand halten und aufladen
         if (weit < 3) e.weg = norm(norm(p.pos - q.pos) + norm(mitte - p.pos) * .6f);
         e.spezial = false, e.angriff = k > .4f;

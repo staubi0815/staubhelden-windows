@@ -98,6 +98,11 @@ static void tastenRing(Vector2 m, float voll, bool quer, const char* text, int t
     if (voll <= 0 && !laeuft && rufGelernt(text, welche, takt)) return;
     rufe.push_back({m, std::min(1.f, voll), quer, laeuft, unten, text, takt, welche, wer < 0 ? 0 : 1 << wer});
 }
+static void ringFuer(int i, Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche) {  // hier steht fest, wer gemeint ist
+    const size_t vor = rufe.size();
+    tastenRing(m, voll, quer, text, takt, laeuft, welche);
+    if (rufe.size() > vor) rufe.back().wer = 1 << i;
+}
 static void ringMalen(const Ruf& q, Vector2 m, float s, bool formen) {
     const float puls = q.unten ? .9f : q.laeuft ? 1.f : 1 + .08f * sinf(float(q.takt) * .2f), r = 34 * puls * s;
     DrawCircleV(m, r + 12 * s, q.unten ? Color{84, 170, 96, 245} : Color{40, 30, 62, 235});
