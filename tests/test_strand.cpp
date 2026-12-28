@@ -118,27 +118,103 @@ static void planken() {
         for (int t = 0; t < 30 * TAKT; t++) x.tick(NIX);
         for (int i = 0; i < n; i++) PRUEFE(x.plO(i).x < PL_UFER + .1f && x.planken.nass[size_t(i)] == 0, "%d ist von allein losgelaufen: %.1f", i, x.plO(i).x);
     }
-    {  // hineingelaufen: Blase, zurück, kein Herz weg
+    for (V2 hin : {V2{1, 0}, V2{1, .5f}, V2{.3f, 1}, V2{-1, 0}})  // An der Kante bleibt er stehen, am Ufer und auf jeder Planke, laufend und rollend
+        for (int wo = -1; wo < 24; wo += 5)
+            for (bool rollt : {false, true}) {
+                Welt x = neu(1, Stufe::Leicht, 1);
+                auto& s = x.planken;
+                if (wo >= 0) x.sp[0].pos = x.plOrt(s.p[size_t(wo)].o), x.sp[0].y = 0, s.steht[0] = false;
+                int nass = 0;
+                const int bis = wo >= 0 && s.p[size_t(wo)].sinkt ? 4 * TAKT : 6 * TAKT;
+                for (int t = 0; t < bis; t++) {
+                    E4 e{};
+                    e[0].weg = hin, e[0].renn = rollt && t % 40 < 3;
+                    x.tick(e), nass += war(x, EA::PlPlatsch);
+                }
+                const V2 o = x.plO(0);
+                PRUEFE(!nass && (wo < 0 ? o.x < PL_UFER : std::fabs(o.x - s.p[size_t(wo)].o.x) < s.p[size_t(wo)].halb.x && std::fabs(o.z - s.p[size_t(wo)].o.z) < s.p[size_t(wo)].halb.z), "Planke %d, rollt %d: %d-mal im Wasser, steht bei %.1f %.1f", wo, rollt, nass, o.x, o.z);
+            }
+    {  // zu kurz gesprungen: Blase, zurück, kein Herz weg
         Welt x = neu(1, Stufe::Leicht, 1);
         auto& p = x.sp[0];
         const int voll = p.leben;
         int nass = 0, da = 0;
+        p.pos = x.plOrt({PL_UFER - .4f, 0});  // zwischen den beiden Planken
         for (int t = 0; t < 400 && !da; t++) {
             E4 e{};
-            if (!nass) e[0].weg = {1, 0};
+            if (!nass) e[0].weg = {1, 0}, e[0].hoch = t == 5;
             x.tick(e), nass += war(x, EA::PlPlatsch), da += war(x, EA::PlDa);
         }
         for (int t = 0; t < 40; t++) x.tick(NIX), nass += war(x, EA::PlPlatsch);
         PRUEFE(nass == 1 && da == 1 && p.leben == voll && x.plO(0).x < PL_UFER, "nass %d, da %d, Leben %d von %d, x %.1f", nass, da, p.leben, voll, x.plO(0).x);
     }
+    for (Stufe st : {Stufe::Leicht, Stufe::Hardcore})  // Ein Sprung von der Kante geradeaus trägt auf die nächste Planke, ob kurz oder lang gedrückt
+        for (int lang : {1, 12}) {
+            Welt x = neu(1, st, 1);
+            x.sp[0].pos = x.plOrt({PL_UFER - .3f, x.planken.p[1].o.z});
+            int nass = 0;
+            for (int t = 0; t < 60; t++) {
+                E4 e{};
+                e[0].weg = {1, 0}, e[0].hoch = t >= 3 && t < 3 + lang;
+                x.tick(e), nass += war(x, EA::PlPlatsch);
+            }
+            PRUEFE(!nass && x.planken.letzte[0] == 1, "Stufe %d, %d Takte gedrückt: nass %d, steht auf %d", int(st), lang, nass, x.planken.letzte[0]);
+        }
     {  // Wer stehen bleibt, sinkt
         Welt x = neu(1, Stufe::Mittel, 1);
         int sinkt = 0, nass = 0, t = 0;
+        x.planken.p[17].sinkt = true;
         for (; t < 12 * TAKT && !nass; t++) {
-            if (!nass) x.sp[0].pos = x.plOrt(x.planken.p[1].o), x.sp[0].y = 0;
+            if (!nass) x.sp[0].pos = x.plOrt(x.planken.p[17].o), x.sp[0].y = 0, x.planken.letzte[0] = 17;
             x.tick(NIX), sinkt += war(x, EA::PlSinkt), nass += war(x, EA::PlPlatsch);
         }
         PRUEFE(sinkt == 1 && nass == 1 && t > 2 * TAKT, "gesunken %d, nass %d nach %d Takten", sinkt, nass, t);
+    }
+    for (Stufe st : {Stufe::Leicht, Stufe::Mittel, Stufe::Schwer, Stufe::Hardcore})  // Die Walze trägt nach hinten. Bis Mittel hält die Kante, ab Schwer wirft sie ab. Dagegen anlaufen geht immer
+        for (bool laeuft : {false, true}) {
+            Welt x = neu(1, st, 1);
+            const auto& q = x.planken.p[18];
+            PRUEFE(q.rollt > 0 && q.reihe == 1 && q.runde == 2, "keine Walze: %.1f", q.rollt);
+            x.sp[0].pos = x.plOrt(q.o), x.sp[0].y = 0, x.planken.steht[0] = false;
+            int nass = 0;
+            float weit = 0;
+            for (int t = 0; t < 5 * TAKT && !nass; t++) {
+                E4 e{};
+                if (laeuft) e[0].weg = {1, 0};
+                x.tick(e), nass += war(x, EA::PlPlatsch);
+                if (!nass) weit = x.plO(0).x - x.planken.p[18].o.x;
+            }
+            PRUEFE(nass == (!laeuft && st >= Stufe::Schwer) && (laeuft ? weit > 1.5f : weit < -1.5f), "Stufe %d, läuft %d: nass %d, steht bei %.2f", int(st), laeuft, nass, weit);
+        }
+    {  // Knapp auf der Hinterkante gelandet und gleich weitergelaufen: Er fängt sich
+        Welt x = neu(1, Stufe::Hardcore, 1);
+        const auto& q = x.planken.p[18];
+        x.sp[0].pos = x.plOrt(q.o - V2{q.halb.x + .3f, 0}), x.sp[0].y = 0, x.planken.steht[0] = false;
+        int nass = 0;
+        for (int t = 0; t < 2 * TAKT; t++) {
+            E4 e{};
+            if (t > 6) e[0].weg = {1, 0};
+            x.tick(e), nass += war(x, EA::PlPlatsch);
+        }
+        PRUEFE(!nass && x.plO(0).x > q.o.x + 1, "knapp gelandet: nass %d, x %.1f", nass, x.plO(0).x - q.o.x);
+    }
+    {  // Hinunter geht es schneller als hinauf, und aus dem Rennen gesprungen bleibt das Tempo
+        float weit[2] = {};
+        for (int rennt = 0; rennt < 2; rennt++) {
+            Welt x = neu(1, Stufe::Mittel, 1);
+            x.sp[0].pos = x.plOrt({-20, 0});
+            int auf = 0, ab = 0;
+            V2 von;
+            for (int t = 0; t < 90 && !(ab && x.sp[0].z != SZ::Luft); t++) {
+                E4 e{};
+                e[0].weg = {1, 0}, e[0].renn = rennt, e[0].hoch = t >= 30;
+                x.tick(e);
+                if (x.sp[0].z != SZ::Luft) von = x.sp[0].pos;
+                else (x.sp[0].vy > 0 ? auf : ab)++, weit[rennt] = laenge(x.sp[0].pos - von);
+            }
+            PRUEFE(auf > 14 && ab > 10 && ab < auf, "hinauf %d, hinunter %d Takte", auf, ab);
+        }
+        PRUEFE(weit[1] > weit[0] * 1.25f, "Sprung aus dem Gehen %.2f m, aus dem Rennen %.2f m", weit[0], weit[1]);
     }
     {  // Einer rührt sich nicht: Die Freunde holen ihn
         Welt x = neu(2, Stufe::Mittel, 1);
@@ -174,18 +250,32 @@ static void planken() {
     }
 }
 static void floss() {
-    for (int seite : {-1, 0, 1}) {  // treibt dorthin, wo die meisten stehen
+    for (int seite : {-1, 0, 1}) {  // fährt dorthin, wohin der Stick zeigt. Es zählen nur die, die drücken
         Welt x = neu(3, Stufe::Leicht, 3);
         PRUEFE(x.flLaeuft() && x.spiel.runde == 1, "startet nicht");
         x.floss.dinge.clear();
         const float ab = x.floss.o.x;
         for (int t = 0; t < 2 * TAKT; t++) {
-            for (int i = 0; i < 3; i++) x.sp[size_t(i)].pos.z = x.flOrt(x.floss.o).z + (i < 2 ? 1.6f : -1.6f) * float(seite);
-            x.tick(NIX);
+            E4 e{};
+            e[1].weg = {0, float(seite)};
+            x.tick(e);
         }
-        PRUEFE(seite ? x.floss.o.z * float(seite) > .8f : std::fabs(x.floss.o.z) < .5f, "Seite %d: treibt nach %.1f", seite, x.floss.o.z);
+        PRUEFE(seite ? x.floss.o.z * float(seite) > 2.5f : std::fabs(x.floss.o.z) < .1f, "Seite %d: fährt nach %.1f", seite, x.floss.o.z);
         PRUEFE(x.floss.o.x > ab + 3, "kommt nicht voran: %.1f", x.floss.o.x - ab);
+        const float da = x.floss.o.z;
+        for (int t = 0; t < TAKT; t++) x.tick(NIX);
+        PRUEFE(std::fabs(x.floss.o.z - da) < 1.f, "losgelassen rutscht es noch %.1f m", x.floss.o.z - da);
         for (int i = 0; i < 3; i++) PRUEFE(std::fabs(x.sp[size_t(i)].pos.x - x.flOrt(x.floss.o).x) < FL_HX, "%d ist nicht mehr an Bord", i);
+    }
+    {  // Die Vorschau stimmt: Dort ist es eine Sekunde später
+        Welt x = neu(1, Stufe::Mittel, 3);
+        x.floss.dinge.clear();
+        E4 e{};
+        e[0].weg = {0, -1};
+        for (int t = 0; t < 90; t++) x.tick(t < 70 ? NIX : e);
+        const V2 soll = x.flWeg(1);
+        for (int t = 0; t < TAKT; t++) x.tick(e);
+        PRUEFE(laenge(x.floss.o - soll) < .4f, "Vorschau %.1f %.1f, dort ist es %.1f %.1f", soll.x, soll.z, x.floss.o.x, x.floss.o.z);
     }
     {  // Rums am Felsen, kein Herz weg. Glocke gesammelt
         Welt x = neu(1, Stufe::Mittel, 3);
@@ -198,21 +288,21 @@ static void floss() {
         for (int t = 0; t < 4 * TAKT; t++) x.tick(NIX), rums += war(x, EA::FlRumst), glocke += war(x, EA::FlGlocke);
         PRUEFE(rums == 1 && glocke == 1 && x.sp[0].leben == voll, "Rums %d, Glocke %d", rums, glocke);
     }
-    {  // Krabbe: wiegt schwer, A wirft sie hinunter
+    for (bool haut : {true, false}) {  // Krabbe: lenkt nicht, A wirft sie hinunter, sonst klaut sie eine Glocke
         Welt x = neu(1, Stufe::Mittel, 3);
         auto& s = x.floss;
         s.dinge.clear();
-        s.krabbe[0].z = 2, s.krabbe[0].o = {0, 1.9f};
+        s.krabbe[0].z = 2, s.krabbe[0].o = {0, 1.9f}, s.glocken = 5;
         x.sp[0].pos = x.flOrt(s.o);
         for (int t = 0; t < TAKT; t++) x.tick(NIX);
-        PRUEFE(s.o.z > .2f, "wiegt nichts: %.2f", s.o.z);
-        int weg = 0;
-        for (int t = 0; t < 4 * TAKT && !weg; t++) {
+        PRUEFE(std::fabs(s.o.z) < .1f, "Krabbe lenkt: %.2f", s.o.z);
+        int weg = 0, klaut = 0;
+        for (int t = 0; t < 7 * TAKT; t++) {
             E4 e{};
-            e[0] = computerspieler(x, 0, 1);
-            x.tick(e), weg += war(x, EA::FlKrabbeWeg);
+            if (haut) e[0] = computerspieler(x, 0, 1);
+            x.tick(e), weg += war(x, EA::FlKrabbeWeg), klaut += war(x, EA::FlKrabbeKlaut);
         }
-        PRUEFE(weg == 1, "Krabbe sitzt noch");
+        PRUEFE(weg == haut && klaut == !haut && s.glocken == 5 - !haut, "haut %d: weg %d, klaut %d, Glocken %d", haut, weg, klaut, s.glocken);
     }
     {  // Niemand lenkt: Der Abschnitt beginnt von vorn und wird leichter
         Welt x = neu(1, Stufe::Hardcore, 3);
@@ -242,12 +332,46 @@ static void floss() {
             PRUEFE(!gelandet, "Stufe %d, Saat %u: von selbst angekommen", int(st), saat);
         }
 }
+// Der Weg zu allen Glocken: Wer ihm folgt und unter den Ballons springt, bekommt jede und stößt nirgends an. Auf Leicht reicht dafür halber Druck am Stick
+static void flossWeg() {
+    constexpr float DRUCK[STUFEN] = {.55f, .7f, .85f, 1.f};
+    for (int st = 0; st < STUFEN; st++)
+        for (int n : {1, 2, 4})
+            for (uint32_t saat = 1; saat <= 6; saat++) {
+                Welt x = neu(n, Stufe(st), 3, saat);
+                int rums = 0, geholt = 0, hoch = 0, alle = x.floss.alle, sprung = 0;
+                for (int t = 0; t < 200 * TAKT && x.flLaeuft() && !x.floss.fertig; t++) {
+                    auto& s = x.floss;
+                    for (auto& k : s.krabbe) k.z = 0;
+                    E4 e{};
+                    const float soll = x.flSpur(s.o.x + s.tempo * .45f), lenkt = std::clamp((soll - s.o.z) * 1.4f - s.quer * .3f, -1.f, 1.f) * DRUCK[st];
+                    for (int i = 0; i < n; i++) e[size_t(i)].weg = {0, std::fabs(lenkt) < .25f ? 0 : lenkt * .8f};
+                    for (auto& d : s.dinge)
+                        if (d.art == 3 && !d.weg && d.o.x > s.o.x - FL_HX && d.o.x < s.o.x + 11) {  // Held 0 sieht den Ballon kommen, stellt sich vorn hin und springt, einmal je Landung
+                            const V2 q = x.flOrt(d.o) - x.sp[0].pos, hin = q - V2{s.tempo * .3f, 0};
+                            e[0].weg = laenge(hin) > .3f ? norm(hin) * std::min(1.f, laenge(hin)) : V2{};
+                            if (std::fabs(d.o.z - s.o.z) > 1.5f || d.o.x > s.o.x + FL_HX + 1) e[0].weg.z = e[1].weg.z = n > 1 ? e[1].weg.z : std::fabs(lenkt) < .25f ? 0 : lenkt * .8f;  // allein lenkt er vorher noch
+                            e[0].hoch = x.sp[0].y > .02f ? x.sp[0].vy > 0 : laenge(q) < 1.1f && ++sprung % 3 == 0;
+                            break;
+                        }
+                    x.tick(e);
+                    rums += war(x, EA::FlRumst);
+                    for (auto& q : x.ereignisse) geholt += q.art == EA::FlGlocke, hoch += q.art == EA::FlGlocke && q.nach.x > 0;
+                }
+                if (geholt < alle && getenv("SPUR"))
+                    for (auto& d : x.floss.dinge)
+                        if ((d.art == 1 || d.art == 3) && !d.weg) printf("    übrig: Art %d bei x %.1f z %.1f, Weg dort %.1f\n", d.art, d.o.x, d.o.z, x.flSpur(d.o.x));
+                PRUEFE(!rums && geholt == alle && hoch >= 4 && alle >= 24 && x.floss.fertig, "Stufe %d, %d Helden, Saat %u: %d Rumser, %d von %d Glocken, %d aus der Luft", st, n, saat, rums, geholt, alle, hoch);
+                if (saat == 1) printf("  Floßweg Stufe %d, %d Helden: %d Glocken, %d davon hoch, %d Felsgruppen\n", st, n, alle, hoch, int(std::count_if(x.floss.dinge.begin(), x.floss.dinge.end(), [](auto& d) { return !d.art; })));
+            }
+}
 int main(int c, char** v) {
+    const float wie = getenv("KOENNEN") ? float(atof(getenv("KOENNEN"))) : .7f;
     const int runden = c > 1 ? std::max(1, atoi(v[1])) : 3;
     werte = Werte::lade(lies("data/werte.json"));
     plan = LevelPlan::lade(lies("data/level-5-1.json"), "5-1");
     PRUEFE(plan.kampf[1].spiel == SA::Planken && plan.kampf[3].spiel == SA::Floss && plan.strand, "Leveldatei");
-    flut(), tiere(), planken(), floss();
+    flut(), tiere(), planken(), floss(), flossWeg();
     freunde = true;
     for (int platz : {1, 3}) {  // zu Ende spielen, alle stehen danach am Ausgang
         puts(platz == 1 ? "Plankenhüpfen: Sekunden, ins Wasser, Zeit um" : "Floßfahrt: Sekunden, Rumser, noch einmal, Glocken, Krabben hinunter");
@@ -260,7 +384,10 @@ int main(int c, char** v) {
                     for (int i = 0; i < n; i++) voll[size_t(i)] = x.sp[size_t(i)].leben;
                     int t = 0;
                     for (; t < 500 * TAKT && x.kampf == platz && !x.gewonnen; t++) {
-                        x.tick(alle(x, .7f));
+                        x.tick(alle(x, wie));
+                        if (getenv("SPUR") && platz == 1)  // wo geht es daneben?
+                            for (auto& e : x.ereignisse)
+                                if (e.art == EA::PlPlatsch) printf("    %d s: Held %d, Strecke %d, x %.1f z %.1f, zuletzt auf %d\n", t / TAKT, int(e.wert), x.spiel.runde, std::fmod((e.pos - x.plOrt({})).x, PL_RUNDE), (e.pos - x.plOrt({})).z, x.planken.letzte[size_t(e.wert)]);
                         a += float(war(x, platz == 1 ? EA::PlPlatsch : EA::FlRumst)), b += float(war(x, platz == 1 ? EA::PlNochmal : EA::FlNochmal));
                         g += float(war(x, EA::FlGlocke)), k += float(war(x, EA::FlKrabbeWeg));
                         if (platz == 3 && x.flLaeuft())

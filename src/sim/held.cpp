@@ -949,7 +949,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         const float boden = unter(p.pos, p.y);
         p.vy = 0, p.luft = 0;
         if (p.z == SZ::Frei && p.y > boden + .3f)
-            p.z = SZ::Luft, p.luft = 1, p.kante = 6, p.schlag = p.gesaust = false, p.saust = 0, p.nochSaus = mehrSpurts(i);
+            p.eilt = p.rennt, p.rennt = false, p.z = SZ::Luft, p.luft = 1, p.kante = 6, p.schlag = p.gesaust = false, p.saust = 0, p.nochSaus = mehrSpurts(i);
         else
             p.y = std::max(boden, p.y - 9 * DT);
     }
@@ -1011,7 +1011,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (fuLaeuft() && fuHeld(i)) return;
     if ((eiLaeuft() || frLaeuft() || fwLaeuft() || zgLaeuft() || dfLaeuft()) && hopsHeld(i)) return;
     if (fwLaeuft()) return fwHeld(i, e, neuA, neuS);
-    if (lzLaeuft()) return lzHeld(i, e, neuA, neuH);
+    if (pjLaeuft()) return pjHeld(i, e, neuA, neuH);
     if (plLaeuft() && plHeld(i)) return;
     if (taLaeuft()) return taHeld(i, e, neuA || neuY, neuH || neuR);
     if (spiel.art == SA::Kugel && !gewonnen) return e.renn |= e.sprung && !nurHilfe, skHeld(i, e, neuA || neuH);  // am kleinen Controller rennt man mit Y
@@ -1242,6 +1242,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         return;
     }
     p.rettet = -1;
+    if (neuY && p.z == SZ::Frei && leuchterZug(i)) neuY = e.sprung = false, p.yMerken = 0;
     if (tauHeld(i, e, neuA) || drTuchHeld(i, e) || koenigHeld(i, e)) return;
     if (brueckeHeld(i, e)) return;
     if (krakeHeld(i, e)) return;  // treibt eine Blase heran, zieht er weiter. Neu drücken befreit
@@ -1525,6 +1526,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                 } else
                     luftsprint(i, e.weg);
             }
+            if (p.eilt && laenge(e.weg) > .5f && !p.schlag) tempo *= w.k.rennen;
             if (p.taucht) tempo *= .3f, neuA = neuH = false;
             if (p.saust > 0) tempo = 0, drehen = false;
             else if (p.hagel > 0) tempo *= .25f;
