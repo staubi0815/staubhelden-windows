@@ -260,7 +260,7 @@ void Welt::spielStarten(SA a) {
     if (a == SA::Hof) return hofStarten();
     if (a == SA::Suppe) return suStarten();
     if (a == SA::Teller) return teStarten();
-    if (a == SA::Lanze) return lzStarten();
+    if (a == SA::Ponyjagd) return pjStarten();
     if (a == SA::Garten) return gaStarten();
     if (a == SA::Planken) return plStarten();
     if (a == SA::Floss) return flStarten();
@@ -319,7 +319,7 @@ void Welt::spielEnde() {
 // Wer R hält, treibt an (quer die linke Taste). Sitzen alle im selben Gefährt, zählt jeder Mensch gleich viel
 void Welt::eilen() {
     auto& s = spiel;
-    const bool gibt = s.art == SA::Talfahrt || s.art == SA::Loren || s.art == SA::Teppich || s.art == SA::Lanze || s.art == SA::Busch;
+    const bool gibt = s.art == SA::Talfahrt || s.art == SA::Loren || s.art == SA::Teppich || s.art == SA::Ponyjagd || s.art == SA::Busch;
     int da = 0, drueckt = 0;
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = sp[size_t(i)];
@@ -371,7 +371,7 @@ bool Welt::spielAblauf() {
         : s.art == SA::Hof       ? hofSpiel()
         : s.art == SA::Suppe     ? suSpiel()
         : s.art == SA::Teller    ? teSpiel()
-        : s.art == SA::Lanze     ? lzSpiel()
+        : s.art == SA::Ponyjagd     ? pjSpiel()
         : s.art == SA::Garten    ? gaSpiel()
         : s.art == SA::Planken   ? plSpiel()
         : s.art == SA::Floss     ? flSpiel()

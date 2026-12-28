@@ -126,12 +126,11 @@ void takt(const Welt& w) {
             case EA::SuUeber: rings(e.pos, 7, .4f, .15f, 14); break;
             case EA::TeFaengt: nur(e.wert, .26f, .16f, 7); break;
             case EA::TeHeiss: rings(e.pos, 2.2f, .35f, .3f, 12); break;
-            case EA::LzLandet: nur(e.wert, .16f, .05f, 5); break;
-            case EA::LzRumpelt: nur(e.wert, .36f, .15f, 9); break;
-            case EA::LzPlumps: nur(e.wert, .5f, .25f, 16); break;
-            case EA::LzTrifft:
-                if (e.nach.x > .5f) nur(e.wert, .22f + .14f * e.nach.x, .3f, 11);
-                break;
+            case EA::PjLandet: nur(e.wert, .16f, .05f, 5); break;
+            case EA::PjRumpelt: nur(e.wert, .36f, .15f, 9); break;
+            case EA::PjPlumps: nur(e.wert, .5f, .25f, 16); break;
+            case EA::PjTrifft: nur(e.wert, .3f, .3f, 9); break;
+            case EA::PjMoehre: nur(e.wert, .06f, .14f, 4); break;
             case EA::GsKlonk: nur(e.nach.x, .12f, .04f, 5); break;
             case EA::GsTon:
                 if (e.nach.x < 3.5f) dort(e.pos, .05f, .2f, 5);
@@ -143,7 +142,7 @@ void takt(const Welt& w) {
                 dort(e.pos, .14f, .06f, 5);
                 break;
             case EA::KrFalsch: nur(e.nach.x, .3f, .1f, 9); break;
-            case EA::LzKracht: alle(.45f, .3f, 16); break;
+            case EA::PjKracht: alle(.45f, .3f, 16); break;
             case EA::KnFaengt: nur(e.wert, .05f, .16f, 4); break;
             case EA::KnKegelt: nur(e.wert, .15f, .25f, 8); break;
             case EA::KnKegel: nur(e.wert, .3f, .2f, 7); break;
@@ -178,7 +177,6 @@ void takt(const Welt& w) {
             case EA::BuddlerWarnt: rings(e.pos, 3.5f, .2f, .05f, 16); break;
             case EA::PlPlatsch: nur(e.wert, .4f, .2f, 14); break;
             case EA::PlMuschel: nur(e.wert, 0, .2f, 4); break;
-            case EA::PlFischTrifft: nur(e.wert, .3f, .25f, 9); break;
             case EA::FlRumst: alle(.45f, .2f, 16); break;
             case EA::FlSinkt: alle(.4f, .1f, 26); break;
             case EA::FlWelle: alle(.3f, .2f, 40); break;

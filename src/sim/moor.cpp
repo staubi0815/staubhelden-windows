@@ -185,8 +185,9 @@ bool Welt::teichWeg(int i, V2 nach, Eingabe& e) const {
     if (luft && plan.wolke && (p.traegt || windBei(p.pos) >= 0) && windComputer(i, dort, e)) return true;
     if (luft) {  // zum nächsten Halt lenken
         float gut = 1e9f, fehlt = 0;
-        const float g = w.k.luft_schwer, kommt = 4.6f * (p.vy + std::sqrt(std::max(0.f, p.vy * p.vy + 2 * g * p.y))) / g;  // so weit trägt dieser Sprung noch
-        const float gk = g / w.k.luft_kurz, knapp = 4.6f * (std::max(0.f, p.vy) / gk + std::sqrt(2 * (p.y + p.vy * p.vy / (2 * gk)) / g));  // und so weit, wenn er die Taste jetzt loslässt
+        const float g = w.k.luft_schwer, gf = g * w.k.luft_fall, hin = std::max(0.f, p.vy), her = std::min(0.f, p.vy);
+        const float kommt = 4.6f * (hin / g + (her + std::sqrt(std::max(0.f, her * her + 2 * gf * (p.y + hin * hin / (2 * g))))) / gf);  // so weit trägt dieser Sprung noch
+        const float gk = g / w.k.luft_kurz, knapp = 4.6f * (std::max(0.f, p.vy) / gk + std::sqrt(2 * (p.y + p.vy * p.vy / (2 * gk)) / gf));  // und so weit, wenn er die Taste jetzt loslässt
         const bool noch = p.luft < 2;
         for (int k = 0; k < n + plan.ufer; k++) {
             if (weit(k, dort) == 255 || (k < n && blatt[size_t(k)].weg > 12)) continue;
