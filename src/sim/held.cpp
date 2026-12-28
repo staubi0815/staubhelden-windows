@@ -240,6 +240,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
     schaden = ksSchaden(von, mal(schaden * f), art);
+    if (held >= 0 && gold(held, Gold::Waffe)) schaden += zufall.f(0, 1) < float(schaden) * GOLD_STARK;  // so kleine Zahlen ließen sich sonst nur wegrunden
     const int chef = begleitet(held);
     if (chef >= 0) {  // der Mensch ist der Held: Seine Computerfreunde hauen sanfter zu, je mehr es sind. Der Rest hinter dem Komma ist Glück
         constexpr float HAUT[4] = {1, .8f, .54f, .36f};
@@ -869,7 +870,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             p.y = std::max(boden, p.y - 9 * DT);
     }
     if (p.rettet >= 0 && sp[size_t(p.rettet)].z != SZ::Blase) p.rettet = -1;  // der Freund ist schon frei, sonst wartet ein Computerfreund ewig
-    if (p.last < 0 && klTraegt(i) < 0 && !p.itemZielt) p.zielt = 0;
+    if (p.last < 0 && klTraegt(i) < 0 && wiTraegt(i) < 0 && !p.itemZielt) p.zielt = 0;
     if (p.itemZielt) {  // rucksack.cpp
         itemZielen(i, e, neuR || neuH || neuY);
         neuA = losA = neuB = neuS = e.angriff = e.abwehr = e.spezial = false;
@@ -890,6 +891,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (sandHeld(i) || teichHeld(i)) return;
     if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (plan.wolke && drachenHeld(i, e, neuY)) return;
+    if (boss.art == BA::DreiWinde && wiHeld(i, e, neuY)) return;
     if (!zwei.empty() && riesenHeld(i, e, neuH)) return;
     if (!zwei.empty() && (deckeHeld(i, e) || waageHeld(i, e) || ketteHeld(i, e) || kanoneHeld(i, e, neuY))) return;
     if ((!zwei.empty() && frachtHeld(i, e, neuY, neuH)) || hebelHeld(i, neuY)) return;
@@ -931,6 +933,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (spiel.art == SA::Talfahrt && !gewonnen) return fahrtHeld(i, e, neuA || neuY || neuH);
     if (klTraegt(i) >= 0) {  // eine Torte in der Hand: A wirft sie
         if (zielen(i, e, neuA, e.angriff, neuR || neuH || neuY)) klWirft(i);
+        neuA = losA = neuS = e.angriff = e.spezial = false;
+    }
+    if (wiTraegt(i) >= 0) {  // ein Federkissen, ebenso
+        if (zielen(i, e, neuA, e.angriff, neuR || neuH || neuY)) wiWirft(i);
         neuA = losA = neuS = e.angriff = e.spezial = false;
     }
     const bool riese = p.kraft == Kr::Riese;  // stampft mit A, alles andere ruht. Y hilft weiter Freunden
@@ -1106,7 +1112,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         p.kombo = 0;
     if (takt % 30 == 0 && p.energie < 100) sterneDazu(i, 1);
     const bool tamo = p.held == Held::Schnitzer;  // seine Totems wechselt er jederzeit, auch mitten im Kampf
-    const bool totem = tamo && p.gelernt && neuN && p.last < 0 && klTraegt(i) < 0 && !p.itemZielt;  // quer gehalten wechselt dieselbe Taste sein Totem. Hat er etwas zum Werfen, visiert sie an
+    const bool totem = tamo && p.gelernt && neuN && p.last < 0 && klTraegt(i) < 0 && wiTraegt(i) < 0 && !p.itemZielt;  // quer gehalten wechselt dieselbe Taste sein Totem. Hat er etwas zum Werfen, visiert sie an
     if (p.gelernt && waffeFrei(i)) {
         const int n = tamo ? RICHTUNGEN : std::clamp(p.waffen, 1, RICHTUNGEN);
         int neu = totem || (neuN && !tamo) || (e.kreuz == 2 && v.kreuz != 2 && p.z != SZ::Wurf)  ? (p.wahl + 1) % n

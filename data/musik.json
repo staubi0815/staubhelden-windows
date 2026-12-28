@@ -209,6 +209,26 @@
       ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxxox"],
       ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxo"]
     ]},
+    "strudel": {"takt": 8, "spuren": [
+      ["kick", "immer", 0.58, 0, "x.....x.x...x...|x.....x...x.x...", {"f8": "x...x...x.x.x.x.", "still": true}],
+      ["snare", "immer", 0.4, 0.05, "....x.......x..o|....x..o....x...", {"f4": "....x.......x.xx", "f8": "x.xxx.xxx.xxxxxx"}],
+      ["rassel", "immer", 0.25, 0.4, "xoxoxoxoxoxoxoxo", {"still": true}],
+      ["bass", "immer", 0.66, -0.04, "0..0..5.8..5..0.|0..0..5.8.5.0.n.", {"ab": 28, "bass": true, "still": true}],
+      ["geigenl", "immer", 0.39, -0.35, "0121232123212101|0123432123432121", {"ab": 55}],
+      ["zupf", "immer", 0.2, 0.35, "0...2...1...2...", {"ab": 57, "teile": "AC"}],
+      ["glockspl", "weg", 0.26, 0.4, "2...4...3...1...|4...3...2...1...", {"ab": 74, "teile": "B"}],
+      ["horn", "weg", 0.36, 0.2, "x...............|x.......x.......", {"ab": 52, "teile": "B"}],
+      ["snare", "kampf", 0.48, 0.05, "....x..o.o..x..o", {"f4": "....x..o.o..x.xx", "f8": "xxx.xxx.xxxxxxxx"}],
+      ["hut", "kampf", 0.28, 0.35, "xoxoxoxoxoxoxoxo|xoxoxoxoxoxoxoO."],
+      ["tomt", "kampf", 0.33, -0.2, "x..x..x...x.x...|x..x..x.x.x.x.x."],
+      ["chug", "kampf", 0.34, 0.3, "g.ggg.gg..g.g.g.", {"ab": 38}],
+      ["celli", "kampf", 0.3, -0.3, "0.1.2.1.0.1.2.1.", {"ab": 43}],
+      ["posaun", "kampf", 0.32, 0.2, "x.......x..x....|x..x..x.....x...", {"ab": 46}],
+      ["tromp", "hitze", 0.34, -0.2, "x..x..x...x.x...|x.x.x.x.....x.x.", {"ab": 60}],
+      ["bongo", "kraft", 0.46, -0.35, "xoxxoxxoxoxxoxxo"],
+      ["rassel", "kraft", 0.42, 0.4, "xoxoxoxoxoxoxoxo"],
+      ["klatsch", "kraft", 0.44, 0.1, "....x.......x.x."]
+    ]},
     "himmel": {"takt": 8, "spuren": [
       ["kick", "immer", 0.59, 0, "x...x...x...x...|x...x...x.x.x...", {"f8": "x...x...x.x.x.x.", "still": true}],
       ["snare", "immer", 0.44, 0.05, "....x.......x..o", {"f4": "....x..o....x.xx", "f8": "x.xxx.x.x.xxxxxx"}],
@@ -1142,6 +1162,23 @@
       "C": {
         "melodie": "e5.2 g5 b5.2 e6 | d6.2 b5 g5.2 d5 | c6.2 e6 c6.2 a5 | b5.3 d#6.2 - | e6.2 b5 g5.2 b5 | c6.2 g5 e5.2 g5 | a5 c6 e6 c6 a5 e5 | f#5 a5 d6.2 d6.2 |",
         "akkorde": "Em G Am B7 Em C Am D"
+      }
+    }
+  },
+  "auge": {
+    "tempo": 164, "takt": 8, "tonart": 0, "stil": "strudel", "stimme": "fiedel glockspl", "kampfstimme": "trompl-12 geigen", "folge": "A A B A C B* A+2 B+2", "eile": 0.06, "pegel": 0.9,
+    "teile": {
+      "A": {
+        "melodie": "d5 a5 f5 a5 d6 a5 f5 a5 | c6 a5 f5 a5 c6.2 -.2 | bb5 g5 d5 g5 bb5 d6 bb5 g5 | a5 e5 c#5 e5 a5.2 -.2 | d6 a5 f5 a5 d6 f6 d6 a5 | c6 g5 e5 g5 c6 e6 c6 g5 | bb5 d6 f6 d6 bb5 f5 bb5 d6 | c#6 a5 e5 g5 a5.2 -.2 |",
+        "akkorde": "Dm F Gm A7 Dm C Bb A7"
+      },
+      "B": {
+        "melodie": "a5.3 c6.3 f6.2 | e6.3 c6.3 g5.2 | d6.3 a5.3 f5.2 | bb5.4 d6.2 -.2 | a5.3 c6.3 f6.2 | g6.3 e6.3 c6.2 | bb5 d6 g6 d6 ~ bb5 d6.2 | c#6.3 e6.3 a5.2 |",
+        "akkorde": "F C Dm Bb F C Gm A7"
+      },
+      "C": {
+        "melodie": "f5 f5 - a5 ~ d6 a5.2 | e5 e5 - g5 ~ c6 g5.2 | d5 d5 - f5 ~ bb5 f5.2 | c#5 e5 a5 c#6 ~.2 -.2 | f6 d6 a5 f5 ~ a5 d6.2 | e6 c6 g5 e5 ~ g5 c6.2 | d6 bb5 g5 d5 ~ g5 bb5.2 | a5 c#6 e6 g6 e6.2 -.2 |",
+        "akkorde": "Dm C Bb A Dm C Gm A7"
       }
     }
   }

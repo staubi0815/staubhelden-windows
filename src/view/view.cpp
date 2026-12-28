@@ -19,10 +19,10 @@ static const char* BERUF[HELDEN] = {"Ritterin", "Magier", "Schütze", "Hexer", "
 // gold: goldene Rüstung. Alle Helden stehen in derselben Haltung im Modell, darum reicht der Ort der Ecke: Füße sind unten und hängen an den letzten Knochen, Hände sind weit außen
 static const char* V_FIG = R"(#version 330
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aB; layout(location=4) in vec4 aW;
-uniform mat4 vp; uniform vec4 ort; uniform float skal; uniform vec4 form; uniform vec2 rand; uniform vec4 kn[72]; uniform vec4 gold; uniform mat4 lvp; out vec3 ls; out vec2 u; out vec3 n; out vec3 p; out vec4 c; out float st;
+uniform mat4 vp; uniform vec4 ort; uniform float skal; uniform vec4 form; uniform vec2 rand; uniform vec4 kn[72]; uniform vec4 gold; uniform vec2 goldw; uniform mat4 lvp; out vec3 ls; out vec2 u; out vec3 n; out vec3 p; out vec4 c; out float st;
 void main(){ st=0.; vec4 v=vec4(aP,1.); vec3 q=vec3(0.),m=vec3(0.);
  for(int i=0;i<4;i++){ int b=int(aB[i]+.5)*3; vec4 x=kn[b],y=kn[b+1],z=kn[b+2]; q+=aW[i]*vec3(dot(x,v),dot(y,v),dot(z,v)); m+=aW[i]*vec3(dot(x.xyz,aN),dot(y.xyz,aN),dot(z.xyz,aN)); }
- q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.,1.,1.,gold.x*step(12.5,aB.x)*(1.-smoothstep(.17,.25,aP.y))+gold.z*step(.5,aB.x)*step(aB.x,8.5)*step(abs(aP.x),.47)*step(abs(aP.z),.42)*smoothstep(.55,.62,aP.y)+gold.y*step(2.5,aB.x)*step(aB.x,11.5)*step(.7,abs(aP.x))*step(abs(aP.x),.99)*step(abs(aP.z),.15)*step(.94,aP.y)*step(aP.y,1.27)+gold.w*step(abs(aP.x),.6)*smoothstep(1.72,1.78,aP.y)); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
+ q*=form.xyz; m/=form.xyz; float s=sin(ort.w),k=cos(ort.w); q=vec3(k*q.x+s*q.z,q.y,-s*q.x+k*q.z)*skal+ort.xyz; n=vec3(k*m.x+s*m.z,m.y,-s*m.x+k*m.z); p=q; ls=(lvp*vec4(q,1.)).xyz*.5+.5; u=aU; c=vec4(1.,1.,1.,gold.x*step(12.5,aB.x)*(1.-smoothstep(.17,.25,aP.y))+gold.z*step(.5,aB.x)*step(aB.x,8.5)*step(abs(aP.x),.47)*step(abs(aP.z),.42)*smoothstep(.55,.62,aP.y)+gold.y*step(2.5,aB.x)*step(aB.x,11.5)*step(.7,abs(aP.x))*step(abs(aP.x),.99)*step(abs(aP.z),.15)*step(.94,aP.y)*step(aP.y,1.27)+gold.w*step(abs(aP.x),.6)*smoothstep(1.72,1.78,aP.y)+step(abs(aB.x-goldw.x),.5)+step(abs(aB.x-goldw.y),.5)); gl_Position=vp*vec4(q,1.); gl_Position.xy+=rand*gl_Position.w; })";
 // Teile mit eigener Lage: ort = Platz und Drehung, kipp = Neigung nach vorn (Truhendeckel: negativ), form = Streckung
 // je Achse und Neigung zur Seite. st = Staubschleier
 static const char* V_FEST = R"(#version 330
@@ -196,7 +196,7 @@ static int uDir, uWeich, uStark, uNacht, uGrau, uWeg[2], uKarte[8], uBurg, uPyr[
 struct Orte {
     int vp, ort, skal, kn, lvp, auge, ton, ms, bild, sch, kipp, form, staub, dunkel, lichter, lampe, durch;
 };
-static int uGold = -1;
+static int uGold = -1, uGoldW = -1;
 static Orte oFig, oFest, oBoden, oBurg, oPyr, oStrand, oGlut, oWueste, oMoor, oHoehle, oHimmel, oFigS, oFestS;
 static Orte orte(unsigned p) {
     auto g = [&](const char* n) { return rlGetLocationUniform(p, n); };
@@ -218,6 +218,7 @@ struct Punktort {  // Stelle an einem Knochen, an der etwas Eigenes sitzt: Kopf 
 struct Figur {
     unsigned vao = 0;
     int indizes = 0, alle = 0, knochen = 0, hand = -1;  // hand: Knochen der Klinge
+    float waffe[2] = {-9, -9};                          // Knochen, an denen eine Waffe hängt
     Vector3 k0{}, k1{};                       // Klingenanfang und -spitze
     Texture2D bild{}, kleid[KOSTUEME]{};      // kleid: Farbbilder der Kostüme
     uint32_t grenze[KOSTUEME + 1]{};          // Ende der Grundfigur, dann je Kostüm das Ende seiner eigenen Teile
@@ -619,7 +620,7 @@ enum {
     T_BU_1, T_BU_2, T_BU_3, T_BU_4, T_BU_GEM, T_BU_HINTEN, T_BU_PLATTE, T_BU_RAND, T_BU_RISS, T_BU_STEIN, T_HL_DRUSE1, T_HL_DRUSE2, T_HL_DRUSE3, T_HL_FLUEGEL, T_HL_KRISTALL, T_HL_MAUS, T_HL_MAUSWEG, T_HL_OLLI, T_HL_SOCKEL, T_HL_STEIN, T_HL_STUMPF,
     T_PG_DICK, T_PG_GROSS1, T_PG_GROSS2, T_PG_HUT1, T_PG_HUT2, T_PG_HUT3, T_PG_HUT4, T_PG_HUTPLATT, T_PG_KIND, T_PG_KINDERHAUS, T_PG_KINDFLIEGT, T_PG_KINDSCHLAF, T_PG_MOOS, T_PG_MORCHEL, T_PG_RIESENHUT, T_PG_RIESENSTIEL, T_PG_BETT, T_PG_SCH_AUF, T_PG_SCH_ZU, T_PG_SCHIRM, T_PG_SN_HAUS, T_PG_SN_LEIB, T_PG_SN_WACH, T_PG_SN_WIRR, T_PG_STEG, T_PG_STIEL, T_PG_TRAGHUT,
     T_PS_AUGEAUF, T_PS_AUGEBLINZELT, T_PS_AUGEZU, T_PS_EIS, T_PS_FLICKEN1, T_PS_FLICKEN2, T_PS_FLICKEN3, T_PS_FLICKEN4, T_PS_GESICHT, T_PS_HAND, T_PS_HASE, T_PS_IGEL, T_PS_IGELKLEID, T_PS_IGELKUGEL, T_PS_IGELNACKT, T_PS_KOPFKISSEN, T_PS_MOOS, T_PS_MUNDAUF, T_PS_MUNDZU, T_PS_SAUM, T_PS_SCHAF, T_PS_SCHAFSEE, T_PS_STACHEL, T_PS_TEDDY, T_PS_WAERMFLASCHE, T_PS_Z, T_PS_ZIPFEL,
-    T_VZ_DRACHE, T_VZ_FLUEGEL, T_VZ_GANS, T_VZ_GUSTAV, T_VZ_HELM, T_VZ_PAPIER, T_VZ_SCHAL, T_VZ_SCHLEIFE, T_VZ_STEHT, T_HG_ARM, T_HG_BRUECKE, T_HG_FAHNE, T_HG_GRAF, T_HG_GRAFARM, T_HG_KLAPPE, T_HG_KORN, T_HG_LAFETTE, T_HG_LUKE, T_HG_MAUER, T_HG_NACKT, T_HG_RISS, T_HG_RITTER, T_HG_ROHR, T_HG_RUESTUNG, T_HG_TURM, T_HG_ZIEL, T_DO_ARM, T_DO_BLITZ, T_DO_GABEL, T_DO_KUGEL, T_DO_NOTE, T_DO_RUMMS, T_DO_SCHLAEGEL, T_DO_TASTE, T_DO_TASTE2, T_DO_WOLKE, T_WO_BALLON, T_WO_FADEN, T_WO_FEDER, T_WO_FLITZ, T_WO_FLUEGEL, T_WO_SPINNE, T_WO_WATTE1, T_WO_WATTE2, T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
+    T_VZ_DRACHE, T_VZ_FLUEGEL, T_VZ_GANS, T_VZ_GUSTAV, T_VZ_HELM, T_VZ_PAPIER, T_VZ_SCHAL, T_VZ_SCHLEIFE, T_VZ_STEHT, T_WI_HOSE, T_WI_HUSCH, T_WI_HUSCH_M, T_WI_PUSTA, T_WI_PUSTA_M, T_WI_WIRBEL, T_WI_WIRBEL_M, T_WI_KISSEN, T_WI_MAST, T_WI_MUND_AUF, T_WI_MUND_ZU, T_WI_SACK, T_WI_WAFFEN, T_HG_ARM, T_HG_BRUECKE, T_HG_FAHNE, T_HG_GRAF, T_HG_GRAFARM, T_HG_KLAPPE, T_HG_KORN, T_HG_LAFETTE, T_HG_LUKE, T_HG_MAUER, T_HG_NACKT, T_HG_RISS, T_HG_RITTER, T_HG_ROHR, T_HG_RUESTUNG, T_HG_TURM, T_HG_ZIEL, T_DO_ARM, T_DO_BLITZ, T_DO_GABEL, T_DO_KUGEL, T_DO_NOTE, T_DO_RUMMS, T_DO_SCHLAEGEL, T_DO_TASTE, T_DO_TASTE2, T_DO_WOLKE, T_WO_BALLON, T_WO_FADEN, T_WO_FEDER, T_WO_FLITZ, T_WO_FLUEGEL, T_WO_SPINNE, T_WO_WATTE1, T_WO_WATTE2, T_GT_ARM, T_GT_FAUST, T_GT_FLACH, T_GT_KIESEL, T_GT_KOPF, T_GT_MOOS, T_GT_MOOSPLATT, T_GT_PFROPF, T_GT_PLATTE, T_GT_RUMPF, T_GT_TRIANGEL, T_GT_HAUS1, T_GT_HAUS2, T_GT_HAUS3,
     T_GB_BOHRER, T_GB_BROCKEN, T_GB_BRUMMEL, T_GB_BRUMMELBRILLE, T_GB_BT_BOESE, T_GB_BT_KLAPPE, T_GB_BT_LEIB, T_GB_BT_WACH, T_GB_BT_WIRR, T_GB_BT_ZU, T_GB_FELS, T_GB_FUHRE, T_GB_GLOCKE, T_GB_GLOCKEPLATT, T_GB_HEBELFUSS, T_GB_HEBELGRIFF, T_GB_HEU, T_GB_HUEGEL, T_GB_KARRE, T_GB_KARRELEER, T_GB_MW_LEIB, T_GB_MW_WIRR, T_GB_MW_ZU, T_GB_PFEIL, T_GB_RAHMEN, T_GB_SCHILD, T_GB_TOR, T_GB_TRUEMMER,
     T_QK_ARM, T_QK_BACKE, T_QK_BOESE, T_QK_GROSS, T_QK_HALM, T_QK_LEIB, T_QK_MAUL, T_QK_OMA, T_QK_PULT, T_QK_RIESE, T_QK_RUND, T_QK_SCHILD, T_QK_STEIN, T_QK_TON, T_QK_UNKE, T_QK_WACH, T_QK_WIRR, T_QK_ZU,
     T_HB_AUSLEGER, T_HB_FUSS, T_HB_GAEHN, T_HB_KNIE, T_HB_LEIB, T_HB_QUASTE, T_HB_SCHNUR, T_HB_SESSEL, T_HB_SOCKE, T_HB_SPUR, T_HB_STUBE, T_HB_WACH, T_HB_ZU, T_RP_FROH, T_RP_HAMMER, T_RP_LEIB, T_RP_SPITZE, T_RP_WACH, T_RP_WIRR, T_RP_ZEIGER, T_KN_BOESE, T_KN_GLIED, T_KN_KNOTEN, T_KN_KOPF, T_KN_MAUL, T_KN_RING, T_KN_SCHWANZ, T_KN_WACH, T_KN_WIRR, T_KN_ZU, T_KN_ZUNGE, T_NB_BLAU, T_NB_G_AUGEN, T_NB_G_BUH, T_NB_G_SCHRECK, T_NB_G_WACH, T_NB_GEIST, T_NB_GLUT, T_NB_GRUEN, T_NB_LATERNE, T_NB_MUHME, T_NB_ROSA,
@@ -1492,7 +1493,7 @@ static void ladeDinge() {
                              "bu_1", "bu_2", "bu_3", "bu_4", "bu_gem", "bu_hinten", "bu_platte", "bu_rand", "bu_riss", "bu_stein", "hl_druse1", "hl_druse2", "hl_druse3", "hl_fluegel", "hl_kristall", "hl_maus", "hl_mausweg", "hl_olli", "hl_sockel", "hl_stein", "hl_stumpf",
                              "pg_dick", "pg_gross1", "pg_gross2", "pg_hut1", "pg_hut2", "pg_hut3", "pg_hut4", "pg_hutplatt", "pg_kind", "pg_kinderhaus", "pg_kindfliegt", "pg_kindschlaf", "pg_moos", "pg_morchel", "pg_riesenhut", "pg_riesenstiel", "pg_bett", "pg_sch_auf", "pg_sch_zu", "pg_schirm", "pg_sn_haus", "pg_sn_leib", "pg_sn_wach", "pg_sn_wirr", "pg_steg", "pg_stiel", "pg_traghut",
                              "ps_augeauf", "ps_augeblinzelt", "ps_augezu", "ps_eis", "ps_flicken1", "ps_flicken2", "ps_flicken3", "ps_flicken4", "ps_gesicht", "ps_hand", "ps_hase", "ps_igel", "ps_igelkleid", "ps_igelkugel", "ps_igelnackt", "ps_kopfkissen", "ps_moos", "ps_mundauf", "ps_mundzu", "ps_saum", "ps_schaf", "ps_schafsee", "ps_stachel", "ps_teddy", "ps_waermflasche", "ps_z", "ps_zipfel",
-                             "vz_drache", "vz_fluegel", "vz_gans", "vz_gustav", "vz_helm", "vz_papier", "vz_schal", "vz_schleife", "vz_steht", "hg_arm", "hg_bruecke", "hg_fahne", "hg_graf", "hg_grafarm", "hg_klappe", "hg_korn", "hg_lafette", "hg_luke", "hg_mauer", "hg_nackt", "hg_riss", "hg_ritter", "hg_rohr", "hg_ruestung", "hg_turm", "hg_ziel", "do_arm", "do_blitz", "do_gabel", "do_kugel", "do_note", "do_rumms", "do_schlaegel", "do_taste", "do_taste2", "do_wolke", "wo_ballon", "wo_faden", "wo_feder", "wo_flitz", "wo_fluegel", "wo_spinne", "wo_watte1", "wo_watte2", "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
+                             "vz_drache", "vz_fluegel", "vz_gans", "vz_gustav", "vz_helm", "vz_papier", "vz_schal", "vz_schleife", "vz_steht", "wi_hose", "wi_husch", "wi_husch_m", "wi_pusta", "wi_pusta_m", "wi_wirbel", "wi_wirbel_m", "wi_kissen", "wi_mast", "wi_mund_auf", "wi_mund_zu", "wi_sack", "wi_waffen", "hg_arm", "hg_bruecke", "hg_fahne", "hg_graf", "hg_grafarm", "hg_klappe", "hg_korn", "hg_lafette", "hg_luke", "hg_mauer", "hg_nackt", "hg_riss", "hg_ritter", "hg_rohr", "hg_ruestung", "hg_turm", "hg_ziel", "do_arm", "do_blitz", "do_gabel", "do_kugel", "do_note", "do_rumms", "do_schlaegel", "do_taste", "do_taste2", "do_wolke", "wo_ballon", "wo_faden", "wo_feder", "wo_flitz", "wo_fluegel", "wo_spinne", "wo_watte1", "wo_watte2", "gt_arm", "gt_faust", "gt_flach", "gt_kiesel", "gt_kopf", "gt_moos", "gt_moosplatt", "gt_pfropf", "gt_platte", "gt_rumpf", "gt_triangel", "haus1", "haus2", "haus3",
                              "gb_bohrer", "gb_brocken", "gb_brummel", "gb_brummelbrille", "gb_bt_boese", "gb_bt_klappe", "gb_bt_leib", "gb_bt_wach", "gb_bt_wirr", "gb_bt_zu", "gb_fels", "gb_fuhre", "gb_glocke", "gb_glockeplatt", "gb_hebelfuss", "gb_hebelgriff", "gb_heu", "gb_huegel", "gb_karre", "gb_karreleer", "gb_mw_leib", "gb_mw_wirr", "gb_mw_zu", "gb_pfeil", "gb_rahmen", "gb_schild", "gb_tor", "gb_truemmer",
                              "qk_arm", "qk_backe", "qk_boese", "qk_gross", "qk_halm", "qk_leib", "qk_maul", "qk_oma", "qk_pult", "qk_riese", "qk_rund", "qk_schild", "qk_stein", "qk_ton", "qk_unke", "qk_wach", "qk_wirr", "qk_zu",
                              "hb_ausleger", "hb_fuss", "hb_gaehn", "hb_knie", "hb_leib", "hb_quaste", "hb_schnur", "hb_sessel", "hb_socke", "hb_spur", "hb_stube", "hb_wach", "hb_zu", "rp_froh", "rp_hammer", "rp_leib", "rp_spitze", "rp_wach", "rp_wirr", "rp_zeiger", "kn_boese", "kn_glied", "kn_knoten", "kn_kopf", "kn_maul", "kn_ring", "kn_schwanz", "kn_wach", "kn_wirr", "kn_zu", "kn_zunge", "nb_blau", "nb_g_augen", "nb_g_buh", "nb_g_schreck", "nb_g_wach", "nb_geist", "nb_glut", "nb_gruen", "nb_laterne", "nb_muhme", "nb_rosa",
@@ -1786,7 +1787,7 @@ static bool passt(const Welt& w, float mx, float mz, float weit) {
         w.boss.z != BZ::Befreit)  // zwei Körper: beide gehören ins Bild
         return drin(w.ge[w.boss.teil[0]].pos, 1.8f) && drin(w.ge[w.boss.teil[1]].pos, 1.8f);
     if (w.boss.art == BA::Knochenritter && w.ritter.ab && !drin(w.ritter.kopf + V2{0, .6f}, 1.6f)) return false;
-    if (w.boss.art == BA::Kanonengolems && w.boss.z != BZ::Befreit)
+    if ((w.boss.art == BA::Kanonengolems || w.boss.art == BA::DreiWinde) && w.boss.z != BZ::Befreit)
         for (int t : w.boss.teil)
             if (t >= 0 && !drin(w.ge[size_t(t)].pos, 1.8f)) return false;
     if (w.boss.art == BA::Granit) return drin(w.feldMitte() + V2{0, -(w.feldHalb().z + 1.6f)}, 6.9f);  // sein Gesicht. Die Hände liegen auf dem Platz
@@ -1837,7 +1838,7 @@ void viewKamera(const Welt& w, bool sofort) {
     if (bossImBild(w)) {  // der Boss gehört mit ins Bild
         dazu(bossOrt(w));
         if (w.boss.art == BA::Knochenritter && w.ritter.ab) dazu(w.ritter.kopf + V2{0, 1.2f});  // auch der Kopf
-        if (w.boss.art == BA::Kanonengolems && w.boss.z != BZ::Befreit)
+        if ((w.boss.art == BA::Kanonengolems || w.boss.art == BA::DreiWinde) && w.boss.z != BZ::Befreit)
             for (int t : w.boss.teil)
                 if (t >= 0) dazu(w.ge[size_t(t)].pos);
         if ((w.boss.art == BA::Schleimkoenig || w.boss.art == BA::Wichtelturm) && w.boss.teil[1] >= 0 &&
@@ -3104,6 +3105,8 @@ static void figuren(unsigned p, const Orte& o, bool licht, int welche = 0) {  //
             rlSetUniform(o.ton, a.ton, RL_SHADER_UNIFORM_VEC4, 1);
             const float gold[4] = {float(a.gold & 1), float(a.gold >> 1 & 1), float(a.gold >> 2 & 1), float(a.gold >> 3 & 1)};
             rlSetUniform(uGold, gold, RL_SHADER_UNIFORM_VEC4, 1);
+            const float ohne[2] = {-9, -9};
+            rlSetUniform(uGoldW, a.gold >> 4 & 1 ? a.f->waffe : ohne, RL_SHADER_UNIFORM_VEC2, 1);
         }
         rlSetUniform(o.ort, a.ort, RL_SHADER_UNIFORM_VEC4, 1);
         rlSetUniform(o.skal, &a.skal, RL_SHADER_UNIFORM_FLOAT, 1);
@@ -3303,6 +3306,8 @@ void viewStart(const std::string& d) {
     const char* n[10] = {"ritter",   "magier",        "schuetze",     "knochling", "krieger",
                         "zauberer", "ritter_hammer", "ritter_speer", "schnitzer", "klapper"};
     for (int i = 0; i < 10; i++) fig[i] = ladeFigur(n[i]);
+    for (int i : {0, 6, 7}) fig[i].waffe[0] = float(fig[i].hand);
+    fig[1].waffe[0] = fig[2].waffe[0] = 11, fig[8].waffe[0] = 12, fig[8].waffe[1] = 7;  // Stab, Bogen, zwei Trommelstöcke. Klapper wirft seinen Kopf
     tStaub = LoadTexture((d + "staub.png").c_str());
     tZeichen = LoadTexture((d + "zeichen.png").c_str());
     tSymbol = LoadTexture((d + "symbole.png").c_str());
@@ -3322,7 +3327,7 @@ void viewStart(const std::string& d) {
     SetTextureFilter(schrift.texture, TEXTURE_FILTER_TRILINEAR);
     viewSpur("Schrift");
     pFig = rlLoadShaderProgram(V_FIG, F_FIGUR);
-    uGold = rlGetLocationUniform(pFig, "gold");
+    uGold = rlGetLocationUniform(pFig, "gold"), uGoldW = rlGetLocationUniform(pFig, "goldw");
     pFest = rlLoadShaderProgram(V_FEST, F_LICHT);
     viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pMoor = rlLoadShaderProgram(V_FEST, moorProgramm().c_str()), viewSpur("Farbprogramm Höhle"), pHoehle = rlLoadShaderProgram(V_FEST, hoehlenProgramm().c_str()), pHimmel = rlLoadShaderProgram(V_FEST, himmelProgramm().c_str()), viewSpur("Farbprogramm Himmel"), viewSpur("Farbprogramm Moor"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
     pFigS = rlLoadShaderProgram(V_FIG, F_LEER);
@@ -3571,6 +3576,7 @@ static std::array<MoSpuck, 4> moSpuck{};  // je Held: der Frosch, der ihn gerade
 #include "donner.h"
 #include "hagel.h"
 #include "vogelzug.h"
+#include "winde.h"
 #include "ansturm.h"
 #include "moor.h"
 #include "nebel.h"

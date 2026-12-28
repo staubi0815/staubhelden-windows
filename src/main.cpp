@@ -2532,6 +2532,47 @@ static int wolkenBilder(const char* nr) {
         stelle({300, 3}), laufe(60, {}, false), zeige("w2-ende");
         return 0;
     }
+    if (!strcmp(nr, "W-5")) {  // die drei Winde
+        auto spiele = [&](int takte, auto bis) {
+            for (auto& q : w.sp) q.computer = true;
+            for (int t = 0; t < takte && !bis(); t++) {
+                std::array<Eingabe, 4> ein{};
+                for (int i = 0; i < 4; i++)
+                    if (w.sp[size_t(i)].aktiv) ein[size_t(i)] = computerspieler(w, i, .95f);
+                w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);
+                for (auto& q : w.sp) q.leben = q.maxLeben;
+            }
+            for (auto& q : w.sp) q.computer = false;
+        };
+        stelle({4, 2}), laufe(60, {}, false), zeige("w5-start");
+        stelle({117, 2}), laufe(100, {}, false), zeige("w5-blitzweg");
+        const auto& b = w.boss;
+        auto hin = [&](size_t k) {
+            stelle(p.kampf[k].f.mitte() + V2{-14.6f, 0}), w.kampfZahl = int(k), laufe(20, {}, false), zeige((std::string("w5-vor-") + std::to_string(k)).c_str());
+            stelle(p.kampf[k].f.mitte() + V2{0, 4}), w.kampfZahl = int(k);
+            spiele(400, [&] { return w.panzerDa(); });
+        };
+        hin(1);
+        spiele(900, [&] { return w.wiAn() == WI_HUSCH && w.wiHaelt(0) + w.wiHaelt(1) + w.wiHaelt(2) > -3 && b.t > b.ansage - 12; }), zeige("w5-husch-sack");
+        spiele(900, [&] { return b.z == BZ::Wanken && b.t > 20; }), zeige("w5-husch-ko");
+        hin(3);
+        spiele(900, [&] { return w.wiSaugt() && b.t > 40 && (w.sp[0].zielt > 6 || w.sp[1].zielt > 6 || w.sp[2].zielt > 6); }), zeige("w5-pusta-saugt");
+        spiele(900, [&] { return b.z == BZ::Wanken && b.t > 20; }), zeige("w5-pusta-ko");
+        hin(5);
+        spiele(900, [&] { return w.wiDreht() && b.t > b.ansage + 20; }), zeige("w5-wirbel-dreht");
+        spiele(900, [&] { return w.wiAmBand() > 1 && w.winde.zug > 25; }), zeige("w5-wirbel-band");
+        for (auto& q : w.sp) q.gold = 31;
+        hin(6);
+        zeige("w5-alle-da");
+        spiele(3000, [&] { return w.zielFertig() == 1 && w.panzerDa() && w.wiAn() >= 0 && b.t > 30; }), zeige("w5-einer-muede");
+        spiele(3000, [&] { return w.wiAn() == 3 && b.t > b.ansage + 3; }), zeige("w5-hosen");
+        spiele(3000, [&] { return b.z == BZ::Wanken && b.t > 60; }), zeige("w5-alle-ko");
+        spiele(6000, [&] { return b.phase == 1 && w.panzerDa() && w.wiAn() >= 0 && b.t > 20; }), zeige("w5-runde2");
+        spiele(9000, [&] { return b.z == BZ::Befreit && b.t > 40; }), zeige("w5-befreit");
+        laufe(200, {}, false), zeige("w5-schlafen");
+        stelle({376, 3}), laufe(60, {}, false), zeige("w5-ende");
+        return 0;
+    }
     if (!strcmp(nr, "W-4")) {  // Vogelzug und Papierdrachen
         auto heile = [&] { for (auto& q : w.sp) q.leben = q.maxLeben; };
         auto spiele = [&](int takte, auto bis) {
@@ -3630,7 +3671,7 @@ int main(int c, char** v) {
         char* l = LoadFileText(PF_KARTE);
         karte = Karte::lade(l ? l : "", "karte.json");
         UnloadFileText(l);
-        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3", "W-4"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
+        std::vector<std::string> nummern{"A", "S-1", "S-2", "S-3", "S-4", "S-5", "W-1", "W-2", "W-3", "W-4", "W-5"};  // A: die Arena.  // S: nur unter „Minispiele", nicht auf der Karte
         for (auto& s : karte.stationen) nummern.push_back(s.nummer);
         for (auto& nummer : nummern) {
             const std::string datei = PF_LEVEL + nummer + ".json";
@@ -3664,7 +3705,7 @@ int main(int c, char** v) {
     if (willSpiele) return spielBilder();
     if (willLauf) return kraftlaufBilder();
     if (willWerfen) return werfenBilder();
-    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3") + wolkenBilder("W-4");
+    if (willWolken) return wolkenBilder("W-1") + wolkenBilder("W-2") + wolkenBilder("W-3") + wolkenBilder("W-4") + wolkenBilder("W-5");
     if (!willFilm.empty()) return filmBilder(willFilm);
     if (!willAnsturm.empty()) return ansturmBilder(willAnsturm);
 #ifdef PRUEFSTAND

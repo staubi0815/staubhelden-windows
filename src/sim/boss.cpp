@@ -218,6 +218,7 @@ void Welt::bossStarten(BA a) {
                                                 (helfer ? .75f : 1.f) * magier * zielLeben() * arenaStark(1) * pfadGegner() *
                                                 (arenaDa() && !hart() ? std::max(.5f, 1 - .1f * pech) : 1.f))));
     if (a == BA::Granit) boss.maxLeben = int(float(boss.maxLeben) * std::array{1.f, .62f, .72f, .8f}[size_t(n)]);  // einer kitzelt immer und haut nicht mit
+    if (a == BA::DreiWinde && plan.kampf[size_t(kampf)].winde.size() == 1) boss.maxLeben = std::max(2, boss.maxLeben / 8);  // einer allein ist nur zum Üben da
     boss.leute = n;
     boss.leben = boss.maxLeben * (bossRunden() - haltepunkt) / bossRunden();
     boss.phase = haltepunkt;
@@ -244,6 +245,7 @@ void Welt::bossStarten(BA a) {
     if (a == BA::Grossmaul) gmStarten();
     if (a == BA::Berta) btStarten();
     if (a == BA::Granit) grStarten();
+    if (a == BA::DreiWinde) windeStarten();
     if (a == BA::Drache) dracheStarten();
     if (a == BA::Staubkoenig) koenigStarten();
     if (arenaDa()) {  // sein Gefolge kommt nach und nach
@@ -313,6 +315,8 @@ bool Welt::zielpunkt(int nr, V2& ort) const {
     std::vector<V2> v;
     if (eigenerBoss())
         eigenZiele(v);
+    else if (boss.art == BA::DreiWinde && panzerDa())
+        wiPunkte(v);
     else if (panzerDa()) {
         const ZS a = aufgabe();  // Nur was man trifft. Torten und Fässer hebt man auf, Krone, Seil und Feuer sind zum Hinlaufen
         const bool holen = a == ZS::Torte || a == ZS::Helm || a == ZS::Knallfass || a == ZS::Funkenfass || a == ZS::Krone || a == ZS::Seil || a == ZS::Falle || a == ZS::Schneekugel || a == ZS::Feuer || a == ZS::Zapfen || a == ZS::Baum || a == ZS::Dach;
@@ -449,6 +453,7 @@ void Welt::bossTakt() {
         zielTakt();
         if (b.z != vorher) return;
     }
+    if (b.art == BA::DreiWinde) windeTakt();
     if (b.art == BA::Wichtelturm) turmTakt();
     if (b.art == BA::Brummelyeti) yetiTakt();
     if (b.art == BA::Knochenritter) ritterTakt();
@@ -519,7 +524,7 @@ void Welt::bossTakt() {
             if (b.ziel < 0 || !sp[b.ziel].aktiv || sp[b.ziel].z == SZ::Blase) bossZiel();
             if (b.art == BA::Grossmaul) gmLauert();
             if (b.ziel < 0) break;
-            if (b.art == BA::Grossmaul || b.art == BA::Granit) {  // er liegt fest im Moor, und Opa Granit sitzt
+            if (b.art == BA::Grossmaul || b.art == BA::Granit || b.art == BA::DreiWinde) {  // er liegt fest im Moor, und Opa Granit sitzt
                 if (b.t >= b.dauer) bossZiel(), bossWeg();
                 break;
             }
@@ -582,6 +587,9 @@ void Welt::bossTakt() {
                     break;
                 case BA::Granit:
                     fertig = grAngriff();
+                    break;
+                case BA::DreiWinde:
+                    fertig = windeAngriff();
                     break;
                 case BA::Drache:
                     fertig = dracheAngriff();
@@ -683,7 +691,9 @@ static const Repertoire& repertoire(BA a) {
                                         {{{0, 1, 2}, {3, 4, 5}}, 0, 5, 3},      // Knarz: siehe bossWeg
                                         {{{0, 2, 1}, {3, 0, 4, 1, 2}}, -1, 3, 0},  // Großmaul: siehe bossWeg
                                         {{{0, 2, 1}, {3, 0, 4, 1, 2}}, 2, 1, 0},  // Berta: siehe bossWeg
-                                        {{{0, 1, 2}, {3, 0, 1, 2}}, -1, 1, 0}};  // Opa Granit: siehe bossWeg
+                                        {{{0, 1, 2}, {3, 0, 1, 2}}, -1, 1, 0},  // Opa Granit: siehe bossWeg
+                                        {{{0, 1, 2}, {0, 1, 2}}, -1, -1, -1}};  // Die drei Winde: siehe wiWahl
+     // Opa Granit: siehe bossWeg
     return r[int(a) - 1];
 }
 // Zuerst zeigt er jeden Angriff einmal, danach zieht er sie gemischt. Steht jemand nah, eher den für die Nähe.

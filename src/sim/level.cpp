@@ -97,6 +97,8 @@ LevelPlan LevelPlan::lade(const std::string& text, const std::string& datei) {
                 if (n == BOSSE) throw std::runtime_error("unbekannter Boss: " + b);
                 q.boss = BA(n + 1);
                 q.wellen.push_back({});
+                q.winde = k.value("winde", q.winde);
+                if (q.winde.empty() || std::any_of(q.winde.begin(), q.winde.end(), [](int n) { return n < 0 || n >= WINDE; })) throw std::runtime_error("winde: 0 bis 2");
             }
             if (!frei(q.f.a + V2{1, 1}) || !frei(q.f.b - V2{1, 1}))
                 throw std::runtime_error("Kampfplatz liegt nicht auf begehbarem Boden");
@@ -828,7 +830,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
         if (plan.blatt[k].licht >= 0) blatt[k].weg = 9999;  // Lichtsteine sind erst da, wenn ihr Kristall klingt
     irr.assign(plan.gabel.size(), {});
     for (size_t k = 0; k < irr.size(); k++) irrWuerfeln(k);
-    tuerme.assign(plan.tuerme.size(), {}), kanone = {}, turmDran = turmLetzt = -1, turmUhr = 60, zug = {}, schnur = {1, 1, 1, 1};
+    tuerme.assign(plan.tuerme.size(), {}), kanone = {}, winde = {}, turmDran = turmLetzt = -1, turmUhr = 60, zug = {}, schnur = {1, 1, 1, 1};
     for (size_t t = 0; t < tuerme.size(); t++) tuerme[t].heil = plan.tuerme[t].haelt;
     for (int i = 0; i < MAX_SPIELER; i++) sicher[size_t(i)] = sp[size_t(i)].pos;
     for (auto& q : sp) q.stemmt = 0;

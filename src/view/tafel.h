@@ -10,6 +10,7 @@ int tafelNr(const Welt& w) {
     if (!w.level || w.kampf < 0 || w.gewonnen || w.verloren || w.imDorf()) return 0;
     if (w.tauLaeuft()) return 120;
     if (w.bossKampf() && w.boss.art == BA::Schleimkoenig && w.krone.z != KZ::Sitzt) return 121;
+    if (w.bossKampf() && w.boss.art == BA::DreiWinde && w.winde.zahl == 1) return 122 + w.winde.wer[0];
     if (w.bossKampf()) return 80 + int(w.boss.art);
     if (w.spiel.art != SA::Keins) return int(w.spiel.art);
     return w.dunkel() ? 60 : w.fahnenZahl() ? 61 : w.amTor() ? 62 : 0;
@@ -390,14 +391,26 @@ static const Anleitung* tafelVon(const Welt& w, int nr) {
          {{"A", "Einer haut an eine Glocke am Rand"}, {"S", "Dann schnell weg da: Berta kommt!"}, {"A", "Steckt der Bohrer im Fels: alle hinten draufhauen!"}}},
         {"Opa Granit!",
          "Es klingelt in seinem Ohr! Holt den Staub heraus!",
-         {{"S", "Dich meint er? Lauf auf ein Moos und dann schnell weg"}, {"Y", "Die Faust steckt: Einer hält Y und kitzelt den Daumen"}, {"A", "Die anderen laufen den Arm hinauf und hauen oben auf den Staub"}}}};
+         {{"S", "Dich meint er? Lauf auf ein Moos und dann schnell weg"}, {"Y", "Die Faust steckt: Einer hält Y und kitzelt den Daumen"}, {"A", "Die anderen laufen den Arm hinauf und hauen oben auf den Staub"}}},
+        {"Die drei Winde!",
+         "Bringt alle drei zugleich zum Schlafen!",
+         {{"Y", "Husch in den Windsack locken, Wirbel zu zweit am Band festhalten"}, {"A", "Pusta ein Kissen in den Mund werfen"}, {"A", "Einer schläft: kitzelt ihn, sonst wacht er wieder auf"}}}};
     static const Anleitung MITTEN[] = {  // neue Aufgaben mitten im Bosskampf
         {"Tauziehen!",
          "Zieht den Baumriesen um!",
          {{"Y", "Einmal drücken: Seil festhalten"}, {"", "Er zieht? Nur festhalten, nichts drücken"}, {"A", "Wird der große Knopf grün: ziehen, alle zugleich!"}}},
         {"Die Krone!",
          "Lockt die beiden Könige ineinander!",
-         {{"S", "Die Krone holen: Jetzt jagen sie dich"}, {"S", "Zwischen die beiden stellen und warten"}, {"S", "Hüpfen sie los: schnell weg, dann knallt es!"}}}};
+         {{"S", "Die Krone holen: Jetzt jagen sie dich"}, {"S", "Zwischen die beiden stellen und warten"}, {"S", "Hüpfen sie los: schnell weg, dann knallt es!"}}},
+        {"Husch!",
+         "Er rennt und rennt. Fangt ihn ein!",
+         {{"Y", "Einer hält einen Windsack auf"}, {"S", "Den er jagt, der stellt sich dahinter"}, {"A", "Steckt er im Sack: alle draufhauen!"}}},
+        {"Pusta!",
+         "Sie holt ganz tief Luft!",
+         {{"Y", "Ein Federkissen holen"}, {"A", "Saugt sie alles an: Kissen in den Mund werfen"}, {"A", "Hatschi! Jetzt alle draufhauen!"}}},
+        {"Wirbel!",
+         "Er dreht sich, bis allen schwindlig ist!",
+         {{"S", "Aus der roten Bahn laufen"}, {"Y", "Zu zweit sein Band festhalten"}, {"A", "Ist er aufgedreht: alle draufhauen!"}}}};
     const bool allein = w.spielerzahl() < 2;
     if (allein && nr == int(SA::Licht)) return &ALLEIN[0];
     if (allein && nr == int(SA::Schlacht)) return &ALLEIN[1];

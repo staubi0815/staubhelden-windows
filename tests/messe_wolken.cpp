@@ -27,7 +27,7 @@ int main(int n, char** a) {
         for (int stein = 0; stein < 2; stein++)
             for (float k : {.8f, .95f})
                 for (int viele = 3; viele <= 4; viele++) {
-                    struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; std::array<int, 18> ort{}; };
+                    struct R { bool gut = false; int weit = 0, t = 0, blasen = 0, kampf = 0; std::array<int, 18> ort{}; std::array<int, 8> lang{}, weh{}; };
                     std::vector<R> r(static_cast<size_t>(runden));
                     std::vector<std::thread> faden;
                     const int kerne = std::max(1, std::min(4, int(std::thread::hardware_concurrency())));
@@ -48,7 +48,11 @@ int main(int n, char** a) {
                                 for (; q.t < TAKT * 1200 && !x.gewonnen && !x.verloren; q.t++) {
                                     std::array<Eingabe, 4> e;
                                     for (int i = 0; i < viele; i++) e[size_t(i)] = computerspieler(x, i, k);
+                                    int vor = 0, nach = 0;
+                                    for (auto& p : x.sp) vor += p.aktiv ? p.leben : 0;
                                     x.tick(e);
+                                    for (auto& p : x.sp) nach += p.aktiv ? p.leben : 0;
+                                    if (x.kampf >= 0) q.lang[size_t(std::min(x.kampf, 7))]++, q.weh[size_t(std::min(x.kampf, 7))] += std::max(0, vor - nach);
                                     for (auto& z : x.ereignisse)
                                         if (z.art == EA::Blase) q.blasen++, q.ort[size_t(x.kampf >= 0 ? std::min(x.kampf, 5) : x.zug.k >= 0 ? 6 + std::min(x.zug.k, 5) : 12 + std::min(x.kampfZahl, 5))]++;
                                 }
@@ -68,6 +72,12 @@ int main(int n, char** a) {
                         printf("    Blasen je Runde:");
                         for (size_t j = 0; j < 18; j++)
                             if (o[j]) printf(" %s%d %.2f", j < 6 ? "K" : j < 12 ? "F" : "U", int(j % 6) + (j < 12), double(o[j]) / runden);
+                        printf("\n    Kampf für Kampf Sekunden/Schaden:");
+                        for (size_t j = 0; j < 8; j++) {
+                            int l = 0, h2 = 0;
+                            for (auto& q : r) l += q.lang[j], h2 += q.weh[j];
+                            if (l) printf(" %d: %d/%.1f", int(j) + 1, l / TAKT / runden, double(h2) / runden);
+                        }
                         puts("");
                     }
                     fflush(stdout);

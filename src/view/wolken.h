@@ -38,11 +38,13 @@ static void woFlitz(V2 p, float y, float dreh, float gr, float schlag, float nei
 static void woEingewickelt(const Welt& w), woWaageBild(const Welt& w), doBild(const Welt& w), doBoden(const Welt& w), doTakt(const Welt& w), doZeichen(const Welt& w);  // do: donner.h
 static void hgBild(const Welt& w), hgBoden(const Welt& w), hgTakt(const Welt& w), hgZeichen(const Welt& w);  // hg: hagel.h
 static void vzBild(const Welt& w), vzBoden(const Welt& w), vzTakt(const Welt& w), vzZeichen(const Welt& w);
+static void wiBild(const Welt& w), wiBoden(const Welt& w), wiTakt(const Welt& w), wiZeichen(const Welt& w);  // wi: winde.h
+static bool wiEreignis(const Welt& w, const Ereignis& e), wiDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool vzTierBild(const Welt& w, int i), vzEreignis(const Welt& w, const Ereignis& e), vzDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool hgTierBild(const Welt& w, int i), hgEreignis(const Welt& w, const Ereignis& e), hgDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static bool doTierBild(const Welt& w, int i), doEreignis(const Welt& w, const Ereignis& e), doDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static void woBild(const Welt& w) {
-    woEingewickelt(w), woWaageBild(w), doBild(w), hgBild(w), vzBild(w);
+    woEingewickelt(w), woWaageBild(w), doBild(w), hgBild(w), vzBild(w), wiBild(w);
     const float T = w.takt;
     for (size_t k = 0; k < w.plan.blatt.size(); k++) {
         const auto& b = w.plan.blatt[k];
@@ -171,7 +173,7 @@ static void woEingewickelt(const Welt& w) {  // Fäden rund um den Helden, je l�
             }
 }
 static void woBoden(const Welt& w) {
-    doBoden(w), hgBoden(w), vzBoden(w);
+    doBoden(w), hgBoden(w), vzBoden(w), wiBoden(w);
     if (const int k = woWaage(w); k >= 0 && !w.zwei[size_t(k)].offen)
         for (int g = 0; g < 3; g++) kreis(w.waOrt(k, g), .07f + .16f + w.waHoch(g), WA_R, w.waage.wer[size_t(g)] >= 0 ? WAAGEN[g] : mitA(WAAGEN[g], .55f + .4f * sinf(w.takt * .12f)), .14f, w.waage.wer[size_t(g)] >= 0 ? .28f : .12f);
     for (auto& g : w.ge)  // Schatten und Zielring: Hier kommt sie herunter
@@ -190,7 +192,7 @@ static void woBoden(const Welt& w) {
         if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.z == SZ::Luft && p.y > .5f) kreis(p.pos, .06f, .55f, w.plan.uferBei(p.pos) >= 0 ? SPF[i] : Color{255, 130, 130, 255}, .1f, .25f);
 }
 static void woTakt(const Welt& w) {
-    doTakt(w), hgTakt(w), vzTakt(w);
+    doTakt(w), hgTakt(w), vzTakt(w), wiTakt(w);
     if (w.takt < 3) woGelernt = {}, woFederUhr = 0, woBruecke = 0;
     bool offen = false;
     for (size_t k = 0; k < w.zwei.size(); k++) offen |= w.plan.zwei[k].art == 9 && w.zwei[k].offen;
@@ -229,14 +231,14 @@ static void woFederBild(float x, float y, float gr, bool da, float kipp) {  // e
 }
 static void woZeichen(const Welt& w) {
     if (w.wahlZeit || w.gewonnen) return;
-    const float x0 = 640 - 34 * (FEDERN - 1) / 2.f, hops = woFederUhr > 0 ? fabsf(sinf(woFederUhr * .25f)) * std::min(1.f, woFederUhr / 30.f) : 0;
-    const float y = 82;
+    const float x0 = 46, hops = woFederUhr > 0 ? fabsf(sinf(woFederUhr * .25f)) * std::min(1.f, woFederUhr / 30.f) : 0;
+    const float y = 36;  // links oben: In der Mitte stehen Bossleiste und Schilder
     DrawRectangleRounded({x0 - 30, y - 24, 34.f * (FEDERN - 1) + 60, 48}, .6f, 8, {40, 30, 62, 170});
     for (int k = 0; k < FEDERN; k++) {
         const bool da = k < w.federn, neu = woFederUhr > 0 && k == (woFederArt == 1 ? w.federn : w.federn - 1);
         woFederBild(x0 + 34 * k, y - (neu ? 12 * hops : 0), neu ? 38 + 12 * hops : 38, da || (neu && woFederArt == 1 && woFederUhr / 5 % 2), .08f * sinf(w.takt * .04f + k));
     }
-    woWaageZeichen(w), doZeichen(w), hgZeichen(w), vzZeichen(w);
+    woWaageZeichen(w), doZeichen(w), hgZeichen(w), vzZeichen(w), wiZeichen(w);
     std::array<int, MAX_SPIELER> bei{-1, -1, -1, -1};  // je Aufwind ein Hinweis, unter ihm: Der Nächste ist dran
     for (int i = 0; i < MAX_SPIELER; i++) {
         const auto& p = w.sp[size_t(i)];
@@ -259,7 +261,7 @@ static void woZeichen(const Welt& w) {
     }
 }
 static bool woEreignis(const Welt& w, const Ereignis& e) {
-    if (vzEreignis(w, e) || hgEreignis(w, e) || doEreignis(w, e)) return true;
+    if (wiEreignis(w, e) || vzEreignis(w, e) || hgEreignis(w, e) || doEreignis(w, e)) return true;
     const V2 o = e.pos;
     const int i = std::clamp(int(e.wert), 0, 3);
     switch (e.art) {
@@ -292,7 +294,7 @@ static bool woEreignis(const Welt& w, const Ereignis& e) {
     }
 }
 static bool woDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit) {
-    if (wer != "flitz") return vzDorf(wer, tut, p, dreh, zeit) || hgDorf(wer, tut, p, dreh, zeit) || doDorf(wer, tut, p, dreh, zeit);
+    if (wer != "flitz") return wiDorf(wer, tut, p, dreh, zeit) || vzDorf(wer, tut, p, dreh, zeit) || hgDorf(wer, tut, p, dreh, zeit) || doDorf(wer, tut, p, dreh, zeit);
     const bool froh = tut == "jubelt" || tut == "wippt", fliegt = tut == "fliegt" || tut == "ruft";
     woFlitz(p, fliegt ? 1.5f + .15f * sinf(zeit * 2.6f) : .52f + (froh ? .14f * fabsf(sinf(zeit * 4.5f)) : 0), dreh, 1.25f, fliegt ? .7f * sinf(zeit * 13) : froh ? .5f * sinf(zeit * 9) : -1.15f);
     return true;

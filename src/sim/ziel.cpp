@@ -18,6 +18,7 @@ static const ZielPlan PLAENE[] = {
     {BA::Anklopfer, {{ZS::Seil}, {ZS::Falle}}, {{1, 2}, {1, 2}}, Art::Knochling},
     {BA::Wichtelturm, {{ZS::Schneekugel, ZS::Schneekugel}, {ZS::Schneekugel, ZS::Schneekugel}}, {{0, 1}, {2, 3, 0}}, Art::Wicht},
     {BA::Brummelyeti, {{ZS::Feuer, ZS::Feuer}, {ZS::Feuer, ZS::Feuer}, {ZS::Zapfen, ZS::Feuer, ZS::Zapfen}}, {{1, 2}, {1, 2}, {1, 2, 3}}, Art::Wicht},
+    {BA::DreiWinde, {{ZS::Windsack, ZS::Kissen, ZS::Band}, {ZS::Windsack, ZS::Kissen, ZS::Band}, {ZS::Windsack, ZS::Kissen, ZS::Band}}, {{0}, {0}, {0}}, Art::Knochling},  // siehe wiWahl
 };
 // Arena: nur die großen Bosse, Welle 10, 20 und 31. Je Runde ein oder zwei Stücke, danach langes K.O. und normaler Kampf. Leere Zeile: in dieser Runde kein Panzer.
 // Wer hier fehlt, kämpft in der Arena ganz ohne Panzer, auch wenn er oben steht
@@ -83,6 +84,8 @@ int Welt::zielFertig() const {
 bool Welt::panzerDa() const { return zielFest() && (boss.z == BZ::Laeuft || boss.z == BZ::Angriff || boss.z == BZ::Luecke || boss.z == BZ::Klau); }
 ZS Welt::aufgabe() const {
     if (!panzerDa()) return ZS::Keine;
+    if (boss.art == BA::DreiWinde)
+        if (const ZS z = wiAufgabe(); z != ZS::Keine) return z;
     const auto& r = zielHier()->was[std::clamp(boss.phase, 0, ZIEL_RUNDEN - 1)];
     for (int k = 0; k < ZIEL_STUECKE; k++)
         if (r[k] != ZS::Keine && !(boss.panzer.fertig >> k & 1)) return r[k];
@@ -96,6 +99,7 @@ int Welt::koZeit() const {
 // ---------- Je Aufgabe: worum es geht ----------
 std::vector<ZielOrt> Welt::zielOrte() const {
     if (eigenerBoss()) return eigenOrte();
+    if (boss.art == BA::DreiWinde) return wiOrte();
     std::vector<ZielOrt> o;
     switch (aufgabe()) {
         case ZS::Apfel:
@@ -205,6 +209,9 @@ std::vector<ZielOrt> Welt::zielOrte() const {
         case ZS::Anker:
             if (krebs.anker) o.push_back({krebs.anker == 1 ? krebs.ankerZiel : krebs.ankerOrt, 1.2f, 1.f, krebs.anker == 2});
             break;
+        case ZS::Windsack:
+        case ZS::Kissen:
+        case ZS::Band:  // siehe wiOrte
         case ZS::Keine: break;
     }
     return o;
@@ -213,6 +220,11 @@ std::vector<ZielOrt> Welt::zielOrte() const {
 bool Welt::zielTeil(int i) const {
     if (aufgabe() == ZS::Kristall) return std::find(koenig.kristall.begin(), koenig.kristall.end(), i) != koenig.kristall.end();
     if (klStein(i)) return true;
+    if (boss.art == BA::DreiWinde) {
+        for (int k = 0; k < winde.zahl; k++)
+            if (boss.teil[size_t(k)] == i) return wiMuede(k);
+        return false;
+    }
     const ZS a = aufgabe();
     if (a == ZS::Leuchter)
         for (int k = 0; k < int(ritter.leuchter.size()); k++)
@@ -224,6 +236,7 @@ bool Welt::zielTeil(int i) const {
 // Vor jeder Runde und nach jedem Aufrappeln: alles hinstellen, was die Aufgabe braucht
 void Welt::zielBereit() {
     auto& p = boss.panzer;
+    if (boss.art == BA::DreiWinde) wiBereit();
     if (boss.art == BA::Einsiedler) esBereit();
     if (boss.art == BA::Baumriese) {  // so viele Äste, wie noch abzuhauen sind. Der rechte bleibt bis zuletzt
         int rest = 0;
@@ -274,6 +287,7 @@ bool Welt::panzerHaelt(int i, int held, Ha art, V2 richtung) {
     auto& g = ge[size_t(i)];
     auto& p = boss.panzer;
     if (art == Ha::Neben) return true;
+    if (boss.art == BA::DreiWinde && wiHieb(i, held, richtung)) return true;
     if (boss.art == BA::Staubkoenig && stkHieb(i, held, richtung)) return true;
     if (boss.art == BA::Klunkerkoenig && klHieb(i, held, richtung)) return true;
     if (leuchterHieb(i, held, richtung) || ritterKopfHieb(i, held, richtung, art) || esHieb(i, held, richtung)) return true;
@@ -292,7 +306,7 @@ bool Welt::panzerHaelt(int i, int held, Ha art, V2 richtung) {
         return true;
     }
     // Ein Riese oder ein voll geladener Schlag bricht einmal je Runde ein Stück heraus, nie das letzte
-    if (held >= 0 && !p.kraft && (ksVoll || sp[size_t(held)].kraft == Kr::Riese) && zielFertig() + 1 < zielStuecke() && aufgabe() != ZS::Ast) {
+    if (held >= 0 && !p.kraft && (ksVoll || sp[size_t(held)].kraft == Kr::Riese) && zielFertig() + 1 < zielStuecke() && aufgabe() != ZS::Ast && boss.art != BA::DreiWinde) {
         p.kraft = true, g.blitz = 8;
         return panzerAb(aufgabe(), g.pos, held);
     }
@@ -347,6 +361,7 @@ int Welt::zielAngriff() {
     const ZS a = aufgabe();
     const int dran = angriffFuer(a);
     if (fallensteller() >= 0) return dran;
+    if (b.art == BA::DreiWinde) return wiWahl();
     const auto& f = zielHier()->fuellt[size_t(b.phase)];
     if (b.art == BA::Knochenritter) return ritterWahl();
     if (a == ZS::Funkenfass) return dran;  // die Fässer liegen schon da, nur er muss noch hinauf

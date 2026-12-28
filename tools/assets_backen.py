@@ -5118,10 +5118,67 @@ def vogelzug():
     bau('vz_helm', L)
 
 
+def winde():
+    """W-5: die drei Winde, wach und schlafend, Windsack, Mast, Federkissen und Windhose. Vorderseite nach +z, unten ist y = 0"""
+    def bau(name, L): P, N, C = (sum((list(x[i]) for x in L), []) for i in range(3)); teil_schreiben(name, np.array(P), np.array(N), np.zeros((len(P), 2)), np.array(C))
+    WE, DU, RO, GO = (255, 252, 246), (52, 40, 66), (240, 96, 100), (255, 206, 92)
+    def zu(x, y, z, r):  # schlafende Augen: zwei Bögen nach unten
+        return [ast((s * x + q * r, y - .5 * r * math.cos(q * 1.35), z - abs(q) * r * .3), (s * x + u * r, y - .5 * r * math.cos(u * 1.35), z - abs(u) * r * .3), r * .2, r * .2, DU, 5) for s in (-1, 1) for q, u in ((-1, -.35), (-.35, .35), (.35, 1))]
+    # Husch: klein, minzgrün, vom Rennen ganz nach hinten geweht
+    M1, M2, M3 = (138, 226, 206), (196, 246, 232), (92, 190, 178)
+    for name, wach in (('wi_husch', True), ('wi_husch_m', False)):
+        L = [ei((0, .72, 0), (.56, .54, .56), M1, 16), ei((0, .6, .16), (.42, .36, .44), M2, 13), ei((0, .66, -.52), (.42, .4, .5), M1, 13), ei((.08, .58, -.98), (.28, .26, .42), M3, 11), ei((-.05, .54, -1.38), (.15, .14, .3), M2, 9)]
+        L += [ast((v * .2, 1.14, .12), (v * .34, 1.38 + .1 * (v == 0), -.5), .13, .04, M2 if v else WE, 8) for v in (-1, 0, 1)] + [ast((v * .48, .62, .1), (v * .72, .56, -.42), .12, .05, M3, 8) for v in (-1, 1)]
+        L += [ei((v * .36, .58, .42), (.12, .08, .08), (255, 176, 170), 8) for v in (-1, 1)] + (augen(.2, .86, .42, .16, '') + mund(.6, .55, .17, 'froh') if wach else zu(.2, .82, .53, .13) + [ei((0, .56, .56), (.06, .07, .05), DU, 7)])
+        bau(name, L)
+    # Pusta: rund, rosa, dicke Backen, Schlafmütze. Der Mund ist ein eigenes Teil
+    P1, P2, P3 = (240, 168, 208), (255, 206, 226), (204, 122, 176)
+    for name, wach in (('wi_pusta', True), ('wi_pusta_m', False)):
+        L = [ei((0, .95, 0), (.98, .88, .88), P1, 18), ei((0, .74, .2), (.74, .6, .72), P2, 15)] + [ei((v * .58, .84, .56), (.36, .33, .32), (255, 186, 206), 13) for v in (-1, 1)] + [ei((v * .98, .8, .06), (.17, .24, .17), P3, 9) for v in (-1, 1)]
+        L += [ei((v * .42, .1, .22), (.24, .12, .3), P3, 9) for v in (-1, 1)] + [ast((0, 1.68, -.08), (.4, 2.08, -.2), .46, .24, (112, 140, 226), 12), ast((.4, 2.08, -.2), (.82, 1.78, -.2), .22, .1, (112, 140, 226), 9), ei((.9, 1.64, -.2), (.15, .15, .15), WE, 9)]
+        L += [ast((math.sin(q * .5236) * .56, 1.62, -.06 + math.cos(q * .5236) * .54), (math.sin(q * .5236 + .53) * .56, 1.62, -.06 + math.cos(q * .5236 + .53) * .54), .11, .11, WE, 7) for q in range(12)]
+        L += augen(.27, 1.28, .68, .15, '') if wach else zu(.27, 1.24, .78, .14)
+        bau(name, L)
+    bau('wi_mund_zu', [ei((0, .84, .93), (.13, .1, .08), DU, 9), ei((0, .9, .95), (.16, .06, .08), P3, 9)])
+    bau('wi_mund_auf', [ei((0, .82, .8), (.42, .4, .22), P3, 14), ei((0, .82, .9), (.35, .33, .16), (120, 40, 74), 13), ei((0, .66, .98), (.2, .1, .08), (240, 110, 130), 9)])
+    # Wirbel: ein gelber Kreisel mit weißer Spirale
+    G1, G2, G3 = (255, 208, 96), (255, 234, 164), (226, 156, 60)
+    for name, wach in (('wi_wirbel', True), ('wi_wirbel_m', False)):
+        L = [ei((0, y, 0), (r, .2, r), f, 15) for y, r, f in ((.12, .16, G3), (.32, .3, G1), (.54, .44, G3), (.78, .57, G1), (1.02, .66, G3))] + [ei((0, 1.34, 0), (.66, .5, .62), G1, 17), ei((0, 1.24, .16), (.5, .36, .48), G2, 13)]
+        L += [ast((math.sin(q * .55) * r, y, math.cos(q * .55) * r), (math.sin(q * .55 + .55) * r2, y2, math.cos(q * .55 + .55) * r2), .055, .055, WE, 6) for q in range(22) for y, r, y2, r2 in ((.14 + q * .042, .2 + q * .0235, .14 + (q + 1) * .042, .2 + (q + 1) * .0235),)]
+        L += [ast((0, 1.8, 0), (.16, 2.06, .02), .1, .05, G3, 7), ast((.16, 2.06, .02), (.02, 2.2, .04), .05, .03, G2, 6)] + [ast((v * .62, 1.2, 0), (v * .96, 1.32, .08), .11, .07, G3, 8) for v in (-1, 1)]
+        L += augen(.22, 1.46, .5, .16, 'schwindlig') + mund(1.14, .62, .17, 'froh') if wach else zu(.22, 1.42, .6, .14) + [ei((0, 1.12, .64), (.06, .07, .05), DU, 7)]
+        bau(name, L)
+    # Windsack: Öffnung vorn bei z = 0 mit Reifen, hinten schmal, rot und weiß gestreift. Der Mast steht daneben
+    N = 14; k = lambda q: 2 * math.pi * q / N; L = []
+    S = [(0, .8), (-.42, .72), (-.84, .62), (-1.24, .5), (-1.6, .38), (-1.9, .3)]
+    for s in range(5):
+        (z0, r0), (z1, r1) = S[s], S[s + 1]; f = RO if s % 2 == 0 else WE
+        for q in range(N):
+            a, b = k(q), k(q + 1); V = [np.array((math.cos(u) * r, math.sin(u) * r, z)) for u, r, z in ((a, r0, z0), (b, r0, z0), (b, r1, z1), (a, r1, z1))]; n = [np.array((math.cos(u), math.sin(u), .2)) for u in (a, b, b, a)]
+            for m, g in ((1, f), (-1, tuple(int(c * .72) for c in f))): L.append(([V[i] for i in ((0, 1, 2, 0, 2, 3) if m > 0 else (0, 2, 1, 0, 3, 2))], [n[i] * m for i in ((0, 1, 2, 0, 2, 3) if m > 0 else (0, 2, 1, 0, 3, 2))], [tuple(g) + (255,)] * 6))
+    L += [ast((math.cos(k(q)) * .82, math.sin(k(q)) * .82, .02), (math.cos(k(q + 1)) * .82, math.sin(k(q + 1)) * .82, .02), .065, .065, GO, 6) for q in range(N)]
+    bau('wi_sack', L)
+    bau('wi_mast', [ast((0, 0, 0), (0, 2.5, 0), .1, .075, (176, 120, 78), 9), ei((0, 2.6, 0), (.15, .15, .15), GO, 9), ei((0, .06, 0), (.42, .13, .42), WE, 11), ei((.26, .05, .16), (.26, .1, .24), (226, 240, 255), 9)])
+    # Federkissen
+    B1 = (150, 196, 255); L = [ei((0, .2, 0), (.56, .2, .42), WE, 15)] + [ei((x * .44, .2, z * .32), (.16, .1, .14), WE, 8) for x in (-1, 1) for z in (-1, 1)] + [ei((x, .2, 0), (.045, .212, .43), B1, 11) for x in (-.24, 0, .24)]
+    bau('wi_kissen', L)
+    L = []
+    for q in range(9): y, r = .1 + q * .24, .16 + q * .085; L += [ei((.1 * math.sin(q * 1.1), y, .1 * math.cos(q * 1.1)), (r, .13, r), ((172, 156, 220), (216, 206, 248), (146, 128, 200))[q % 3], 12)]
+    waffen = []  # die goldenen Waffen im Buch: Schwert, Bogen und Stab als Strauß
+    G4, GH, GD = (255, 206, 84), (255, 238, 160), (214, 142, 46)
+    def lege(w, z, L2): return [ast((x0 * math.cos(w) + y0 * math.sin(w), y0 * math.cos(w) - x0 * math.sin(w), z), (x1 * math.cos(w) + y1 * math.sin(w), y1 * math.cos(w) - x1 * math.sin(w), z), r0, r1, f, 8) for x0, y0, x1, y1, r0, r1, f in L2]
+    waffen += lege(0, .12, [(0, .1, 0, .5, .06, .06, GD), (-.34, .54, .34, .54, .075, .075, G4), (0, .56, 0, 1.7, .15, .11, GH), (0, 1.7, 0, 1.98, .11, .01, GH)]) + [ei((0, .08, .12), (.1, .1, .1), (240, 96, 100), 9)]
+    waffen += lege(-.62, 0, [(.42 * math.cos(q * .3), 1.05 + .85 * math.sin(q * .3), .42 * math.cos(q * .3 + .3), 1.05 + .85 * math.sin(q * .3 + .3), .06, .06, G4) for q in range(-5, 5)] + [(.03, .2, .03, 1.9, .015, .015, (255, 252, 246))])
+    waffen += lege(.62, 0, [(0, .1, 0, 1.6, .06, .05, GD)] + [(0, 1.8, .3 * math.sin(q * 1.2566), 1.8 + .3 * math.cos(q * 1.2566), .12, .015, G4) for q in range(5)])
+    bau('wi_waffen', waffen)
+    bau('wi_hose', L + [ei((.75, .5, .1), (.1, .06, .16), (126, 190, 110), 6), ei((-.5, 1.1, .5), (.14, .05, .09), (126, 190, 110), 6)])
+
+
 if __name__ == '__main__':
     os.makedirs(ZIEL, exist_ok=True)
     helden()
     knochlinge(); meister()
     for t in ('barrel_large', 'crates_stacked', 'pillar_decorated', 'banner_patternA_blue', 'wall_gated', 'bottle_A_brown'): g = bauteil(t)
     for t in ('chest', 'chest_gold'): truhe(t)
-    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); ruestkammer(); sturm()
+    g.bild().save(f'{ZIEL}/burg.png'); natur(); burg(); levelteile(); wesen(); schleime(); baelle(); bruch(); geraete(); fahrt(); schnee(); licht(); rollen(); schlacht(); fussball(); wuermchen(); drehscheibe(); klassiker(); kueche(); strand(); tiefe(); turm(); kanonen(); einsiedler(); glut(); drache(); koenig(); portal(); wilde(); jux(); wueste(); basar(); grosse(); turnier(); klapper(); garten(); orgel(); hof(); schanze(); yeti(); ritt(); wald(); riesen(); bande(); pfahl(); zauberkugel(); dorf(); bodenbilder(); weltzeichen(); buchseite(); staub(); zeichen(); symbole(); edelsteine(); pyramide(); rassel(); sumpf(); nebel(); haus(); quaken(); grossmaul(); hoehle(); pilzgarten(); grube(); pst(); granit(); wolken(); donner(); hagel(); vogelzug(); winde(); ruestkammer(); sturm()

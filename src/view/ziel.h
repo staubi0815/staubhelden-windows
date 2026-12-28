@@ -33,6 +33,9 @@ static const ZielWorte ZIELWORTE[ZIELARTEN] = {  // in der Reihenfolge von ZS in
     {'S', "Zu hart! Lass dich aufs Dach werfen!", "Rums aufs Dach!"},
     {'A', "Zu hart! Hau die Schlösser ab!", "Klack!"},
     {'A', "Zu hart! Pack den Anker und zieh!", "Ratsch!"},
+    {'Y', "Zu hart! Halt ihm einen Windsack hin!", "Eingetütet!"},
+    {'Y', "Zu hart! Ein Kissen in den Mund!", "Hatschi!"},
+    {'Y', "Zu hart! Haltet das Band fest!", "Aufgedreht!"},
 };
 static float zielGross = 0;  // wer lange nicht weiterkommt, bekommt größere Ringe und einen Pfeil
 static bool zielZeigt(const Welt& w) { return (w.hatZiel() || w.eigenerBoss()) && bossDa(w) && !w.wahlZeit && !w.gewonnen && !w.verloren; }
@@ -113,6 +116,7 @@ static void zielBoden(const Welt& w) {
     if (w.aufgabe() == ZS::Pilz)
         for (auto& o : w.zielOrte())
             if (const V2 b = w.ge[size_t(w.boss.vorn())].pos, e = norm(b - o.ort); laenge(b - o.ort) > 5) zielWinkel(o.ort, o.ort + e * std::min(4.2f, laenge(b - o.ort) - 2.4f), t);
+    if (w.boss.art == BA::DreiWinde) return;  // siehe wiBoden
     for (int k = 0; k < (zielZwei(w) ? 2 : 1); k++) {
         const auto& g = w.ge[size_t(zielZwei(w) ? w.boss.teil[size_t(k)] : w.boss.vorn())];
         if (w.panzerDa()) sigPanzerBoden(g.pos, g.dick + .75f);
@@ -203,7 +207,9 @@ static bool zielEreignis(const Welt& w, const Ereignis& e) {
             wackel = 1;
             plus(FA::Funke, o, 1.5f, 9, 22, WHITE);
             for (int k = 0; k < 3; k++) plus(FA::Ring, o, .07f, 4.f + 2.4f * float(k), 26 + 8 * float(k), SIG_GRUEN);
-            for (int k = 0; k < 2; k++) ringsum(FA::Staub, o, .3f, 16, 1.7f, 46, {232, 216, 200, 255}, .13f + .05f * float(k), .03f);
+            if (w.boss.art == BA::DreiWinde) ringsum(FA::Staub, o, .3f, 14, .8f, 30, WHITE, .2f, .02f);  // klein: Eine dicke Wolke würde sie verdecken
+            else
+                for (int k = 0; k < 2; k++) ringsum(FA::Staub, o, .3f, 16, 1.7f, 46, {232, 216, 200, 255}, .13f + .05f * float(k), .03f);
             ringsum(FA::Stern, o, 2.2f, 16, .7f, 56, WHITE, .12f, .12f);
             return true;
         case EA::BossRappelt:

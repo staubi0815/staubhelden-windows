@@ -492,7 +492,9 @@ static Eingabe spieler(const Welt& w, int i, float k) {
         }
         return e;
     }
-    if (w.meisterComputer(i, k, e) || w.dracheComputer(i, k, e)) return e;
+    const bool wirft = w.wiTraegt(i) >= 0 && w.wiAn() == WI_PUSTA && w.boss.t < w.boss.ansage - 30;
+    const bool weg = !wirft && w.wiAn() > 0 && w.wiHaelt(i) < 0 && gefahrBei(w, i, k, p.pos, .2f);  // bei den Winden erst aus dem Roten, dann ans Band oder werfen
+    if ((!weg && w.wiComputer(i, k, e)) || w.meisterComputer(i, k, e) || w.dracheComputer(i, k, e)) return e;
     if (p.z != SZ::Blase && p.z != SZ::Schild && (zumLoch(w, i, k, e) || ausweichen(w, i, k, e))) return e;
     if (w.juComputer(i, k, e) || w.klComputer(i, k, e) || w.koenigComputer(i, k, e)) return e;
     if (w.sturmComputer(i, k, e)) return e;

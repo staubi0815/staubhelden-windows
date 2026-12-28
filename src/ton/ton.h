@@ -168,6 +168,7 @@ enum class M {
     Donner,
     Hagel,
     Vogelzug,
+    Auge,
     Still,
     Orchester,
     Jux,

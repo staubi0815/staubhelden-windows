@@ -18,7 +18,7 @@ static float sdGross(const Welt& w, const Gegner& g) {  // Durchmesser der Blase
         default: return 3.2f + 1.7f * g.dick;
     }
 }
-static bool sdZwei(BA a) { return a == BA::Schleimkoenig || a == BA::Wichtelturm || a == BA::Kanonengolems; }  // alle Körper bekommen einen
+static bool sdZwei(BA a) { return a == BA::Schleimkoenig || a == BA::Wichtelturm || a == BA::Kanonengolems || a == BA::DreiWinde; }  // alle Körper bekommen einen
 static void sdBlase(V2 o, float y, float gr, float da, float T) {
     const float puls = (1 + .025f * sinf(T * .13f)) * (.6f + .4f * da) * (1 + .1f * sdBlitz);
     steht({o.x, y, o.z}, gr * puls, 0, zuv(5), mitA(SDGOLD, .95f * da));

@@ -484,6 +484,14 @@ void takt(const Welt& w) {
             case EA::VzBoe: alle(.2f, .1f, 24); break;
             case EA::VzDraFasst: case EA::PdFasst: nur(e.wert, .1f, .3f, 10); break;
             case EA::VzSchleife: alle(.3f, .3f, 14); break;
+            case EA::WiFaengt: nur(e.wert, .5f, .4f, 16); break;
+            case EA::WiHatschi: nur(e.wert, .2f, .4f, 14); break;
+            case EA::WiBand: nur(e.wert, .1f, .3f, 10); break;
+            case EA::WiRutscht: nur(e.wert, .3f, .05f, 12); break;
+            case EA::WiAuf: alle(.3f, .3f, 14); break;
+            case EA::WiPustet: alle(.3f, .15f, 20); break;
+            case EA::WiKnufft: nur(e.wert, .05f, .15f, 5); break;
+            case EA::WiSaust: rings(e.pos, 6.f, .25f, .1f, 10); break;
             case EA::VzDraFegt: alle(.35f, .1f, 14); break;
             case EA::HagelZurueck: nur(e.wert, .3f, .3f, 9); break;
             case EA::TurmRiss: rings(e.pos, 16.f, .25f, .15f, 9); break;

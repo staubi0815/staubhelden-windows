@@ -78,7 +78,7 @@ void Welt::taschenTasten(int i, const Eingabe& e, const Eingabe& v) {
         p.stickTakte = 0;
     }
     if (los && e.item && p.item == int(It::Stinkbombe) && p.tasche[p.item] && p.traegtItem(p.item) && taschenGehen(i) && p.itemPause <= 0 && p.z == SZ::Frei && p.last < 0 &&
-        klTraegt(i) < 0 && (!ruhig() || bossKampf())) {  // ZR halten: Zielring wie bei allem, was man wirft. Loslassen wirft
+        klTraegt(i) < 0 && wiTraegt(i) < 0 && (!ruhig() || bossKampf())) {  // ZR halten: Zielring wie bei allem, was man wirft. Loslassen wirft
         p.itemZielt = true, p.zielt = 1, p.ladung = 0;
         return;
     }
