@@ -180,6 +180,8 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::BtKlingt:
             if (e.nach.z > .5f) ja('A', "Sie hat es gehört! Lauf weg!");
             break;
+        case EA::LfNimmt: ja('S', "Eine Glühmuschel! Bring sie zur Lampe"); break;
+        case EA::LfFutter: ja('S', "Die Lampe leuchtet wieder heller!"); break;
         case EA::BtDumpf: nein('A', "Die ist verbogen. Nimm eine andere!"); break;
         case EA::BtTrifft:
             if (e.nach.x > .5f) nein('S', "Nach dem Läuten schneller weg!");

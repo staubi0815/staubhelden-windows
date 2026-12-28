@@ -47,7 +47,7 @@ void Welt::btKlingt(int k, int held) {
     q.ton = 26;
     const V2 o = btGlocke(k);
     if (q.verbogen > 0) return melde(EA::BtDumpf, o, float(held), El::Kein, {float(k), 0});
-    if (btSteckt() || boss.z == BZ::Befreit || boss.z == BZ::Wandel || boss.z == BZ::Auftritt) return melde(EA::BtKlingt, o, float(held), El::Kein, {float(k), 0});
+    if (btSteckt() || boss.z == BZ::Befreit) return melde(EA::BtKlingt, o, float(held), El::Kein, {float(k), 0});
     z.klang = k, z.klangT = BT_KLANG, z.ruft = held;
     melde(EA::BtKlingt, o, float(held), El::Kein, {float(k), 1});
 }
@@ -67,9 +67,9 @@ void Welt::btTakt() {  // läuft immer mit
         if (q.wer < 0 || !ge[size_t(q.wer)].lebt || ge[size_t(q.wer)].art != Art::Haufen || laenge(ge[size_t(q.wer)].pos - o) > .3f)
             if (q.wer = erzeuge(Art::Haufen, o); q.wer >= 0) ge[size_t(q.wer)].pos = o, ge[size_t(q.wer)].dick = .1f, ge[size_t(q.wer)].z = GZ::Laeuft;
     }
-    if (z.klangT > 0 && !--z.klangT) z.klang = z.ruft = -1;
+    const bool wartet = b.z == BZ::Wandel || b.z == BZ::Auftritt;  // läutet es solange, merkt sie es sich und fährt danach los
+    if (!wartet && z.klangT > 0 && !--z.klangT) z.klang = z.ruft = -1;
     if (b.z != BZ::Angriff) z.faehrt = false, z.zielK = -1;
-    if (b.z == BZ::Wandel) z.klang = z.ruft = -1, z.klangT = 0;
     if (b.z == BZ::Befreit) return void(z.steckt = -1);
     if (z.steckt >= 0) {
         if (b.z == BZ::Wanken) {

@@ -2527,6 +2527,8 @@ struct Spieler {
     bool gewaehlt = false;
     // Eigene Punkte und wofür es sie gab, nur für Auszeichnungen
     int haute = 0;  // so viel Schaden hat er in diesem Level ausgeteilt
+    int koTakt = 0; // letzter einfacher Schlag auf einen liegenden Boss
+    int knapp = 0;  // so oft hintereinander schlug er knapp vor einem Gegner ins Leere
     int punkte = 0, besiegt = 0, geblockt = 0, befreit = 0, geheilt = 0, kombis = 0, fallen = 0, verloren = 0, pfahl = 0;
     SZ z = SZ::Frei;
     bool laeuft = false;
@@ -4746,7 +4748,8 @@ private:
     void dorfTakt();
     void melde(EA a, V2 p, float w = 0, El el = El::Kein, V2 nach = {}) { ereignisse.push_back({a, p, w, el, nach}); }
     void spieler(int i, const Eingabe& e);
-    void angriffStarten(int i, V2 weg);
+    void angriffStarten(int i, V2 weg), knappDaneben(int i, bool traf, float weit);
+    float ruhigerSchlag(int i, int schaden);
     void koerperTrennen();
     void gegner(int i);
     void schadeGegner(int g, int schaden, V2 richtung, float stoss, int vonSpieler, Ha art, El el = El::Kein);

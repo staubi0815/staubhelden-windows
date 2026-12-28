@@ -2,6 +2,7 @@
 #include "sim.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 namespace sim {
 static int mal(float a) { return std::max(1, int(std::lround(a))); }
 constexpr int SERIE_ZEIT = 80, SERIE_VOLL = 5, MUERBE = 180, SCHILD_RUHE = 90;
@@ -269,6 +270,7 @@ void Welt::schadeGegner(int i, int schaden, V2 richtung, float stoss, int von, H
     if (ganz) dracheTreffer(i, f), koenigTreffer(i, f), ruedigerTreffer(i, f), kzTreffer(i, schaden, f), gmTreffer(f), btTreffer(f), grTreffer(f), eigenKling(i, held, art, richtung);
     if (ganz && boss.art == BA::Brummelyeti) f *= 1 - .45f * yeti.masse;  // der Schnee polstert
     if (ganz && boss.z == BZ::Wanken && boss.lohn) f *= 1.4f;             // Lohn fürs Mitdenken
+    if (ganz && boss.z == BZ::Wanken && held >= 0 && art <= Ha::Zauber) f *= ruhigerSchlag(held, schaden);
     if (ganz ? boss.puste && !boss.lohn : g.puste && g.z == GZ::Pause && !riesig(g.art)) f *= ganz && boss.z == BZ::Wanken ? 1.25f : 1.5f;  // außer Atem nach der großen Attacke
     if (taumel && held >= 0 && sp[held].mut > 0) f *= sp[held].mutMal;
     ksGross = false;
@@ -576,6 +578,26 @@ void Welt::anvisieren(int i, const Eingabe& e, bool neuF, bool neuN) {
 }
 
 // ---------- Angriffe ----------
+// Auf Leicht und Mittel: Liegt der Boss am Boden, zählt ein einfacher Schlag nach einer Pause mehr. So kommen auch Kinder voran, die langsam drücken,
+// und schnelles Drücken bringt nie weniger. Aufgeladene Schläge brauchen das nicht
+float Welt::ruhigerSchlag(int i, int schaden) {
+    auto& p = sp[i];
+    const auto& h = w.held[int(p.held)];
+    if (p.computer || stufe > Stufe::Mittel || schaden > int(float(h.schaden) * 1.5f) + 1) return 1;
+    const float pause = float(takt - std::exchange(p.koTakt, takt)) / (1.3f * float(h.takt));
+    return std::clamp(pause, 1.f, stufe == Stufe::Leicht ? 2.5f : 1.8f);
+}
+// Wer dreimal hintereinander knapp vor einem Gegner ins Leere haut, soll es erfahren. Steht einer in Reichweite, lag es an etwas anderem
+void Welt::knappDaneben(int i, bool traf, float weit) {
+    auto& p = sp[i];
+    float nah = 1e9f;
+    for (auto& g : ge)
+        if (g.lebt && g.z != GZ::Entsteht && g.z != GZ::Schlaeft && g.art != Art::Haufen && g.art != Art::Teil) nah = std::min(nah, abstand(g, p.pos));
+    if (traf || nah < weit || kampf < 0) return void(p.knapp = 0);
+    if (nah > weit + 1.8f || ++p.knapp < 3) return;
+    p.knapp = 0;
+    melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 1});
+}
 // Ausrichtung schon beim Ausholen: anvisierter Gegner, sonst gedrückte Richtung, sonst der nächste Gegner rundum.
 void Welt::angriffStarten(int i, V2 weg) {
     auto& p = sp[i];
@@ -1361,6 +1383,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
             drehen = false;
             if (neuA) p.merken = MERKT;
             if (e.angriff && p.t > wirk && !p.voll) lade();
+            const int vorher = p.haute;
             if (p.t == wirk && !p.voll) dritterSchlag(i);
             if (p.t == wirk && p.voll)
                 ksVoll = true, meisterschlag(i), kraftschlag(i), ksVoll = false;
@@ -1389,6 +1412,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
                          h.schaden, i, 0, elementVon(p));
                 melde(m ? EA::Zauber : EA::Schuss, p.pos, 0, elementVon(p));
             }
+            if (p.t == wirk && !p.computer && (ritter || p.held == Held::Schnitzer)) knappDaneben(i, p.haute > vorher, (ritter ? a.reichweite : h.reichweite) * (1 + ksWert(i, KS::Weit)) + .35f);
             if (p.z != SZ::Angriff) break;  // der Kegler ist schon losgerollt
             if (p.t >= (ritter && !p.voll ? a.folge : ende) && p.merken > 0 && (p.held != Held::Klapper || armeFrei(i))) {
                 p.voll = false;

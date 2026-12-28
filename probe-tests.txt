@@ -1,0 +1,5 @@
+test_gleich neu
+test_figuren
+test_sim
+test_koenig
+test_tasten
