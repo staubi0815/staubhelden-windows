@@ -1,8 +1,7 @@
 // Welt 5, Muschelbucht: Sand und Meer, Flutwelle, Krabbe, Buddler, Plankenhüpfen und Floßfahrt.
 // Regeln in src/sim/strand.cpp, planken.cpp und floss.cpp. Nur für view.cpp. Der Boden selbst: F_STRAND in view.cpp
-static float flWimpel = 0, plDeckHoch[4] = {}, plRollt = 0;
+static float flWimpel = 0, plDeckHoch[4] = {};
 static const Color SCHAUM{240, 252, 255, 255}, SANDSTAUB{244, 220, 164, 255}, NASS{150, 224, 240, 255};
-constexpr float RANDPL = .24f;
 static void krabbeLage(V2 p, float y, float dreh, float gr, float auf, float vor, Toenung t = {WHITE, 0}, float quer = 0, float kipp = 0) {  // auf: Scheren gehoben, vor: nach vorn gestreckt
     stelle(T_KRABBE, p, y, dreh, gr, kipp, t.c, t.s).form[3] = quer;
     const V2 e{sinf(dreh), cosf(dreh)}, q{e.z, -e.x};
@@ -265,22 +264,24 @@ static void strandBild(const Welt& w) {
             const auto& q = s.p[k];
             const V2 o = null + q.o;
             if (!imBlick(o, 32)) continue;
-            const float wippt = .025f * sinf(T * .05f + float(k) * 1.7f), taucht = q.weg ? .6f * std::min(1.f, (1 - q.last) * 4) * std::min(1.f, q.last * 6) : 0;
-            if (q.fass) {
-                auto& l = stelle(T_TREIBFASS, o, -.67f + wippt, 0, 1);
-                l.form[0] = l.form[1] = .95f, l.form[2] = q.halb.z * 2, l.form[3] = 0, l.kipp = 0;
-                l.form[3] = float(q.reihe % 4 == 1 ? 1 : -1) * plRollt;
-                continue;
+            const float wippt = q.treibt ? .025f * sinf(T * .05f + float(k) * 1.7f) : 0, taucht = q.weg ? .6f * std::min(1.f, (1 - q.last) * 4) * std::min(1.f, q.last * 6) : 0;
+            const float knarrt = q.last > .6f && !q.weg ? .05f * sinf(T * .9f) : 0, y = .2f - .19f * (q.weg ? 1 : q.last) - taucht + wippt;
+            for (float teil : {-.5f, .5f}) {  // aus zwei Stücken, sonst werden die Bretter zu breit
+                auto& l = stelle(T_PLANKE, o + V2{teil * q.halb.x, 0}, y, 0, 1, knarrt, {255, 120, 90, 255}, q.last > .6f && !q.weg ? .25f + .2f * sinf(T * .4f) : 0);
+                l.form[0] = q.halb.x * 1.02f, l.form[2] = q.halb.z * 2, l.form[3] = q.treibt ? .02f * sinf(T * .04f + float(k)) : 0;
             }
-            const float knarrt = q.last > .6f && !q.weg ? .05f * sinf(T * .9f) : 0;
-            auto& l = stelle(T_PLANKE, o, .2f - .19f * (q.weg ? 1 : q.last) - taucht + wippt, 0, 1, knarrt, {255, 120, 90, 255}, q.last > .6f && !q.weg ? .25f + .2f * sinf(T * .4f) : 0);
-            l.form[0] = q.halb.x * 2, l.form[2] = q.halb.z * 2, l.form[3] = .05f * sinf(T * .04f + float(k)) - .04f * q.kippt;
+            if (!q.treibt && !q.sinkt)  // Diese stehen fest: ein Pfosten an jeder Ecke
+                for (float u : {-1.f, 1.f})
+                    for (float v : {-1.f, 1.f}) stelle(T_ST_PFOSTEN, o + V2{u * (q.halb.x - .02f), v * (q.halb.z - .02f)}, 0, 0, 1);
             if (q.muschel == 1 && !q.weg) stelle(T_GLUEH_MUSCHEL, o, .28f - .19f * q.last + .07f * sinf(T * .09f + float(k)), T * .025f + float(k), 1.05f, 0, {255, 250, 200, 255}, .15f + .15f * sinf(T * .1f));
         }
-        if (const float u = w.plFischWeg(); u >= 0 && w.plLaeuft()) {
-            const auto& q = s.p[size_t(s.fischP)];
-            stelle(T_FLUGFISCH, null + q.o + V2{0, float(s.seite) * 3.4f * (u * 2 - 1)}, -.5f + 1.45f * sinf(PI * u), s.seite > 0 ? 0 : PI, 1.5f, -.9f * cosf(PI * u)).form[3] = .25f * sinf(T * 1.1f);
-        }
+        for (int n = 0; n <= w.plan.kampf[size_t(platz)].teile(); n++)  // Holz am Ufer: bis hierher kann man gehen
+            for (float x : {float(n) * PL_RUNDE + .42f, float(n) * PL_RUNDE + PL_UFER - .42f})
+                for (int k = 0; k < 4; k++)
+                    if (const V2 o = null + V2{x, (float(k) - 1.5f) * 3.6f}; ((x < float(n) * PL_RUNDE + 1) ? n > 0 : n < w.plan.kampf[size_t(platz)].teile()) && imBlick(o, 32)) {
+                        auto& l = stelle(T_PLANKE, o, .1f, 0, 1);
+                        l.form[0] = .84f, l.form[2] = 3.55f, l.form[3] = 0;
+                    }
     }
     if (const int platz = flPlatz(w); platz >= 0) {
         const auto& f = w.plan.kampf[size_t(platz)].f;
@@ -300,6 +301,7 @@ static void strandBild(const Welt& w) {
                     const float u = std::min(1.f, float(c.t) / 40), aussen = c.o.z > 0 ? 1.f : -1.f;
                     const V2 p = o + c.o + V2{0, c.z == 1 ? aussen * .9f * (1 - u) : c.z == 3 ? aussen * 3.f * u : 0};
                     const float h = c.z == 1 ? -.6f + (y + .75f) * u : c.z == 3 ? y + .1f + 2.4f * u - 4 * u * u : y + .12f;
+                    if (c.z == 3 && c.klaut) stelle(T_BOJENGLOCKE, p, h + .75f, u * 5, 1.1f, 0, GOLDGELB, .2f);
                     krabbeLage(p, h, aussen > 0 ? PI : 0, .82f, c.z == 3 ? 1.f : .35f + .35f * sinf(T * .12f), 0, {WHITE, 0}, c.z == 3 ? u * 7 : .06f * sinf(T * .2f));
                 }
         }
@@ -336,13 +338,25 @@ static void strandBoden(const Welt& w) {
                     const Color c = mitA({255, 255, 255, 255}, .75f * std::min(1.f, wie * 4) * std::min(1.f, (f.b.z - z) * .8f));
                     for (float q : {-1.f, 1.f}) viereck({x, z + .5f}, {x, z + .22f}, {x + q * .5f, z - .24f}, {x + q * .5f, z + .04f}, .05f, c);
                 }
-    if (const int platz = plPlatz(w); platz >= 0 && w.plLaeuft() && w.planken.fisch > 0 && w.plFischWeg() < 0) {
+    if (w.plLaeuft()) {  // heller Rand um jede Planke. Fliegt einer darüber, leuchtet sie, und ein Ring zeigt, wo er gleich landet
         const auto& s = w.planken;
-        const V2 o = w.plOrt(s.p[size_t(s.fischP)].o);
-        const float u = float(s.fisch % 24) / 24;
-        for (float q : {-1.f, 1.f})
-            kreis(o + V2{0, q * 3.f}, .05f, .3f + .8f * u, mitA(SCHAUM, 1 - u), .1f, .2f);
-        kreis(o, .27f, .85f, {255, 90, 80, (unsigned char)(120 + 80 * sinf(T * .4f))}, .12f, .25f);
+        auto rahmen = [&](V2 a, V2 b, float y, float d, Color c) {
+            viereck({a.x, a.z}, {b.x, a.z}, {b.x, a.z + d}, {a.x, a.z + d}, y, c), viereck({a.x, b.z - d}, {b.x, b.z - d}, {b.x, b.z}, {a.x, b.z}, y, c);
+            viereck({a.x, a.z}, {a.x + d, a.z}, {a.x + d, b.z}, {a.x, b.z}, y, c), viereck({b.x - d, a.z}, {b.x, a.z}, {b.x, b.z}, {b.x - d, b.z}, y, c);
+        };
+        std::array<int, 4> unter{-1, -1, -1, -1};
+        for (int i = 0; i < 4; i++)
+            if (w.sp[size_t(i)].aktiv && w.sp[size_t(i)].z == SZ::Luft && !s.faellt[size_t(i)]) unter[size_t(i)] = w.plAuf(w.plO(i), .35f);
+        for (size_t k = 0; k < s.p.size(); k++) {
+            const auto& q = s.p[k];
+            if (q.weg || !imBlick(w.plOrt(q.o), 32)) continue;
+            const bool hell = std::find(unter.begin(), unter.end(), int(k)) != unter.end();
+            const Color c = q.last > .6f ? Color{255, 90, 80, 255} : hell ? GOLDGELB : Color{255, 250, 232, 255};
+            rahmen(w.plOrt(q.o - q.halb), w.plOrt(q.o + q.halb), .245f - .19f * q.last, hell ? .2f : .12f, c);
+        }
+        for (int i = 0; i < 4; i++)
+            if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.z == SZ::Luft && !s.faellt[size_t(i)])
+                kreis(p.pos, unter[size_t(i)] >= 0 ? .28f : .06f, .55f, SPF[i], .12f, .3f);
     }
     if (const int platz = flPlatz(w); platz >= 0 && w.flLaeuft()) {
         const auto& s = w.floss;
@@ -356,22 +370,27 @@ static void strandBoden(const Welt& w) {
                 }
             kreis(q, .035f, .55f, {30, 84, 130, 200}, .3f, .8f);
         }
-        if (!s.fertig && !s.sinkt && w.wellenPause <= 0 && fabsf(s.neigt) > .15f)  // dorthin treibt es
-            for (int k = 0; k < 3; k++) {
-                const float d = s.neigt > 0 ? 1.f : -1.f, z = d * (FL_HZ + .7f + .75f * float(k));
-                const V2 m = w.flOrt(s.o) + V2{0, z};
-                const Color c = mitA(GOLDGELB, std::min(1.f, fabsf(s.neigt) * 1.3f) * (.45f + .55f * (int(T / 7) % 3 == k)));
-                for (float q : {-1.f, 1.f}) viereck(m + V2{0, d * .5f}, m + V2{0, d * .12f}, m + V2{q * .9f, -d * .4f}, m + V2{q * .9f, 0}, .06f, c);
+        if (!s.fertig && !s.sinkt && w.wellenPause <= 0) {  // dort fährt es gleich entlang. Rot: So rumst es
+            float rot = 99;
+            for (float t = .1f; t < 2.6f; t += .1f)
+                if (w.flFels(w.flWeg(t))) { rot = t; break; }
+            const float lauf = fmodf(T / 24, 1.f);
+            for (int k = 0; k < 6; k++) {
+                const float t = .32f * (float(k) + lauf) + .1f;
+                const V2 m = w.flWeg(t), v = norm(w.flWeg(t + .1f) - m), q{-v.z, v.x}, o = w.flOrt(m) + V2{FL_HX + .7f, 0};
+                const float da = std::min(1.f, (float(k) + lauf) * 1.5f) * std::min(1.f, (6 - float(k) - lauf) * .8f);
+                const Color c = mitA(rot < 50 ? Color{255, 84, 74, 255} : Color{255, 255, 255, 255}, .92f * da);
+                for (float u : {-1.f, 1.f}) viereck(o + v * .55f, o + v * .12f, o + q * (u * .95f) - v * .45f, o + q * (u * .95f) - v * .02f, .07f, c);
             }
+        }
     }
 }
 static void strandTakt(const Welt& w) {
     if (!w.plan.strand) return;
-    plRollt = fmodf(plRollt + .05f, 2 * PI);
     for (int i = 0; i < 4; i++) {
         float will = 0;
         if (w.plLaeuft() && w.sp[size_t(i)].aktiv)
-            if (const int k = w.plAuf(w.plO(i), RANDPL); k >= 0) will = w.planken.p[size_t(k)].fass ? .28f : .2f - .19f * w.planken.p[size_t(k)].last;
+            if (const int k = w.plAuf(w.plO(i), .1f); k >= 0) will = .2f - .19f * w.planken.p[size_t(k)].last;
         plDeckHoch[i] += (will - plDeckHoch[i]) * .3f;
     }
     if (w.flutDa() && w.takt % 3 == 0) {
@@ -382,7 +401,8 @@ static void strandTakt(const Welt& w) {
     }
     if (w.flLaeuft() && !w.floss.sinkt) {
         const auto& s = w.floss;
-        if (w.takt % 5 == 0) plus(FA::Staub, w.flOrt(s.o) + V2{-3.8f, (zf() - .5f) * 4}, .1f, .5f + .4f * zf(), 34, mitA(SCHAUM, .8f), {-.02f, .005f, 0}, zf() * 360);
+        if (w.takt % 3 == 0 && !s.fertig)  // Kielwasser von beiden Ecken: So sieht man, woher es kommt
+            for (float u : {-1.f, 1.f}) plus(FA::Staub, w.flOrt(s.o) + V2{-3.6f, u * 2.1f}, .06f, .55f + .3f * zf(), 70, mitA(SCHAUM, .85f), {0, 0, u * .008f}, zf() * 360);
         if (s.fertig && s.fertig < 150 && w.takt % 2 == 0) plus(FA::Staub, w.flOrt(s.o) + V2{-4 + zf(), (zf() - .5f) * 9}, s.hoch + .4f, .7f + .6f * zf(), 30, SCHAUM, {.03f, .06f, 0}, zf() * 360);
     }
     for (auto& g : w.ge)
@@ -393,7 +413,7 @@ static void strandKamera(const Welt& w, V2& ziel, float& weit) {
         float l = 1e9f, r = -1e9f;
         for (int i = 0; i < 4; i++)
             if (w.sp[size_t(i)].aktiv) l = std::min(l, w.sp[size_t(i)].pos.x), r = std::max(r, w.sp[size_t(i)].pos.x);
-        ziel = {(l + r) * .5f + 3.2f, w.feldMitte().z + .2f}, weit = 35 + std::max(0.f, r - l - 10) * .75f;
+        ziel = {(l + r) * .5f + 3.2f, w.feldMitte().z + .2f}, weit = 31 + std::max(0.f, r - l - 8) * .8f;
     }
     if (w.spiel.art == SA::Floss) {
         const auto& s = w.floss;
@@ -426,9 +446,9 @@ static bool strandZeile(const Welt& w) {
         viewText(s.fertig                       ? "Alle drüben!"
                  : w.wellenPause > 0            ? "Plankenhüpfen"
                  : da && da < alle              ? TextFormat("%d von %d sind drüben. Wartet auf die anderen!", da, alle)
-                 : w.spiel.runde == 1           ? viele ? "Springt mit B von Planke zu Planke!" : "Spring mit B von Planke zu Planke!"
-                 : w.spiel.runde == 2           ? "Blubbert es? Dann springt gleich ein Fisch!"
-                                                : "Vorsicht, die Fässer rollen!",
+                 : w.spiel.runde == 1           ? viele ? "An der Kante bleibt ihr stehen. Mit B hinüber!" : "An der Kante bleibst du stehen. Mit B hinüber!"
+                 : w.spiel.runde == 2           ? viele ? "Diese Planken treiben: Wartet, bis eine vor euch liegt!" : "Diese Planken treiben: Warte, bis eine vor dir liegt!"
+                                                : viele ? "Diese Planken sinken: Bleibt nicht lange stehen!" : "Diese Planken sinken: Bleib nicht lange stehen!",
                  640, 8, 30, WHITE, 1);
         return true;
     }
@@ -439,9 +459,9 @@ static bool strandZeile(const Welt& w) {
              : s.fertig                   ? "Festhalten! Juhuuu!"
              : w.wellenPause > 0          ? "Floßfahrt"
              : s.sinkt                    ? "Zu viele Rumser! Noch einmal"
-             : krabbe                     ? viele ? "Eine Krabbe macht das Floß schief: Haut sie mit A hinunter!" : "Eine Krabbe macht das Floß schief: Hau sie mit A hinunter!"
-             : viele                      ? "Stellt euch auf eine Seite, dorthin treibt das Floß!"
-                                          : "Stell dich auf eine Seite, dorthin treibt das Floß!",
+             : krabbe                     ? viele ? "Die Krabbe will eine Glocke klauen: Haut sie mit A hinunter!" : "Die Krabbe will eine Glocke klauen: Hau sie mit A hinunter!"
+             : viele                      ? "Stick hoch oder runter: Alle zusammen lenken das Floß!"
+                                          : "Stick hoch oder runter: So lenkst du das Floß!",
              640, 8, 30, WHITE, 1);
     return true;
 }
@@ -486,12 +506,6 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
         case EA::PlAuf:
             ringsum(FA::Staub, o, .1f, 7, .5f, 24, SCHAUM, .05f, .03f);
             return true;
-        case EA::PlFisch:
-            platsch(.7f);
-            return true;
-        case EA::PlFischTrifft:
-            wackel = std::max(wackel, .2f), sagtEinmal("Hoppla!", o, WHITE), ringsum(FA::Stern, o, 1.f, 5, .35f, 24, WHITE, .06f, .05f);
-            return true;
         case EA::PlRunde:
         case EA::FlRunde:
             melden(int(e.wert) < w.teile() ? "Geschafft! Jetzt wird es wilder" : "Letzte Strecke!", GOLDGELB, 100);
@@ -520,6 +534,9 @@ static bool strandEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::FlKrabbeWeg:
             platsch(.6f), sagtEinmal("Und tschüss!", o, WHITE);
+            return true;
+        case EA::FlKrabbeKlaut:
+            platsch(.6f), sagtEinmal(e.wert > 0 ? "Glocke geklaut!" : "Nichts da? Tschüss!", o, {255, 150, 120, 255});
             return true;
         case EA::FlSinkt:
             melden("Oje, zu viele Rumser!", {255, 150, 120, 255}, 100), platsch(2);

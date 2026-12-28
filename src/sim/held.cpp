@@ -1242,6 +1242,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         return;
     }
     p.rettet = -1;
+    if (neuY && p.z == SZ::Frei && leuchterZug(i)) neuY = e.sprung = false, p.yMerken = 0;
     if (tauHeld(i, e, neuA) || drTuchHeld(i, e) || koenigHeld(i, e)) return;
     if (brueckeHeld(i, e)) return;
     if (krakeHeld(i, e)) return;  // treibt eine Blase heran, zieht er weiter. Neu drücken befreit
