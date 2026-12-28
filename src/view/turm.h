@@ -67,7 +67,7 @@ static void lfBild(const Welt& w) {
     if (hell)
         for (float r : {9.f, 13.f, 17.f}) leuchte(m + d * r, 4.6f, .95f * glut);
     for (auto& q : s.muschel)
-        if (q.da) stelle(T_GLUEH_MUSCHEL, m + q.o, .02f + .05f * sinf(T * .1f), 1, 1.25f * std::min(1.f, float(q.t) / 14), 0, {255, 210, 120, 255}, .35f + .2f * sinf(T * .12f)), leuchte(m + q.o, 2.6f, .7f);
+        if (q.da) stelle(T_GLUEH_MUSCHEL, m + q.o, .02f + .05f * sinf(T * .1f), 1, 1.4f * std::min(1.f, float(q.t) / 14), 0, {255, 206, 70, 255}, .65f + .25f * sinf(T * .12f)), leuchte(m + q.o, 2.6f, .7f);
     for (int i = 0; i < 4; i++)
         if (s.traegt[size_t(i)] && w.sp[size_t(i)].aktiv) tiefeTraegt(w, i, T_GLUEH_MUSCHEL, 1.1f, 20, false);
     for (auto& q : s.schiff) {

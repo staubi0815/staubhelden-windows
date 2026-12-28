@@ -8,6 +8,7 @@
 namespace sim {
 struct Pruefer {
     static void triff(Welt& x, int i, int schaden, V2 von) { x.schadeSpieler(i, schaden, von, -1); }
+    static int liegt(Welt& x) { return x.bossStarten(BA::Schleimkoenig), x.bossZustand(BZ::Wanken, 99999), x.boss.lohn = true, x.boss.teil[0]; }
     static void haut(Welt& x, int g, int schaden, int von, Ha art) { x.schadeGegner(g, schaden, {1, 0}, 0, von, art); }
     static void friert(Welt& x, int g, int von) { x.einfrieren(g, von); }
     static bool faellt(Welt& x, int i) { return x.klapperFaellt(i); }
@@ -147,6 +148,44 @@ int main() {
             x.sp[0].z = SZ::Frei;
         }
         PRUEFE(auf == (st == Stufe::Mittel ? 3 : 1));
+    }
+    puts("Langsame Schläge auf den liegenden Boss: auf Leicht und Mittel fast so viel wert wie schnelle, sonst und für Computer nicht");
+    for (int st = 0; st < 4; st++) {
+        auto weg = [&](int pause, bool computer) {
+            Welt x = neu({0, -1, -1, -1}, Stufe(st));
+            const int g = Pruefer::liegt(x);
+            x.boss.leben = x.boss.maxLeben = 100000, x.sp[0].computer = computer;
+            for (int t = 0; t < 1200; t++) {
+                x.sp[0].pos = x.ge[size_t(g)].pos + V2{4, 0}, x.boss.z = BZ::Wanken, x.boss.t = 0, x.boss.lohn = true;
+                if (t % pause == 0) Pruefer::haut(x, g, 3, 0, Ha::Nah);
+                ruhig(x, 1);
+            }
+            return 100000 - x.boss.leben;
+        };
+        const int schnell = weg(24, false), langsam = weg(60, false), pc = weg(60, true);
+        printf("  Stufe %d: schnell %d, langsam %d, Computer langsam %d\n", st, schnell, langsam, pc);
+        PRUEFE(schnell >= langsam);
+        PRUEFE(st < 2 ? langsam * 10 > schnell * 6 && langsam > pc : langsam == pc);
+    }
+    puts("Wer dreimal knapp vor einem Gegner ins Leere haut, hört „Noch näher heran!“, wer trifft oder weit weg steht, nicht");
+    for (const float weit : {3.6f, 1.6f, 9.f}) {
+        Welt x = neu({0, -1, -1, -1});
+        const auto plan = LevelPlan::lade(lies("data/level-2-2.json"), "level-2-2.json");
+        x.starteLevel(w, plan, Stufe::Mittel, {0, -1, -1, -1}, 7);
+        x.kampf = 0, x.wellenPause = 1 << 28;
+        for (auto& g : x.ge) g.lebt = false;
+        const V2 da = x.sp[0].pos;
+        const int g = setze(x, Art::Krieger, da + V2{weit, 0});
+        x.ge[g].leben = 900;
+        int wink = 0;
+        for (int t = 0; t < 240; t++) {
+            for (int k = 0; k < MAX_GEGNER; k++)
+                if (k != g) x.ge[k].lebt = false;
+            x.ge[g].pos = da + V2{weit, 0}, x.ge[g].z = GZ::Betaeubt, x.ge[g].dauer = 999, x.ge[g].t = 0;
+            x.sp[0].pos = da, x.sp[0].blick = {1, 0};
+            wink += lauf(x, 1, [&](int, auto& e) { e[0].angriff = t % 30 < 3; })[EA::WinkNein];
+        }
+        PRUEFE(weit == 3.6f ? wink >= 1 && wink <= 3 : wink == 0);
     }
     printf("%d Prüfungen, %d Fehler\n", anzahl, fehler);
     return fehler ? 1 : 0;

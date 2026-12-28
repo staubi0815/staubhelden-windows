@@ -282,7 +282,7 @@ static bool schlachtEreignis(const Welt& w, const Ereignis& e) {
             stiebt(o, e.wert == 0 ? 6 : 8, .6f, .05f, e.wert == 0 ? .3f : 1.3f);
             if (e.wert == 1 && sbHinweis[0]++ < 4) sagt("Geduckt! Lange zielen: große Kugel", o, WHITE);
             if (e.wert == 2 && sbHinweis[1]++ < 5)
-                sagt(w.schlacht.scheibe[o.z > w.schlacht.mitte].zu ? "Noch bewacht!" : "Zu früh!", o, WHITE);
+                sagt(w.schlacht.scheibe[o.z > w.schlacht.mitte].zu ? "Noch bewacht!" : "Weggedreht! Kurz warten", o, WHITE);
             if (e.wert == 3) sagt("Geblockt!", o, {150, 210, 255, 255});
             if (e.wert == 4) sagt("Aus! Schneller zusammen!", o, {255, 190, 150, 255});
             break;

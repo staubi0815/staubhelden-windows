@@ -72,7 +72,6 @@ struct Guete {
 static const std::vector<Guete> GUETE[2] = {{{1, 4, 4}, {1, 4, 0}, {1, 2, 0}, {1, 0, 0}, {.85f, 0, 0}},  // in der Hand
                                             {{1.5f, 4, 4}, {1.5f, 2, 4}, {1.5f, 2, 0}, {1.25f, 2, 0}, {1, 2, 0}, {1, 0, 0}}};
 constexpr int MESSZEIT = 3;
-constexpr double SCHLAEFT = 45;  // Sekunden ohne Eingabe, dann spielt der Computer für ihn
 
 static Werte werte;
 static std::map<std::string, LevelPlan> alleLevel;  // nach Nummer, nur die schon gebauten
@@ -385,9 +384,9 @@ static int dorfBilder() {
                  [](Welt& w) { w.ball.paesse = 10, w.ball.wer = 0, w.ball.v = {1, -1}, w.ball.vy = 7; });
     raus += mach("d10-weit", {V2{-15, 6.5f}, {10, -4}, {-3, 6.7f}, {10.5f, 6.7f}}, {}, -1, nichts);
     for (auto* n : ALLE) s.merke(n, {true, true, true}, 1);
-    viewPlus = 3, viewSchlaeft[1] = true;
+    viewPlus = 3, viewAbgegeben[1] = true;
     raus += mach("d11-zwei-lieder", {V2{-1.4f, -2.6f}, {0, -2.4f}, {1.4f, -2.6f}, {3, 3}}, {3, 3, 3, 3}, -1, nichts);
-    viewPlus = 1, viewSchlaeft[1] = false;
+    viewPlus = 1, viewAbgegeben[1] = false;
     s.tor[0] = true;
     s.merke("W-6", {true, true, true}, 1), s.best["denkmal"] = {5421, 20270106, 0, 0};
     raus += mach("d15-denkmal", {V2{12, 7.4f}, {8, 1}, {9.4f, 4}, {6, 3}}, {}, -1, nichts);
@@ -568,26 +567,31 @@ static int kartenBilder() {
     zweimal("oc-testen", [&] { viewOptionen(o, 1.f); });
     o.zeile = O_ENGEL, o.imSpiel = true, o.hart = true;
     zweimal("ob-im-spiel", [&] { viewOptionen(o, 1.f); });
-    viewPlus = 2, viewSchlaeft[1] = true;
-    zweimal("k7-pause-minus", [&] { viewZeichne(w, {}, true), viewPause(w, false, false, true, 0, 1); });
-    viewPlus = 1, viewSchlaeft[1] = false;
+    viewPlus = 2, viewAbgegeben[1] = true;
+    zweimal("k7-pause-minus", [&] { viewZeichne(w, {}, true), viewPause(w, false, false, true, 0, 1, true, true); });
+    viewPlus = 1, viewAbgegeben[1] = false;
     zweimal("k5-frage", [&] { viewZeichne(w, {}, true), viewFrage(2); });
     return 0;
 }
-// Zum Prüfen am PC: STAUB_TASTEN="A.A*" drückt Tasten von selbst. A B X Y P(lus), u d l r, . wartet, [ ] hält L und R, * macht ein Bild (tast-1.png …)
+// Zum Prüfen am PC: STAUB_TASTEN="A.A*" drückt Tasten von selbst. A B X Y P(lus), u d l r, . wartet, [ ] hält L und R, Z ist ZL, 2 und 1 wechseln den Controller, * macht ein Bild (tast-1.png …)
 static bool tastenBild = false;
 static constexpr const char* KREUZ = "urdl";
-static void tastenSpur(Knoepfe& q, bool& ende) {
+static void tastenSpur(std::array<Knoepfe, 4>& alle, bool& ende) {
     static const char* s = getenv("STAUB_TASTEN");
     static int t = 0;
     static bool haelt = false;
+    static size_t wer = 0;
     if (!s) return;
+    static const bool zwei = strchr(s, '2') != nullptr;
+    if (zwei) alle[1].da = true;
     if (!*s) return void(ende = true);
     const char c = *s;
+    if (c == '1' || c == '2') wer = size_t(c - '1');
+    Knoepfe& q = alle[wer];
     if (c == '[' || c == ']') haelt = c == '[';
     if (t < 2) {
         q.ok |= c == 'A', q.spiel.angriff |= c == 'A', q.zurueck |= c == 'B', q.spiel.hoch |= c == 'B', q.spiel.spezial |= c == 'X';
-        q.zusatz |= c == 'Y', q.spiel.sprung |= c == 'Y', q.start |= c == 'P';
+        q.spiel.abwehr |= c == 'Z', q.zusatz |= c == 'Y', q.spiel.sprung |= c == 'Y', q.start |= c == 'P';
         if (const char* k = strchr(KREUZ, c)) q.spiel.kreuz = int(k - KREUZ);
         q.spiel.ok = q.ok;
     }
@@ -4007,7 +4011,7 @@ int main(int c, char** v) {
     double frageAb = 0;
     int tafel = 0, tafelTakt = 0, tafelPlatz = -1, tafelPech = 0, tafelWar = 0;  // „So geht's“: jede Tafel einmal, solange es läuft
     double tafelAb = 0;
-    double still[4] = {};  // so lange hat dieser Spieler im Level nichts gedrückt
+    bool abgegeben[4] = {};  // hat in der Pause aufgehört: Der Computer spielt für ihn, bis er wieder eine Taste drückt
     std::vector<int> erklaert;
     aufnahme::Schreiber band;  // schreibt die Tasten mit, abschaltbar in den Optionen
     const std::string rolle = std::string(PF_AUSGABE) + "aufnahmen/";
@@ -4103,7 +4107,7 @@ int main(int c, char** v) {
         kernAnzeige(!glattGeht ? 0 : wo == Bildschirm::Messung ? MESS[mess].anzeige : GUETE[dock][g].anzeige);
         a = roh;
         pfLies(k);
-        if (!PF_KONSOLE) tastenSpur(k[0], ende);
+        if (!PF_KONSOLE) tastenSpur(k, ende);
         for (int i = 0; i < 4; i++) aufnahme::glatt(k[i].spiel, a[i].spiel);  // was gespielt wird, steht genauso in der Aufnahme
         roh = k;
         for (int i = 0; i < 4; i++) {
@@ -4124,6 +4128,11 @@ int main(int c, char** v) {
         auto Y = [](const Knoepfe& q) { return q.zusatz; };
         auto P = [](const Knoepfe& q) { return q.start; };
         auto R = [](const Knoepfe& q) { return q.schulterR; };
+        auto ZL = [](const Knoepfe& q) { return q.spiel.abwehr; };
+        for (int i = 0; i < 4; i++) {
+            if (abgegeben[i] && !(wo == Bildschirm::Spiel && pause) && (neu(i, A) || neu(i, B) || neu(i, X) || neu(i, Y))) abgegeben[i] = false, ton::spiel(ton::K::Bereit);  // wieder da
+            viewAbgegeben[i] = abgegeben[i] && platz[i].dabei && !platz[i].computer && fort[i] < .5;
+        }
         auto M = [](const Knoepfe& q) { return q.minus; };
         // In den Menüs wählt nur der erste Controller, sonst blättern die Kinder durcheinander. Drückt ein anderer, sagt es ein Schild
         int chef = 0;
@@ -4223,7 +4232,6 @@ int main(int c, char** v) {
             viewKamera(w, true);
             pause = frage = tauscht = false;
             tafel = 0, tafelPlatz = -1;
-            for (auto& q : still) q = 0;
             gefragt = -1;
             hilfe = mini < 0 && st.wunsch.hilfen == 0;  // die Minispiele haben ihre eigene Tafel
             frisch.clear();
@@ -4374,6 +4382,7 @@ int main(int c, char** v) {
             viewKamera(w, true);
             rest = 0, seiteAb = jetzt;
         };
+        auto menschen = [&] { return int(std::count_if(platz.begin(), platz.end(), [](auto& p) { return p.dabei && !p.computer; })); };
         auto gelernt = [&] {  // die Waffe merken: nach dem Level, aus der Pause und vom Üben an der Puppe
             for (int i = 0; i < 4; i++)
                 if (platz[i].dabei && !platz[i].computer && w.sp[i].gelernt)
@@ -4863,7 +4872,7 @@ int main(int c, char** v) {
             std::array<bool, 4> yBelegt{};
             for (int i = 0; i < 4; i++) {
                 if (!platz[i].dabei || platz[i].computer) continue;
-                w.sp[i].computer = fort[i] > .5;  // Controller weg: der Computer läuft solange mit
+                w.sp[i].computer = fort[i] > .5 || abgegeben[i];  // Controller weg oder abgegeben: der Computer läuft solange mit
                 auto [was, nr] = w.dorfOrt(i);
                 yBelegt[i] = was != DorfOrt::Nichts;
                 if (!neu(i, Y) || w.sp[i].z == SZ::Rolle) continue;
@@ -5017,25 +5026,15 @@ int main(int c, char** v) {
                 if (!platz[i].dabei || platz[i].computer) continue;
                 fehlt |= fort[i] > .5;
                 if (fort[i] > .5 && fort[i] - dt <= .5 && !w.gewonnen) pause = true;
-                w.sp[i].computer = fort[i] > .5 || still[i] > SCHLAEFT;
+                w.sp[i].computer = fort[i] > .5 || abgegeben[i];
             }
-            // Wer den Controller weglegt, macht es den anderen nicht schwer: Der Computer spielt mit, bis er wieder
-            // drückt
-            if (!pause && !hilfe && !frage && !tafel && !smileyFrage) {
-                double wach = 1e9;
+            if (pause && !tauscht)  // wer aufhört, gibt mit ZL an den Computer ab. Der letzte Mensch bleibt
                 for (int i = 0; i < 4; i++) {
-                    if (!platz[i].dabei || platz[i].computer) continue;
-                    const auto& s = k[i].spiel;
-                    const bool tut = sim::laenge(s.weg) > .3f || s.angriff || s.abwehr || s.spezial || s.sprung || s.hilf || s.hoch ||
-                                     s.renn || s.item || s.stick || s.fix || s.naechster || s.kreuz >= 0 || s.ok;
-                    still[i] = tut ? 0 : still[i] + dt;
-                    wach = std::min(wach, still[i]);
+                    if (!platz[i].dabei || platz[i].computer || fort[i] > .5 || !neu(i, ZL)) continue;
+                    int wach = 0;
+                    for (int q = 0; q < 4; q++) wach += platz[q].dabei && !platz[q].computer && fort[q] < .5 && !abgegeben[q];
+                    if (abgegeben[i] || wach > 1) abgegeben[i] = !abgegeben[i], ton::spiel(ton::K::Blatt);
                 }
-                for (int i = 0; i < 4; i++) {  // schlafen alle, wartet das Spiel, statt sich selbst zu spielen
-                    if (wach > 10) still[i] = std::min(still[i], SCHLAEFT - 1);
-                    viewSchlaeft[i] = still[i] > SCHLAEFT && fort[i] < .5;
-                }
-            }
             // Zum Menü nur mit gehaltenem B: B ist im Kampf die Abwehr, ein Druck darf das Level nicht beenden
             bool bGedrueckt = false;
             for (auto& q : roh) bGedrueckt |= B(q);  // auch wenn das Menü davor die Taste verschluckt hat
@@ -5241,7 +5240,7 @@ int main(int c, char** v) {
             viewRuhig = false;
             if (pause) {
                 if (tauscht) viewKammer(kammer, e, float(jetzt));
-                else viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt), tauschGeht());
+                else viewPause(w, mini >= 0 || arena ? 2 : 0, fehlt, ton::musikAn(), float(bHalten), float(jetzt), tauschGeht(), menschen() > 1);
             }
             if (pause) frageAb = jetzt, smileyAb += smileyFrage ? dt : 0;
             if (smileyFrage && !pause) viewSmiley(smiley, e, float(jetzt - smileyAb));

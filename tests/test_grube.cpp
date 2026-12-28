@@ -14,6 +14,7 @@ struct Pruefer {
     static void hau(Welt& x, int i, int schaden, V2 d, int held) { x.schadeGegner(i, schaden, d, 0, held, Ha::Nah); }
     static void klingt(Welt& x, int k, int held) { x.btKlingt(k, held); }
     static void vonVorn(Welt& x) { x.btStarten(); }
+    static void wandelt(Welt& x) { x.bossZustand(BZ::Wandel, 60); }
     static void graebt(Welt& x) { x.boss.angriff = 4, x.bossZustand(BZ::Angriff, 9999); }
 };
 }  // namespace sim
@@ -301,6 +302,17 @@ static void berta() {
             Pruefer::klingt(x, k, 0);
             PRUEFE(x.berta.klang != k, "verbogen klingt sie dumpf");
         }
+    {  // läutet es, während sie sich verwandelt, fährt sie danach hin
+        Welt x = vorBerta(2, Stufe::Mittel, 5);
+        for (int t = 0; t < 20 * TAKT && x.boss.z != BZ::Laeuft; t++) x.tick(E4{});
+        Pruefer::wandelt(x), Pruefer::klingt(x, 1, 0);
+        int gehoert = 0, steckt = 0;
+        for (int t = 0; t < 15 * TAKT && !steckt; t++) {
+            for (auto& p : x.sp) p.leben = 9;
+            x.tick(E4{}), gehoert += zaehl(x, EA::BtHoert), steckt += zaehl(x, EA::BtSteckt);
+        }
+        PRUEFE(gehoert && steckt == 1 && x.berta.steckt == 1, "beim Verwandeln überhört: gehört %d, steckt %d", gehoert, x.berta.steckt);
+    }
     {  // nach einer Niederlage liegen keine alten Glocken herum
         Welt x = vorBerta(2, Stufe::Mittel, 3);
         x.tick(E4{}), Pruefer::vonVorn(x), x.tick(E4{});

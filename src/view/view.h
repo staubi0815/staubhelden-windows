@@ -138,7 +138,7 @@ extern int viewKostuem[4];        // Kostüm je Spieler
 void viewKleider(int seite);      // alle Kostüme, zum Prüfen. ab 3: die besonderen, eins je Seite allein ab 10
 extern const char *viewHalbe, *viewBrummt;  // Hinweise, die nur auf manchen Geräten gelten
 extern int viewPlus;             // Starttaste im Bild: 1 Plus, 2 Minus (linker halber Controller), 3 beide
-extern bool viewSchlaeft[4];      // drückt schon lange nichts mehr, der Computer spielt für ihn
+extern bool viewAbgegeben[4];     // hat in der Pause aufgehört, der Computer spielt für ihn
 extern int viewArt[4];            // je Spieler: 0 Computer, 1 voller Controller, 2 halber Controller
 struct OptBild {
     int zeile = 0, musik = 10, klang = 10, wackeln = 2, ruettel = 2, konten = 1, zahlen = 1, hilfen = 0;
@@ -186,7 +186,7 @@ void viewFrage(float zeit);       // Glühwürmchen bieten Hilfe an
 int tafelNr(const sim::Welt& w);  // „So geht's“ für diesen Kampfplatz: Minispiel, Aufgabe oder Boss, 0: nichts
 bool viewTafel(const sim::Welt& w, int nr, float zeit);
 void viewPause(const sim::Welt& w, int wohin,  // 0 Karte, 1 Menü, 2 Minispiele und Arena
-                bool fehlt, bool musik, float bHalten, float zeit, bool tauschen = false);  // tauschen: A Waffe tauschen steht dabei
+                bool fehlt, bool musik, float bHalten, float zeit, bool tauschen = false, bool abgeben = false);  // tauschen: A Waffe tauschen steht dabei. abgeben: ZL Computer übernimmt
 extern int viewHilfen;               // 0 Kind, 1 Jugendlich, 2 Erwachsen: wie viel erklärt wird
 extern bool viewRat;                 // Hinweise im Bosskampf: was gerade zu tun ist
 extern int viewAntwort;  // Antwort auf eine Taste, für den Klang: 1 geklappt, 2 nicht

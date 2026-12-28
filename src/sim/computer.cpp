@@ -435,7 +435,7 @@ static Eingabe spieler(const Welt& w, int i, float k) {
             // unterwegs auch um die Ecke, aus einer Nische geht es nicht geradeaus
             e.weg = norm((w.level && w.kampf < 0 ? w.wegZu(p.pos, w.sp[s].pos) : w.sp[s].pos) - p.pos);
             if (p.z != SZ::Blase && w.rettbar(i) == s) {  // hingehen und Y halten
-                e.weg = {};
+                if (p.z != SZ::Luft || laenge(w.sp[s].pos - p.pos) < .6f) e.weg = {};  // auf einem Hüpfpilz hinunter, in der Luft rettet niemand
                 e.sprung = p.rettet >= 0 || w.takt % 8 < 4;
                 return e;
             }

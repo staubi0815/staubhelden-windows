@@ -125,7 +125,7 @@ int main(int c, char** v) {
                     int geholt = 0, neu = 0;
                     while (!x.gewonnen && x.takt < 60 * 60 * (nr == "A" ? 90 : 25)) {
                         std::array<Eingabe, 4> e;
-                        const bool wach = plan.wolke && x.takt > 45 * TAKT;  // über den Wolken braucht es drei: Wie im Spiel übernimmt nach 45 Sekunden der Computer
+                        const bool wach = plan.wolke && x.takt > 45 * TAKT;  // über den Wolken braucht es drei: Nach 45 Sekunden geben die Untätigen in der Pause an den Computer ab
                         for (int i = 0; i < n && wach; i++) x.sp[i].computer = i != spielt;
                         for (int i = 0; i < n; i++)
                             if (i == spielt || wach) e[i] = vorwaerts(x, i, .6f, 0, wach ? 0 : 4);
@@ -211,7 +211,7 @@ int main(int c, char** v) {
                                     if (p.aktiv) printf(" (%.1f %.1f z%d L%d)", double(p.pos.x), double(p.pos.z), int(p.z), p.leben);
                             }
                             std::array<Eingabe, 4> e;
-                            const int ab = plan.wolke && x.takt > 45 * TAKT ? 0 : faul;  // über den Wolken übernimmt dann der Computer wie im Spiel
+                            const int ab = plan.wolke && x.takt > 45 * TAKT ? 0 : faul;  // über den Wolken geben die Untätigen dann in der Pause an den Computer ab
                             for (int i = 0; i < faul && !ab; i++) x.sp[i].computer = true;
                             for (int i = ab; i < n; i++) e[i] = vorwaerts(x, i, .55f, 0, ab);
                             if (x.wahlZeit)

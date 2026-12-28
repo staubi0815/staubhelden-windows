@@ -640,7 +640,7 @@ bool viewTafel(const Welt& w, int nr, float zeit) {
     if (zeit > .7f) viewTasten("Los geht's mit A", 640, 560 + 4 * sinf(zeit * 4), 42, {190, 255, 200, 255}, 1);
     return true;
 }
-void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, float zeit, bool tauschen) {
+void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, float zeit, bool tauschen, bool abgeben) {
     DrawRectangle(0, 0, 1280, 720, {30, 22, 50, 150});
     const bool rat = !fehlt && tafelNr(w);  // was hier zu tun ist
     if (rat) {
@@ -648,13 +648,18 @@ void viewPause(const Welt& w, int wohin, bool fehlt, bool musik, float bHalten, 
         const Anleitung* t = tafelVon(w, tafelNr(w));
         tafelBild(w, tafelNr(w), 156, t && t->zeile[3].taste ? .61f : .72f, zeit);  // vier Zeilen: etwas kleiner, sonst verdeckt sie die Tasten
     }
-    viewText("Pause", 640, rat ? 14 : 180, rat ? 68 : 96, WHITE, 1);
-    if (fehlt) viewText("Ein Controller fehlt. Bitte verbinden!", 640, 146, 34, {255, 220, 120, 255}, 1);
+    viewText("Pause", 640, rat ? 12 : 132, rat ? 48 : 88, WHITE, 1);
+    if (fehlt) viewText("Ein Controller fehlt. Bitte verbinden!", 640, 92, 34, {255, 220, 120, 255}, 1);
     viewTasten(TextFormat("Plus: weiter%s   X Musik %s   Y Optionen   B halten: %s", tauschen ? "   A Waffe tauschen" : "", musik ? "aus" : "an",
                           wohin == 2 ? "zur Auswahl" : wohin ? "zum Menü" : "zur Karte"),
-               640, rat ? 90 : 300, 36, WHITE);
+               640, rat ? 62 : 240, 34, WHITE);
+    if (abgeben) {  // jeder für sich: wer aufhört und wer wieder mitspielt
+        bool weg = false;
+        for (bool q : viewAbgegeben) weg |= q;
+        viewTasten(weg ? "ZL  Computer übernimmt oder ich spiele wieder" : "ZL  Ich höre auf, der Computer übernimmt", 640, rat ? 102 : 292, 30, {255, 220, 140, 255});
+    }
     if (bHalten > 0) {
-        const float y = rat ? 132 : 356;
+        const float y = rat ? 132 : 332;
         DrawRectangleRounded({480, y, 320, 18}, 1, 8, {92, 76, 122, 255});
         DrawRectangleRounded({482, y + 2, std::max(14.f, 316 * std::min(1.f, bHalten)), 14}, 1, 8,
                              {255, 150, 110, 255});

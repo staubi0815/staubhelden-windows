@@ -1693,7 +1693,7 @@ static int takteSeit = 0;  // Spieltakte seit dem letzten Bild, damit Überblend
 bool viewRuhig = false;
 const char *viewHalbe = "", *viewBrummt = "";
 int viewPlus = 1;
-bool viewSchlaeft[4] = {};
+bool viewAbgegeben[4] = {};
 int viewArt[4] = {1, 1, 1, 1};
 int viewKostuem[4] = {}, viewGold[5] = {};
 static void kfLeeren();  // kraftlauf.h
@@ -5466,7 +5466,7 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         DrawRectangleRounded({x - 8, y - 8, 292, 76}, .45f, 8, {40, 30, 62, 165});
         DrawRectangleRounded({x - 8, y - 8, 12, 76}, 1, 6, SPF[i]);
         spielerForm(i, x + 27, y + 9, 11);
-        viewText(viewSchlaeft[i] ? "schläft" : HN[int(p.held)], x + 48, y - 5, 25,
+        viewText(viewAbgegeben[i] ? "Computer" : HN[int(p.held)], x + 48, y - (viewAbgegeben[i] ? 1.f : 5.f), viewAbgegeben[i] ? 18 : 25,
                  SPF[i]);
         float hg = std::min(33.f, 198.f / (p.maxLeben / 2 * .92f));
         if (p.z == SZ::Blase) {
@@ -5621,8 +5621,23 @@ void viewZeichne(const Welt& w, const Einstellung& e, bool anzeige) {
         const bool oben = bannerOben && w.kampf >= 0 && w.wellenPause <= 0;  // rückt hoch, sobald sie kommen
         if (oben) y = w.suLaeuft() ? 506 : 68;  // beim Kochen unten, oben hängt das Rezept
         static bool tief = false;  // steht gerade jemand dort, kommt sie nach unten
+        static float frei = 0;     // die große Überschrift sucht sich einmal einen Platz, der niemanden verdeckt
         static float war = 0;
-        if (bannerZeit > war || w.takt < 3) tief = false;
+        if (bannerZeit > war || w.takt < 3) tief = false, frei = 0;
+        if (!oben && y == 200 && frei == 0) {
+            const float b = std::max(MeasureTextEx(schrift, banner, 92, 0).x, MeasureTextEx(schrift, banner2, 36, 0).x);
+            float wenig = 1e9f;
+            for (float q : {200.f, 78.f, 462.f}) {
+                float deckt = 0;
+                for (int i = 0; i < 4; i++)
+                    if (heldDa(w, i)) {
+                        const Rectangle r = GetCollisionRec({640 - b / 2, q, b, banner2[0] ? 134.f : 92.f}, heldFlaeche(w, i));
+                        deckt += r.width * r.height;
+                    }
+                if (deckt < wenig) wenig = deckt, frei = q;
+            }
+        }
+        if (!oben && y == 200) y = frei;
         if (oben && !tief) {
             const float b = std::max(MeasureTextEx(schrift, banner, 54, 0).x, MeasureTextEx(schrift, banner2, 32, 0).x);
             tief = heldImText(w, {640 - b / 2 - 10, 60, b + 20, 130}) && !heldImText(w, {640 - b / 2, 470, b, 100});
