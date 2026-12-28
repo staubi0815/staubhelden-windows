@@ -106,6 +106,7 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             for (auto& e : x.ereignisse)
                 ok |= e.art == EA::KzHinein || e.art == EA::KzRuht || e.art == EA::Portal || e.art == EA::FuNochmal || e.art == EA::Geholt || e.art == EA::Teleport || e.art == EA::Neustart || e.art == EA::Platz || e.art == EA::GaRunde || e.art == EA::GaErwischt || e.art == EA::FlNochmal ||
                       e.art == EA::SchlKugel || e.art == EA::SchlRaus;
+            ok |= x.spiel.art == SA::Hof && x.spiel.t == 0;  // steht einer auf einem Bauplatz, schiebt ihn der Start daneben
             if (!ok) {
                 printf("  Held %d von %.1f/%.1f nach %.1f/%.1f, Zustand %d vorher %d, schiebt %.2f, Höhe %.1f\n", i, vor.sp[i].pos.x,
                        vor.sp[i].pos.z, p.pos.x, p.pos.z, int(p.z), int(vor.sp[i].z), float(p.schiebt), p.y);
