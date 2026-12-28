@@ -51,7 +51,7 @@
     "_rucksack": "Zwei Leben sind ein Herz. Zeiten in Takten, 60 sind eine Sekunde",
     "item_herzen": 6, "item_wolke": 2.7, "item_zeit": 360, "item_pause": 480, "item_pause_hart": 1200,
     "stink_takt": 45, "helfer_zeit": 1200, "helfer_schaden": 2, "helfer_pause": 50, "trank_zeit": 600,
-    "kuppel_radius": 2.1, "kuppel_dauer": 150, "kuppel_pause": 420, "kuppel_haelt": 0.7, "kuppel_licht": 1.15, "kreis_dauer": 270,
+    "kuppel_radius": 2.1, "kuppel_dauer": 150, "kuppel_pause": 420, "kuppel_haelt": 0.7, "wolken_wucht": 0.25, "kuppel_licht": 1.15, "kreis_dauer": 270,
     "_jaeger": "wurf: Bombe oder Netz mit ZL",
     "pfeil_kraft": 3, "scharf_kraft": 5, "markiert_dauer": 300, "markiert_mehr": 1.5,
     "wurf_weite": 8.5, "wurf_pause": 200, "bombe_radius": 1.9, "bombe_schaden": 5,

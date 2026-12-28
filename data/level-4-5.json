@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-5.md. spiel lanze braucht 84 mal 17 m.",
+  "haerte": [1, 1, 2.6, 1],
   "nummer": "4-5", "name": "Der Knochenritter", "musik": "tor",
   "burg": true, "nacht": 0.3,
   "start": [0, 2], "ziel": [188, 2],

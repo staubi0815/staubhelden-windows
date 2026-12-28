@@ -157,7 +157,7 @@ static void wertKopf(const Welt& w) {
     viewText(uhrzeit(takte).c_str(), X + B / 2, y, eilt ? 38 + 4 * sinf(w.takt * .2f) : 36, eilt || (weh && zeit) ? Color{255, 150, 130, 255} : WHITE, 1), y += 36;
     if (!zeit) {
         static int letzte = 0, seit = 0;
-        if (s.punkte != letzte) letzte = s.punkte, seit = w.takt;
+        if (s.punkte != letzte || w.takt < seit) letzte = s.punkte, seit = w.takt;
         const float g = 42 * (1 + .25f * std::max(0.f, 1 - float(w.takt - seit) / 12));
         if (SA(art) == SA::Fussball) viewText(TextFormat("%d %s", s.punkte, wertWort(art, s.punkte)), X + B / 2, y, g, weh ? Color{255, 130, 112, 255} : GOLDGELB, 1);
         else kristall2d(X + 46, y + 20, 15, false), viewText(TextFormat("%d", s.punkte), X + 74, y, g, weh ? Color{255, 130, 112, 255} : GOLDGELB);

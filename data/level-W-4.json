@@ -1,7 +1,7 @@
 {
   "_hinweis": "Bauplan in docs/LEVEL-W-4.md. flug: griffe sind Startplatz und Landeplatz, 52 m auseinander. lang: so viele Meter Himmel. kommt: [so weit nach dem Abflug, was, z, wie groß, breit oder viele]. drache: ab da kommt der lange Drache.",
   "nummer": "W-4",
-  "haerte": [1, 1, 1, 4.0],
+  "haerte": [1, 1, 1, 3.9],
   "name": "Der große Vogelzug",
   "musik": "vogelzug",
   "strand": true,

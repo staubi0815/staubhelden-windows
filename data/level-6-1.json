@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-6-1.md. glut: Lava statt Meer, dunkler Stein. schlote: Dampfschlote (erst Ring, dann Puff). podeste mit Höhe 3 erreicht man nur über einen Schlot. spiel flucht braucht 150 mal 14 m, spiel loren 44 mal 20 m.",
+  "haerte": [1, 1, 2.7, 1],
   "nummer": "6-1",
   "name": "Lauf!",
   "musik": "glut",

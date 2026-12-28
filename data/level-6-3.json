@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-6-1.json, Bauplan in docs/LEVEL-6-3.md. spiel feuerwerk braucht 36 mal 24 m, spiel zugleich 34 mal 20 m.",
+  "haerte": [1, 1, 2.6, 1],
   "nummer": "6-3",
   "name": "Alles auf einmal",
   "musik": "glut",

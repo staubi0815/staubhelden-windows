@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. schnee: Schneeboden. eis: Flächen, auf denen alle rutschen, sie liegen auf dem Boden. sammeln schneehaufen: gezählt wird jeder Gegner, der kopfüber in einem Haufen landet, soll sagt wie viele. schlitten: braucht genau 310 mal 14 m.",
+  "haerte": [1, 1, 2.4, 1],
   "nummer": "3-1", "name": "Rutschpartie", "musik": "schnee",
   "schnee": true, "sammeln": "schneehaufen", "soll": 6,
   "start": [0, 2], "ziel": [508, 2],

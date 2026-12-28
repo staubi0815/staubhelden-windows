@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. spiel licht: braucht genau 130 m Weg, Schalen und Eiswände setzt es selbst (siehe licht.cpp). gloeckchen: tauen nur dort auf, wenn das Licht in die Nähe kommt.",
+  "haerte": [1, 1, 2.0, 1],
   "nummer": "3-2", "name": "Trag das Licht", "musik": "schnee",
   "schnee": true, "nacht": 0.95, "sammeln": "gloeckchen",
   "start": [0, 2], "ziel": [302, 2],

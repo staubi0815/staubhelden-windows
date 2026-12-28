@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json. tor: Burgtor am linken Rand eines Kampfplatzes, Kobolde und Krieger wollen es einschlagen. Zwei Kampfplätze mit denselben Maßen gehen ineinander über. brett: im Vorbeigehen sammeln, jedes macht das Tor stärker.",
+  "haerte": [1, 1, 2.3, 1],
   "nummer": "2-4", "name": "Das Tor hält", "musik": "tor",
   "wald": true, "nacht": 0.24, "sammeln": "bretter",
   "start": [0, 2], "ziel": [74, 1.5],

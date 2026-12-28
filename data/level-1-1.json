@@ -1,5 +1,6 @@
 {
   "_hinweis": "Strecken in Metern, x nach rechts, z nach unten. boden: begehbare Rechtecke, müssen sich überlappen. nach: platten = erst wenn die Klangplatten gelöst sind.",
+  "haerte": [1, 1, 2.4, 1],
   "nummer": "1-1", "name": "Der erste Staub", "musik": "weg",
   "uhr": true, "start": [0, 2], "ziel": [170, 3],
   "boden": [

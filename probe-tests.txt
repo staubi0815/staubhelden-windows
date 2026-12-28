@@ -1,0 +1,106 @@
+messe_kampagne 3 3 .9 1
+messe_kampagne 3 3 .9 2
+messe_kampagne 4 3 .9 3
+messe_kampagne 3 3 .8 4
+messe_kampagne 2 2 .7 1
+messe_kampagne 1 0 .4 1
+test_haenger 1 W-1
+test_haenger 1 W-2
+test_haenger 1 8-1
+test_haenger 1 8-3
+zufall 3 8-1
+zufall 3 8-3
+zufall 3 W-2
+test_gleich neu
+messe_wolken W-4 24
+messe_wolken W-5 24
+test_ansturm
+test_arena
+test_armbrust
+test_aufnahme
+test_ball
+test_bande
+test_boss
+test_bruch
+test_bruecke
+test_busch
+test_chor
+test_donner
+test_dorf
+test_drache
+test_einsiedler
+test_fahrt
+test_fallen
+test_freunde
+test_fuss
+test_gleich
+test_glut
+test_gold
+test_granit
+test_grossmaul
+test_grube
+test_hagel
+test_haus
+test_hoehle
+test_hof
+test_jux
+test_kanonen
+test_katapult
+test_klapper
+test_klassiker
+test_koenig
+test_kraft
+test_kraftlauf
+test_krake
+test_krone
+test_kruste
+test_kueche
+test_lanze
+test_leuchtturm
+test_licht
+test_lohn
+test_luft
+test_moor
+test_nebel
+test_nimbus
+test_oasen
+test_orgel
+test_pilze
+test_pst
+test_pyramide
+test_quaken
+test_rassel
+test_ritt
+test_ritter
+test_rollen
+test_rucksack
+test_ruettel
+test_scheibe
+test_schlacht
+test_schnee
+test_sim
+test_spiele
+test_stand
+test_steine
+test_steinkugel
+test_strand
+test_sturm
+test_tamo
+test_tasten
+test_tau
+test_tiefe
+test_ton
+test_tor
+test_tragen
+test_vogelzug
+test_wald
+test_wege
+test_wegsuche
+test_werfen
+test_wertung
+test_wilde
+test_winde
+test_wolke
+test_wuerm
+test_wueste
+test_yeti

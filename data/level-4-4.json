@@ -1,5 +1,6 @@
 {
   "_hinweis": "Aufbau wie level-1-1.json, Bauplan in docs/LEVEL-4-4.md.",
+  "haerte": [1, 1, 2.9, 1],
   "nummer": "4-4", "name": "Küchenschlacht", "musik": "karren",
   "burg": true, "nacht": 0.15, "tisch": [106, 204],
   "start": [0, 2], "ziel": [196, 2],

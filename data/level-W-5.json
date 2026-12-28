@@ -1,7 +1,7 @@
 {
   "_hinweis": "Bauplan in docs/LEVEL-W-5.md. winde: wer bei diesem Kampf dabei ist (0 Husch, 1 Pusta, 2 Wirbel), ohne Angabe alle drei. blitz wie in W-2, blatt mit w wie in W-1.",
   "nummer": "W-5",
-  "haerte": [1, 1, 1, 5.5],
+  "haerte": [1, 1, 1, 5.6],
   "name": "Das Auge des Sturms",
   "musik": "auge",
   "strand": true,
