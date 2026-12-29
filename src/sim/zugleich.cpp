@@ -406,7 +406,7 @@ bool Welt::zgComputer(int i, float koennen, Eingabe& e) const {
         return true;
     }
     float best = 1e9f;
-    V2 wo = f == ZG_GOLEM ? ZG_SCHLOT + V2{3.4f, 2} : ZG_ORT[ZG_RITTER] + V2{2, -3};
+    V2 wo = f == ZG_GOLEM ? ZG_SCHLOT + V2{kosinus(.7f * float(i) - .7f), sinus(.7f * float(i) - .7f)} * 5.f : ZG_ORT[ZG_RITTER] + V2{2, -3};
     for (auto& d : s.dinge) {
         if (d.art != f || d.z || laenge(d.o - o) > best) continue;
         bool vergeben = false;  // steht ein Mensch näher daran, gehört es ihm

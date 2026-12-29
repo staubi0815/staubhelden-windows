@@ -413,6 +413,8 @@ bool Welt::nbHeld(int i, Eingabe& e, bool neuA, bool neuS, bool neuY) {
     if (!nbLaeuft() || p.z == SZ::Blase) return false;
     if (s.wer != i) {
         const bool frei = s.wer < 0 || sp[size_t(s.wer)].computer || nbTraeumt();
+        if (const float d = laenge(p.pos - s.ort); neuY && !s.fertig && p.z == SZ::Frei && p.last < 0 && blaseBei(i) < 0 && (frei ? d > NB_NIMMT && d < NB_NIMMT + 1.8f : d < NB_NIMMT))
+            return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(frei ? WK_NAEHER : WK_LATERNE), 0}), true;
         if (!neuY || !frei || s.fertig || p.z != SZ::Frei || p.last >= 0 || p.fest > 0 || laenge(p.pos - s.ort) > NB_NIMMT || blaseBei(i) >= 0) return false;
         s.wer = i, s.ort = p.pos, p.ladung = 0, s.hatT = 0;
         gutschrift(i, 2);

@@ -807,7 +807,7 @@ struct Messer {
     }
 
     // 4: Zählt es, ob er mitspielt?
-    struct Lauf { bool gut; int t, wert, neu; };
+    struct Lauf { bool gut; int t, wert, neu, sterne; };
     Lauf durch(Art0 a, uint32_t saat, bool alleGleich, bool werten) {
         anfang(a, saat, werten);
         std::array<Mensch, 4> m;
@@ -822,7 +822,7 @@ struct Messer {
             x.tick(e);
             for (auto& q : x.ereignisse) neu += q.art == EA::Neustart;
         }
-        return {x.gewonnen || x.kampfZahl > j.k, x.takt, werten ? x.wert() : 0, neu};
+        return {x.gewonnen || x.kampfZahl > j.k, x.takt, werten ? x.wert() : 0, neu, werten && x.gewonnen ? x.sterne() : 0};
     }
     void mitspielen() {
         const bool boss = j.spiel() == SA::Keins, werten = !boss;
@@ -830,14 +830,16 @@ struct Messer {
         for (uint32_t q = 1; q < 5; q++)
             if (const Lauf l = durch(Art0::Nichts, q, true, false); l.gut) nichts++, nichtsT += l.t;
         if (nichts) sag(nichts > 1 ? 2 : 1, 6 + float(nichts), f("Nichtstun gewinnt %d von 4 Mal (%d s)", nichts, nichtsT / nichts / TAKT));
-        int wild = 0, wildT = 0;
+        int wild = 0, wildT = 0, wildS = 0;
         for (uint32_t q = 5; q < 9; q++)
-            if (const Lauf l = durch(Art0::Wild, q, true, false); l.gut) wild++, wildT += l.t;
-        int gut = 0, gutT = 0;
+            if (const Lauf l = durch(Art0::Wild, q, true, werten); l.gut) wild++, wildT += l.t, wildS += l.sterne;
+        int gut = 0, gutT = 0, gutS = 0;
         for (uint32_t q = 5; q < 8; q++)
-            if (const Lauf l = durch(Art0::Gut, q, false, false); l.gut) gut++, gutT += l.t;
-        notiz(f("nichts %d/4, wild %d/4 (%d s), gut %d/3 (%d s)", nichts, wild, wild ? wildT / wild / TAKT : 0, gut, gut ? gutT / gut / TAKT : 0));
-        if (wild >= 3 && !boss && gut && wildT / wild < 1.35f * float(gutT) / float(gut)) sag(1, 4 + float(wild), f("blindes Hämmern ist fast so gut wie spielen: gewinnt %d von 4 Mal in %d s, gut gespielt %d s", wild, wildT / wild / TAKT, gut ? gutT / gut / TAKT : 0));
+            if (const Lauf l = durch(Art0::Gut, q, false, werten); l.gut) gut++, gutT += l.t, gutS += l.sterne;
+        const double wS = wild ? double(wildS) / wild : 0, gS = gut ? double(gutS) / gut : 0;
+        notiz(f("nichts %d/4, wild %d/4 (%d s, %.1f Sterne), gut %d/3 (%d s, %.1f Sterne)", nichts, wild, wild ? wildT / wild / TAKT : 0, wS, gut, gut ? gutT / gut / TAKT : 0, gS));
+        if (wild >= 3 && !boss && gut && wildT / wild < 1.35f * float(gutT) / float(gut) && wS > gS - .9) sag(  // schaffen darf es jedes Kind, drei Sterne soll es dafür nicht geben
+            1, 4 + float(wild), f("blindes Hämmern ist fast so gut wie spielen: gewinnt %d von 4 Mal in %d s, gut gespielt %d s", wild, wildT / wild / TAKT, gut ? gutT / gut / TAKT : 0));
         if (!gut) sag(1, 7, "der gute Computerspieler schafft es in 3 Versuchen nie");
         if (n < 2) return;
         // Held 0 spielt gut oder tut nichts, die Freunde spielen immer gleich gut

@@ -57,7 +57,8 @@ static const WinkWort WINKWORT[WINKE] = {  // in der Reihenfolge von Wink in sim
     {'A', "Zu früh!"}, {'A', "Schweif voll! Zur Laterne!"}, {'S', "Mit Funkel nur gehen!"}, {'Y', "Y länger halten!"}, {'A', "Näher an den Bach!"}, {'B', "Damit kannst du nicht springen!"},
     {'A', "Pst! Nur schleichen!"}, {'B', "Pst! Nicht hüpfen!"}, {'A', "Nicht hauen, dagegenlaufen!"}, {'A', "Erst ganz hinauf!"}, {'A', "Beide Hände voll!"},
     {'Y', "Noch näher heran!"}, {'S', "Lauf zum Krebskind hin!"}, {'Y', "Nimm einen Glutbrocken daneben!"}, {'S', "Erst das Krebskind ins Nest!"},
-    {'S', "Bleib an der Quelle, bis er voll ist!"}, {'A', "Er ist satt! Jetzt draufhauen!"}, {'A', "Sein Maul ist zu! Warte noch"}
+    {'S', "Bleib an der Quelle, bis er voll ist!"}, {'A', "Er ist satt! Jetzt draufhauen!"}, {'A', "Sein Maul ist zu! Warte noch"},
+    {'Y', "Erst muss dein Freund sie abstellen!"}
 };
 static void antwortEreignis(const Welt& w, const Ereignis& e) {
     if (!w.level || viewRuhig) return;
@@ -198,12 +199,6 @@ static void antwortEreignis(const Welt& w, const Ereignis& e) {
         case EA::WinkNein:
             if (const int k = int(e.nach.x); k >= 0 && k < WINKE) nein(e.nach.z > 0 ? 'A' : WINKWORT[k].taste, WINKWORT[k].text);
             break;
-        case EA::TpStreift: {  // alle zusammen hängen zu tief
-            bool mensch = false;
-            for (int i = 0; i < 4; i++) mensch |= antwortMensch(w, i);
-            if (mensch) antworte(-1, false, 'S', e.wert > .5f ? "Zu tief! Der Sand zupft einen Faden heraus" : "Zu tief! Mit B Schwung holen", e.pos, w.teppich.y + 3);
-            break;
-        }
         case EA::EiSchwer: nein('B', "Zu schwer zum Springen!"); break;
         case EA::DfFaellt: {  // warum er herunterfiel
             const int art = w.flug.art;

@@ -10,7 +10,7 @@ namespace sim {
 namespace {
 constexpr int FERTIG = 200, PAUSE = 130, LICHT_BRAUCHT[STUFEN] = {34, 40, 45, 50}, DARF[STUFEN] = {0, 5, 4, 3}, WISCHEN = 5;
 constexpr int KOMMT[STUFEN] = {int(5.4f * TAKT), int(4.4f * TAKT), int(4.f * TAKT), int(3.6f * TAKT)};
-constexpr float TEMPO[STUFEN] = {.95f, 1.1f, 1.22f, 1.35f}, GLUT[STUFEN] = {46, 38, 32, 27}, KAI = LF_TURM + 1.1f, BOOT = 2.1f, ZWEI_PI = 6.2831853f;
+constexpr float TEMPO[STUFEN] = {.95f, 1.1f, 1.22f, 1.35f}, GLUT[STUFEN] = {46, 38, 32, 27}, KAI = LF_TURM + 1.1f, BOOT = 2.1f, ZWEI_PI = 6.2831853f, INSEL = .66f;
 float diff(float a, float b) {  // kürzester Weg von b nach a
     float d = std::fmod(a - b, ZWEI_PI);
     return d > ZWEI_PI / 2 ? d - ZWEI_PI : d < -ZWEI_PI / 2 ? d + ZWEI_PI : d;
@@ -142,10 +142,10 @@ bool Welt::lfSpiel() {
                 q = LfSchiff{}, q.z = 1, q.boot = boot;
                 float a = 0;
                 for (int v = 0; v < 8; v++) {  // nicht dort, wo schon eines fährt
-                    a = zufall.f(0, ZWEI_PI);
+                    a = zufall.f(ZWEI_PI / 2 + INSEL, ZWEI_PI * 1.5f - INSEL);  // links liegt die Sandinsel
                     if (std::none_of(s.schiff.begin(), s.schiff.end(), [&](auto& x) { return x.z == 1 && &x != &q && std::fabs(diff(winkelVon(x.o), a)) < .55f; })) break;
                 }
-                q.o = V2{kosinus(a) * LF_WEIT, sinus(a) * LF_WEIT * .62f};  // das Bild ist breiter als hoch
+                q.o = V2{kosinus(a) * LF_WEIT, sinus(a) * LF_WEIT * (sinus(a) > 0 ? .53f : .62f)};  // das Bild ist breiter als hoch, und unten stehen die Spielerfelder
                 melde(boot ? EA::LfBoot : EA::LfSchiff, lfOrt(q.o));
                 return;
             }

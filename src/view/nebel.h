@@ -232,7 +232,7 @@ static void nbTakt(const Welt& w) {
     if (const V2 h = w.plan.ziel + V2{5.8f, -6.2f}; w.plan.nummer == "8-2" && w.takt % 105 == 60 && imBlick(h, 26)) sagtEinmal(w.takt / 105 % 2 ? "Schnaaarch …" : "Püüüh …", h + V2{-1.6f, 3}, NBWEISS);
 }
 static void nbKamera(const Welt& w, V2& ziel, float& weit) {
-    if (w.nbLaeuft()) ziel = w.feldMitte() + V2{0, .7f}, weit = std::max(weit, 31.f);
+    if (w.nbLaeuft()) ziel = w.feldMitte() + V2{0, 1.2f}, weit = std::max(weit, 34.f);  // auch die Geister am unteren Rand
     if (const int n = w.irrVor(); n >= 0 && !w.irr[size_t(n)].geloest) {  // alle drei Gassen und ihre Lichter auf einen Blick
         const auto& g = w.plan.gabel[size_t(n)];
         float vorn = -1e9f;

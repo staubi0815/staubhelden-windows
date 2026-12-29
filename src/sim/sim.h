@@ -1747,7 +1747,7 @@ struct Froschmaul {
     int rutscht = 0;  // so oft ist die Zunge am Brummer abgerutscht, weil keiner half. Dann wird er müde
 };
 // 8-2, nebel.cpp
-constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 2.1f;  // NB_NIMMT: so nah an der Laterne wirkt Y
+constexpr float GASSE_HALB = 2.25f, NB_NIMMT = 2.6f;  // NB_NIMMT: so nah an der Laterne wirkt Y
 struct Gabel {  // drei Gassen von a bis b, z ist ihre Mitte
     float a = 0, b = 0;
     std::array<float, 3> z{};
@@ -2904,7 +2904,7 @@ enum Wink { WK_LUECKE, WK_FELS, WK_FELSHOCH, WK_BALKEN, WK_SPALTE, WK_LAVA, WK_S
             WK_EIMER, WK_TOPF, WK_NICHTS, WK_MAGNICHT, WK_SCHWER, WK_PLATZ, WK_SAND, WK_FEST, WK_ERSTLEEREN,
             WK_LENKEN, WK_KUGEL, WK_SAEULE, WK_WALL, WK_HALTEN,
             WK_FRUEH, WK_SCHWEIF, WK_FUNKEL, WK_YLANG, WK_BACH, WK_STEIN,
-            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WK_NAEHER, WK_KIND, WK_BROCKEN, WK_NEST, WK_FUELLEN, WK_SATT, WK_MAULZU, WINKE };
+            WK_PST, WK_PSTB, WK_DAGEGEN, WK_OBEN, WK_HAENDE, WK_NAEHER, WK_KIND, WK_BROCKEN, WK_NEST, WK_FUELLEN, WK_SATT, WK_MAULZU, WK_LATERNE, WINKE };
 enum class EA : uint16_t {
     Treffer,
     Staub,

@@ -12,6 +12,8 @@ static void pyBild(const Welt& w), pyBoden(const Welt& w), pyTakt(const Welt& w)
 static bool pyEreignis(const Welt& w, const Ereignis& e), pyZeile(const Welt& w), pyDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
 static const char* pyPose(const Welt& w, int i);
 static bool stEreignis(const Welt& w, const Ereignis& e), stDorf(const std::string& wer, const std::string& tut, V2 p, float dreh, float zeit);
+static void ringFuer(int i, Vector2 m, float voll, bool quer, const char* text, int takt, bool laeuft, int welche);
+static int tpTief = -999;  // da schleifte er zuletzt durch den Sand
 static bool tpFliegt(const Welt& w) { return w.tpLaeuft() && w.spiel.t > 0 && w.teppich.fertig < TP_LAND; }
 static float wsTief(const Gegner& g) { return g.sand > 0 ? .36f * kopf(g) * std::min(1.f, float(g.sand) / 14.f) : -anHopp(g); }  // beim Hereinlaufen hüpfen sie über den Rand
 static float wsDeck(const Welt& w, int i) {
@@ -254,6 +256,14 @@ static void wsZeichen(const Welt& w) {
     viewText(TextFormat("Strecke %d von %d", w.rundeNr(), w.teile()), 150, 18, 26, GOLDGELB, 1);
     viewText(TextFormat("Kristalle %d", s.kristalle), 150, 48, 24, WHITE, 1);
     kuStand(std::clamp(s.fahrt / std::max(1.f, s.bis), 0.f, 1.f), GOLDGELB, 150, 82, 200);
+    for (int i = 0; i < 4; i++) {  // zu tief oder an der Franse: Hier hilft nur B, also zeigt es das B zum Drücken und kein rotes X
+        const auto& p = w.sp[size_t(i)];
+        if (!antwortMensch(w, i) || s.pause) continue;
+        const bool haengt = s.haengt[size_t(i)] > 0;
+        if (!haengt && (w.takt < tpTief || w.takt - tpTief > 80)) continue;
+        const Vector2 q = bildOrt({p.pos.x, p.y + 3.2f, p.pos.z}, kam);
+        ringFuer(i, {std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y, 150.f, 600.f)}, 0, viewArt[i] == 2, haengt ? "Hochklettern!" : "Schwung holen!", int(w.takt), false, 2);
+    }
     viewText("Fäden", 1036, 18, 24, WHITE, 1);
     for (int k = 0; k < s.voll; k++) {  // je Leben ein bunter Faden
         const float x = 1064 - float(s.voll - 1 - k) * 22, z = sinf(float(w.takt) * .1f + k) * 2;
@@ -364,7 +374,8 @@ static bool wsEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::TpStreift:
             for (int k = 0; k < 8 + 8 * (e.wert > .5f); k++) plus(FA::Staub, o + V2{(zf() - .5f) * 4, (zf() - .5f)}, .2f, .7f, 34, WSSAND, {-.05f, .05f + .05f * zf(), 0}, zf() * 360);
-            wackel = std::max(wackel, e.wert > .5f ? .25f : .08f);
+            wackel = std::max(wackel, e.wert > .5f ? .25f : .08f), tpTief = int(w.takt);
+            if (e.wert > .5f) melden("Der Sand zupft einen Faden heraus!", {255, 170, 150, 255}, 80);
             return true;
         case EA::TpGeier:
             melden("Ein Geier! Er will Kristalle", GOLDGELB, 80);

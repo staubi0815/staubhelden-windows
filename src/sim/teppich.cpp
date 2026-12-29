@@ -127,6 +127,7 @@ bool Welt::tpHeld(int i, bool neuA, bool neuB) {
             g.z = 3, g.t = 0, gutschrift(i, 4), teamPunkte++;
             return melde(EA::TpGeierWeg, feldMitte() + V2{TP_X + g.x, 0}, float(i), El::Kein, {0, s.y + g.y}), true;
         }
+    if (std::any_of(s.geier.begin(), s.geier.end(), [](auto& g) { return g.z == 1; })) melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_FRUEH), 0});  // er ist noch zu weit weg
     return true;
 }
 bool Welt::tpSpiel() {

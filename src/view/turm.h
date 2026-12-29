@@ -193,7 +193,7 @@ static void turmTakt(const Welt& w) {
 }
 static void turmKamera(const Welt& w, V2& ziel, float& weit) {
     if (w.spiel.art == SA::Spiegel) ziel = w.feldMitte() + V2{0, .9f}, weit = 38;
-    if (tuTief > .1f && tuPlatz(w) >= 0) ziel = w.plan.kampf[size_t(tuPlatz(w))].f.mitte() + V2{0, w.lfLaeuft() ? 1.6f : .5f}, weit = w.lfLaeuft() ? 41 : 30;
+    if (tuTief > .1f && tuPlatz(w) >= 0) ziel = w.plan.kampf[size_t(tuPlatz(w))].f.mitte() + V2{0, w.lfLaeuft() ? 2.f : .5f}, weit = w.lfLaeuft() ? 42.5f : 30;
 }
 static bool turmEreignis(const Welt& w, const Ereignis& e) {
     const V2 o = e.pos;

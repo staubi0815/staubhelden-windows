@@ -2943,10 +2943,11 @@ static int filmBilder(std::string nr) {
             else break;
     }
     auto zeige = [&](const std::string& n) { zweimal(("film-" + kurz + "-" + n).c_str(), [&] { viewZeichne(w, e, true); if (const int nrT = tafelNr(w); nrT && n == "tafel") viewTafel(w, nrT, 2); }); };
+    const int faul = getenv("FAUL") ? atoi(getenv("FAUL")) : 1 << 30;  // ab diesem Takt drückt keiner mehr etwas
     int im = 0;
     for (int t = 0; t < 60 * 240 && !w.gewonnen && w.kampfZahl <= int(k); t++) {
         std::array<Eingabe, 4> ein{};
-        for (int i = 0; i < n4; i++) ein[size_t(i)] = computerspieler(w, i, .7f);
+        for (int i = 0; i < n4; i++) if (im < faul) ein[size_t(i)] = computerspieler(w, i, .7f);
         if (w.wahlZeit)
             for (auto& u : ein) u.ok = t % 20 < 3;
         w.tick(ein), viewEreignisse(w), viewTakt(w), viewKamera(w, false);

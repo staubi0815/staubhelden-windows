@@ -110,13 +110,16 @@ bool Welt::krSpiel() {
                 if (m >> k & 1) q.leuchtet[size_t(k)] = s * 3 / 4, melde(EA::KrTon, krOrt(k), float(k), El::Kein, {0, float(q.schritt)});
             return true;
         }
-        case KL::Spielt:
-            if (q.hat && q.t > ZUGLEICH + 60 * std::clamp(q.spaet - 1, 0, 5)) q.hat = 0, q.t = 0, q.spaet++, melde(EA::KrKlonk, feldMitte(), 0, El::Kein, {-1, 2});  // der zweite kam zu spät, noch einmal beide
+        case KL::Spielt: {
+            int wach = 0;  // spielt nur einer mit, reicht die Zeit gleich, um beide nacheinander anzuhauen
+            for (int i = 0; i < MAX_SPIELER; i++) wach += spieltMit(i);
+            if (q.hat && q.t > ZUGLEICH + 60 * (wach < 2 ? 5 : std::clamp(q.spaet - 1, 0, 5))) q.hat = 0, q.t = 0, q.spaet++, melde(EA::KrKlonk, feldMitte(), 0, El::Kein, {-1, 2});  // der zweite kam zu spät, noch einmal beide
             if (krZeit() && q.t > krZeit()) {  // zu lange überlegt: Er spielt es noch einmal vor, das zählt nicht als Fehler
                 krZeigen(30);
                 melde(EA::KrNochmal, feldMitte());
             }
             return true;
+        }
         case KL::Falsch:
             if (q.t < 60) return true;
             if (hart() && q.patzer >= PATZER) {

@@ -226,7 +226,7 @@ static void qkTakt(const Welt& w) {
 }
 static void qkKamera(const Welt& w, V2& ziel, float& weit) {
     if (!w.plan.moor) return;
-    if (w.bsLaeuft()) ziel = w.feldMitte() + V2{0, .4f}, weit = std::max(weit, 31.f);
+    if (w.bsLaeuft()) ziel = w.feldMitte() + V2{0, 1.1f}, weit = std::max(weit, 35.f);  // auch wer unten im Wasser liegt, bleibt über den Spielerfeldern
     else if (w.kampf < 0)
         for (size_t k = 0; k < w.quak.size() && k < w.plan.zwei.size(); k++) {  // beide Steine, beide Frösche und das Tor auf einen Blick
             const auto& q = w.plan.zwei[k];
