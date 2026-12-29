@@ -4260,7 +4260,7 @@ void tonTakt(const Welt& w, float mitteX) {
         const int je = voll ? 4 : 5, h = w.takt % (voll ? 18 : 24);
         if (h % je == 0 && h <= 2 * je) ton::spiel(K::Tapp, (voll ? .42f : .28f) + .012f * w.jagd.tempo, h ? .15f : -.15f, h == 2 * je ? .62f : .8f);
     }
-    if (w.pjLaeuft() && w.jagd.z && w.takt % 24 % 6 == 2 && w.takt % 24 < 15)  // der Knochengaul klappert
+    if (w.pjLaeuft() && w.jagd.z && w.jagd.z < 3 && w.takt % 24 % 6 == 2 && w.takt % 24 < 15)  // der Knochengaul klappert
         ton::spiel(K::Klonk, .12f, std::clamp((w.pjRitter().x - mitteX) / 14, -1.f, 1.f), 1.9f);
     if (w.yeti.rollt && w.bossKampf() && w.takt % 16 == 0)
         ton::spiel(K::Knirsch, .5f + .4f * w.yeti.masse,
