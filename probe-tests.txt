@@ -1,0 +1,8 @@
+messe_kampagne 1 2 .7 61
+messe_kampagne 2 2 .7 62
+messe_kampagne 3 2 .7 63
+messe_kampagne 4 2 .7 64
+messe_kampagne 1 3 .7 71
+messe_kampagne 2 3 .7 72
+messe_kampagne 3 3 .7 73
+messe_kampagne 4 3 .7 74
