@@ -1,0 +1,91 @@
+test_jux
+test_ansturm
+test_arena 1
+test_armbrust
+test_ball
+test_bande
+test_boss 1
+test_bruch
+test_bruecke
+test_busch
+test_dorf
+test_drache 4
+test_einsiedler
+test_fahrt
+test_fallen
+test_freunde 2
+test_fuss
+test_glut 1
+test_glut 7
+test_hof
+test_kanonen 3
+test_katapult
+test_klapper
+test_kraftlauf
+test_wege
+test_klassiker
+test_koenig 6
+test_kraft
+test_krake
+test_krone
+test_kruste 2
+test_kueche
+test_ponyjagd 4
+test_leuchtturm 5
+test_licht
+test_luft
+test_orgel
+test_ritt
+test_ritter 3
+test_rollen 2
+test_rucksack
+test_ruettel
+test_scheibe
+test_schlacht 2
+test_schnee
+test_sim
+test_spiele
+test_stand
+test_steinkugel
+test_strand
+test_tamo
+test_tasten
+test_tau
+test_tiefe 6
+test_ton
+test_tor
+test_tragen
+test_werfen
+test_wald
+test_wilde
+test_wueste 7
+test_oasen 6
+test_steine
+test_sturm
+test_pyramide 6
+test_rassel
+test_moor
+test_haus
+test_grossmaul
+test_quaken
+test_hoehle
+test_wegsuche
+test_pilze
+test_wolke
+test_donner
+test_hagel
+test_gold
+test_vogelzug
+test_winde
+test_nimbus
+test_chor
+test_lohn
+test_grube
+test_pst
+test_granit
+test_nebel
+test_wuerm
+test_yeti 2
+test_wertung 0 3
+test_wertung 1 3
+test_wertung 2 3
