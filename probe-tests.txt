@@ -1,0 +1,4 @@
+messe_zeugnis alle
+messe_team 8 1 .6
+messe_helden 8 .6 1
+messe_spiele 6 0 1
