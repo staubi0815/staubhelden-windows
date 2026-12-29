@@ -206,12 +206,13 @@ void Welt::pjDinge(float vorher) {
             }
             q.weg = true;
             if (r.voll) {  // mitten hindurch
+                q.wer = i;  // zersplittert, statt umzukippen
                 gutschrift(i, 2), melde(EA::PjDurch, pjOrt(q), float(i), El::Kein, {float(q.art), 0});
                 continue;
             }
-            if (s.z < 3) s.zug -= kostet * (q.art == 1 ? 1.f : 1.5f);
+            if (s.z < 3 && spieltMit(i)) s.zug -= kostet * (q.art == 1 ? 1.f : 1.5f);  // wer gerade nicht mitspielt, bremst niemanden
             if (q.art == 1) r.wackelt = 40, melde(EA::PjRumpelt, sp[i].pos, float(i), El::Kein, {r.hops >= 0 ? 1.f : 0.f, 0});
-            else r.raus = PJ_PLUMPS, r.hops = -1, melde(EA::PjPlumps, sp[i].pos, float(i));
+            else r.raus = PJ_PLUMPS, r.hops = -1, r.drueber = false, melde(EA::PjPlumps, sp[i].pos, float(i));
         }
     }
 }
