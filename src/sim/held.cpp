@@ -973,7 +973,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     if (esFliegt(i)) return;
     if (vzFliegt() && vzHeld(i, e, neuB || neuH || neuR, neuY)) return;
     if (sandHeld(i) || teichHeld(i)) return;
-    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
+    if ((!plan.zwei.empty() || !plan.gabel.empty() || !plan.blatt.empty() || !plan.stapf.empty() || boss.art == BA::Grossmaul || boss.art == BA::Granit || hopser.weg[size_t(i)]) && (spiel.art == SA::Keins || bsLaeuft() || zpLaeuft()) && hopsHeld(i)) return;
     if (plan.wolke && drachenHeld(i, e, neuY)) return;
     if (boss.art == BA::DreiWinde && wiHeld(i, e, neuY)) return;
     if (boss.art == BA::Nimbus && niHeld(i, e, neuY)) return;

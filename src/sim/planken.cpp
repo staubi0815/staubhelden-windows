@@ -101,7 +101,7 @@ bool Welt::plHeld(int i) {
     p.z = SZ::Frei, p.y = 0, p.t = 0, p.laeuft = p.rennt = false, p.ladung = 0;
     if (s.faellt[n] < WEG_DAUER) return true;
     s.faellt[n] = 0, p.schutz = WEG_BLINKT, p.vy = 0, p.kante = 0;
-    if (s.nachP[n] >= 0) s.p[size_t(s.nachP[n])].last = 0;
+    if (s.nachP[n] >= 0) s.p[size_t(s.nachP[n])].last = 0, s.p[size_t(s.nachP[n])].weg = false;  // sie taucht mit ihm auf, sonst fiele er gleich wieder
     melde(EA::WiederDa, p.pos, float(i));
     return true;
 }
