@@ -4142,7 +4142,7 @@ int main(int c, char** v) {
         auto R = [](const Knoepfe& q) { return q.schulterR; };
         auto ZL = [](const Knoepfe& q) { return q.spiel.abwehr; };
         for (int i = 0; i < 4; i++) {
-            if (abgegeben[i] && !(wo == Bildschirm::Spiel && pause) && (neu(i, A) || neu(i, B) || neu(i, X) || neu(i, Y))) abgegeben[i] = false, ton::spiel(ton::K::Bereit);  // wieder da
+            if (abgegeben[i] && !(pause && (wo == Bildschirm::Spiel || (wo == Bildschirm::Optionen && optZurueck == Bildschirm::Spiel))) && (neu(i, A) || neu(i, B) || neu(i, X) || neu(i, Y))) abgegeben[i] = false, ton::spiel(ton::K::Bereit);  // wieder da
             viewAbgegeben[i] = abgegeben[i] && platz[i].dabei && !platz[i].computer && fort[i] < .5;
         }
         auto M = [](const Knoepfe& q) { return q.minus; };
@@ -4150,6 +4150,8 @@ int main(int c, char** v) {
         int chef = 0;
         for (int i = 3; i >= 0; i--)
             if (k[i].da) chef = i;
+        for (int i = 3; i >= 0; i--)
+            if (k[i].da && !abgegeben[i]) chef = i;  // hat der erste aufgehört, wählt der nächste
         auto nurChef = [&] {
             return wo == Bildschirm::Karte || wo == Bildschirm::Spiele || wo == Bildschirm::SpielStufen || wo == Bildschirm::Arena || wo == Bildschirm::ArenaErgebnis || wo == Bildschirm::SpielErgebnis ||
                    wo == Bildschirm::Ergebnis || wo == Bildschirm::Erfolge || (wo == Bildschirm::Optionen && optZurueck != Bildschirm::Spiel);
@@ -4452,7 +4454,7 @@ int main(int c, char** v) {
             bool alle = true;
             for (int i = 0; i < 4; i++) {
                 auto& p = kammer.p[size_t(i)];
-                if (!p.dabei || p.computer || fort[i] > .5) continue;
+                if (!p.dabei || p.computer || fort[i] > .5 || abgegeben[i]) continue;  // auf den, der aufgehört hat, wartet keiner
                 const int quer = neu(i, re) - neu(i, li), laengs = kammer.nurWaffe ? 0 : neu(i, runter) - neu(i, hoch);
                 const bool a_ = neu(i, A), b_ = neu(i, B);
                 if (p.fertig) {

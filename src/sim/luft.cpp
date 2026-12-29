@@ -81,6 +81,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     p.y += p.vy * DT;
     const float boden = unter(p.pos, p.y - std::min(0.f, p.vy) * DT);
     if (p.y > boden || p.vy > 0) return;
+    p.eilt = false;
     melde(EA::Landet, p.pos, float(i), El::Kein, {-p.vy, 0});
     p.y = boden, p.vy = 0;
     p.z = SZ::Frei, p.t = 0;
