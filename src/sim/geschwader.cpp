@@ -129,7 +129,7 @@ void Welt::gwHeld(int i, Eingabe& e) {
     if (will) p.blick = {0, -1};
     if (will && !laedt) wollte = 14;  // zu früh gedrückt geht nicht verloren
     if (wollte > 0) wollte--;
-    const bool niest = s.niest[size_t(i)] > 0, voll = laedt >= GW_LAEDT && !niest;
+    const bool niest = s.niest[size_t(i)] > 0, voll = laedt >= GW_LAEDT && (!niest || stufe == Stufe::Leicht);  // auf Leicht geht der dicke Schuss auch beim Niesen los
     auto schiesst = [&](bool dick) {
         const V2 o = p.pos - feldMitte();
         for (int k = s.dreier > 0 ? -1 : 0; k <= (s.dreier > 0 ? 1 : 0); k++) {

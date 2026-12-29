@@ -1926,7 +1926,7 @@ void viewKamera(const Welt& w, bool sofort) {
     } else if (w.spiel.art == SA::Fussball) {  // folgt dem Ball und behält alle Helden im Bild
         const V2 f = w.feldMitte();
         const float bx = w.fuss.ort.x * .55f + (a.x + b.x) * .225f;
-        ziel = {f.x + std::clamp((bx - f.x) * .7f, -6.f, 6.f), f.z + .4f}, weit = 33 + std::max(0.f, b.x - a.x - 10) * .45f;
+        ziel = {f.x + std::clamp((bx - f.x) * .7f, -6.f, 6.f), f.z + 1.35f}, weit = 36 + std::max(0.f, b.x - a.x - 12) * .45f;  // auch wer ganz unten steht, bleibt über den Spielerfeldern
     } else if (w.spiel.art == SA::Ritt)  // der ganze Teich bleibt im Bild
         ziel = w.feldMitte() + V2{0, .6f}, weit = 36;
     else if (w.spiel.art == SA::Busch)
@@ -4559,6 +4559,7 @@ static float bodenDeck(const Welt& w, int i) {
 static void spielerBild(const Welt& w, int i) {
     auto& p = w.sp[i];
     if (schneeHeld(w, i) || heldWeg(w, i)) return;
+    if (w.pjLaeuft() && w.jagd.r[size_t(i)].raus > PJ_PLUMPS / 2) return;  // vom Pony geplumpst, sitzt gleich blinkend wieder oben
     if (const int da = w.takt - daSeit[i]; da >= 0 && da < 52 && da / 4 % 2) return;  // eben aufgetaucht: Er blinkt
     auto& f = p.held == Held::Ritter && p.gelernt && p.wahl ? fig[5 + p.wahl] : figurVon(int(p.held));
     static Figur* war[4];

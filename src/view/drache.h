@@ -357,8 +357,16 @@ static void drTakt(const Welt& w) {
     }
     if (s.wand && w.takt % 4 == 0) plus(FA::Staub, m + V2{16 + 2 * zf(), zf() * 18 - 9}, 2 * zf(), 1.2f, 40, mitA({150, 134, 154, 255}, .7f), {-.03f, .02f, 0}, zf() * 360);
 }
+static void untenFrei(const Welt& w, V2& ziel, float weit) {  // niemand verschwindet unten hinter den Spielerfeldern. Rechnet wie passt()
+    for (auto& p : w.sp)
+        for (int n = 0; p.aktiv && n < 40; n++) {
+            const float z = p.pos.z - ziel.z;
+            if (-.24f - .8f * z >= -.72f * (weit + .32f - .6f * z) * .26795f) break;
+            ziel.z += .1f;
+        }
+}
 static void drKamera(const Welt& w, V2& ziel, float& weit) {
-    if (drDa(w) && w.kampf >= 0) ziel.z -= w.drache.seite ? .4f : 1.7f, weit += w.drache.seite ? 2.f : 3.5f;  // so ein großer Kopf braucht Platz
+    if (drDa(w) && w.kampf >= 0) ziel.z -= w.drache.seite ? .4f : 1.7f, weit += w.drache.seite ? 2.f : 3.5f, untenFrei(w, ziel, weit);  // so ein großer Kopf braucht Platz
     if (w.dfLaeuft() && !dfFliegt(w)) ziel.z -= 2.6f, weit += 5;
     if (!dfFliegt(w)) return;
     const auto& s = w.flug;
