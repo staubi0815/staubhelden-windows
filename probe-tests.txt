@@ -1,0 +1,6 @@
+balance 20 4-3
+balance 20 6-2
+balance 20 3-5
+balance 20 2-5
+balance 20 7-5
+balance 30 helden 1-3
