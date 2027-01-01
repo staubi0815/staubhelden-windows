@@ -46,49 +46,60 @@ static E4 taste(V2 weg, bool a = false, bool b = false) {
     return e;
 }
 static void schlote() {
-    {  // Er blubbert, pufft und trägt höher als jeder Doppelsprung: aufs hohe Podest kommt man nur so
+    {  // Er geht von selbst im Takt los, trägt höher als jeder Doppelsprung und hält drei Sekunden oben
         Welt x = frei();
+        x.sp[0].pos = {4, 5};
+        std::vector<int> wann;
+        for (int t = 0; t < 3 * SCHLOT_TAKT; t++)
+            if (x.tick(NIX), x.schlote[0].t == SCHLOT_TAKT - SCHLOT_SPEIT) wann.push_back(t);
+        PRUEFE(wann.size() == 3 && wann[1] - wann[0] == SCHLOT_TAKT, "Takt: %zu Mal", wann.size());
+        int zugleich = 0;
+        for (int t = 0; t < SCHLOT_TAKT; t++) x.tick(NIX), zugleich = std::max(zugleich, int(std::count_if(x.schlote.begin(), x.schlote.end(), [](auto& q) { return q.speit(); })));
+        PRUEFE(zugleich < int(x.schlote.size()), "alle speien zugleich");
         x.sp[0].pos = plan.schlote[0];
         float hoch = 0;
-        int puff = 0;
-        for (int t = 0; t < 150; t++) x.tick(NIX), hoch = std::max(hoch, x.sp[0].y), puff += war(x, EA::SchlotHebt);
-        PRUEFE(puff == 1 && hoch > 3.4f && x.sp[0].y == 0 && x.sp[0].leben == x.sp[0].maxLeben, "Puff %d, Höhe %.1f", puff, hoch);
-        for (int wann : {8, 14, 20}) {  // Wer im Dampf noch B drückt, fliegt nicht niedriger
-            Welt z = frei();
-            z.sp[0].pos = plan.schlote[0];
-            float oben = 0;
-            int seit = -1;
-            for (int t = 0; t < 150; t++) z.tick(taste({}, false, seit == wann)), seit = war(z, EA::SchlotHebt) ? 0 : seit < 0 ? -1 : seit + 1, oben = std::max(oben, z.sp[0].y);
-            PRUEFE(oben > hoch - .05f, "Puff und B nach %d Takten: %.1f statt %.1f m", wann, oben, hoch);
+        int puff = 0, oben = 0, seit = -1;
+        for (int t = 0; t < 600 && (seit < 30 || x.sp[0].y > 0); t++) {  // bis er wieder steht
+            x.tick(NIX), seit = seit < 0 ? (war(x, EA::SchlotHebt) ? 0 : -1) : seit + 1, puff += war(x, EA::SchlotHebt);
+            hoch = std::max(hoch, x.sp[0].y), oben += seit >= 0 && x.sp[0].vy == 0 && x.sp[0].y > 3.3f;
         }
+        PRUEFE(puff == 1 && hoch > 3.4f && x.sp[0].leben == x.sp[0].maxLeben, "Puff %d, Höhe %.1f", puff, hoch);
+        PRUEFE(std::abs(oben - SCHLOT_TRAEGT) < 8 && x.sp[0].y == 0, "oben %d Takte, jetzt %.1f", oben, x.sp[0].y);
+        Welt z = frei();  // Wer im Dampf B drückt, bleibt trotzdem oben
+        z.sp[0].pos = plan.schlote[0];
+        int drin = -1, tief = 0;
+        for (int t = 0; t < 600 && drin < 150; t++) {
+            z.tick(taste({}, false, drin > 5 && drin % 12 < 3)), drin = drin < 0 ? (war(z, EA::SchlotHebt) ? 0 : -1) : drin + 1;
+            tief += drin > 60 && z.sp[0].y < 3.3f;
+        }
+        PRUEFE(!tief, "mit B %d Takte tiefer", tief);
         Welt y = frei();
         y.sp[0].pos = {4, 5};
         float dop = 0;
         for (int t = 0; t < 90; t++) y.tick(taste({}, false, t < 4 || (t > 18 && t < 22))), dop = std::max(dop, y.sp[0].y);
         PRUEFE(dop > 1.2f && dop < PODEST_H[3] - .1f, "Doppelsprung %.2f m", dop);
         const V2 podest = std::find_if(plan.dinge.begin(), plan.dinge.end(), [](auto& d) { return d.art == DA::Podest && d.nr == 3; })->pos, ab = plan.schlote[1];
-        Welt z = frei();
-        z.sp[0].pos = ab;
-        bool oben = false;
-        for (int t = 0; t < 260 && !oben; t++) {
-            const V2 d = podest - z.sp[0].pos;
-            z.tick(taste(z.sp[0].y > .3f && laenge(d) > .15f ? norm(d) : V2{}));
-            oben = z.sp[0].y > PODEST_H[3] - .05f && z.sp[0].vy == 0 && laenge(d) < 1.2f;
+        Welt p = frei();
+        p.sp[0].pos = ab;
+        bool steht = false;
+        for (int t = 0; t < 700 && !steht; t++) {
+            const V2 d = podest - p.sp[0].pos;
+            p.tick(taste(p.sp[0].y > .3f && laenge(d) > .15f ? norm(d) : V2{}));
+            steht = p.sp[0].y > PODEST_H[3] - .05f && p.sp[0].vy == 0 && p.sp[0].z == SZ::Frei && laenge(d) < 1.2f;
         }
-        PRUEFE(oben, "Podest nicht erreicht: %.1f %.1f Höhe %.1f", z.sp[0].pos.x, z.sp[0].pos.z, z.sp[0].y);
+        PRUEFE(steht, "Podest nicht erreicht: %.1f %.1f Höhe %.1f", p.sp[0].pos.x, p.sp[0].pos.z, p.sp[0].y);
     }
     {  // Gegner fliegen und sind benommen
         Welt x = neu(MURMELN, 1, Stufe::Mittel);
         for (auto& g : x.ge) g.lebt = false;
         x.sp[0].pos = {58, 9};
         const int k = x.erzeuge(Art::Krieger, plan.schlote[3]);
-        for (int t = 0; t < 40; t++) x.tick(NIX), x.ge[size_t(k)].pos = plan.schlote[3];
-        int puff = 0, ben = 0;
-        for (int t = 0; t < 200; t++) {
-            if (!puff) x.ge[size_t(k)].pos = plan.schlote[3];
-            x.tick(NIX), puff += war(x, EA::SchlotHebt), ben += x.ge[size_t(k)].z == GZ::Betaeubt;
+        int ben = 0;
+        for (int t = 0; t < 40 + SCHLOT_TAKT; t++) {  // er steht, bis die Säule das nächste Mal speit
+            if (!ben) x.ge[size_t(k)].pos = plan.schlote[3];
+            x.tick(NIX), ben += x.ge[size_t(k)].z == GZ::Betaeubt;
         }
-        PRUEFE(puff >= 1 && ben > 60, "Krieger: Puff %d, benommen %d Takte", puff, ben);
+        PRUEFE(ben > 60, "Krieger: benommen %d Takte", ben);
     }
 }
 static void gegnerarten() {

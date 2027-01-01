@@ -793,7 +793,7 @@ void Welt::starteLevel(const Werte& werte, const LevelPlan& p, Stufe s, const st
     schlachtBauen();
     planken = {}, floss = {}, strandgut = {}, tauchen = {}, spiegel = {}, feuer = {}, schiff = {}, flucht = {}, loren = {}, eimer = {}, frost = {}, hopser = {}, feuerwerk = {}, zg = {}, flug = {}, drache = {}, faesser = {}, koenig = {}, teppich = {}, huetchen = {};
     schlote.clear();
-    for (V2 q : plan.schlote) schlote.push_back({q});
+    for (V2 q : plan.schlote) schlote.push_back({q, int(schlote.size() * 80) % SCHLOT_TAKT});  // versetzt
     if (std::any_of(plan.kampf.begin(), plan.kampf.end(), [](auto& k) { return k.spiel == SA::Planken; })) plBauen();
     ball = {};
     ball.pos = p.ball;
@@ -1068,6 +1068,13 @@ void Welt::holen(int i, V2 nach) {
     p.schiebt = 0;
     p.schutz = std::max(p.schutz, 60);
     melde(EA::Geholt, alt, float(i), El::Kein, p.pos);
+    // Niemand wird nachgezogen: Er verschwindet und taucht blinkend wieder auf. Nur ein kleiner Schritt, etwa wenn ein
+    // Kampf beginnt, passiert einfach so, sonst bräche mitten drin der Schlag ab
+    if (laenge(p.pos - alt) > HOL_SCHRITT && p.z != SZ::Blase) {
+        const V2 ziel = p.pos;
+        p.pos = alt;
+        auftauchen(i, ziel, false);
+    }
 }
 
 // Die Gruppe bleibt in einem Bild. Wer weiter will, zieht nach kurzem Drücken alle nach, die gerade stillstehen.
@@ -1085,7 +1092,7 @@ void Welt::zusammen() {
     };
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[i];
-        if (!p.aktiv || p.sinkt) continue;  // unter dem Sand hält ihn keiner fest
+        if (!p.aktiv || p.sinkt || fort(i)) continue;  // unter dem Sand hält ihn keiner fest, und wer gerade weg ist, taucht schon wieder auf
         V2 lo{1e9f, 1e9f}, hi{-1e9f, -1e9f};
         for (int k = 0; k < MAX_SPIELER; k++)
             if (k != i && sp[k].aktiv)
@@ -1227,8 +1234,8 @@ void Welt::unterwegs() {
             kampf = kampfZahl;
             karren.vorher = karren.kuchen;
             imPlatz = 0;
-            for (auto& p : sp)
-                if (p.aktiv) imFeld(p.pos, .5f), p.schiebt = 0;
+            for (int i = 0; i < MAX_SPIELER; i++)  // auch wer gerade weg ist, taucht auf dem Platz wieder auf
+                if (sp[i].aktiv) imFeld(sp[i].pos, .5f), imFeld(hopser.nach[size_t(i)], .5f), sp[i].schiebt = 0;
             melde(EA::Platz, f.mitte(), float(kampf));
             fahnen = {}, fahnenZeit = 0;
             torHeil();

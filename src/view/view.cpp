@@ -105,6 +105,45 @@ void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; 
  float ufer=max(smoothstep(.30,.05,abs(d+.16+.10*sin(zeit.x+p.x*.6))),.6*smoothstep(.16,.02,abs(d+1.05+.35*sin(zeit.x*.5+p.x*.4+p.z*.3)+.6*k)));
  vec3 e=mix(s,m,mix(smoothstep(.05,-.05,d),smoothstep(.45,-.35,d),wu)); e=mix(e,vec3(1.),.85*ufer*(1.-wu)); e*=1.-.13*wu*smoothstep(.55,0.,abs(d+.35)); e*=e;
  o=vec4(fertig(e*nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2))),1.); })";
+// Der Strand der Muschelbucht hat sein eigenes Programm: warmer Sand mit Rippeln, Muschelbruch und Kieseln, nasser Saum, darunter
+// ein Meer, in dem man erst den Grund sieht und das dann tief wird, mit Lichtnetz, anrollenden Wellen und Schaum. Ohne Abzweigung
+static const char* F_MEER = F_KOPF R"(
+uniform sampler2D karte; uniform vec4 flut; uniform vec3 zeit;
+float los(vec2 q){ return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); }
+float netz(vec2 q,float t){ return 1.-.5*abs(sin(q.x+1.7*sin(q.y*.73+t))+sin(q.y*1.13+1.7*sin(q.x*.81-t))); }
+void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5,fein=texture(bild,p.xz/1.3).a-.5; vec4 ka=texture(karte,u); float n=ka.r;
+ float ti=max(-flut.y,0.),d=(ka.a-.5)*8.+9.*ti+flut.z+.11*sin(p.x*1.7+p.z*1.3+zeit.x)+.10*k;
+ float na=1.-smoothstep(.84,.97,n),welle=sin(zeit.x*.6+p.z*.45+.8*sin(p.x*.3));
+ vec3 s=mix(vec3(.75,.55,.31),vec3(.85,.67,.41),smoothstep(-.8,.9,sin(p.x*.38+1.6*sin(p.z*.29))+sin(p.z*.51+1.1*sin(p.x*.23))*.6+1.6*k));
+ float ri=p.z*5.2+1.9*sin(p.x*.9)+.8*sin(p.x*2.3+p.z)+2.5*k,wo=smoothstep(-.3,.7,sin(p.x*.44+1.3)+sin(p.z*.37+p.x*.21));
+ s+=wo*(1.-na)*(.085*vec3(1.,.93,.72)*smoothstep(.1,1.,sin(ri))-.11*vec3(.75,.85,.9)*smoothstep(.25,1.,sin(ri-1.4)));
+ s+=.045*fein+.05*smoothstep(.24,.38,fein)-.06*smoothstep(-.22,-.38,fein);
+ s=mix(s,vec3(.70,.49,.28)+.07*fein+k*.05,.85*na);
+ vec2 z=p.xz*1.15, zk=floor(z), v=fract(z)-.5-(vec2(los(zk),los(zk+7.3))-.5)*.62; float art=los(zk+3.1),dreh=6.2832*los(zk+9.7),gr=.12+.08*los(zk+5.9);
+ vec2 w=mat2(cos(dreh),sin(dreh),-sin(dreh),cos(dreh))*v; float muschel=step(art,.13),kiesel=step(.13,art)*step(art,.25),da=(muschel+kiesel)*smoothstep(.55,1.1,d)*(1.-na);
+ float form=smoothstep(gr,gr-.022,length(w*vec2(1.,1.28+.25*kiesel))),hof=smoothstep(gr+.035,gr-.04,length((v-vec2(.035,-.04))*vec2(1.,1.25)));
+ vec3 ding=mix(vec3(.47,.43,.43),vec3(.70,.64,.58),los(zk+1.7));
+ ding=mix(ding,mix(vec3(.96,.72,.60),vec3(.97,.92,.82),los(zk+1.7))*(.86+.14*sin(atan(w.y,w.x+gr*.8)*11.)),muschel);
+ ding+=.13*smoothstep(gr*.8,0.,length(v-vec2(-.025,.03)));
+ s*=1.-.30*da*hof*(1.-form); s=mix(s,ding,da*form);
+ float nass=1.-smoothstep(.25,.95+.30*welle,d); s=mix(s,s*vec3(.70,.68,.70),nass); s+=nass*vec3(.015,.045,.085)*smoothstep(.2,.75,1.-d*.6+k);
+ s=mix(g.rgb,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
+ float zx=p.x+zeit.y,zz=p.z+zeit.z,tief=-d+.10*welle;
+ vec3 grund=mix(vec3(.62,.52,.33),vec3(.70,.60,.38),smoothstep(-.6,.6,sin(ri*.7)+k*2.));
+ vec3 m=mix(grund,vec3(.25,.70,.62),smoothstep(-.1,.75,tief)); m=mix(m,vec3(.06,.48,.59),smoothstep(.5,1.9,tief)); m=mix(m,vec3(.035,.27,.47),smoothstep(1.6,3.7,tief));
+ vec2 nq=vec2(zx,zz); float li=netz(nq*2.3,zeit.x*.5),li2=netz(nq*1.4+3.1,-zeit.x*.3); li*=li; li*=li*li; li2*=li2; li2*=li2;
+ m+=vec3(.17,.20,.13)*(li*.8+li2*.35)*(1.-smoothstep(.4,2.6,tief));
+ float dg=sin(zx*.55+1.5*sin(zz*.38)+zeit.x*.5)*sin(zz*.72+1.2*sin(zx*.31)-zeit.x*.4); m*=1.+.16*dg*smoothstep(.8,2.4,tief); float st1=sin(zx*1.9+zz*.5+2.2*sin(zz*.47+.6*sin(zx*.23))-zeit.x*.8); m+=vec3(.05,.12,.14)*smoothstep(.93,1.,st1)*smoothstep(-.1,.7,sin(zz*.8+1.9*sin(zx*.41)+zeit.x*.3))*smoothstep(1.2,2.6,tief);
+ float ph=d*2.5-zeit.x+1.1*sin(zz*.55+.7*sin(zx*.31))+.5*sin(zz*1.7),kamm=smoothstep(.72,1.,sin(ph)),nah=smoothstep(3.4,.5,tief)*smoothstep(.05,.45,tief);
+ m*=1.-.16*smoothstep(.4,1.,sin(ph+1.4))*nah; m=mix(m,vec3(.80,.93,.94),kamm*nah*smoothstep(-.22,.28,k+fein*.8+.25*sin(zz*.9-zeit.x*.2))*.85);
+ vec2 gz=nq*3., gk=floor(gz); float gl=los(gk+4.2); m+=vec3(.75)*step(.90,gl)*smoothstep(.18,.04,length(fract(gz)-.5))*smoothstep(.6,1.,sin(zeit.x*1.6+gl*190.))*smoothstep(1.,2.,tief);
+ s=mix(s,s*vec3(.80,.90,.96),ti); s+=vec3(.13,.15,.12)*li*ti;
+ float f=max(flut.y,0.)*smoothstep(.0,.03,flut.x-n)*step(n,.985); s=mix(s,vec3(.36,.72,.70)+.14*li2,f*.8);
+ s=mix(s,vec3(1.),max(flut.w,0.)*na*smoothstep(.09,.01,abs(flut.x-n-.05))*(.75+.5*k)); s=mix(s,vec3(.97,1.,1.),f*.4*smoothstep(.45,.9,li2));
+ float rand=d+.13*sin(zeit.x+p.z*.9+.5*sin(p.x*1.3))+.05*sin(p.z*3.1-zeit.x*1.3);
+ float saum=smoothstep(.27,.02,abs(rand+.10)-.06*sin(p.z*2.2+zeit.x*.4))*smoothstep(-.34,.02,fein+k*.6),zwei=smoothstep(.10,.01,abs(d-.22-.30*welle+.5*k))*smoothstep(-.05,.2,fein)*smoothstep(-.2,.4,-welle);
+ vec3 e=mix(s,m,smoothstep(.03,-.07,rand)); e=mix(e,vec3(.97,.99,.99),max(.92*saum,.6*zwei)); e*=e;
+ o=vec4(fertig(e*nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2))),1.); })";
 // Pyramide: derselbe Boden wie in der Burg, nur aus hellem Sandstein und mit einem türkisen Band statt des Teppichs
 static std::string pyramidenProgramm() {
     std::string s = F_BURG;
@@ -168,21 +207,45 @@ static std::string himmelProgramm() {
     }
     return s;
 }
-// Glutberg: heller Fels mit Aschepfad statt Sand, Lava statt Meer. flut.x: Lavafront der Flucht, flut.y: ihr Anfang links, flut.z wie oben
+// Glutberg: dunkle Felsplatten mit Aschepfad statt Sand, Lava statt Meer: treibende Krustenschollen mit glühenden Fugen und Blasen.
+// Fels und Lava teilen sich dieselben Zellen, gerechnet wird also nur einmal. flut.x: Lavafront der Flucht, flut.y: ihr Anfang links,
+// flut.z wie oben
 static const char* F_GLUT = F_KOPF R"(
 uniform sampler2D karte; uniform vec4 flut; uniform vec3 zeit;
-void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5; vec4 ka=texture(karte,u);
+float los(vec2 q){ return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); }
+void main(){ vec4 g=texture(bild,p.xz/8.); float k=texture(bild,p.xz/3.1).a-.5,fein=texture(bild,p.xz/1.3).a-.5; vec4 ka=texture(karte,u);
  float d=(ka.a-.5)*8.+flut.z+.13*sin(p.x*1.9+p.z*1.5)+.24*k; d=min(d,max(p.x-flut.x+.34*sin(p.z*1.3+zeit.x)+.2*sin(p.z*3.1-zeit.x*1.7),flut.y-p.x));
- vec3 s=mix(vec3(.50,.42,.48),vec3(.64,.55,.59),smoothstep(-.7,.8,sin(p.x*.45+1.2*sin(p.z*.5))+1.3*k))+k*.10;
- float r=sin(p.x*.95+1.7*sin(p.z*.6+.4))+sin(p.z*1.15+1.4*sin(p.x*.5)); s*=1.-.20*smoothstep(.11,.02,abs(r)); float gl=smoothstep(.075,.0,abs(r))*smoothstep(.1,.9,sin(p.x*.21+1.3)+sin(p.z*.33-p.x*.12))*(.62+.2*sin(zeit.x*.7+p.x*.4)); s+=.05*smoothstep(.10,.2,r)*smoothstep(.34,.2,r);
- float na=(1.-smoothstep(.84,.97,ka.r))*smoothstep(.62,.74,ka.r); s=mix(s,vec3(.79,.70,.66)+k*.07,.85*na); s=mix(vec3(.96,.87,.67)+k*.08,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
- float ei=smoothstep(.62,.05,ka.r),ri=smoothstep(.10,.0,abs(sin(p.x*2.1+1.3*sin(p.z*1.7))+sin(p.z*2.4+p.x*.6)-.2)); s=mix(s,vec3(.70,.88,.97)+.14*k+.12*ri,ei*.92); gl*=(1.-smoothstep(.0,.2,ei))*smoothstep(.3,.8,c.a);
- s=mix(s,vec3(.90,.45,.30),.55*(1.-ei)*smoothstep(1.5,.15,d)); s=mix(s,mix(vec3(.36,.20,.24),vec3(.93,.99,1.),ei),.85*smoothstep(.32,.10,d));
- float zx=p.x+zeit.y,zz=p.z+zeit.z,q=sin(zx*.75+1.5*sin(zz*.6+zeit.x*.2)+zeit.x*.2)+sin(zz*.9+1.4*sin(zx*.5-zeit.x*.2)-zeit.x*.1)+.35*k,a=abs(q);
- vec3 m=mix(vec3(1.,.64,.16),vec3(.97,.40,.10),smoothstep(.1,.8,a)); m=mix(m,vec3(.70,.24,.17)+.12*k,smoothstep(.95,1.12,a)); m=mix(m,vec3(1.,.90,.46),smoothstep(.20,.03,a));
- m=mix(m,vec3(1.,.93,.55),smoothstep(-.42,-.06,d+.08*sin(zeit.x*.8+p.x*.9+p.z*.7)));
+ float nassl=step(d,0.);
+ vec2 q=(p.xz+nassl*(zeit.yz+vec2(.45*sin(zeit.x*.1),.45*cos(zeit.x*.2))))*mix(.52,.78,nassl); q+=.20*sin(q.yx*2.3)+.09*k;
+ vec2 b0=floor(q-.5);
+ vec2 c0=b0,c1=b0+vec2(1.,0.),c2=b0+vec2(0.,1.),c3=b0+vec2(1.,1.);
+ float a0=length(q-c0-.18-.64*vec2(los(c0),los(c0+17.3))),a1=length(q-c1-.18-.64*vec2(los(c1),los(c1+17.3))),a2=length(q-c2-.18-.64*vec2(los(c2),los(c2+17.3))),a3=length(q-c3-.18-.64*vec2(los(c3),los(c3+17.3)));
+ float f1=min(a0,a1),f2=max(a0,a1),wer=mix(los(c0+3.7),los(c1+3.7),step(a1,a0));
+ wer=mix(wer,los(c2+3.7),step(a2,f1)); f2=min(f2,max(f1,a2)); f1=min(f1,a2);
+ wer=mix(wer,los(c3+3.7),step(a3,f1)); f2=min(f2,max(f1,a3)); f1=min(f1,a3);
+ float fuge=f2-f1;
+ vec3 s=mix(vec3(.27,.20,.23),vec3(.38,.29,.29),wer*.7+.3*smoothstep(-.7,.8,sin(p.x*.45+1.2*sin(p.z*.5))))+k*.10+fein*.07;
+ s+=.07*vec3(1.,.85,.75)*smoothstep(.06,.12,fuge)*smoothstep(.24,.13,fuge);
+ float rille=smoothstep(.065,.015,fuge)*(1.-nassl*.0); s*=1.-.40*rille*smoothstep(-.35,.25,sin(p.x*1.7+2.*k)+sin(p.z*1.4+p.x*.8)+1.);
+ float gl=rille*smoothstep(.2,1.1,sin(p.x*.21+1.3)+sin(p.z*.33-p.x*.12))*(.7+.3*sin(zeit.x*.7+p.x*.4));
+ float na=(1.-smoothstep(.84,.97,ka.r))*smoothstep(.62,.74,ka.r); s=mix(s,vec3(.55,.45,.41)+k*.08+fein*.02+.05*smoothstep(.24,.36,fein),.85*na); s=mix(vec3(.96,.87,.67)+k*.08,s,smoothstep(.3,.7,c.a+(g.a-.5)*.5));
+ float ei=smoothstep(.62,.05,ka.r),ri=smoothstep(.10,.0,abs(sin(p.x*2.1+1.3*sin(p.z*1.7))+sin(p.z*2.4+p.x*.6)-.2)); s=mix(s,vec3(.70,.88,.97)+.14*k+.12*ri,ei*.92);
+ float frei=1.-smoothstep(.0,.2,ei); gl=max(gl,rille*smoothstep(1.9,.2,d))*frei*smoothstep(.3,.8,c.a);
+ s=mix(s,mix(vec3(.17,.09,.11),vec3(.93,.99,1.),ei),.9*smoothstep(.62,.10,d));
+ vec3 glimm=vec3(1.,.40,.05)*smoothstep(.30,.02,d)*frei;
+ vec2 weit=p.xz+zeit.yz; float strom=smoothstep(.55,1.25,sin(weit.x*.31+2.1*sin(weit.y*.23+zeit.x*.1))+sin(weit.y*.43+1.4*sin(weit.x*.17))+.6*k);  // breite Ströme, die die Schollen auftauen
+ float t=fract(zeit.x*.1591549+wer*7.),tief=smoothstep(-.12,-.75,d),scholle=smoothstep(.07,.19,fuge+.05*fein+.16*strom)*tief*step(.10,wer)*(1.-.75*strom);
+ vec3 m=mix(vec3(1.,.74,.20),vec3(.98,.40,.06),smoothstep(.0,.16,fuge)); m=mix(m,vec3(.80,.20,.07),smoothstep(.16,.45,fuge)*tief);
+ vec3 kr=mix(vec3(.25,.09,.11),vec3(.40,.13,.11),smoothstep(.2,.9,wer))+.10*k+.09*fein; kr=mix(kr,vec3(.74,.22,.07),smoothstep(.30,.07,fuge)*.75);
+ kr+=.07*smoothstep(.62,.20,f1)*vec3(1.,.5,.4); kr=mix(kr,vec3(.84,.27,.06),step(.82,wer)*(.55+.45*sin(zeit.x*1.1+wer*40.))*smoothstep(.55,.05,f1));
+ kr*=1.-.22*smoothstep(-.2,-1.2,sin(weit.x*.27+1.8*sin(weit.y*.31))+sin(weit.y*.22));  // und dunkle, erkaltete Felder
+ m=mix(m,vec3(1.,.58,.09)+.10*k,.75*strom*tief); m=mix(m,kr,scholle);
+ float blase=step(wer,.24),ring=smoothstep(.04,.01,abs(f1-.04-.17*t))*(1.-t)*blase*tief;
+ m=mix(m,vec3(1.,.66,.13),max(ring,smoothstep(.09,.04,f1)*blase*tief*smoothstep(.0,.35,t)*(1.-t)));
+ m=mix(m,vec3(1.,.93,.55),smoothstep(-.34,-.05,d+.08*sin(zeit.x*.8+p.x*.9+p.z*.7)));
+ m*=.94+.06*sin(zeit.x*1.3+p.x*.8+p.z*1.1);
  s*=s; m*=m; vec3 l=nachts(vec3(.56,.62,.78)+.8053*hell()*vec3(1.7,1.5,1.2));
- o=vec4(fertig(mix(s*l+vec3(.85,.26,.05)*gl*(1.-na),m*1.75,smoothstep(.05,-.05,d))),1.); })";
+ o=vec4(fertig(mix(s*l+vec3(1.,.30,.04)*gl*(1.-na)+glimm,m*1.75,smoothstep(.04,-.04,d))),1.); })";
 static const char* F_LEER = "#version 330\nvoid main(){}";
 static const char* F_WEICH = R"(#version 330
 in vec2 fragTexCoord; out vec4 o; uniform sampler2D texture0; uniform vec2 dir;
@@ -3407,7 +3470,7 @@ void viewStart(const std::string& d) {
     pFig = rlLoadShaderProgram(V_FIG, F_FIGUR);
     uGold = rlGetLocationUniform(pFig, "gold"), uGoldW = rlGetLocationUniform(pFig, "goldw");
     pFest = rlLoadShaderProgram(V_FEST, F_LICHT);
-    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, strandProgramm(false).c_str()), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pMoor = rlLoadShaderProgram(V_FEST, moorProgramm().c_str()), viewSpur("Farbprogramm Höhle"), pHoehle = rlLoadShaderProgram(V_FEST, hoehlenProgramm().c_str()), pHimmel = rlLoadShaderProgram(V_FEST, himmelProgramm().c_str()), viewSpur("Farbprogramm Himmel"), viewSpur("Farbprogramm Moor"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
+    viewSpur("Farbprogramme 1"), pBoden = rlLoadShaderProgram(V_FEST, F_BODEN), viewSpur("Farbprogramm Boden"), pBurg = rlLoadShaderProgram(V_FEST, F_BURG), viewSpur("Farbprogramm Burg"), pPyr = rlLoadShaderProgram(V_FEST, pyramidenProgramm().c_str()), viewSpur("Farbprogramm Pyramide"), pStrand = rlLoadShaderProgram(V_FEST, F_MEER), viewSpur("Farbprogramm Strand"), pWueste = rlLoadShaderProgram(V_FEST, strandProgramm(true).c_str()), viewSpur("Farbprogramm Wüste"), pMoor = rlLoadShaderProgram(V_FEST, moorProgramm().c_str()), viewSpur("Farbprogramm Höhle"), pHoehle = rlLoadShaderProgram(V_FEST, hoehlenProgramm().c_str()), pHimmel = rlLoadShaderProgram(V_FEST, himmelProgramm().c_str()), viewSpur("Farbprogramm Himmel"), viewSpur("Farbprogramm Moor"), pGlut = rlLoadShaderProgram(V_FEST, F_GLUT), viewSpur("Farbprogramm Strand");
     pFigS = rlLoadShaderProgram(V_FIG, F_LEER);
     pRand = rlLoadShaderProgram(V_FIG, F_RAND);
     oRand = orte(pRand), uRand = rlGetLocationUniform(pRand, "rand"), uRandDurch = rlGetLocationUniform(pRand, "durch");
@@ -4573,6 +4636,8 @@ static void spielerBild(const Welt& w, int i) {
         y = .65f + sinf(w.takt * .06f + i) * .15f;
     } else if (w.gewonnen)
         pose(f, b, A("Cheer"), w.takt * .4f + i * 7, true);
+    else if (lrFaehrt(w) && w.loren.lore[size_t(i)].hau > 0)  // in der Lore: weit ausholen und durchziehen
+        pose(f, b, A(HIEB[1]), hiebBild(1, float(18 - w.loren.lore[size_t(i)].hau)), false, .5f);
     else if (juPose(w, i, f, b)) {
     }
     else if (p.kraftlauf && kfPose(w, i, f, b)) {
@@ -4765,6 +4830,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A(r.h.t >= 0 && r.gross ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
     } else if (w.spiel.art == SA::Talfahrt && (w.fahrt.hops >= 0 || w.fahrt.schwung > 1))
         pose(f, b, A("Cheer"), w.takt * .5f + i * 9, true);  // Juhu!
+    else if (wlStemmt(w, i))
+        pose(f, b, A("Blocking"), w.takt * .4f, true, .4f);
     else
         pose(f, b, A("Idle"), w.takt * .4f + i * 9, true);
     const bool bald = p.kraft != Kr::Keine && p.kraftZeit < KRAFT_BALD && w.takt / 6 % 2;
@@ -4790,7 +4857,7 @@ static void spielerBild(const Welt& w, int i) {
     }
     bool blink = p.schutz > 0 && p.z != SZ::Rolle && p.z != SZ::Spezial && p.z != SZ::Haufen && (p.schutz / 5) % 2;
     const bool drin = w.plan.burg && !w.plan.pyramide;  // Rüstung auf Steinboden: in der Burg leuchtet jeder Held warm und hat einen dickeren Rand
-    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
+    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w) * (wlStemmt(w, i) ? 1.06f + .07f * sinf(w.takt * .35f) : 1.f), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
                   blink ? .45f : drin ? .2f : 0, viewKostuem[i]);
     if (!blink && !drin && w.erwacht(i)) {  // die erwachte Rüstung schimmert
         const Vector4 g = ColorNormalize({255, 216, 112, 255});
@@ -5709,7 +5776,7 @@ void viewHilfe(const Welt& w) {
 static void titelReihe(int von, int bis, Vector2 m, float g, float bogen, float zeit, float ab);
 static const char* const SN[STUFEN] = {"Leicht", "Mittel", "Schwer", "Hardcore"};
 void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abenteuer, int modus,
-               const std::array<bool, 4>& da, const Einstellung& e, float zeit) {
+               const std::array<bool, 4>& da, const Einstellung& e, float zeit, int waehlt) {
     auf.clear();
     baender.clear();
     eff.clear();
@@ -5744,7 +5811,11 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
         float x = 640 + (i - 1.5f) * 294;
         DrawRectangleRounded({x - 134, 516, 268, 136}, .22f, 8, {40, 30, 62, 185});
         DrawRectangleRounded({x - 134, 516, 268, 10}, 1, 6, SPF[i]);
-        viewText(TextFormat(p[i].computer ? "Computer %d" : "Spieler %d", i + 1), x, 532, 30, SPF[i], 1);
+        if (i == waehlt) {  // hier wird gerade ausgesucht, wer mitkommt
+            DrawRectangleRoundedLinesEx({x - 137, 513, 274, 142}, .22f, 8, 4 + 2 * sinf(zeit * 6), GOLDGELB);
+        }
+        if (i == waehlt) viewText("Wer kommt mit?", x, 532, 30, GOLDGELB, 1);
+        else viewText(TextFormat(p[i].computer ? "Computer %d" : "Spieler %d", i + 1), x, 532, 30, SPF[i], 1);
         if (!p[i].dabei)
             viewTasten(da[i] ? "A mitspielen" : "Controller verbinden", x, 582, 27, {225, 220, 240, 255}, 1,
                        viewArt[i]);
@@ -5752,7 +5823,7 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
             viewText(TextFormat("<  %s, %s  >", HN[p[i].held], BERUF[p[i].held]), x, 568, 31, WHITE, 1);
             if (p[i].engel && s != Stufe::Hardcore)
                 DrawTexturePro(tWelt, wfeld(10), {x + 84, 522, 44, 44}, {}, 0, WHITE);
-            viewTasten(p[i].computer || p[i].bereit ? "Bereit!" : "A bereit   B zurück", x, 612, 25,
+            viewTasten(i == waehlt ? "A fertig   B weg" : p[i].computer || p[i].bereit ? "Bereit!" : "A bereit   B zurück", x, 612, 25,
                        p[i].computer || p[i].bereit ? Color{160, 255, 160, 255} : Color{225, 220, 240, 255}, 1,
                        viewArt[i]);
         }
@@ -5771,8 +5842,9 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
                  WHITE, 1);
     }
     const bool leer = std::none_of(p.begin(), p.end(), [](auto& q) { return q.dabei; });
-    viewTasten(TextFormat("Hoch, runter: Spiel    X %s    Y Computer-Mitspieler    %s: Schutzengel%s",
-                          SN[int(s)], *viewHalbe ? "R oder SR" : "R", leer ? "    Plus beenden" : ""),
+    viewTasten(waehlt >= 0 ? "Links, rechts: Held wählen    A fertig    Y noch einen    B wieder weg"
+                           : TextFormat("Hoch, runter: Spiel    X %s    Y Computer-Mitspieler wählen    %s: Schutzengel%s",
+                                        SN[int(s)], *viewHalbe ? "R oder SR" : "R", leer ? "    Plus beenden" : ""),
                640, 658, 26, {235, 230, 245, 255}, 1);
     viewText(viewHalbe, 640, 688, 22,
              {215, 210, 230, 255}, 1);

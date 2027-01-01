@@ -2155,6 +2155,12 @@ static int bilder() {
         if (i) bildSpeichern("1-menue-hardcore");
         EndDrawing();
     }
+    for (int i = 0; i < 2; i++) {  // Computer-Mitspieler wählen
+        BeginDrawing();
+        viewMenue(p, Stufe::Mittel, "Abenteuer: Die Wiese", 0, {true, true, false, true}, e, 1.f, 2);
+        if (i) bildSpeichern("1-menue-wahl");
+        EndDrawing();
+    }
     std::copy(war, war + 4, viewArt);
     viewBuehne(nullptr);
     Welt w;
@@ -4043,6 +4049,7 @@ int main(int c, char** v) {
     int testKampf = -1, testAb = 0, testDavor = 0, testTreffer = 0, testBlasen = 0;
     bool pause = false, ende = false, hilfe = false;  // hilfe: Tastenbild vor dem ersten Kampf
     double chefSagt = 0;  // so lange steht noch da, dass hier der erste Controller wählt
+    int waehlt = -1;  // so lange sucht der erste Spieler aus, welcher Held auf diesem Computerplatz mitkommt
     double fort[4] = {}, bHalten = 0, mHalten = 0;    // Controller fehlt seit, B und Minus gehalten seit
     double rest = 0, letzte = GetTime(), messAb = 0, protAb = GetTime();
     int mess = 0, bildNr = 0, bilder = 0, langsam = 0, zaeh = 0;
@@ -4538,12 +4545,48 @@ int main(int c, char** v) {
             pfHaelften();
             auto frei = [&](int h) { return arena || st.frei(h); };  // in der Arena darf man jeden ausprobieren
             bool optAuf = false, erfAuf = false;
+            if (waehlt >= 0 && !platz[size_t(waehlt)].computer) waehlt = -1;  // inzwischen sitzt dort ein Mensch
+            // Ein Held, den noch keiner hat, ab h in Richtung d
+            auto naechsterHeld = [&](int h, int d, int platzNr) {
+                for (int v = 0; v < HELDEN; v++, h = (h + d) % HELDEN) {
+                    bool belegt = !frei(h);
+                    for (int n = 0; n < 4; n++) belegt |= n != platzNr && platz[size_t(n)].dabei && platz[size_t(n)].held == h;
+                    if (!belegt) break;
+                }
+                return h;
+            };
             for (int i = 0; i < 4; i++) {
                 auto& p = platz[i];
                 if (p.dabei && !p.computer && fort[i] > 1)
                     p = {};  // Controller weg: Platz frei, sonst wartet das Menü ewig
                 auto re = [](const Knoepfe& q) { return q.spiel.weg.x > .5f || q.spiel.kreuz == 1; };
                 auto li = [](const Knoepfe& q) { return q.spiel.weg.x < -.5f || q.spiel.kreuz == 3; };
+                // Y: noch ein Computerfreund. Sind alle Plätze voll, reihum den nächsten ansehen
+                auto noch = [&] {
+                    int leer = -1;
+                    for (int n = 3; n >= 0; n--)
+                        if (!platz[size_t(n)].dabei && (n != chef || leer < 0)) leer = n;  // den eigenen Platz nur, wenn sonst keiner frei ist
+                    if (leer >= 0) {
+                        platz[size_t(leer)] = {true, true, true, naechsterHeld(leer % HELDEN, 1, leer)};
+                        waehlt = leer;
+                        return;
+                    }
+                    for (int n = waehlt + 1; n < 4; n++)
+                        if (platz[size_t(n)].computer) {
+                            waehlt = n;
+                            return;
+                        }
+                    waehlt = -1;
+                };
+                if (i == chef && waehlt >= 0) {  // er sucht aus, wer mitkommt. Sein eigener Held bleibt derweil stehen
+                    auto& q = platz[size_t(waehlt)];
+                    for (int d : {neu(i, re) ? 1 : 0, neu(i, li) ? HELDEN - 1 : 0})
+                        if (d) q.held = naechsterHeld((q.held + d) % HELDEN, d, waehlt), ton::spiel(ton::K::Knopf);
+                    if (neu(i, A)) waehlt = -1, ton::spiel(ton::K::Knopf);
+                    else if (neu(i, B)) q = {}, waehlt = -1;
+                    else if (neu(i, Y)) noch();
+                    continue;
+                }
                 if (p.dabei && !p.computer && !p.bereit) {
                     for (int d : {neu(i, re) ? 1 : 0, neu(i, li) ? HELDEN - 1 : 0})
                         if (d) do
@@ -4579,18 +4622,7 @@ int main(int c, char** v) {
                     engelTaste[i] = false;
                 }
                 if (i == chef && neu(i, X)) stufe = Stufe((int(stufe) + 1) % STUFEN);
-                if (i == chef && neu(i, Y)) {
-                    int leer = -1, com = -1;
-                    for (int n = 0; n < 4; n++) {
-                        if (!platz[n].dabei && leer < 0) leer = n;
-                        if (platz[n].computer) com = n;
-                    }
-                    if (leer >= 0)
-                        platz[leer] = {true, true, true, leer % (frei(3) ? 4 : 3)};
-                    else if (com >= 0)
-                        for (auto& q : platz)
-                            if (q.computer) q = {};
-                }
+                if (i == chef && neu(i, Y)) noch();
                 if (neu(i, P)) {
                     bool jemand = false;
                     for (auto& q : platz) jemand |= q.dabei;
@@ -4629,7 +4661,7 @@ int main(int c, char** v) {
             if (wo == Bildschirm::Menue) {
                 std::array<bool, 4> da;
                 for (int i = 0; i < 4; i++) da[i] = k[i].da;
-                viewMenue(platz, stufe, "Abenteuer: " + karte.name, modus, da, e, float(jetzt));
+                viewMenue(platz, stufe, "Abenteuer: " + karte.name, modus, da, e, float(jetzt), waehlt);
             }
         } else if (wo == Bildschirm::Karte) {
             auto f = felder(st);

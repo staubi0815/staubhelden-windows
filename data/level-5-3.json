@@ -26,7 +26,7 @@
     {"was": "klangkiste", "ort": [64, 11.4]},
     {"was": "haufen", "ort": [66.8, 5.2]},
     {"was": "truhe", "ort": [60, -0.6], "inhalt": "stern"},
-    {"was": "schild", "ort": [94, -0.2], "text": "Oben am Kranz zur Seite laufen dreht das Leuchtfeuer."},
+    {"was": "schild", "ort": [94, -0.2], "text": "Oben am Kranz nimmt einer mit Y die Lampe."},
     {"was": "goldtruhe", "ort": [99, -0.2], "inhalt": "herz"},
     {"was": "haufen", "ort": [92.6, 4]}
   ],
