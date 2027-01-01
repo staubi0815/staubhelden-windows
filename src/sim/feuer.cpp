@@ -1,7 +1,8 @@
-// 5-3 „Leuchtfeuer": Oben auf dem Leuchtturm steht die Lampe, um sie herum läuft ein Kranz mit Griffen. Wer daran steht und zur Seite läuft,
-// schiebt ihn und dreht den Strahl, zwei schieben schneller, gegeneinander geht nichts. Im Strahl zerfallen Staubschiffe, und Fischerboote
-// fahren nur, solange sie Licht haben: Sie wollen heim. Die Lampe frisst Glühmuscheln, die am Rand der Plattform wachsen. Kommt ein
-// Staubschiff an, pustet es die Linse voll Staub, dann hilft nur Wischen mit A. Weh tut hier nichts. Orte von der Lampe aus
+// 5-3 „Leuchtfeuer": Oben auf dem Leuchtturm steht die Lampe, um sie herum läuft ein Kranz mit Griffen. Einer ist Lampenwärter: Er nimmt
+// mit Y den Platz, der Stick zeigt, wohin der Strahl soll, und er geht mit dem Kranz herum. Im Strahl zerfallen Staubschiffe, und
+// Fischerboote fahren nur, solange sie Licht haben: Sie wollen heim. Die Lampe frisst Glühmuscheln, die am Rand der Plattform wachsen, die
+// holen die anderen. Kommt ein Staubschiff an, pustet es die Linse voll Staub, dann hilft nur Wischen mit A. Weh tut hier nichts. Orte von
+// der Lampe aus
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -50,25 +51,33 @@ void Welt::lfStarten() {
 void Welt::lfRunde() {
     auto& s = feuer;
     s.schiff = {}, s.muschel = {}, s.traegt.fill(0), s.wischt.fill(0);
-    s.glut = 1, s.dreht = 0, s.staub = s.daheim = s.gepustet = s.uhr = 0;
+    s.glut = 1, s.dreht = 0, s.zug = {}, s.staub = s.daheim = s.gepustet = s.uhr = 0;
     s.soll = std::max(2, 2 + spiel.runde / 2 + (spielerzahl() > 2) - std::min(1, s.versuch / 2));
     s.kommt = 2 * TAKT, s.bootIn = TAKT, s.muschelIn = 3 * TAKT;
 }
 // Wahr: A hat hier schon gewirkt
-bool Welt::lfHeld(int i, const Eingabe& e, bool neuA) {
+bool Welt::lfHeld(int i, Eingabe& e, bool neuA, bool neuY, bool neuB) {
     auto& s = feuer;
     auto& p = sp[i];
     const size_t n = size_t(i);
-    const int schob = std::exchange(s.schiebt[n], 0);
+    int& w = s.waerter;
     s.wischt[n] = std::max(0, s.wischt[n] - 1);
-    if (s.fertig || s.pause || wellenPause > 0 || p.z == SZ::Blase) return false;
+    if (s.fertig || s.pause || wellenPause > 0 || p.z == SZ::Blase) {
+        if (w == i) w = -1;
+        return false;
+    }
     const V2 ich = p.pos - feldMitte();
     const float l = laenge(ich);
-    if (l > 1.4f && l < LF_KRANZ + 1.35f && p.z == SZ::Frei && !s.traegt[n]) {  // am Kranz: Wie sehr läuft er rundherum?
-        const V2 rum{-ich.z / l, ich.x / l};
-        const float quer = punkt(e.weg, rum);
-        if (std::fabs(quer) > .45f || quer * float(schob) > .15f) s.schiebt[n] = quer > 0 ? 1 : -1;
-        if (s.schiebt[n]) p.pos = p.pos + ich * ((LF_KRANZ - l) / l * .16f);  // die Hände bleiben am Griff
+    const bool amKranz = l > 1.4f && l < LF_KRANZ + 1.35f && p.z == SZ::Frei;
+    if (w == i) {
+        if (neuY || neuB || p.z != SZ::Frei || l > LF_KRANZ + 1.7f) return w = -1, e.weg = {}, false;  // aufstehen, oder er ist längst woanders
+        s.zug = e.weg, e.weg = {}, p.schub = {};
+    } else if (amKranz && !s.traegt[n] && blaseBei(i) < 0 && (neuY || (neuA && !s.staub))) {
+        if (w < 0 || !sp[w].aktiv || (sp[w].computer && !p.computer)) {  // ein Computerfreund macht sofort Platz
+            w = i, s.zug = {}, e.weg = {}, p.schub = {};
+            melde(EA::LfPosten, p.pos, float(i));
+            return true;
+        }
     }
     if (neuA && l < LF_KRANZ + 1.4f && !s.wischt[n] && s.staub > 0) {
         s.wischt[n] = 14, s.staub--, gutschrift(i, 1);
@@ -76,7 +85,7 @@ bool Welt::lfHeld(int i, const Eingabe& e, bool neuA) {
         melde(s.staub ? EA::LfWischt : EA::LfBlank, lfOrt({0, 0}), float(i), El::Kein, {float(s.staub), 0});
         return true;
     }
-    return s.staub > 0 && l < LF_KRANZ + 1.4f;
+    return w == i || (s.staub > 0 && l < LF_KRANZ + 1.4f);
 }
 bool Welt::lfSpiel() {
     auto& s = feuer;
@@ -97,16 +106,23 @@ bool Welt::lfSpiel() {
         return true;
     }
     s.uhr++;
-    // Der Kranz: jeder schiebt mit, und alle, die am Griff bleiben, gehen mit herum
-    int kraft = 0;
-    for (int i = 0; i < MAX_SPIELER; i++)
-        if (sp[i].aktiv) kraft += s.schiebt[size_t(i)];
-    const float will = (kraft > 0 ? 1.f : kraft < 0 ? -1.f : 0.f) * (.55f + .28f * float(std::min(3, std::abs(kraft))));
-    s.dreht += (will - s.dreht) * (kraft ? .09f : .16f);
+    // Der Kranz: Das Licht dreht zum Stick, der Wärter geht mit herum
+    if (s.waerter >= 0 && !sp[s.waerter].aktiv) s.waerter = -1;
+    s.leer = s.waerter < 0 ? s.leer + 1 : 0;
+    float will = 0;
+    if (s.waerter >= 0 && laenge(s.zug) > .4f) will = std::clamp(diff(winkelVon(s.zug), s.winkel) * 5, -LF_DREH, LF_DREH);
+    s.dreht += (will - s.dreht) * (std::fabs(will) > std::fabs(s.dreht) ? .12f : .3f);
     s.winkel = std::fmod(s.winkel + s.dreht * DT, ZWEI_PI);
-    // Glut
+    if (s.waerter >= 0) {
+        auto& p = sp[s.waerter];
+        const V2 ich = p.pos - m;
+        const float l = std::max(.1f, laenge(ich)), a = winkelVon(ich) + s.dreht * DT, r = l + std::clamp(LF_KRANZ - l, -.12f, .12f);  // die Hände bleiben am Griff
+        p.pos = m + V2{kosinus(a), sinus(a)} * r;
+        p.blick = norm(m - p.pos);
+    }
+    // Glut. Je mehr mitspielen, desto hungriger die Lampe, damit es für alle zu tun gibt
     const bool vor = s.glut > .25f;
-    s.glut = std::max(0.f, s.glut - DT / GLUT[st] * (1 - .12f * float(std::min(s.versuch, 3))));
+    s.glut = std::max(0.f, s.glut - DT / GLUT[st] * (1 + .15f * float(n - 1)) * (1 - .12f * float(std::min(s.versuch, 3))));
     if (vor && s.glut <= .25f) melde(EA::LfDunkel, m);
     if (--s.muschelIn <= 0) {
         s.muschelIn = int(zufall.f(3.2f, 4.6f) * TAKT);
@@ -173,8 +189,7 @@ bool Welt::lfSpiel() {
             q.o = q.o + hin * (TEMPO[st] * (hell ? .35f : 1.f) * DT);
         if (!q.boot && q.licht > LICHT_BRAUCHT[st]) {
             q.z = 2, q.t = 0, teamPunkte += 1;
-            for (int i = 0; i < MAX_SPIELER; i++)
-                if (sp[i].aktiv && s.schiebt[size_t(i)]) gutschrift(i, 2);
+            if (s.waerter >= 0) gutschrift(s.waerter, 2);
             melde(EA::LfTrifft, lfOrt(q.o));
         } else if (laenge(q.o) < KAI) {
             q.t = 0;
@@ -228,22 +243,45 @@ bool Welt::lfComputer(int i, float koennen, Eingabe& e) const {
         return false;
     };
     if (s.traegt[size_t(i)]) return lauf({}, 1.f), true;
+    const bool sitzt = s.waerter == i;
     if (s.staub > 0) {
-        if (lauf({}, LF_KRANZ + .8f)) e.angriff = (takt + i * 7) % int(30 - 12 * koennen) < 3;
+        if (sitzt || lauf({}, LF_KRANZ + .8f)) e.angriff = (takt + i * 7) % int(30 - 12 * koennen) < 3;
         return true;
     }
     int nr = 0, viele = 0;  // der Letzte in der Reihe ist der Sammler
     for (int k = 0; k < MAX_SPIELER; k++)
         if (sp[k].aktiv) viele++, nr += k < i;
-    const bool sammelt = viele > 1 ? nr == viele - 1 && s.glut < .8f : s.glut < .3f + .1f * koennen;
+    const bool sammelt = viele > 1 ? (nr == viele - 1 && s.glut < .8f) || s.glut < .2f : s.glut < .3f + .1f * koennen;  // in der Not holt jeder
+    float nah = 1e9f;
+    V2 wo;
+    for (auto& q : s.muschel)
+        if (q.da)
+            if (const float d = laenge(q.o - ich); d < nah) nah = d, wo = q.o;
+    auto steh = [&] {  // warten, wo die Muscheln wachsen
+        if (nah < 1e8f && s.glut < .9f) lauf(wo, .5f);
+        else lauf(norm(ich) * (LF_TURM - 1.4f), .5f);
+        return true;
+    };
     if (sammelt) {
-        float nah = 1e9f;
-        V2 wo;
-        for (auto& q : s.muschel)
-            if (q.da)
-                if (const float d = laenge(q.o - ich); d < nah) nah = d, wo = q.o;
-        if (nah < 1e8f) return lauf(wo, .5f), true;
-        if (viele > 1) return lauf(norm(ich) * (LF_TURM - 1.4f), .5f), true;
+        if (nah < 1e8f) {
+            if (sitzt) e.hoch = (takt + i * 7) % 10 < 3;  // erst aufstehen
+            else lauf(wo, .5f);
+            return true;
+        }
+        if (viele > 1 && !sitzt && s.waerter >= 0) return steh();
+    }
+    if (!sitzt) {  // Wärter wird, wenn keiner dreht, der erste Computerfreund, der nicht gerade sammelt
+        if (s.waerter >= 0) return steh();
+        int erster = -1, reihe = 0;
+        for (int k = 0; k < MAX_SPIELER && erster < 0; k++)
+            if (sp[k].aktiv) {
+                if ((sp[k].computer || !p.computer) && sp[k].z != SZ::Blase && !s.traegt[size_t(k)] && !(viele > 1 && reihe == viele - 1 && s.glut < .8f && nah < 1e8f)) erster = k;
+                reihe++;
+            }
+        if (erster >= 0 && erster != i && s.leer < 3 * TAKT) return steh();  // rührt sich der nicht, geht ein anderer
+        if (laenge(ich) > LF_KRANZ + 1.1f || laenge(ich) < 1.6f) lauf(norm(ich) * LF_KRANZ, .3f);
+        else e.hilf = (takt + i * 7) % 10 < 3;
+        return true;
     }
     float ziel = s.winkel, dringend = -1e9f;
     for (auto& q : s.schiff) {
@@ -252,13 +290,8 @@ bool Welt::lfComputer(int i, float koennen, Eingabe& e) const {
         const float d = q.boot ? 6 - quer * 1.2f : (weit < 6 + 7 * koennen ? 22 - weit : 9 - weit * .3f) - quer * 1.5f + (q.licht > 4 ? 4 : 0);
         if (d > dringend) dringend = d, ziel = winkelVon(q.o);
     }
-    if (l > LF_KRANZ + 1.1f) return lauf(norm(ich) * LF_KRANZ, .3f), true;
-    const float d = diff(ziel, s.winkel + s.dreht * .22f);
-    if (std::fabs(d) < .05f) return true;
-    if (!wach && std::fabs(d) < .3f) return true;
-    const V2 rum = V2{-ich.z / l, ich.x / l} * (d > 0 ? 1.f : -1.f);
-    e.weg = norm(rum + norm(ich) * ((LF_KRANZ - l) * .5f));
-    if (std::fabs(d) < .2f) e.weg = e.weg * .6f;
+    if (!wach && std::fabs(diff(ziel, s.winkel)) < .3f) return true;
+    e.weg = {kosinus(ziel), sinus(ziel)};
     return true;
 }
 }  // namespace sim

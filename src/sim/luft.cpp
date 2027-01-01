@@ -11,7 +11,7 @@ void Welt::springen(int i) {
     p.vy = doppelt ? std::max(p.vy, w.k.luft_doppelt * hoch) : w.k.luft_ab * hoch;  // der Dampf trägt weiter als der zweite Sprung
     p.luft = doppelt ? p.luft + 1 : 1;
     p.hMerken = 0, p.schlag = false;
-    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.huepf = p.schwebt = p.traegt = 0, p.nochSaus = mehrSpurts(i);
+    if (!doppelt) p.puff = p.gesaust = p.gehagelt = false, p.dampf = 0, p.huepf = p.schwebt = p.traegt = 0, p.nochSaus = mehrSpurts(i);
     p.saust = p.hagel = 0, p.sturz = 0;
     if (!doppelt) p.eilt = p.rennt, p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = false;
     melde(EA::Sprung, p.pos, float(i), El::Kein, {doppelt ? 1.f : 0.f, 0});
@@ -30,6 +30,7 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
     auto& p = sp[i];
     if (p.kante > 0) p.kante--;
     if (plan.wolke && windBei(p.pos, .15f) >= 0) neuH = false;  // hier heißt B: tragen lassen
+    if (p.dampf > 0) neuH = false;  // oben auf der Wolke tut B nichts, damit man nicht aus Versehen früher fällt
     if (neuH && plan.pilze && p.vy < 0 && p.y < 2.6f && pilzBei(p.pos, .4f) >= 0)  // gleich landet er auf einem Leuchtpilz: Das B ist für den gemeint
         p.hMerken = 16;
     else if (neuH && p.luft < maxSpruenge(i) && !p.schlag && (p.y - unter(p.pos, p.y) > .35f || p.vy > 0 || p.kante > 0))
@@ -71,6 +72,14 @@ void Welt::inDerLuft(int i, const Eingabe& e, bool neuA, bool neuH) {
         p.schub = p.rolle * (--p.saust ? LUFT_TEMPO : 5.f), p.vy = 0;
         if (!p.schlag) return;
         p.saust = 0;
+    }
+    if (p.dampf > 0) {  // die Dampfwolke: erst hinauf, dann drei Sekunden oben. Mit A stürzt er sich vorher hinunter
+        if (p.schlag) p.dampf = 0;
+        else if (p.vy <= 0) {
+            if (p.dampf == SCHLOT_TRAEGT) melde(EA::SchlotOben, p.pos, float(i));
+            p.dampf--, p.vy = 0;
+            return;
+        }
     }
     const float zieht = p.schlag ? 62 : p.vy > 0 && !e.hoch && p.luft < 2 && !p.puff ? w.k.luft_schwer / w.k.luft_kurz
                         : p.vy < 0 && e.hoch && ksStufe(i, KS::Wolken) > 1        ? w.k.luft_schwer * .6f  // mit dem Wolkenstein sinkt er langsamer, solange B gedrückt bleibt

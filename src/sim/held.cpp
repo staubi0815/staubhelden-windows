@@ -947,7 +947,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
     taschenTasten(i, e, v);
     if (p.z != SZ::Luft) {  // getroffen fällt er schnell, über die Kante gelaufen in Ruhe
         const float boden = unter(p.pos, p.y);
-        p.vy = 0, p.luft = 0;
+        p.vy = 0, p.luft = 0, p.dampf = 0;
         if (p.z == SZ::Frei && p.y > boden + .3f)
             p.eilt = p.rennt, p.rennt = false, p.z = SZ::Luft, p.luft = 1, p.kante = 6, p.schlag = p.gesaust = false, p.saust = 0, p.nochSaus = mehrSpurts(i);
         else
@@ -967,6 +967,7 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuB = neuS = losA = e.renn = e.abwehr = e.spezial = false;
         if (blaseBei(i) < 0 && dingBei(i) < 0) neuY = e.sprung = false;
     }
+    if (hopser.fliegt[size_t(i)] && hopser.weg[size_t(i)] && hopsHeld(i)) return;  // verschwunden und gleich blinkend wieder da, in jedem Spiel
     if (spiel.art == SA::Ritt && !gewonnen) return e.angriff |= e.hoch, rittHeld(i, e);
     if (spiel.art == SA::Busch && !gewonnen) return buschHeld(i, e, neuA);
     if (spiel.art == SA::Schlitten && !gewonnen) return schlHeld(i, e, neuA || neuH);
@@ -1087,8 +1088,10 @@ void Welt::spieler(int i, const Eingabe& roh) {
         if (spBei(i) >= 0 && blaseBei(i) < 0) neuR = false;
         neuS = e.spezial = false;
     }
-    if (lfLaeuft()) {  // am Kranz schieben, Linse wischen
-        if (lfHeld(i, e, neuA)) neuA = losA = e.angriff = false;
+    if (lfLaeuft()) {  // die Lampe drehen, Linse wischen
+        const bool sass = feuer.waerter == i;
+        if (lfHeld(i, e, neuA, neuY, neuH)) neuA = losA = e.angriff = false;
+        if (sass || feuer.waerter == i) neuY = neuH = neuR = e.sprung = e.hoch = e.renn = false;
         neuS = neuB = e.spezial = e.abwehr = false;
     }
     if (wlLaeuft()) {  // schaufeln, bauen, klopfen
@@ -1125,7 +1128,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
     }
     if (fuLaeuft() && neuA) fuSchlag(i);  // Geröll weghauen, der Schlag selbst läuft weiter
     if (sfLaeuft()) {  // Steuerrad, Kanonen, Lecks
-        if (sfHeld(i, e, neuA)) neuA = losA = e.angriff = false;
+        const bool sass = schiff.posten[size_t(i)] >= 0;
+        if (sfHeld(i, e, neuA, neuY, neuH)) neuA = losA = e.angriff = false;
+        if (sass || schiff.posten[size_t(i)] >= 0) neuY = neuH = neuR = neuB = e.sprung = e.hoch = e.renn = e.abwehr = false;  // am Platz wird weder gesprungen noch gerollt
         neuS = e.spezial = false;
         if (p.held != Held::Ritter) neuB = e.abwehr = false;
     }
