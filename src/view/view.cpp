@@ -5842,7 +5842,9 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
                  WHITE, 1);
     }
     const bool leer = std::none_of(p.begin(), p.end(), [](auto& q) { return q.dabei; });
+    const bool helfer = std::any_of(p.begin(), p.end(), [](auto& q) { return q.dabei && q.computer; });
     viewTasten(waehlt >= 0 ? "Links, rechts: Held wählen    A fertig    Y noch einen    B wieder weg"
+               : helfer    ? TextFormat("Hoch, runter: Spiel    X %s    Y noch ein Computer    B einen weg    %s: Schutzengel", SN[int(s)], *viewHalbe ? "R oder SR" : "R")
                            : TextFormat("Hoch, runter: Spiel    X %s    Y Computer-Mitspieler wählen    %s: Schutzengel%s",
                                         SN[int(s)], *viewHalbe ? "R oder SR" : "R", leer ? "    Plus beenden" : ""),
                640, 658, 26, {235, 230, 245, 255}, 1);

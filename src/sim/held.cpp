@@ -1089,9 +1089,9 @@ void Welt::spieler(int i, const Eingabe& roh) {
         neuS = e.spezial = false;
     }
     if (lfLaeuft()) {  // die Lampe drehen, Linse wischen
-        const bool sass = feuer.waerter == i;
+        const bool sass = feuer.sitzt[size_t(i)];
         if (lfHeld(i, e, neuA, neuY, neuH)) neuA = losA = e.angriff = false;
-        if (sass || feuer.waerter == i) neuY = neuH = neuR = e.sprung = e.hoch = e.renn = false;
+        if (sass || feuer.sitzt[size_t(i)]) neuY = neuH = neuR = e.sprung = e.hoch = e.renn = false;
         neuS = neuB = e.spezial = e.abwehr = false;
     }
     if (wlLaeuft()) {  // schaufeln, bauen, klopfen

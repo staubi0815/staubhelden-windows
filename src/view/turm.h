@@ -1,15 +1,31 @@
 // 5-3 Der Leuchtturm: Spiegel drehen und Leuchtfeuer. Regeln in src/sim/spiegel.cpp und feuer.cpp. Nur für view.cpp
 // Oben auf dem Turm liegt alles andere tiefer: Boden und Kulisse rutschen um tuTief nach unten, der Turm von außen verschwindet
 static float tuWisch = 0, tuDreh[8] = {}, tuSchiene[8] = {}, tuBlank = 0, tuHalb = 0;  // tuWisch: Blende beim Hinaufsteigen
-static int tuGedreht[4] = {}, tuGewischt[4] = {}, tuGelenkt[4] = {}, tuRunde = -1;
+static int tuGedreht[4] = {}, tuGelenkt[4] = {}, tuRunde = -1;
 constexpr float LR_TIEF = 2.4f;  // glut.h: und so tief die Lava unter den Gleisen
 constexpr float SF_TIEF = 1.1f;  // schiff.h: so tief liegt das Meer unter dem Deck
 constexpr float TU_TIEF = 3, TU_STRAHL = 1.18f;
 static const Color LICHTGELB{255, 236, 158, 255}, MOTTENLILA{206, 190, 236, 255};
 static int tuPlatz(const Welt& w) { return spielPlatz(w, SA::Feuer); }
 static V2 achtel(float d) { return {cosf(d * PI / 4), sinf(d * PI / 4)}; }
-// Das Licht trägt die Farbe dessen, der dreht: So sieht jeder, wer es gerade ist
-static Color lfFarbe(const Welt& w, Color sonst) { return w.feuer.waerter >= 0 ? ColorLerp(sonst, SPF[w.feuer.waerter], .6f) : sonst; }
+// Dreht einer allein, trägt das Licht seine Farbe. Bei mehreren sagen es die Pfeile
+static Color lfFarbe(const Welt& w, Color sonst) {
+    for (int i = 0; i < 4; i++)
+        if (w.feuer.sitzt[size_t(i)] && w.feuer.sitzen() == 1) return ColorLerp(sonst, SPF[i], .6f);
+    return sonst;
+}
+// Ein dicker Pfeil mit dunklem Rand, obenauf gemalt: Die Lampe darf ihn nicht verdecken
+static void lfPfeil(const Welt& w, V2 von, V2 hin, float lang, float dick, Color c) {
+    const Vector2 a = bildOrt({von.x, 1.1f, von.z}, kam), e = bildOrt({von.x + hin.x * lang, 1.1f, von.z + hin.z * lang}, kam);
+    const float l = std::max(1.f, hypotf(e.x - a.x, e.y - a.y));
+    const Vector2 d{(e.x - a.x) / l, (e.y - a.y) / l}, q{-d.y, d.x};
+    auto ort = [&](float vor, float seit) { return Vector2{a.x + d.x * vor + q.x * seit, a.y + d.y * vor + q.y * seit}; };
+    auto form = [&](float rand, Color f) {
+        DrawLineEx(ort(-rand, 0), ort(l * .6f, 0), 2 * (dick + rand), f);
+        DrawTriangle(ort(l * .55f - rand, -(dick * 2.4f + rand * 1.7f)), ort(l * .55f - rand, dick * 2.4f + rand * 1.7f), ort(l + rand * 1.8f, 0), f);
+    };
+    form(4, {42, 32, 76, 240}), form(0, c);
+}
 static void spBild(const Welt& w) {
     const int platz = spielPlatz(w, SA::Spiegel);
     if (platz < 0) return;
@@ -64,7 +80,7 @@ static void lfBild(const Welt& w) {
     stelle(T_LT_PLATTFORM, m, 0, 0, 1);
     stelle(T_LT_LAMPE, m, 0, 0, 1, 0, s.staub ? Color{130, 120, 160, 255} : lfFarbe(w, LICHTGELB), s.staub ? .5f : .15f + .4f * glut);
     const V2 d{cosf(s.winkel), sinf(s.winkel)};
-    stelle(T_LT_KRANZ, m, 0, atan2f(d.x, d.z), 1, 0, s.staub ? Color{150, 140, 178, 255} : lfFarbe(w, WHITE), s.staub ? .45f : s.waerter >= 0 ? .25f : 0);
+    stelle(T_LT_KRANZ, m, 0, atan2f(d.x, d.z), 1, 0, s.staub ? Color{150, 140, 178, 255} : lfFarbe(w, WHITE), s.staub ? .45f : s.sitzen() ? .25f : 0);
     leuchte(m, 8.5f, .55f + .45f * glut * hell);
     if (hell)
         for (float r : {9.f, 13.f, 17.f}) leuchte(m + d * r, 4.6f, .95f * glut);
@@ -161,15 +177,16 @@ static void turmBoden(const Welt& w) {
     }
     if (w.lfLaeuft() && !w.feuer.fertig) {
         const auto& s = w.feuer;
-        bool traegt = false;
-        for (int i = 0; i < 4; i++) traegt |= s.traegt[size_t(i)] > 0;
-        if (s.waerter < 0)  // der Platz ist frei: gelb atmend
+        if (!s.sitzen())  // noch ist keiner am Kranz: gelb atmend
             kreis(w.feldMitte(), .05f, LF_KRANZ + .1f + .08f * sinf(T * .09f), GOLDGELB, .16f, .12f + .08f * sinf(T * .09f));
-        else {
-            const size_t n = size_t(s.waerter);
-            kreis(w.feldMitte(), .05f, LF_KRANZ + .1f, traegt || s.staub ? GOLDGELB : SPF[n], .1f, traegt || s.staub ? .16f : .05f);
-            kreis(w.sp[n].pos, .07f, .85f + .05f * sinf(T * .15f), SPF[n], .14f, .28f);
-            if (laenge(s.zug) > .4f) kreis(w.lfOrt(norm(s.zug) * (LF_TURM - .45f)), .07f, .34f, SPF[n], .14f, .5f);  // dorthin soll das Licht
+        else
+            kreis(w.feldMitte(), .05f, LF_KRANZ + .1f, WHITE, .07f, .05f);
+        for (int i = 0; i < 4; i++) {
+            const size_t n = size_t(i);
+            const auto& p = w.sp[n];
+            if (s.sitzt[n]) {
+                kreis(p.pos, .07f, .85f + .05f * sinf(T * .15f), SPF[i], .14f, .28f);
+            }
         }
         for (auto& q : s.muschel)
             if (q.da) kreis(w.lfOrt(q.o), .06f, .75f + .06f * sinf(T * .15f), GOLDGELB, .1f, .2f);
@@ -179,8 +196,9 @@ static void turmTakt(const Welt& w) {
     const bool oben = tuPlatz(w) >= 0 && (w.lfLaeuft() || w.kampfZahl > tuPlatz(w));
     if (const float soll = oben ? TU_TIEF : sfSegelt(w) ? SF_TIEF : lrFaehrt(w) ? LR_TIEF : 0.f; soll != tuTief) tuWisch = 1, tuTief = soll;
     tuWisch = std::max(0.f, tuWisch - .02f), tuBlank = std::max(0.f, tuBlank - .05f);
-    if (!w.kampfZahl && w.kampf < 0) std::fill(tuGedreht, tuGedreht + 4, 0), std::fill(tuGewischt, tuGewischt + 4, 0), std::fill(tuGelenkt, tuGelenkt + 4, 0);
-    if (w.lfLaeuft() && w.feuer.waerter >= 0 && laenge(w.feuer.zug) > .4f) tuGelenkt[w.feuer.waerter]++;
+    if (!w.kampfZahl && w.kampf < 0) std::fill(tuGedreht, tuGedreht + 4, 0), std::fill(tuGelenkt, tuGelenkt + 4, 0);
+    for (int i = 0; i < 4 && w.lfLaeuft(); i++)
+        if (w.feuer.sitzt[size_t(i)] && laenge(w.feuer.zug[size_t(i)]) > .4f) tuGelenkt[i]++;
     if (w.spiel.art == SA::Spiegel) {
         const auto& s = w.spiegel;
         const bool neu = tuRunde != w.spiel.runde || s.uhr < 2;
@@ -238,8 +256,8 @@ static bool turmEreignis(const Welt& w, const Ereignis& e) {
             for (int k = 0; k < 16; k++) plus(FA::Staub, w.feldMitte() + V2{zf() * 2.4f - 1.2f, zf() * 2 - 1}, 1 + zf(), .9f, 40 + 20 * zf(), MOTTENLILA, {zf() * .04f - .02f, .02f, 0});
             wackel = std::max(wackel, .22f), melden(w.spielerzahl() > 1 ? "Die Linse ist voll Staub! Wischt sie mit A blank" : "Die Linse ist voll Staub! Wisch sie mit A blank", {255, 170, 130, 255}, 90);
             return true;
-        case EA::LfWischt: tuGewischt[i]++, tuBlank = 1, zerfaellt(1.2f, 5, .5f); return true;
-        case EA::LfBlank: tuGewischt[i]++, tuBlank = 1, ringsum(FA::Stern, o, 1.5f, 12, .5f, 36, WHITE, .09f, .08f), sagtEinmal("Blitzblank!", o, LICHTGELB); return true;
+        case EA::LfWischt: tuBlank = 1, zerfaellt(1.2f, 5, .5f); return true;
+        case EA::LfBlank: tuBlank = 1, ringsum(FA::Stern, o, 1.5f, 12, .5f, 36, WHITE, .09f, .08f), sagtEinmal("Blitzblank!", o, LICHTGELB); return true;
         case EA::LfPosten: plus(FA::Ring, o, .3f, 1.5f, 24, SPF[i]), ringsum(FA::Stern, o, 1.6f, 8, .4f, 28, SPF[i], .07f, .08f); return true;
         case EA::LfMuschelDa: plus(FA::Ring, o, .3f, 1, 26, GOLDGELB); return true;
         case EA::LfNimmt: ringsum(FA::Stern, o, .8f, 6, .34f, 24, GOLDGELB, .05f, .06f); return true;
@@ -279,12 +297,13 @@ static bool turmZeile(const Welt& w) {
              : s.pause           ? "Geschafft! Gleich kommen noch mehr Boote"
              : s.staub           ? viele ? "Wischt die Linse mit A blank!" : "Wisch die Linse mit A blank!"
              : s.glut < .25f     ? viele ? "Die Lampe hat Hunger! Holt eine Glühmuschel" : "Die Lampe hat Hunger! Hol eine Glühmuschel"
-             : s.waerter < 0     ? viele ? "Einer geht an die Lampe: am Kranz Y drücken!" : "An die Lampe: am Kranz Y drücken!"
-             : viele             ? TextFormat("%s dreht das Licht%s", wer(w, s.waerter), nah ? ": ein Staubschiff kommt!" : boot ? ": ein Boot will heim!" : "")
-             : nah               ? "Ein Staubschiff kommt! Leuchte es an!"
-             : boot              ? "Ein Boot will heim: Leuchte ihm den Weg!"
+             : !s.sitzen()       ? viele ? "Geht an die Lampe: am Kranz Y drücken!" : "An die Lampe: am Kranz Y drücken!"
+             : s.gegen           ? "Ihr drückt gegeneinander! Schaut auf die Pfeile"
+             : nah               ? viele ? "Ein Staubschiff kommt! Leuchtet es an!" : "Ein Staubschiff kommt! Leuchte es an!"
+             : boot              ? viele ? "Ein Boot will heim: Leuchtet ihm den Weg!" : "Ein Boot will heim: Leuchte ihm den Weg!"
+             : viele             ? "Leuchtet auf die Staubschiffe, dann zerfallen sie!"
                                  : "Leuchte auf die Staubschiffe, dann zerfallen sie!",
-             640, 8, 30, s.waerter >= 0 && viele ? ColorLerp(WHITE, SPF[s.waerter], .45f) : WHITE, 1);
+             640, 8, 30, s.gegen ? GOLDGELB : WHITE, 1);
     return true;
 }
 static void turmZeichen(const Welt& w) {
@@ -323,28 +342,54 @@ static void turmZeichen(const Welt& w) {
     if (frei) {
         viewText(rundenText(w, "Runde", LF_RUNDEN), 150, 18, 26, GOLDGELB, 1);
         viewText(TextFormat("Boote daheim: %d von %d", s.daheim, s.soll), 150, 48, 24, WHITE, 1);
-        kuStand(s.glut, s.glut < .25f ? Color{255, 120, 96, 255} : Color{255, 206, 104, 255}, 150, 82, 190);
         if (const int d = w.lfDarf(); d && s.gepustet) {
             const int noch = d - s.gepustet;
             viewText(noch == 1 ? "Keinen Staub mehr hereinlassen!" : TextFormat("Noch %d-mal Staub", noch), 150, 100, 20, noch == 1 ? Color{255, 150, 120, 255} : MOTTENLILA, 1);
         }
     }
-    if (s.waerter >= 0 && w.spielerzahl() > 1) {  // wer dreht, steht über dem Kopf
-        const auto& p = w.sp[size_t(s.waerter)];
-        const Vector2 q = bildOrt({p.pos.x, 2.9f, p.pos.z}, kam);
-        viewText(TextFormat("%s dreht", wer(w, s.waerter)), std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 26, 176.f, 640.f), 24, ColorLerp(WHITE, SPF[s.waerter], .5f), 1);
+    const V2 m = w.feldMitte();
+    for (int i = 0; i < 4; i++) {  // wohin jeder drückt. Gegeneinander: die Pfeile zucken und blinken
+        const size_t n = size_t(i);
+        const auto& p = w.sp[n];
+        if (s.sitzt[n] && laenge(s.zug[n]) > .4f) {
+            const V2 hin = norm(s.zug[n]);
+            const float zuckt = s.gegen ? .16f * sinf(float(w.takt) * .55f) : 0;
+            lfPfeil(w, p.pos + hin * (.75f + zuckt), hin, 2.3f, 8, s.gegen && w.takt / 8 % 2 ? ColorLerp(SPF[i], WHITE, .65f) : SPF[i]);
+        } else if (p.aktiv && s.traegt[n] && laenge(m - p.pos) > 2.9f) {  // mit der Muschel zur Lampe
+            const V2 hin = norm(m - p.pos);
+            lfPfeil(w, p.pos + hin * (.7f + .15f * sinf(float(w.takt) * .2f)), hin, 1.3f, 6, GOLDGELB);
+        }
     }
+    // Über der Lampe steht immer, wie es ihr geht und was sie braucht
+    const Vector2 oben = bildOrt({m.x, 3.3f, m.z}, kam);
+    const float lx = oben.x, ly = std::clamp(oben.y - 30, 190.f, 520.f), puls = .5f + .5f * sinf(float(w.takt) * .2f);
+    const bool hunger = s.glut < .25f, traegt = std::any_of(s.traegt.begin(), s.traegt.end(), [](int q) { return q > 0; });
+    auto schild = [&](const char* text, float y, Color c) {
+        const float b = MeasureTextEx(schrift, text, 28, 0).x + 30;
+        DrawRectangleRounded({lx - b / 2, y - 4, b, 36}, .5f, 8, {40, 30, 62, 225});
+        viewText(text, lx, y, 28, c, 1);
+    };
+    viewText("Licht", lx - 104, ly - 5, 22, WHITE, 1);
+    kuStand(s.staub ? 0 : s.glut, hunger ? Color{255, 120, 96, 255} : Color{255, 206, 104, 255}, lx + 20, ly, 170);
+    if (s.staub) {  // je Punkt einmal wischen
+        schild("Staub! Mit A wischen", ly - 72, ColorLerp(GOLDGELB, WHITE, puls));
+        for (int k = 0; k < s.staub; k++) DrawCircleV({lx + (float(k) - float(s.staub - 1) / 2) * 22, ly - 24}, 8, {206, 190, 236, 255});
+    } else if (hunger && !traegt)
+        schild(s.glut <= 0 ? "Licht aus! Muschel bringen" : "Bringt eine Glühmuschel!", ly - 44, ColorLerp(GOLDGELB, WHITE, puls));
+    if (hunger && !s.staub && !traegt)
+        for (auto& q : s.muschel)
+            if (q.da) hinPfeil(w.lfOrt(q.o), 1.1f, GOLDGELB, float(w.takt));
     for (int i = 0; i < 4; i++) {
         if (!echt(i)) continue;
         const auto& p = w.sp[size_t(i)];
-        const float l = laenge(p.pos - w.feldMitte());
-        if (s.staub && tuGewischt[i] < 8 && l < LF_KRANZ + 1.4f) hilfe(p.pos, 2.6f, "wischen!", 1, i);
-        else if (s.waerter == i) {
+        const float l = laenge(p.pos - m);
+        if (s.staub && l < LF_KRANZ + 1.4f) hilfe(p.pos, 2.6f, "wischen!", 1, i);
+        else if (s.sitzt[size_t(i)]) {
             const Vector2 q = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
             const float hx = std::clamp(q.x, 150.f, 1130.f), hy = std::clamp(q.y + 96, 250.f, 640.f);
             if (tuGelenkt[i] < 90) stickBild(hx, hy, 22, float(w.takt) / 60), viewText("Stick: dorthin leuchten", hx, hy + 30, 22, WHITE, 1);
             else if (tuGelenkt[i] < 400) viewText("B: aufstehen", hx, hy, 20, mitA(WHITE, .75f), 1);
-        } else if (s.waerter < 0 && l > 1.4f && l < LF_KRANZ + 1.35f && !s.traegt[size_t(i)])
-            hilfe(p.pos, 2.6f, "an die Lampe!", 0, i);
+        } else if (l > 1.4f && l < LF_KRANZ + 1.35f && !s.traegt[size_t(i)] && (!s.sitzen() || !tuGelenkt[i]))
+            hilfe(p.pos, 2.6f, s.sitzen() ? "mitdrücken!" : "an die Lampe!", 0, i);
     }
 }

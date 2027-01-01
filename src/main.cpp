@@ -4555,6 +4555,11 @@ int main(int c, char** v) {
                 }
                 return h;
             };
+            auto letzterComputer = [&] {  // den nimmt B als Nächstes wieder weg
+                for (int n = 3; n >= 0; n--)
+                    if (platz[size_t(n)].dabei && platz[size_t(n)].computer) return n;
+                return -1;
+            };
             for (int i = 0; i < 4; i++) {
                 auto& p = platz[i];
                 if (p.dabei && !p.computer && fort[i] > 1)
@@ -4583,7 +4588,7 @@ int main(int c, char** v) {
                     for (int d : {neu(i, re) ? 1 : 0, neu(i, li) ? HELDEN - 1 : 0})
                         if (d) q.held = naechsterHeld((q.held + d) % HELDEN, d, waehlt), ton::spiel(ton::K::Knopf);
                     if (neu(i, A)) waehlt = -1, ton::spiel(ton::K::Knopf);
-                    else if (neu(i, B)) q = {}, waehlt = -1;
+                    else if (neu(i, B)) q = {}, waehlt = letzterComputer(), ton::spiel(ton::K::Knopf);
                     else if (neu(i, Y)) noch();
                     continue;
                 }
@@ -4606,6 +4611,8 @@ int main(int c, char** v) {
                         p = {};
                     else if (p.bereit)
                         p.bereit = false;
+                    else if (i == chef && letzterComputer() >= 0)  // erst die Computerfreunde, dann man selbst
+                        platz[size_t(letzterComputer())] = {}, ton::spiel(ton::K::Knopf);
                     else
                         p.dabei = false;
                 }
