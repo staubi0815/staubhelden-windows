@@ -133,7 +133,7 @@ static LfSchiff schiff(bool boot, V2 o) {
 }
 static void ruhig(Welt& x) { x.feuer.kommt = x.feuer.bootIn = x.feuer.muschelIn = 99999, x.feuer.schiff = {}, x.feuer.muschel = {}, x.feuer.glut = 1; }
 static void leuchten() {
-    {  // Mit Y an die Lampe, der Stick zeigt, wohin das Licht soll. Nur einer dreht
+    {  // Mit Y an die Lampe, der Stick zeigt, wohin das Licht soll
         Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
         PRUEFE(x.lfLaeuft() && x.spiel.runde == 1, "startet nicht");
         ruhig(x);
@@ -145,17 +145,13 @@ static void leuchten() {
         E4 e{};
         e[0].weg = {1, 0};
         for (int t = 0; t < TAKT / 3; t++) x.tick(e);
-        PRUEFE(s.waerter < 0 && s.winkel == ruht, "dreht ohne den Platz");
+        PRUEFE(!s.sitzen() && s.winkel == ruht, "dreht ohne den Platz");
         x.sp[0].pos = m + V2{0, LF_KRANZ}, x.sp[0].schub = {};
         e = {}, e[0].hilf = true;
         x.tick(e);
-        PRUEFE(s.waerter == 0, "Y nimmt die Lampe nicht");
-        e = {}, e[1].hilf = true, e[1].weg = {-1, 0};
-        x.tick(e);
-        PRUEFE(s.waerter == 0, "der Zweite nimmt sie weg");
+        PRUEFE(s.sitzt[0] && s.sitzen() == 1, "Y nimmt die Lampe nicht");
         for (float a : {0.f, 1.5708f, 3.1416f, -1.5708f}) {
-            e = {}, e[0].weg = {std::cos(a), std::sin(a)}, e[1].weg = {-std::cos(a), -std::sin(a)};
-            if (a != 0.f) e[1].weg = {};
+            e = {}, e[0].weg = {std::cos(a), std::sin(a)};
             for (int t = 0; t < 3 * TAKT; t++) x.tick(e);
             const float ab = std::fabs(std::remainder(s.winkel - a, 6.2831853f)), l = laenge(x.sp[0].pos - m);
             PRUEFE(ab < .05f, "Licht %.2f daneben bei %.2f", ab, a);
@@ -163,23 +159,52 @@ static void leuchten() {
         }
         e = {}, e[0].hoch = true;
         x.tick(e);
-        PRUEFE(s.waerter < 0, "B steht nicht auf");
+        PRUEFE(!s.sitzen(), "B steht nicht auf");
         e = {}, e[0].weg = norm(x.sp[0].pos - m);
         for (int t = 0; t < TAKT; t++) x.tick(e);
         PRUEFE(laenge(x.sp[0].pos - m) > LF_KRANZ + 1.4f, "kommt nicht vom Kranz weg");
+    }
+    {  // Beide am Kranz: Gegeneinander steht das Licht, zusammen geht es schneller als allein
+        Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
+        ruhig(x);
+        auto& s = x.feuer;
+        const V2 m = x.feldMitte();
+        x.sp[0].pos = m + V2{0, LF_KRANZ}, x.sp[1].pos = m + V2{-LF_KRANZ, 0}, x.sp[0].schub = x.sp[1].schub = {};
+        E4 e{};
+        e[0].hilf = e[1].hilf = true;
+        x.tick(e);
+        PRUEFE(s.sitzt[0] && s.sitzt[1], "nicht beide am Kranz");
+        const float ruht = s.winkel;
+        e = {}, e[0].weg = {1, 0}, e[1].weg = {-1, 0};
+        for (int t = 0; t < TAKT; t++) x.tick(e);
+        PRUEFE(s.gegen && std::fabs(std::remainder(s.winkel - ruht, 6.2831853f)) < .01f, "gegeneinander dreht es");
+        PRUEFE(s.zug[0].x > .9f && s.zug[1].x < -.9f, "Pfeile fehlen");
+        s.winkel = 0, s.dreht = 0, e[0].weg = e[1].weg = {-1, 0};
+        for (int t = 0; t < TAKT / 2; t++) x.tick(e);
+        const float zwei = std::fabs(s.winkel);
+        PRUEFE(!s.gegen && zwei > .45f, "zu zweit nur %.2f", zwei);
+        e[1] = {}, e[1].hoch = true, x.tick(e);
+        PRUEFE(s.sitzt[0] && !s.sitzt[1], "B nimmt nur den eigenen Platz");
+        s.winkel = 0, s.dreht = 0, e[1] = {};
+        for (int t = 0; t < TAKT / 2; t++) x.tick(e);
+        PRUEFE(std::fabs(s.winkel) < zwei, "allein genauso schnell");
     }
     {  // Ein Computerfreund macht dem Menschen Platz
         Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
         ruhig(x);
         auto& s = x.feuer;
         x.sp[1].computer = true;
-        s.waerter = 1;
+        s.sitzt[1] = true;
         x.sp[1].pos = x.feldMitte() + V2{-LF_KRANZ, 0};
         x.sp[0].pos = x.feldMitte() + V2{0, LF_KRANZ}, x.sp[0].schub = {};
         E4 e{};
         e[0].hilf = true;
         x.tick(e);
-        PRUEFE(s.waerter == 0, "Wärter ist %d", s.waerter);
+        PRUEFE(s.sitzt[0] && !s.sitzt[1], "der Computer bleibt sitzen");
+        x.sp[1].pos = x.feldMitte() + V2{-LF_KRANZ, 0};
+        e = {}, e[1].hilf = true;
+        x.tick(e);
+        PRUEFE(!s.sitzt[1], "der Computer drückt gegen einen Menschen");
     }
     {  // Im Strahl zerfällt das Staubschiff, daneben nicht. Das Boot fährt nur im Licht
         Welt x = neu(1, Stufe::Leicht, LEUCHTEN);

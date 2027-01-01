@@ -874,9 +874,11 @@ struct Feuer {
     std::array<LfSchiff, LF_SCHIFFE> schiff;
     std::array<LfMuschel, LF_MUSCHELN> muschel;
     std::array<int, 4> traegt{}, wischt{};
-    V2 zug;            // dorthin zeigt der Stick des Lampenwärters
-    int waerter = -1;  // wer dreht, -1 keiner. Nur einer, damit jeder sieht, wer es ist
-    int leer = 0;      // so lange dreht schon keiner
+    std::array<V2, 4> zug{};      // dorthin drückt jeder, der am Kranz sitzt. Das Bild malt es als Pfeil
+    std::array<bool, 4> sitzt{};  // wer am Griff ist. Alle dürfen, Computerfreunde nur, solange kein Mensch sitzt
+    bool gegen = false;           // zwei drücken gegeneinander
+    int leer = 0;                 // so lange sitzt schon keiner
+    int sitzen() const { return sitzt[0] + sitzt[1] + sitzt[2] + sitzt[3]; }
     int staub = 0, daheim = 0, soll = 2, gepustet = 0, kommt = 0, bootIn = 0, muschelIn = 0, uhr = 0, pause = 0, fertig = 0, versuch = 0, alle = 0;
 };
 // 5-4 Schiffsfahrt. Das Schiff steht in der Platzmitte, der Bug zeigt nach rechts, die Bucht zieht vorbei

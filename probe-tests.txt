@@ -1,0 +1,5 @@
+test_gleich
+test_sim
+test_leuchtturm
+balance 20 5-3
+zufall 25 5-3
