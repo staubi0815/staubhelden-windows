@@ -1207,7 +1207,9 @@ int main() {
         e[0].weg = e[2].weg = {0, -1}, e[1].weg = {0, 1};
         int geholt = 0;
         for (int t = 0; t < 260 && !geholt; t++) x.tick(e), geholt += gab(x, EA::Geholt);
-        PRUEFE(geholt == 1 && x.sp[1].pos.z < -14);
+        PRUEFE(geholt == 1 && x.sp[1].pos.z > -14);  // er wird nicht übers Bild gezogen, sondern verschwindet
+        for (int t = 0; t < WEG_DAUER; t++) x.tick({});
+        PRUEFE(x.sp[1].pos.z < -14);
     }
     puts("Anvisieren hält sich nie an Staubhaufen fest");
     {
@@ -1236,7 +1238,9 @@ int main() {
         y.kampfZahl = int(plan.kampf.size());
         y.sp[0].pos = plan.ziel, y.sp[1].pos = plan.ziel - V2{12, 0};
         for (int t = 0; t < ZIEL_WARTET + 5; t++) y.tick({});
-        PRUEFE(y.gewonnen && laenge(y.sp[1].pos - plan.ziel) < 3);
+        PRUEFE(y.gewonnen);
+        for (int t = 0; t < WEG_DAUER; t++) y.tick({});
+        PRUEFE(laenge(y.sp[1].pos - plan.ziel) < 3);
     }
     puts("Computerspieler schaffen Level 1-1 mit 1 bis 4 Helden auf allen Stufen");
     for (int s = 0; s < 3; s++)

@@ -857,7 +857,7 @@ struct Spiegel {
     int hell = 0, uhr = 0, pause = 0, fertig = 0, kommt = 0, tipp = -1, dreht = 0;  // hell: so lange leuchten schon alle Gläser
 };
 // 5-3 Leuchtfeuer. Die Helden stehen rund um die Lampe oben auf dem Turm, ringsum liegt das Meer
-constexpr float LF_LANG = 40, LF_QUER = 24, LF_TURM = 5.6f, LF_KRANZ = 3.1f, LF_WEIT = 18.5f, LF_BREIT = .17f;  // Kranz: hier schiebt man
+constexpr float LF_LANG = 40, LF_QUER = 24, LF_TURM = 5.6f, LF_KRANZ = 3.1f, LF_WEIT = 18.5f, LF_BREIT = .17f, LF_DREH = 1.3f;  // Kranz: hier steht, wer die Lampe dreht. LF_DREH: so schnell kommt sie herum, im Bogenmaß je Sekunde
 constexpr int LF_RUNDEN = 3, LF_SCHIFFE = 8, LF_MUSCHELN = 3;
 struct LfSchiff {
     int z = 0, t = 0, licht = 0;  // z: 0 fort, 1 fährt, 2 zerfällt, 3 ist daheim, 4 pustet
@@ -873,7 +873,10 @@ struct Feuer {
     float winkel = 0, dreht = 0, glut = 1;
     std::array<LfSchiff, LF_SCHIFFE> schiff;
     std::array<LfMuschel, LF_MUSCHELN> muschel;
-    std::array<int, 4> traegt{}, schiebt{}, wischt{};
+    std::array<int, 4> traegt{}, wischt{};
+    V2 zug;            // dorthin zeigt der Stick des Lampenwärters
+    int waerter = -1;  // wer dreht, -1 keiner. Nur einer, damit jeder sieht, wer es ist
+    int leer = 0;      // so lange dreht schon keiner
     int staub = 0, daheim = 0, soll = 2, gepustet = 0, kommt = 0, bootIn = 0, muschelIn = 0, uhr = 0, pause = 0, fertig = 0, versuch = 0, alle = 0;
 };
 // 5-4 Schiffsfahrt. Das Schiff steht in der Platzmitte, der Bug zeigt nach rechts, die Bucht zieht vorbei
@@ -891,8 +894,7 @@ struct SfLeck {
     int schlaege = 0;
 };
 struct SfKugel {
-    V2 o;
-    bool runter = false;
+    V2 o, v;  // v: so fliegt sie, je nach Stellung des Rohrs
     int wer = -1, t = 0;
 };
 struct SfSchuss {
@@ -907,6 +909,8 @@ struct Schiffsfahrt {
     std::vector<SfSchuss> schuss;
     std::array<int, 4> traegt{}, ruht{}, lenkt{}, klopft{-99, -99, -99, -99};
     std::array<int, 2> laed{2, 2}, kuehlt{};
+    std::array<int, 4> posten{-1, -1, -1, -1};  // wer sitzt wo: 0 Steuerrad, 1 und 2 Kanonen, -1 keiner
+    std::array<float, 2> rohr{};                // so weit ist die Kanone gedreht, im Bogenmaß, nach rechts positiv
     int brems = 0, stoesse = 0, schaetze = 0, festung = 0, voll = 0, versuch = 0, uhr = 0, pause = 0, fertig = 0;
 };
 // 5-5 Sandburg: oben das Meer, davor der Wall aus sieben Stücken, dahinter das Nest der Krebskinder. Orte von der Platzmitte aus
@@ -924,6 +928,7 @@ struct Sandburg {
     std::array<WlStueck, WL_ZAHL> wall;
     std::array<WlKind, 6> kind;
     std::array<int, 4> eimer{}, schaufel{}, ruht{};
+    std::array<bool, 4> haelt{};  // stemmt sich gegen den Wall: nur solange A gedrückt ist
     int frist = 0, zeit = 1, flut = 0, welle = 0, versuch = 0, gebrochen = 0, jetzt = 0, uhr = 0, pause = 0, fertig = 0;
     int kindVon(int i) const {
         for (int k = 0; k < 6; k++)
@@ -931,13 +936,20 @@ struct Sandburg {
         return -1;
     }
 };
-// Welt 6: ein Dampfschlot. Steht jemand darauf, blubbert er und pufft ihn dann hoch in die Luft
+// Welt 6: ein Dampfschlot. Er geht von selbst im festen Takt los: ruhen, blubbern, speien. Wer in die Säule gerät, wird hochgepufft
+// und bleibt drei Sekunden oben. Die Schlote sind gegeneinander versetzt, es speien nie alle zugleich
 constexpr float SCHLOT_R = 1.2f;
-constexpr int SCHLOT_WARNT = 42, SCHLOT_RUHT = 90;
+constexpr int SCHLOT_WARNT = 45, SCHLOT_SPEIT = 75, SCHLOT_TAKT = 240, SCHLOT_EILT = 180, SCHLOT_TRAEGT = 3 * TAKT;
 struct Schlot {
     V2 pos;
-    int t = 0;           // über 0: füllt sich, unter 0: ruht sich aus
-    bool eilig = false;  // auf der Flucht geht es schneller
+    int t = 0;           // wo er in seinem Takt gerade ist
+    bool eilig = false;  // auf der Flucht ist der Takt kürzer
+    int periode() const { return eilig ? SCHLOT_EILT : SCHLOT_TAKT; }
+    bool speit() const { return t >= periode() - SCHLOT_SPEIT; }
+    float warnt() const {  // über 0: es blubbert, bei 1 geht es los
+        const int ab = periode() - SCHLOT_SPEIT - SCHLOT_WARNT;
+        return t >= ab && !speit() ? float(t - ab + 1) / SCHLOT_WARNT : 0.f;
+    }
 };
 // 6-1 Lauf! Orte: x vom linken Rand des Platzes, z von seiner Mitte. Die Lava kommt von links
 constexpr float FU_LANG = 150, FU_QUER = 14, FU_AB = 9, FU_RUNDE = 44, FU_BREIT = 4.8f, FU_SPALT = 2.1f, FU_VOR = 1.4f, FU_BROCKEN = 3.5f;
@@ -1149,6 +1161,7 @@ struct Hopser {  // im hohen Bogen geworfen, oder kurz weg und gleich blinkend w
     std::array<V2, 4> von{}, nach{};
     std::array<uint8_t, 4> weg{};  // 0 fliegt sichtbar, 1 verschwindet, 2 versinkt erst: im Wasser, in der Glut, im Abgrund
 };
+constexpr float HOL_SCHRITT = 2.5f;  // bis so weit wird ein Held beim Heranholen einfach hingesetzt
 constexpr int WEG_SINKT = 12, WEG_DAUER = 42, WEG_BLINKT = 70;  // so lange sieht man ihn versinken, dann ist er weg, danach blinkt er. Niemand wird übers Bild gezogen
 struct Fort {  // seit so vielen Takten, wo er wieder auftaucht, und ob man ihn erst versinken sieht
     int t = 0;
@@ -2475,6 +2488,7 @@ struct Spieler {
     V2 richtung;                        // Computerfreunde im Kampf: dorthin liefen sie zuletzt
     int gekehrt = 0, willKehren = 0, schritte = 0, gewichen = -99, weicht = 0;  // da sind sie zuletzt umgekehrt, so lange wollen sie es schon wieder, so weit liefen sie seitdem. Zuletzt ausgewichen und wie lange am Stück
     bool puff = false;                  // ein Dampfschlot hat ihn hochgepufft
+    int dampf = 0;                      // so lange trägt ihn die Dampfwolke noch oben
     int sinkTief = 0, sinkt = 0, sinkAus = -1, sandRuhe = 0;  // Treibsand: so tief schon, seit wann unterwegs, wo heraus, so lange trägt er ihn danach
     int fixHalten = 0, fixWeg = 0;      // so lange ist L schon gedrückt, so lange ist das Ziel gerade nicht zu treffen
     std::array<int, KRAFTSTEINE> ks{};  // Stufe je Kraftstein, 0: trägt er nicht
@@ -3415,7 +3429,7 @@ enum class EA : uint16_t {
     SpMotte, SpSetzt, SpMotteWeg,          // Weg: wert = Held oder -1: der Strahl hat sie erwischt
     SpGlas, SpRunde, SpGeschafft, SpFertig,
     LfSchiff, LfBoot, LfTrifft, LfDaheim,  // Daheim: wert = so viele fehlen noch
-    LfPustet, LfWischt, LfBlank, LfMuschelDa, LfNimmt, LfFutter, LfDunkel,
+    LfPustet, LfWischt, LfBlank, LfMuschelDa, LfNimmt, LfFutter, LfDunkel, LfPosten,
     LfRunde, LfGeschafft, LfNochmal, LfFertig,
     WlKommt, WlSchaufelt, WlVoll, WlBaut, WlReicht, WlKlopft, WlFest,  // Sandburg. wert = Held, nach.x = wie hoch oder wie oft, nach.z = Stück
     WlGleich, WlRollt, WlHaelt, WlBricht, WlPurzelt, WlSpuelt, WlDa, WlNimmt, WlDaheim, WlNochmal, WlGeschafft, WlFertig,
@@ -3487,7 +3501,7 @@ enum class EA : uint16_t {
     StichAnsage, StichSitzt, StichSteckt, RadAnsage, RadRollt, RadKippt, RadSteht, RadKlonk,  // wert = Gegner, Klonk: Held
     TpLos, TpSchwung, TpSchlag, TpKristall, TpRing, TpRumst, TpHaengt, TpHoch, TpStreift, TpGeier, TpGeierWeg, TpKlaut,  // wert = Held oder Zahl, Rumst: nach.x = Fäden
     TpRunde, TpNochmal, TpSprung, TpFertig,
-    SchlotBlubbert, SchlotPufft, SchlotHebt,  // Hebt: wert = Held oder -1 für einen Gegner
+    SchlotBlubbert, SchlotPufft, SchlotHebt, SchlotOben, SfPosten,  // Hebt: wert = Held oder -1 für einen Gegner
     MurmelTeilt, MurmelKlebt,              // wert = neue Größe
     KaeferGlueht, KaeferKalt, KaeferHeiss, // Heiss: wert = Held, der sich die Finger verbrannt hat
     KaeferWelle,
@@ -4935,13 +4949,14 @@ private:
     void spStarten(), spRunde(), spRand(V2& p, float r) const;
     bool spSpiel(), spHeld(int i, bool neuY, bool winkt);
     void lfStarten(), lfRunde(), lfRand(V2& p, float r) const;
-    bool lfSpiel(), lfHeld(int i, const Eingabe& e, bool neuA);
+    bool lfSpiel(), lfHeld(int i, Eingabe& e, bool neuA, bool neuY, bool neuB);
     void wlStarten(), wlWelle(), wlRand(V2& p, float r) const;
     bool wlSpiel(), wlHeld(int i, Eingabe& e, bool neuA);
     void sfStarten(), sfStrecke(), sfLeck(V2 o), sfRand(V2& p, float r) const;
-    bool sfSpiel(), sfHeld(int i, Eingabe& e, bool neuA);
+    bool sfSpiel(), sfHeld(int i, Eingabe& e, bool neuA, bool neuY, bool neuB);
+    void sfFeuer(int i, int post);
     // Glutberg
-    void schlotTakt(), schlotPufft(Schlot& s);
+    void schlotTakt(), schlotPufft(Schlot& s, bool hoerbar);
     void murmel(int i, int ziel, float weit), murmelTeilt(int i, V2 richtung);
     void kaefer(int i, int ziel, float weit), kaeferKalt(int i, int benommen);
     void fuStarten(), fuStrecke(), fuHeiss(int i, bool spalte), fuSchlag(int i), fuRand(V2& p, float r) const;

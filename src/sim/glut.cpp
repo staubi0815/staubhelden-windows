@@ -13,14 +13,12 @@ bool amBoden(const Gegner& g) {
 }
 }  // namespace
 // ---------- Dampfschlot ----------
-void Welt::schlotPufft(Schlot& s) {
-    s.t = s.eilig ? -30 : -SCHLOT_RUHT;
-    melde(EA::SchlotPufft, s.pos);
+void Welt::schlotPufft(Schlot& s, bool hoerbar) {  // wer in die Säule gerät, fliegt hoch
     for (int i = 0; i < MAX_SPIELER; i++) {
         auto& p = sp[i];
-        if (!p.aktiv || p.z == SZ::Blase || p.kraft == Kr::Riese || p.y > .5f || flucht.fliegt[size_t(i)] || laenge(p.pos - s.pos) > SCHLOT_R + .25f) continue;
+        if (!p.aktiv || p.z == SZ::Blase || p.kraft == Kr::Riese || p.y > .6f || p.dampf > 0 || fort(i) || flucht.fliegt[size_t(i)] || laenge(p.pos - s.pos) > SCHLOT_R + .25f) continue;
         p.z = SZ::Luft, p.t = p.ladung = 0, p.voll = p.rennt = p.schlag = false;
-        p.vy = s.eilig ? PUFFT + 1.5f : PUFFT, p.luft = 1, p.kante = 0, p.puff = true, p.schub = {};
+        p.vy = s.eilig ? PUFFT + 1.5f : PUFFT, p.luft = 1, p.kante = 0, p.puff = true, p.dampf = SCHLOT_TRAEGT, p.schub = {};
         p.schutz = std::max(p.schutz, 25);
         melde(EA::SchlotHebt, p.pos, float(i));
     }
@@ -32,25 +30,18 @@ void Welt::schlotPufft(Schlot& s) {
         betaeube(i, HOPS_DAUER + (schwer(g.art) ? 70 : 110));
         g.hops = HOPS_DAUER, g.schub = {};
         if (g.art == Art::Kaefer) kaeferKalt(i, 0);  // der Dampf löscht ihn
-        melde(EA::SchlotHebt, g.pos, -1);
+        if (hoerbar) melde(EA::SchlotHebt, g.pos, -1);
     }
 }
 void Welt::schlotTakt() {
     if (wahlZeit || gewonnen) return;
     for (auto& s : schlote) {
-        if (s.t < 0) {
-            s.t++;
-            continue;
-        }
-        bool drauf = false;
-        for (auto& p : sp) drauf |= p.aktiv && p.z != SZ::Blase && p.kraft != Kr::Riese && p.y < .3f && laenge(p.pos - s.pos) < SCHLOT_R;
-        for (auto& g : ge) drauf |= amBoden(g) && g.z != GZ::Schlaeft && g.z != GZ::Betaeubt && laenge(g.pos - s.pos) < SCHLOT_R;
-        if (!drauf) {
-            s.t = std::max(0, s.t - 2);
-            continue;
-        }
-        if (s.t == 0) melde(EA::SchlotBlubbert, s.pos);
-        if ((s.t += s.eilig ? 3 : 1) >= SCHLOT_WARNT) schlotPufft(s);
+        s.t = (s.t + 1) % s.periode();
+        const bool nah = std::any_of(sp.begin(), sp.end(), [&](auto& p) { return p.aktiv && laenge(p.pos - s.pos) < 14; });  // sonst zischt es im ganzen Level
+        if (nah && s.t == s.periode() - SCHLOT_SPEIT - SCHLOT_WARNT) melde(EA::SchlotBlubbert, s.pos);
+        if (!s.speit()) continue;
+        if (nah && s.t == s.periode() - SCHLOT_SPEIT) melde(EA::SchlotPufft, s.pos);
+        schlotPufft(s, nah);
     }
 }
 // ---------- Magmurmel ----------

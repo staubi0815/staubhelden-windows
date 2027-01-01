@@ -955,6 +955,8 @@ void tonEreignisse(const Welt& w, float mitteX) {
                 ton::spiel(K::Kombi, .9f), ton::spiel(K::Glocke, .6f);
                 break;
             // ----- 5-4: Schiffsfahrt und Kanonengolems
+            case EA::LfPosten:
+            case EA::SfPosten:
             case EA::SfNimmt:
                 s(K::Klonk, .45f, 1.2f * z);
                 break;

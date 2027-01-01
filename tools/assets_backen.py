@@ -3017,7 +3017,8 @@ def glut():
     bau('lr_gleis', L); G6 = an(L, np.array((-2., 0, 0))) + L + an(L, np.array((2., 0, 0)))
     L = [ast((0, -.2, v * .62), (0, -2.6, v * .95), .1, .12, H3, 6) for v in (-1, 1)] + [ast((0, -.5, -.66), (0, -1.9, .84), .06, .06, H1, 5), ast((0, -.5, .66), (0, -1.9, -.84), .06, .06, H1, 5), kasten((0, -.34, 0), (.1, .08, .95), H1)]
     bau('lr_bock', L); bau('lr_lang', G6 + L)  # sechs Meter am Stück mit Stütze
-    bau('lr_ende', [kasten((0, -.1, 0), (.16, .1, .84), RO)] + [kasten((0, -.09, z), (.17, .105, .1), WE) for z in (-.6, -.2, .2, .6)] + [ast((.0, -.12, z), (.42, -.24 - .08 * q, z + .05), .07, .02, H2, 5) for q, z in enumerate((-.5, -.05, .4))])
+    # Gleisende am Loch: nur gebrochene Schwellen und Splitter. Ein Querbalken sah wie ein Hindernis aus
+    bau('lr_ende', [kasten((.04, -.13, z), (.09, .05, .17), H3 if z < 0 else H1) for z in (-.55, .42)] + [ast((.0, -.12, z), (.42, -.24 - .08 * q, z + .05), .07, .02, H2, 5) for q, z in enumerate((-.5, -.05, .4))])
     L = [kante(np.array((0, .55, 0)), np.array((.62, .7, .78)), B1, 31, 8), kante(np.array((.1, 1.05, .2)), np.array((.42, .4, .45)), B3, 32), kante(np.array((-.1, .9, -.4)), np.array((.4, .4, .36)), B2, 33), kante(np.array((-.35, .25, .5)), np.array((.34, .3, .34)), B4, 34)] + [ast((-.5, .5, .35), (-.55, .95, .1), .05, .04, G1, 5), ast((-.55, .95, .1), (-.4, 1.2, .15), .04, .03, G2, 5)]
     bau('lr_fels', L)
     # Balken über zwei Gleise: gestreift, mit Warnlampen

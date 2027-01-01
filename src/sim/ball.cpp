@@ -234,6 +234,8 @@ void Welt::spielStarten(SA a) {
     spiel = Spiel{};
     spiel.art = a;
     spiel.runde = haltepunkt;  // nach einem Neustart geht es in derselben Runde weiter
+    for (int i = 0; i < MAX_SPIELER; i++)  // wer noch unsichtbar unterwegs ist, kommt jetzt an: Das Spiel stellt gleich alle selbst auf
+        if (const size_t n = size_t(i); sp[i].aktiv && hopser.fliegt[n] && hopser.weg[n]) sp[i].pos = hopser.nach[n], hopser.fliegt[n] = 0, sp[i].schutz = WEG_BLINKT;
     warteschlange.clear();
     const int n = std::max(0, spielerzahl() - 1);
     const int staub[3][4] = {{4, 5, 7, 8}, {5, 8, 10, 12}, {6, 7, 9, 10}};

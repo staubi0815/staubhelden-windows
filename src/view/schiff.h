@@ -28,8 +28,9 @@ static void sfBild(const Welt& w) {
         const float seite = k ? 1.f : -1.f;
         const V2 q = o + V2{SF_PLATZ[k + 1].x, seite * 2.5f};
         const float zurueck = sfStoss[k] * .5f;
-        stelle(T_KB_LAFETTE, q, y, k ? 0 : PI, 1);
-        stelle(T_KB_ROHR, q - V2{0, seite * zurueck}, y + .62f, k ? 0 : PI, 1, 0, GOLDGELB, see && s.laed[size_t(k)] ? .05f : 0);
+        const float dreh = !see ? (k ? 0 : PI) : k ? s.rohr[1] : PI - s.rohr[0];  // das Rohr zeigt dorthin, wohin es schießt
+        stelle(T_KB_LAFETTE, q, y, dreh, 1);
+        stelle(T_KB_ROHR, q - V2{sinf(dreh), cosf(dreh)} * zurueck, y + .62f, dreh, 1, 0, GOLDGELB, see && s.laed[size_t(k)] ? .05f : 0);
         for (int n = 0; see && n < s.laed[size_t(k)]; n++) stelle(T_KB_KUGEL, o + V2{SF_PLATZ[k + 1].x + .78f + .4f * float(n), seite * 2.35f}, .19f, 0, .56f);
     }
     if (!see) return;
@@ -103,18 +104,23 @@ static void sfBoden(const Welt& w) {
         kreis(m + q.ziel, .3f, 1.45f, mitA(ROT, .85f), .14f, .22f), kreis(m + q.ziel, .31f, 1.45f * u, mitA(ROT, .6f), .06f, .7f);
     }
     if (s.fertig || s.pause || s.voll) return;
-    for (int i = 0; i < 4; i++) {
-        if (!w.sp[size_t(i)].aktiv) continue;
-        const int k = w.sfPlatz(i);
-        if (k >= 0) kreis(m + SF_PLATZ[k], .05f, 1.05f, SPF[i], .1f, .08f);
-        if (k != 1 && k != 2) continue;
-        const float seite = k == 2 ? 1.f : -1.f, x = m.x + SF_PLATZ[k].x;
+    for (int k = 0; k < 3; k++) {  // die drei Plätze: Gelb ist frei, sonst trägt der Ring die Farbe dessen, der dort sitzt
+        int wer = -1;
+        for (int i = 0; i < 4; i++)
+            if (w.sp[size_t(i)].aktiv && s.posten[size_t(i)] == k) wer = i;
+        if (wer < 0) kreis(m + SF_PLATZ[k], .05f, .95f + .1f * puls, mitA(GOLDGELB, .55f + .35f * puls), .1f, .08f);
+        else kreis(m + SF_PLATZ[k], .05f, 1.1f, SPF[wer], .18f, .18f);
+        if (wer < 0 || k == 0) continue;
+        const float a = s.rohr[size_t(k - 1)];
+        const V2 d{sinf(a), (k == 2 ? 1.f : -1.f) * cosf(a)}, quer{-d.z, d.x};
         const bool voll = s.laed[size_t(k - 1)] > 0;
-        for (int n = 0; n < 7; n++) {  // Ziellinie: hier fliegt die Kugel entlang
-            const float z = 3.6f + float(n) + fmodf(T * .05f, 1.f);
-            viereck({x - .13f, m.z + seite * z}, {x + .13f, m.z + seite * z}, {x + .13f, m.z + seite * (z + .5f)}, {x - .13f, m.z + seite * (z + .5f)}, -SF_TIEF + .3f, mitA(voll ? WHITE : Color{170, 160, 190, 255}, voll ? .8f : .4f));
+        for (int n = 0; n < 7; n++) {  // Ziellinie: dorthin fliegt die Kugel
+            const V2 p = m + SF_PLATZ[k] + d * (3.4f + float(n) + fmodf(T * .05f, 1.f));
+            viereck(p - quer * .13f, p + quer * .13f, p + quer * .13f + d * .5f, p - quer * .13f + d * .5f, -SF_TIEF + .3f, mitA(voll ? SPF[wer] : Color{170, 160, 190, 255}, voll ? .9f : .4f));
         }
     }
+    for (int i = 0; i < 4; i++)
+        if (w.sp[size_t(i)].aktiv && w.sfPlatz(i) == 3) kreis(m + SF_PLATZ[3], .05f, 1.05f, SPF[i], .1f, .08f);
 }
 static void sfTakt(const Welt& w) {
     for (float& s : sfStoss) s = std::max(0.f, s * .9f - .005f);
@@ -146,13 +152,15 @@ static bool sfEreignis(const Welt& w, const Ereignis& e) {
     };
     switch (e.art) {
         case EA::SfNimmt: plus(FA::Ring, o, .8f, .8f, 14, WHITE); return true;
+        case EA::SfPosten: plus(FA::Ring, o, .2f, 1.4f, 18, SPF[i]), ringsum(FA::Stern, o, .9f, 6, .4f, 22, SPF[i], .05f, .06f); return true;
         case EA::SfLaedt: ringsum(FA::Stern, o, .9f, 5, .3f, 22, GOLDGELB, .05f, .06f); return true;
         case EA::SfLeer: sagtEinmal("Leer!", o, {220, 210, 240, 255}); return true;
         case EA::SfSchuss: {
             const int k = e.nach.x > .5f;
             sfStoss[k] = 1, sfTat[i][1]++, wackel = std::max(wackel, .16f);
-            const V2 r{0, k ? 1.f : -1.f};
-            for (int n = 0; n < 9; n++) plus(FA::Staub, o + r * (.6f + .2f * float(n)), .7f, .5f + .35f * zf(), 26 + 14 * zf(), {250, 246, 238, 255}, {zf() * .05f - .025f, .02f, r.z * (.05f + .06f * zf())});
+            const float a = w.schiff.rohr[size_t(k)];
+            const V2 r{sinf(a), (k ? 1.f : -1.f) * cosf(a)};
+            for (int n = 0; n < 9; n++) plus(FA::Staub, o + r * (.6f + .2f * float(n)), .7f, .5f + .35f * zf(), 26 + 14 * zf(), {250, 246, 238, 255}, {r.x * (.05f + .06f * zf()) + zf() * .05f - .025f, .02f, r.z * (.05f + .06f * zf())});
             plus(FA::Ring, o + r, .8f, 1.2f, 12, {255, 226, 150, 255});
             return true;
         }
@@ -192,7 +200,7 @@ static bool sfZeile(const Welt& w) {
              : s.voll            ? viele ? "Alle Mann pumpen!" : "Pumpen, pumpen!"
              : s.wasser > .6f    ? viele ? "Stopft die Lecks, das Schiff läuft voll!" : "Stopf die Lecks, das Schiff läuft voll!"
              : s.festung         ? viele ? "Schießt, wenn die Festung vor der Kanone steht!" : "Schieß, wenn die Festung vor der Kanone steht!"
-                                 : viele ? "Jeder packt an: lenken, laden, schießen, flicken!" : "Lenken, schießen, flicken: Schaffst du alles?",
+                                 : viele ? "Mit Y ans Steuer oder an eine Kanone! Laden, schießen, flicken" : "Mit Y ans Steuer oder an eine Kanone, dann schießen und flicken",
              640, 8, 30, WHITE, 1);
     return true;
 }
@@ -225,21 +233,26 @@ static void sfZeichen(const Welt& w) {
         const auto& p = w.sp[size_t(i)];
         if (!p.aktiv || p.computer || !viewArt[i] || p.z == SZ::Blase) continue;
         if (s.lenkt[size_t(i)] && w.takt % 2 == 0) sfTat[i][0]++;
-        const int k = w.sfPlatz(i);
-        if (w.sfLeckBei(i) >= 0) {
+        const int k = w.sfPlatz(i), post = s.posten[size_t(i)];
+        const Vector2 oben = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
+        const float hx = std::clamp(oben.x, 120.f, 1160.f), hy = std::max(200.f, oben.y - 20);
+        if (post == 0) {
+            if (sfTat[i][0] < 60) stickBild(hx, hy, 26, float(w.takt) / 60), viewText("hoch und runter lenken", hx, hy - 58, 24, WHITE, 1);
+            else viewText("B: aufstehen", hx, hy - 10, 20, mitA(WHITE, .75f), 1);
+        } else if (post > 0) {
+            const bool voll = s.laed[size_t(post - 1)] > 0;
+            if (!voll) hinPfeil(m + SF_PLATZ[3], 2, GOLDGELB, float(w.takt)), viewText("Leer! B: aufstehen und Kugeln holen", hx, hy - 40, 22, WHITE, 1);
+            else if (sfTat[i][1] < 4) stickBild(hx, hy, 24, float(w.takt) / 60), viewText("zielen, A: Feuer!", hx, hy - 54, 24, WHITE, 1);
+            else viewText("B: aufstehen", hx, hy - 10, 20, mitA(WHITE, .75f), 1);
+        } else if (w.sfLeckBei(i) >= 0) {
             if (sfTat[i][2] < 6) hilfe(p.pos, 2.6f, "flicken!", 1, i);
-        } else if (k == 0 && sfTat[i][0] < 60) {
-            const Vector2 q = bildOrt({p.pos.x, 2.7f, p.pos.z}, kam);
-            stickBild(q.x, std::max(200.f, q.y - 20), 26, float(w.takt) / 60), viewText("hoch und runter", q.x, std::max(200.f, q.y - 20) - 58, 24, WHITE, 1);
-        } else if ((k == 1 || k == 2) && s.laed[size_t(k - 1)]) {  // nur wenn auf dieser Seite etwas zum Treffen ist, und je Kanone einmal
-            bool ziel = false;
-            for (auto& d : s.dinge) ziel |= !d.weg && (d.art == SF_TURM || d.art == SF_FESTUNG) && (d.o.z > 0) == (k == 2) && fabsf(d.o.x - s.fahrt) < 12;
-            for (int j = 0; j < i; j++) ziel &= !(w.sp[size_t(j)].aktiv && !w.sp[size_t(j)].computer && w.sfPlatz(j) == k);
-            if (ziel && sfTat[i][1] < 4) hilfe(p.pos, 2.6f, "Feuer!", 1, i);
-        }
-        else if ((k == 1 || k == 2) && !s.laed[size_t(k - 1)] && !s.traegt[size_t(i)])
+        } else if ((k == 1 || k == 2) && !s.laed[size_t(k - 1)] && !s.traegt[size_t(i)])
             hinPfeil(m + SF_PLATZ[3], 2, GOLDGELB, float(w.takt));
-        else if (s.traegt[size_t(i)])
+        else if (k >= 0 && k < 3 && !s.traegt[size_t(i)]) {
+            bool belegt = false;
+            for (int j = 0; j < 4; j++) belegt |= j != i && w.sp[size_t(j)].aktiv && !w.sp[size_t(j)].computer && s.posten[size_t(j)] == k;
+            if (!belegt) hilfe(p.pos, 2.6f, k ? "an die Kanone!" : "ans Steuer!", 0, i);
+        } else if (s.traegt[size_t(i)])
             for (int q = 0; q < 2; q++)  // steht nur auf einer Seite etwas zum Treffen, dann nur dorthin
                 if (s.laed[size_t(q)] < SF_VOLL && (seite[q] || !seite[1 - q])) hinPfeil(m + SF_PLATZ[q + 1], 2, GOLDGELB, float(w.takt));
     }
