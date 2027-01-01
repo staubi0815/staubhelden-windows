@@ -48,7 +48,7 @@ void viewKarte(const sim::Karte& k, const std::vector<KartenFeld>& f, int wahl, 
 void viewTitel(const Einstellung& e, float zeit, int art);  // Startbild. art: 0 kein Controller da, 1 ja, 2 nur das Bild fürs Symbol
 enum { M_ABENTEUER, M_SPIELE, M_ARENA, M_ERFOLGE, M_OPTIONEN, MENUE };  // Zeilen im Hauptmenü
 void viewMenue(const std::array<Platz, 4>& p, sim::Stufe s, const std::string& abenteuer, int modus,
-               const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit);
+               const std::array<bool, 4>& verbunden, const Einstellung& e, float zeit, int waehlt = -1);  // waehlt: dieser Computerplatz wird gerade besetzt
 struct SpielFeld {  // ein Minispiel in der Auswahl
     int bild = 0;   // SA
     bool offen = false;

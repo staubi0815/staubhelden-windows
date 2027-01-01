@@ -672,10 +672,11 @@ struct Messer {
                 if (a >= 9 && a < 12) h.weg = mit.weg, h.hoch = t >= jetzt - (a - 8) * 8 && t < jetzt - (a - 8) * 8 + 6;  // springen, 8, 16 oder 24 Takte vorher
                 if (a >= 16 && a < 18) h.weg = mit.weg, h.angriff = t % 16 < 4 + (a - 16) * 8;
                 if (a == 18) h.abwehr = true;
-                if (a == 18 && j.spiel() == SA::Schiff) {  // zum Steuer laufen und um den Felsen herum
+                if (a == 18 && j.spiel() == SA::Schiff) {  // zum Steuer laufen, mit Y drannehmen und um den Felsen herum
                     const V2 hin = y.sfOrt(SF_PLATZ[0]) - y.sp[0].pos;
                     const float kurs = y.sfKurs() - y.schiff.z;
                     h = {}, h.weg = laenge(hin) > .5f ? norm(hin) : V2{0, std::fabs(kurs) < .1f ? 0.f : kurs > 0 ? 1.f : -1.f};
+                    h.hilf = y.schiff.posten[0] != 0 && laenge(hin) <= .5f && t % 10 < 3;
                 }
                 if (a == 19) h = computerspieler(y, 0, 1);  // und wer richtig gut spielt
                 e[0] = h;
