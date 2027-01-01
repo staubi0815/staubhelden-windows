@@ -13,7 +13,7 @@
   "kampf": [{"x": [34, 60], "z": [-8, 11], "neu": "magmurmel", "wellen": [{"magmurmel": 1}, {"magmurmel": 1, "knochling": 3}, {"magmurmel": 2, "krieger": 1}]}, {"x": [62, 212], "z": [-5, 9], "spiel": "flucht"}, {"x": [230, 256], "z": [-8, 11], "neu": "glutkaefer", "wellen": [{"glutkaefer": 2}, {"glutkaefer": 2, "magmurmel": 1, "zauberer": 1}, {"glutkaefer": 2, "magmurmel": 1, "krieger": 1}]}, {"x": [262, 306], "z": [-8, 12], "spiel": "loren"}],
   "weg": [[8, 3], [17, 2], [26, 2], [35, 2], [47, 2], [59, 2], [70, 2], [205, 2], [213, 2], [222, 2], [231, 2], [243, 2], [255, 2], [263, 2], [300, 2], [307, 2], [318, 2], [330, 2]],
   "dinge": [
-    {"was": "schild", "ort": [5.4, -2.6], "text": "Dampfschlot! Stell dich drauf, wenn der Ring voll wird: Puff, du fliegst!"},
+    {"was": "schild", "ort": [5.4, -2.6], "text": "Dampfschlot! Er speit im Takt. Geh rein: Du schwebst drei Sekunden, dann nach vorn!"},
     {"was": "haufen", "ort": [-6.5, 7]},
     {"was": "haufen", "ort": [32, 6.4]},
     {"was": "klangkiste", "ort": [28.2, -9.4]},

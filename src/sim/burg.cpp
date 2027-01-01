@@ -62,12 +62,18 @@ void Welt::wlWelle() {
     s.zeit = s.frist, s.flut = 0;
     melde(EA::WlKommt, feldMitte(), float(s.welle), El::Kein, {float(r), 0});
 }
-bool Welt::wlHeld(int i, Eingabe&, bool neuA) {
+bool Welt::wlHeld(int i, Eingabe& e, bool neuA) {
     auto& s = burg;
     auto& p = sp[i];
     const size_t n = size_t(i);
     s.ruht[n] = std::max(0, s.ruht[n] - 1);
+    s.haelt[n] = false;
     if (s.fertig || wellenPause > 0 || p.z == SZ::Blase) return true;
+    if (!s.frist && s.flut && s.flut <= WL_DA && s.kindVon(i) < 0 && wlWallBei(p.pos) >= 0) {  // die Welle kommt: A halten heißt gegenstemmen
+        s.haelt[n] = e.angriff;
+        if (s.haelt[n]) p.blick = {0, -1};
+        if (!s.eimer[n]) return true;  // mit vollem Eimer kann man dabei noch bauen
+    }
     if (s.kindVon(i) < 0 && !s.eimer[n])
         for (auto& q : s.kind)
             if (q.z == 1 && q.t > 20 && laenge(p.pos - feldMitte() - q.o) < 1.2f) {
@@ -146,7 +152,7 @@ bool Welt::wlSpiel() {
         for (auto& q : s.wall) q.stemmt = 0;
         for (int i = 0; i < MAX_SPIELER; i++)
             if (sp[i].aktiv && sp[i].z != SZ::Blase)
-                if (const int k = wlWallBei(sp[i].pos); k >= 0) s.wall[size_t(k)].stemmt++;
+                if (const int k = wlWallBei(sp[i].pos); k >= 0 && s.haelt[size_t(i)]) s.wall[size_t(k)].stemmt++;
     }
     if (s.flut == WL_DA) {  // jetzt zählt es
         int bruch = 0;
@@ -155,7 +161,7 @@ bool Welt::wlSpiel() {
             if (!q.kraft) continue;
             if (q.kraft <= wlHalt(k)) {
                 for (int i = 0; i < MAX_SPIELER; i++)
-                    if (sp[i].aktiv && q.kraft > q.h + q.fest && wlWallBei(sp[i].pos) == k) gutschrift(i, 4);
+                    if (sp[i].aktiv && q.kraft > q.h + q.fest && s.haelt[size_t(i)] && wlWallBei(sp[i].pos) == k) gutschrift(i, 4);
                 melde(EA::WlHaelt, wlOrt(k), float(q.kraft), El::Kein, {q.kraft > q.h + q.fest ? 1.f : 0.f, float(k)});
                 q.h = std::max(0, q.h - (q.kraft + 1) / 2);  // je stärker, desto mehr Sand ist weg
                 continue;
@@ -250,6 +256,7 @@ bool Welt::wlComputer(int i, float koennen, Eingabe& e) const {
     if (s.flut || s.frist < 80) {
         if (s.flut > WL_DA) return true;
         if (const int k = stelle(true); k >= 0) lauf(wlOrt(k) - m + V2{0, 1.1f}, .5f);
+        e.angriff = s.flut > 0 && wlWallBei(p.pos) >= 0;  // gedrückt halten: gegenstemmen
         return true;
     }
     for (auto& q : s.kind)

@@ -75,7 +75,7 @@ void Welt::fuStrecke() {  // alle drei Strecken auf einmal, damit man sie schon 
             } else {
                 const float breit = *c == 'B' ? FU_BREIT : FU_SPALT;
                 if (*c == 'B')
-                    for (float z : {-4.6f, 0.f, 4.6f}) schlote.push_back({fuOrt({x - FU_VOR, z}), 0, true});
+                    for (int k = 0; k < 3; k++) schlote.push_back({fuOrt({x - FU_VOR, -4.6f + 4.6f * float(k)}), k * SCHLOT_EILT / 3, true});  // einer speit immer
                 lege(FU_SPALTE, {x + breit / 2, 0}, breit / 2);
                 x += breit;
             }

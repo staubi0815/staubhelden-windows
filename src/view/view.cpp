@@ -4573,6 +4573,8 @@ static void spielerBild(const Welt& w, int i) {
         y = .65f + sinf(w.takt * .06f + i) * .15f;
     } else if (w.gewonnen)
         pose(f, b, A("Cheer"), w.takt * .4f + i * 7, true);
+    else if (lrFaehrt(w) && w.loren.lore[size_t(i)].hau > 0)  // in der Lore: weit ausholen und durchziehen
+        pose(f, b, A(HIEB[1]), hiebBild(1, float(18 - w.loren.lore[size_t(i)].hau)), false, .5f);
     else if (juPose(w, i, f, b)) {
     }
     else if (p.kraftlauf && kfPose(w, i, f, b)) {
@@ -4765,6 +4767,8 @@ static void spielerBild(const Welt& w, int i) {
         pose(f, b, A(r.h.t >= 0 && r.gross ? "Cheer" : "Sit_Floor_Idle"), w.takt * .5f + i * 9, true, .3f);
     } else if (w.spiel.art == SA::Talfahrt && (w.fahrt.hops >= 0 || w.fahrt.schwung > 1))
         pose(f, b, A("Cheer"), w.takt * .5f + i * 9, true);  // Juhu!
+    else if (wlStemmt(w, i))
+        pose(f, b, A("Blocking"), w.takt * .4f, true, .4f);
     else
         pose(f, b, A("Idle"), w.takt * .4f + i * 9, true);
     const bool bald = p.kraft != Kr::Keine && p.kraftZeit < KRAFT_BALD && w.takt / 6 % 2;
@@ -4790,7 +4794,7 @@ static void spielerBild(const Welt& w, int i) {
     }
     bool blink = p.schutz > 0 && p.z != SZ::Rolle && p.z != SZ::Spezial && p.z != SZ::Haufen && (p.schutz / 5) % 2;
     const bool drin = w.plan.burg && !w.plan.pyramide;  // Rüstung auf Steinboden: in der Burg leuchtet jeder Held warm und hat einen dickeren Rand
-    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
+    auto& a = ein(f, b, wo, y, p.z == SZ::Rolle && p.anvisiert < 0 ? p.rolle : p.blick, .92f * p.gross * buMass(w) * (wlStemmt(w, i) ? 1.06f + .07f * sinf(w.takt * .35f) : 1.f), blink ? WHITE : drin ? Color{255, 236, 196, 255} : SPF[i],
                   blink ? .45f : drin ? .2f : 0, viewKostuem[i]);
     if (!blink && !drin && w.erwacht(i)) {  // die erwachte Rüstung schimmert
         const Vector4 g = ColorNormalize({255, 216, 112, 255});
@@ -5709,7 +5713,7 @@ void viewHilfe(const Welt& w) {
 static void titelReihe(int von, int bis, Vector2 m, float g, float bogen, float zeit, float ab);
 static const char* const SN[STUFEN] = {"Leicht", "Mittel", "Schwer", "Hardcore"};
 void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abenteuer, int modus,
-               const std::array<bool, 4>& da, const Einstellung& e, float zeit) {
+               const std::array<bool, 4>& da, const Einstellung& e, float zeit, int waehlt) {
     auf.clear();
     baender.clear();
     eff.clear();
@@ -5744,7 +5748,11 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
         float x = 640 + (i - 1.5f) * 294;
         DrawRectangleRounded({x - 134, 516, 268, 136}, .22f, 8, {40, 30, 62, 185});
         DrawRectangleRounded({x - 134, 516, 268, 10}, 1, 6, SPF[i]);
-        viewText(TextFormat(p[i].computer ? "Computer %d" : "Spieler %d", i + 1), x, 532, 30, SPF[i], 1);
+        if (i == waehlt) {  // hier wird gerade ausgesucht, wer mitkommt
+            DrawRectangleRoundedLinesEx({x - 137, 513, 274, 142}, .22f, 8, 4 + 2 * sinf(zeit * 6), GOLDGELB);
+        }
+        if (i == waehlt) viewText("Wer kommt mit?", x, 532, 30, GOLDGELB, 1);
+        else viewText(TextFormat(p[i].computer ? "Computer %d" : "Spieler %d", i + 1), x, 532, 30, SPF[i], 1);
         if (!p[i].dabei)
             viewTasten(da[i] ? "A mitspielen" : "Controller verbinden", x, 582, 27, {225, 220, 240, 255}, 1,
                        viewArt[i]);
@@ -5752,7 +5760,7 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
             viewText(TextFormat("<  %s, %s  >", HN[p[i].held], BERUF[p[i].held]), x, 568, 31, WHITE, 1);
             if (p[i].engel && s != Stufe::Hardcore)
                 DrawTexturePro(tWelt, wfeld(10), {x + 84, 522, 44, 44}, {}, 0, WHITE);
-            viewTasten(p[i].computer || p[i].bereit ? "Bereit!" : "A bereit   B zurück", x, 612, 25,
+            viewTasten(i == waehlt ? "A fertig   B weg" : p[i].computer || p[i].bereit ? "Bereit!" : "A bereit   B zurück", x, 612, 25,
                        p[i].computer || p[i].bereit ? Color{160, 255, 160, 255} : Color{225, 220, 240, 255}, 1,
                        viewArt[i]);
         }
@@ -5771,8 +5779,9 @@ void viewMenue(const std::array<Platz, 4>& p, Stufe s, const std::string& abente
                  WHITE, 1);
     }
     const bool leer = std::none_of(p.begin(), p.end(), [](auto& q) { return q.dabei; });
-    viewTasten(TextFormat("Hoch, runter: Spiel    X %s    Y Computer-Mitspieler    %s: Schutzengel%s",
-                          SN[int(s)], *viewHalbe ? "R oder SR" : "R", leer ? "    Plus beenden" : ""),
+    viewTasten(waehlt >= 0 ? "Links, rechts: Held wählen    A fertig    Y noch einen    B wieder weg"
+                           : TextFormat("Hoch, runter: Spiel    X %s    Y Computer-Mitspieler wählen    %s: Schutzengel%s",
+                                        SN[int(s)], *viewHalbe ? "R oder SR" : "R", leer ? "    Plus beenden" : ""),
                640, 658, 26, {235, 230, 245, 255}, 1);
     viewText(viewHalbe, 640, 688, 22,
              {215, 210, 230, 255}, 1);

@@ -8,6 +8,7 @@
 namespace sim {
 namespace {
 constexpr int FERTIG = 230, PAUSE = 120, LADE = 26, FLICKT = 15, KLOPFT = 3;
+constexpr float DREHT = 1.3f, ROHR_WEIT = .75f;  // so schnell und so weit dreht sich das Rohr
 constexpr float TEMPO[STUFEN] = {2.3f, 2.7f, 3.1f, 3.5f}, LENKT = 2.7f, STEIGT[STUFEN] = {.018f, .027f, .034f, .042f}, SCHUSS = 15;
 constexpr int ZIELT[STUFEN] = {int(2.1f * TAKT), int(1.7f * TAKT), int(1.4f * TAKT), int(1.15f * TAKT)};
 constexpr int LAEDT[STUFEN] = {int(10.5f * TAKT), int(8 * TAKT), int(6.4f * TAKT), int(5.4f * TAKT)};
@@ -20,7 +21,7 @@ V2 Welt::sfDort(const SfDing& d) const { return {d.o.x - schiff.fahrt, d.o.z - s
 int Welt::sfPlatz(int i) const {  // 0 Steuerrad, 1 und 2 Kanonen, 3 Kugelkiste
     if (!sfLaeuft() || schiff.fertig) return -1;
     int b = -1;
-    float nah = 1.35f;
+    float nah = 1.05f;
     for (int k = 0; k < 4; k++)
         if (const float d = laenge(sp[i].pos - sfOrt(SF_PLATZ[k])); d < nah) nah = d, b = k;
     return b;
@@ -61,7 +62,7 @@ void Welt::sfStrecke() {
     const int st = int(stufe), r = spiel.runde, milder = std::min(s.versuch, 3);
     s.fahrt = 0, s.z = s.vz = 0, s.wasser = 0, s.voll = 0, s.festung = 0;
     s.dinge.clear(), s.leck.clear(), s.kugel.clear(), s.schuss.clear();
-    s.traegt.fill(0), s.ruht.fill(0), s.laed = {2, 2};
+    s.traegt.fill(0), s.ruht.fill(0), s.laed = {2, 2}, s.rohr = {};
     float seite = zufall.n() % 2 ? 1.f : -1.f;
     // Runde 1: Felsen abwechselnd links und rechts. Der erste muss ganz vorbei sein, ehe der Bug am zweiten ist, und dazwischen braucht das
     // Schiff Platz zum Hinüberlenken, bei mehr Tempo mehr. Zu mehreren liegen auf jeder Seite zwei hintereinander, allein ist mehr Luft
@@ -102,23 +103,48 @@ void Welt::sfLeck(V2 o) {
     s.leck.push_back(q);
     melde(EA::SfLeck, sfOrt(o), float(s.leck.size()));
 }
-// Wahr: A hat hier schon gewirkt. Wer am Steuerrad hoch oder runter drückt, lenkt und bleibt dabei stehen
-bool Welt::sfHeld(int i, Eingabe& e, bool neuA) {
+// Wahr: A hat hier schon gewirkt. Steuerrad und Kanonen nimmt man mit Y oder A ein und bleibt sitzen, bis man B oder Y drückt.
+// Am Rad lenkt der Stick hoch und runter, an der Kanone dreht er das Rohr, A schießt
+bool Welt::sfHeld(int i, Eingabe& e, bool neuA, bool neuY, bool neuB) {
     auto& s = schiff;
     auto& p = sp[i];
     const size_t n = size_t(i);
+    int& post = s.posten[n];
     s.lenkt[n] = 0, s.ruht[n] = std::max(0, s.ruht[n] - 1);
-    if (s.fertig || s.pause || s.voll || wellenPause > 0 || p.z == SZ::Blase) return true;
+    if (s.fertig || s.pause || s.voll || wellenPause > 0 || p.z == SZ::Blase) return post = -1, true;
     const int platz = sfPlatz(i);
-    if (platz == 0 && p.z == SZ::Frei && std::fabs(e.weg.z) > .35f && std::fabs(e.weg.z) > std::fabs(e.weg.x) * 1.1f) {
-        s.lenkt[n] = e.weg.z > 0 ? 1 : -1;
-        e.weg = {}, e.renn = false, p.blick = {1, 0};
-    }
-    if (platz == 3 && !s.traegt[n] && !s.ruht[n]) s.traegt[n] = 1, s.ruht[n] = 20, melde(EA::SfNimmt, p.pos, float(i));
     if ((platz == 1 || platz == 2) && s.traegt[n] && s.laed[size_t(platz - 1)] < SF_VOLL) {
         s.traegt[n] = 0, s.ruht[n] = 20, s.laed[size_t(platz - 1)]++, gutschrift(i, 1);
         melde(EA::SfLaedt, sfOrt(SF_PLATZ[platz]), float(i), El::Kein, {float(platz - 1), float(s.laed[size_t(platz - 1)])});
     }
+    if (post >= 0 && (p.z != SZ::Frei || laenge(p.pos - sfOrt(SF_PLATZ[post])) > .6f)) post = -1;  // inzwischen woanders: Niemand wird an den Platz zurückgezogen
+    if (post >= 0) {
+        if (neuY || neuB) return post = -1, e.weg = {}, true;  // aufstehen
+        p.pos = sfOrt(SF_PLATZ[post]), p.schub = {};
+        if (post == 0) {
+            if (std::fabs(e.weg.z) > .35f) s.lenkt[n] = e.weg.z > 0 ? 1 : -1;
+            p.blick = {1, 0};
+        } else {
+            float& a = s.rohr[size_t(post - 1)];
+            if (std::fabs(e.weg.x) > .25f) a = std::clamp(a + e.weg.x * DREHT * DT, -ROHR_WEIT, ROHR_WEIT);
+            p.blick = {sinus(a), (post == 2 ? 1.f : -1.f) * kosinus(a)};
+        }
+        e.weg = {}, e.renn = false;
+        if (neuA && post > 0) sfFeuer(i, post);
+        return true;
+    }
+    if (platz >= 0 && platz < 3 && p.z == SZ::Frei && (neuY || (neuA && sfLeckBei(i) < 0)) && blaseBei(i) < 0 && dingBei(i) < 0) {
+        int wer = -1;
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (k != i && sp[k].aktiv && s.posten[size_t(k)] == platz) wer = k;
+        if (wer < 0 || (sp[wer].computer && !p.computer)) {  // ein Computerfreund macht sofort Platz
+            if (wer >= 0) s.posten[size_t(wer)] = -1;
+            post = platz, p.pos = sfOrt(SF_PLATZ[platz]), p.schub = {}, e.weg = {};
+            melde(EA::SfPosten, p.pos, float(i), El::Kein, {float(platz), 0});
+            return true;
+        }
+    }
+    if (platz == 3 && !s.traegt[n] && !s.ruht[n]) s.traegt[n] = 1, s.ruht[n] = 20, melde(EA::SfNimmt, p.pos, float(i));
     if (!neuA) return true;
     if (const int k = sfLeckBei(i); k >= 0) {
         if (s.klopft[n] > takt - FLICKT) return true;
@@ -132,18 +158,20 @@ bool Welt::sfHeld(int i, Eingabe& e, bool neuA) {
         melde(EA::SfDicht, o, float(i), El::Kein, {float(s.leck.size()), 0});
         return true;
     }
-    if (platz != 1 && platz != 2 && std::any_of(s.leck.begin(), s.leck.end(), [&](auto& q) { return laenge(p.pos - sfOrt(q.o)) < 3.6f; })) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 1}), true;
-    if (platz != 1 && platz != 2) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(platz == 0 ? WK_LENKEN : s.traegt[n] ? WK_KUGEL : WK_PLATZ), 0}), true;
-    const size_t k = size_t(platz - 1);
-    p.blick = {0, k ? 1.f : -1.f};
-    if (s.kuehlt[k]) return true;
-    if (!s.laed[k]) return s.kuehlt[k] = 14, melde(EA::SfLeer, sfOrt(SF_PLATZ[platz]), float(i)), true;
+    if (std::any_of(s.leck.begin(), s.leck.end(), [&](auto& q) { return laenge(p.pos - sfOrt(q.o)) < 3.6f; })) return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(WK_NAEHER), 1}), true;
+    return melde(EA::WinkNein, p.pos, float(i), El::Kein, {float(s.traegt[n] ? WK_KUGEL : WK_PLATZ), 0}), true;
+}
+void Welt::sfFeuer(int i, int post) {
+    auto& s = schiff;
+    const size_t k = size_t(post - 1);
+    if (s.kuehlt[k]) return;
+    if (!s.laed[k]) return s.kuehlt[k] = 14, melde(EA::SfLeer, sfOrt(SF_PLATZ[post]), float(i));
     s.laed[k]--, s.kuehlt[k] = LADE;
+    const V2 d{sinus(s.rohr[k]), (k ? 1.f : -1.f) * kosinus(s.rohr[k])};
     SfKugel q;
-    q.o = SF_PLATZ[platz] + V2{0, k ? 1.f : -1.f}, q.runter = k == 1, q.wer = i;
+    q.o = SF_PLATZ[post] + d, q.v = d * SCHUSS, q.wer = i;
     s.kugel.push_back(q);
     melde(EA::SfSchuss, sfOrt(q.o), float(i), El::Kein, {float(k), 0});
-    return true;
 }
 bool Welt::sfSpiel() {
     auto& s = schiff;
@@ -151,7 +179,7 @@ bool Welt::sfSpiel() {
     const int st = int(stufe), n = spielerzahl();
     if (s.fertig || s.pause > 0) {  // die besiegte Festung zerfällt noch, die letzten Kugeln fliegen aus
         for (auto& d : s.dinge) d.fort += d.weg, d.ruckt = std::max(0, d.ruckt - 1);
-        for (auto& q : s.kugel) q.o.z += (q.runter ? SCHUSS : -SCHUSS) * DT, q.t++;
+        for (auto& q : s.kugel) q.o = q.o + q.v * DT, q.t++;
         std::erase_if(s.kugel, [](auto& q) { return q.t > 70; });
     }
     if (s.fertig) {
@@ -240,7 +268,7 @@ bool Welt::sfSpiel() {
     std::erase_if(s.dinge, [&](auto& d) { return d.fort > 60 || d.o.x < s.fahrt - 26; });
     // Eigene Kugeln
     for (auto& q : s.kugel) {
-        q.o.z += (q.runter ? SCHUSS : -SCHUSS) * DT, q.t++;
+        q.o = q.o + q.v * DT, q.t++;
         for (auto& d : s.dinge) {
             if (d.weg || q.t > 900 || d.art == SF_FASS) continue;
             const V2 o = sfDort(d);
@@ -345,15 +373,20 @@ bool Welt::sfComputer(int i, float koennen, Eingabe& e) const {
         V2 o;
     };
     std::vector<Dienst> dienst;
+    const auto mensch = [&](int post) {  // dort sitzt schon ein Mensch
+        for (int k = 0; k < MAX_SPIELER; k++)
+            if (sp[k].aktiv && !sp[k].computer && s.posten[size_t(k)] == post) return true;
+        return false;
+    };
     for (size_t k = 0; k < s.leck.size(); k++) dienst.push_back({0, int(k), s.leck[k].o});
     const float kurs = sfKurs();
     const bool lenkt = std::any_of(s.lenkt.begin(), s.lenkt.end(), [](int k) { return k != 0; });  // wer gerade lenkt, lenkt genau zu Ende
-    if (std::fabs(kurs - s.z) > (lenkt ? .12f : .35f)) dienst.insert(dienst.begin() + (s.leck.empty() || s.wasser < .5f ? 0 : 1), {1, 0, SF_PLATZ[0]});
+    if (std::fabs(kurs - s.z) > (lenkt ? .12f : .35f) && !mensch(0)) dienst.insert(dienst.begin() + (s.leck.empty() || s.wasser < .5f ? 0 : 1), {1, 0, SF_PLATZ[0]});
     std::array<bool, 2> braucht{};
     for (auto& d : s.dinge)
         if (!d.weg && (d.art == SF_TURM || d.art == SF_FESTUNG) && std::fabs(d.o.x - s.fahrt) < 14) braucht[d.o.z > 0 ? 1 : 0] = true;
     for (int k = 0; k < 2; k++)
-        if (braucht[size_t(k)] && s.laed[size_t(k)]) dienst.push_back({2, k, SF_PLATZ[k + 1]});
+        if (braucht[size_t(k)] && s.laed[size_t(k)] && !mensch(k + 1)) dienst.push_back({2, k, SF_PLATZ[k + 1]});
     for (int k = 0; k < 2; k++)
         if (s.laed[size_t(k)] < (braucht[size_t(k)] ? SF_VOLL : 2)) dienst.push_back({3, k, SF_PLATZ[3]});
     std::array<int, 4> hat{-1, -1, -1, -1};
@@ -368,23 +401,35 @@ bool Welt::sfComputer(int i, float koennen, Eingabe& e) const {
         }
         if (wer >= 0) hat[size_t(wer)] = int(q);
     }
-    if (hat[size_t(i)] < 0) return lauf(AUSGUCK[i], .5f), true;
-    const auto& q = dienst[size_t(hat[size_t(i)])];
+    const int sitzt = s.posten[size_t(i)];
+    const bool los = (takt + i * 7) % 12 < 3;  // einmal drücken
+    const Dienst* q = hat[size_t(i)] < 0 ? nullptr : &dienst[size_t(hat[size_t(i)])];
+    const int will = !q ? -1 : q->art == 1 ? 0 : q->art == 2 ? q->nr + 1 : -1;
+    if (sitzt >= 0 && sitzt != will) return e.hoch = los, true;  // aufstehen, anderswo wird er gebraucht
+    if (!q) return lauf(AUSGUCK[i], .5f), true;
     const bool tippt = (takt + i * 5) % int(30 - 12 * koennen) < 3;
-    if (q.art == 0) {
-        if (lauf(q.o, 1.1f)) e.angriff = tippt;
-    } else if (q.art == 1) {
-        if (lauf(q.o, .9f) && wach) e.weg = {0, kurs > s.z ? 1.f : -1.f};
-    } else if (q.art == 2) {
-        if (!lauf(q.o, .8f)) return true;
+    if (q->art == 0) {
+        if (lauf(q->o, 1.1f)) e.angriff = tippt;
+    } else if (will >= 0 && sitzt != will) {
+        if (lauf(q->o, .8f)) e.angriff = los;  // Platz nehmen
+    } else if (q->art == 1) {
+        if (wach && std::fabs(kurs - s.z) > .1f) e.weg = {0, kurs > s.z ? 1.f : -1.f};
+    } else if (q->art == 2) {
+        const SfDing* ziel = nullptr;
+        float a = 0;
         for (auto& d : s.dinge) {
-            if (d.weg || d.art == SF_FASS || (d.o.z > 0) != (q.nr == 1)) continue;
+            if (d.weg || (d.art != SF_TURM && d.art != SF_FESTUNG) || (d.o.z > 0) != (q->nr == 1)) continue;
             const V2 o = sfDort(d);
-            const float flug = (std::fabs(o.z) - 3) / SCHUSS, x = o.x - (d.art == SF_FESTUNG ? 0 : TEMPO[int(stufe)] * flug);
-            if (std::fabs(x - q.o.x) < dicke(d.art) * (.7f + .6f * (1 - koennen)) && d.art != SF_FELS) e.angriff = wach && takt % 8 < 3;
+            const float quer = std::fabs(o.z) - std::fabs(q->o.z) - 1, x = o.x - (d.art == SF_FESTUNG ? 0 : TEMPO[int(stufe)] * quer / SCHUSS);
+            const float w2 = arctan2(x - q->o.x, std::fabs(o.z) - std::fabs(q->o.z));
+            if (std::fabs(w2) <= ROHR_WEIT && (!ziel || std::fabs(w2 - s.rohr[size_t(q->nr)]) < std::fabs(a - s.rohr[size_t(q->nr)]))) ziel = &d, a = w2;
         }
+        if (!ziel) return true;
+        const float ab = a - s.rohr[size_t(q->nr)];
+        if (std::fabs(ab) > .04f) e.weg = {ab > 0 ? 1.f : -1.f, 0};
+        if (std::fabs(ab) < .05f + .08f * (1 - koennen)) e.angriff = wach && takt % 8 < 3;
     } else if (s.traegt[size_t(i)])
-        lauf(SF_PLATZ[q.nr + 1], .6f);
+        lauf(SF_PLATZ[q->nr + 1], .6f);
     else
         lauf(SF_PLATZ[3], .6f);
     return true;
