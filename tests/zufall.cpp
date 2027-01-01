@@ -128,13 +128,13 @@ static const char* pruefe(const Welt& x, const Welt& vor) {
             return "Kampfplatz übersprungen";
         for (int k = 0; k < i; k++)
             // Nach einem Kampf in zwei Ecken des Platzes dürfen sie noch weiter weg stehen, nur nicht noch weiter gehen
-            if (x.sp[k].aktiv && x.kampf < 0 && vor.kampf < 0 && !x.gewonnen &&
+            if (x.sp[k].aktiv && x.kampf < 0 && vor.kampf < 0 && !x.gewonnen && !x.fort(i) && !x.fort(k) &&  // wer weg ist, ist gerade erst unterwegs
                 ((std::fabs(x.sp[k].pos.x - p.pos.x) > WEITE_X + 3 &&
                   std::fabs(x.sp[k].pos.x - p.pos.x) > std::fabs(vor.sp[k].pos.x - vor.sp[i].pos.x) + .02f) ||
                  (std::fabs(x.sp[k].pos.z - p.pos.z) > x.weiteZ() + 3 &&
                   std::fabs(x.sp[k].pos.z - p.pos.z) > std::fabs(vor.sp[k].pos.z - vor.sp[i].pos.z) + .02f)))
                 return "Gruppe zu weit auseinander";
-        if (x.kampf >= 0 && !x.amArm(i) && !x.plan.kampf[x.kampf].f.drin(p.pos, -.3f)) return "Held außerhalb des Kampfplatzes";
+        if (x.kampf >= 0 && !x.amArm(i) && !x.fort(i) && !x.plan.kampf[x.kampf].f.drin(p.pos, -.3f)) return "Held außerhalb des Kampfplatzes";
     }
     for (auto& g : x.ge) {
         if (!g.lebt) continue;
