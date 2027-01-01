@@ -187,7 +187,8 @@ static void lrBild(const Welt& w) {
     for (auto& b : s.maus) {
         if (!b.z) continue;
         const V2 p = m + b.o;
-        const float y = (b.z == 2 ? 2.35f : 2.1f) + (b.z == 3 ? float(b.t) * .06f : 0) + .14f * sinf(T * .3f), dreh = -.55f, schlag = .75f * sinf(T * .75f), gr = 1.5f;
+        const bool weg = b.z == 3;  // verscheucht: Sie trudelt mit wilden Flügeln davon
+        const float y = (b.z == 2 ? 2.35f : 2.1f) + (weg ? float(b.t) * .1f : 0) + .14f * sinf(T * .3f), dreh = -.55f + (weg ? float(b.t) * .55f : 0), schlag = .75f * sinf(T * (weg ? 1.7f : .75f)), gr = weg ? std::max(.4f, 1.5f - float(b.t) * .015f) : 1.5f;
         stelle(T_LR_FLEDER, p, y, dreh, gr);
         for (float v : {-1.f, 1.f}) {
             auto& l = stelle(T_LR_FLUEGEL, p + V2{cosf(dreh) * .26f * v * gr, -sinf(dreh) * .26f * v * gr}, y + .06f, dreh, gr);
@@ -203,8 +204,8 @@ static void glBild(const Welt& w) {
     }
     for (auto& s : w.schlote) {
         if (!imBlick(s.pos, 36)) continue;
-        const float voll = std::max(0.f, float(s.t) / SCHLOT_WARNT);
-        auto& l = stelle(T_GL_SCHLOT, s.pos, 0, s.pos.x, 1, 0, s.t < 0 ? Color{90, 74, 96, 255} : LAVAHELL, s.t < 0 ? .3f : .45f * voll);
+        const float voll = s.speit() ? 1.f : s.warnt();
+        auto& l = stelle(T_GL_SCHLOT, s.pos, 0, s.pos.x, 1, 0, voll > 0 ? LAVAHELL : Color{90, 74, 96, 255}, voll > 0 ? .45f * voll : .3f);
         l.form[0] = l.form[2] = 1 + .05f * voll * sinf(w.takt * .9f), l.form[1] = 1 + .5f * voll;
     }
     if (w.fuLaeuft()) fuBild(w);
@@ -215,7 +216,10 @@ static void glBoden(const Welt& w) {
     if (!w.plan.glut || lrFaehrt(w)) return;
     const float T = w.takt;
     for (auto& s : w.schlote)
-        if (s.t > 0 && imBlick(s.pos, 32)) kreis(s.pos, .14f, SCHLOT_R + .25f, DAMPF, .1f, .1f), kreis(s.pos, .15f, (SCHLOT_R + .25f) * std::min(1.f, float(s.t) / SCHLOT_WARNT), LAVAHELL, .1f, .45f);
+        if ((s.warnt() > 0 || s.speit()) && imBlick(s.pos, 32)) kreis(s.pos, .14f, SCHLOT_R + .25f, DAMPF, .1f, .1f), kreis(s.pos, .15f, (SCHLOT_R + .25f) * (s.speit() ? 1.f : s.warnt()), LAVAHELL, .1f, s.speit() ? .7f : .45f);
+    for (int i = 0; i < 4; i++)  // die Dampfwolke: ihr Ring wird kleiner, je näher das Ende ist, und blinkt zum Schluss
+        if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.dampf > 0 && p.vy <= 0 && (p.dampf > 45 || p.dampf / 6 % 2))
+            kreis(p.pos, p.y - .05f, .55f + .85f * float(p.dampf) / SCHLOT_TRAEGT, SPF[i], .14f, .2f);
     for (auto& g : w.ge)
         if (g.lebt && imBlick(g.pos, 30) && (g.art == Art::Murmel || gluehend(g))) kreis(g.pos, .035f, .75f + .22f * float(g.art == Art::Murmel ? g.stapel : 2), mitA(LAVA, .75f), .05f, .3f);
     lvBoden(w), fwBoden(w), zgBoden(w), drBoden(w);
@@ -245,8 +249,13 @@ static void glTakt(const Welt& w) {
     for (size_t k = 0; k < w.schlote.size(); k++) {
         const auto& s = w.schlote[k];
         if (lrFaehrt(w) || !imBlick(s.pos, 28)) continue;
-        if (s.t >= 0 && (w.takt + int(k) * 17) % (s.t > 0 ? 4 : 22) == 0) plus(FA::Staub, s.pos + V2{(zf() - .5f) * .8f, (zf() - .5f) * .8f}, .25f, .4f + .35f * zf(), 44, mitA(DAMPF, .7f), {(zf() - .5f) * .015f, .035f + .02f * zf(), 0}, zf() * 360);
+        if (s.speit())  // die Säule: dicht und hoch, man sieht sie von weitem
+            for (int n = 0; n < 2; n++) plus(FA::Staub, s.pos + V2{(zf() - .5f) * 1.1f, (zf() - .5f) * 1.1f}, .3f + .5f * zf(), .75f + .45f * zf(), 26 + 10 * zf(), mitA(n ? DAMPF : WHITE, .85f), {(zf() - .5f) * .01f, .1f + .05f * zf(), 0}, zf() * 360);
+        else if ((w.takt + int(k) * 17) % (s.warnt() > 0 ? 4 : 22) == 0) plus(FA::Staub, s.pos + V2{(zf() - .5f) * .8f, (zf() - .5f) * .8f}, .25f, .4f + .35f * zf(), 44, mitA(DAMPF, .7f), {(zf() - .5f) * .015f, .035f + .02f * zf(), 0}, zf() * 360);
     }
+    for (int i = 0; i < 4; i++)  // unter den Füßen quillt die Wolke, die ihn trägt
+        if (const auto& p = w.sp[size_t(i)]; p.aktiv && p.dampf > 0 && p.vy <= 0 && w.takt % 3 == 0)
+            for (int n = 0; n < 2; n++) plus(FA::Staub, p.pos + V2{(zf() - .5f) * 1.2f, (zf() - .5f) * 1.2f}, p.y - .25f, .6f + .35f * zf(), 16, mitA(WHITE, .9f), {0, -.012f, 0}, zf() * 360);
     for (auto& g : w.ge)
         if (g.lebt && imBlick(g.pos) && (gluehend(g) || (g.art == Art::Murmel && g.stapel > 1)) && w.takt % 7 == 0) plus(FA::Funke, g.pos + V2{zf() - .5f, zf() - .5f}, .7f, .28f, 26, LAVAHELL, {(zf() - .5f) * .03f, .05f, 0});
     if (w.fuLaeuft()) {
@@ -416,6 +425,10 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
         case EA::SchlotHebt:
             if (e.wert >= 0) sagtEinmal("Huiii!", o, DAMPF);
             return true;
+        case EA::SchlotOben:
+            ringsum(FA::Stern, o, w.sp[size_t(i)].y + .4f, 8, .55f, 26, WHITE, .08f, .05f);
+            sagtEinmal("Oben! Jetzt nach vorn!", o, WHITE);
+            return true;
         case EA::MurmelTeilt:
             ringsum(FA::Funke, o, .7f, 12, .5f, 28, LAVA, .1f, .11f), ringsum(FA::Staub, o, .4f, 7, .7f, 28, ASCHE, .06f, .03f), plus(FA::Ring, o, .1f, 1.7f, 18, LAVAHELL);
             sagtEinmal("Plopp!", o, LAVAHELL);
@@ -485,6 +498,10 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LrSchlag:
             plus(FA::Ring, o + V2{1.6f, 0}, 1.f, .9f, 10, WHITE);
+            for (int k = 0; k < 11; k++) {  // der Wisch: ein heller Bogen hoch über der Lore, dorthin, wo die Fledermäuse sind
+                const float a = -1.5f + .3f * float(k);
+                plus(FA::Funke, o + V2{.9f + 1.1f * cosf(a), 1.3f * sinf(a)}, 1.9f + .5f * cosf(a), .55f, 8 + k, WHITE, {.04f * cosf(a), .02f, .04f * sinf(a)});
+            }
             return true;
         case EA::LrBricht:
             glBrocken(o, .6f, 6, int(e.nach.x) == LR_BALKEN ? T_LATTE : T_GL_BROCKEN, int(e.nach.x) == LR_BALKEN ? .9f : .4f), ringsum(FA::Staub, o, .7f, 9, .8f, 24, ASCHE, .08f, .05f), wackel = std::max(wackel, .12f);
@@ -512,6 +529,7 @@ static bool glEreignis(const Welt& w, const Ereignis& e) {
             return true;
         case EA::LrMausWeg:
             plus(FA::Funke, o, 1.9f, 2.f, 10, WHITE), ringsum(FA::Staub, o, 1.9f, 8, .6f, 24, {206, 170, 226, 255}, .07f, .03f);
+            ringsum(FA::Stern, o, 2.2f, 7, .45f, 26, GOLDGELB, .09f, .08f), sagtEinmal("Husch!", o, {214, 170, 240, 255});
             return true;
         case EA::LrSchleife:
             tuWisch = 1, melden(e.wert > .5f ? e.wert > 1.5f ? TextFormat("Das Tor ist zu! Noch %d Edelsteine", int(e.wert)) : "Das Tor ist zu! Noch ein Edelstein" : "Fährt noch jemand mit? Wechselt mal das Gleis!", STEINBLAU, 130);

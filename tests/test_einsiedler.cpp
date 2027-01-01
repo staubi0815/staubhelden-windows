@@ -79,9 +79,22 @@ static void bauen() {
         int bricht = 0, haelt = 0, fort = 0;
         for (int t = 0; t < WL_DA + 20; t++) {
             for (int i = 0; i < 2; i++) x.sp[size_t(i)].pos = i < stemmt ? x.wlOrt(4) + V2{.5f * float(i), 1.1f} : x.feldMitte() + V2{-9, 5};
-            x.tick(NIX), bricht += war(x, EA::WlBricht), haelt += war(x, EA::WlHaelt), fort += war(x, EA::WlSpuelt);
+            E4 e{};
+            for (int i = 0; i < stemmt; i++) e[size_t(i)].angriff = true;  // stemmen heißt: A gedrückt halten
+            x.tick(e), bricht += war(x, EA::WlBricht), haelt += war(x, EA::WlHaelt), fort += war(x, EA::WlSpuelt);
         }
         PRUEFE(bricht == (stemmt < 2) && haelt == (stemmt == 2) && fort == bricht, "%d stemmen: bricht %d, hält %d, fort %d", stemmt, bricht, haelt, fort);
+        if (stemmt == 2) {  // nur dastehen reicht nicht
+            Welt y = burg(2, Stufe::Mittel);
+            for (auto& q : y.burg.wall) q.kraft = 0;
+            y.burg.wall[4].kraft = 3, y.burg.wall[4].h = 1, y.burg.frist = 2;
+            int weg = 0;
+            for (int t = 0; t < WL_DA + 20; t++) {
+                for (int i = 0; i < 2; i++) y.sp[size_t(i)].pos = y.wlOrt(4) + V2{.5f * float(i), 1.1f};
+                y.tick(NIX), weg += war(y, EA::WlBricht);
+            }
+            PRUEFE(weg == 1, "Wall hält ohne A: %d", weg);
+        }
         if (stemmt) continue;
         int k = -1;  // das Kind heimtragen
         for (int q = 0; q < 6; q++) k = s.kind[size_t(q)].z == 1 ? q : k;

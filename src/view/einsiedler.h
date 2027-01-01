@@ -7,6 +7,7 @@ static void esKind(V2 o, float y, float dreh, float T, bool froh, float gr = 1) 
 
 // ---------- Sandburg ----------
 static int wlTat[4][4] = {};  // wie oft geschaufelt, gebaut, geklopft, gestemmt. Danach verschwinden die Tasten
+static bool wlStemmt(const Welt& w, int i) { return w.wlLaeuft() && w.burg.flut && w.burg.flut <= WL_DA && w.burg.haelt[size_t(i)]; }
 static void sandburgBild(const Welt& w) {
     const int platz = spielPlatz(w, SA::Sandburg);
     if (platz < 0) return;
@@ -130,7 +131,7 @@ static bool sandburgZeile(const Welt& w) {
     viewText(s.fertig            ? "Die Burg steht! Alle Krebskinder sind trocken"
              : w.wellenPause > 0 ? "Sandburg"
              : s.pause           ? "Das Meer holt Luft"
-             : s.flut            ? viele ? "Stemmt euch gegen den Wall!" : "Stemm dich gegen den Wall!"
+             : s.flut            ? viele ? "Haltet A und stemmt euch gegen den Wall!" : "Halte A und stemm dich gegen den Wall!"
              : fort              ? viele ? "Holt die Krebskinder zurück ins Nest!" : "Hol die Krebskinder zurück ins Nest!"
                                  : viele ? "Schaufelt Sand und baut den Wall, wo das Meer stark kommt!" : "Schaufel Sand und bau den Wall, wo das Meer stark kommt!",
              640, 8, 30, WHITE, 1);
@@ -164,6 +165,27 @@ static void sandburgZeichen(const Welt& w) {
         const Vector2 q = bildOrt({o.x, hoch, o.z}, kam);
         tastenRing({std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 26, 190.f, 600.f)}, 0, viewArt[i] == 2, text, int(w.takt), false, 1);
     };
+    for (int i = 0; i < 4; i++) {  // über jeder Figur: so viel Sand hat sie schon. Drei Schippen sind ein voller Eimer
+        const size_t n = size_t(i);
+        const auto& p = w.sp[n];
+        if (!p.aktiv || p.z == SZ::Blase) continue;
+        const Vector2 q = bildOrt({p.pos.x, 2.45f, p.pos.z}, kam);
+        const int voll = s.eimer[n] ? 3 : s.schaufel[n];
+        if (voll) {
+            DrawRectangleRounded({q.x - 40, q.y - 15, 80, 30}, 1, 8, {40, 30, 62, 200});
+            DrawRectangleRounded({q.x - 40, q.y + 11, 80, 4}, 1, 4, SPF[i]);
+            for (int k = 0; k < 3; k++) {
+                const Vector2 o{q.x - 22 + 22 * float(k), q.y - 1};
+                DrawCircleV(o, 9, k < voll ? SANDGELB : Color{96, 82, 112, 255});
+                if (s.eimer[n]) DrawCircleLines(int(o.x), int(o.y), 10.5f, WHITE);
+            }
+        }
+        if (wlStemmt(w, i)) {  // man sieht, dass er gerade hält: ein Ring pulsiert um ihn
+            const Vector2 m = bildOrt({p.pos.x, 1.f, p.pos.z}, kam);
+            const float u = fmodf(float(w.takt) / 26.f, 1.f);
+            DrawRing(m, 34 + 22 * u, 39 + 22 * u, 0, 360, 32, mitA(SPF[i], 1 - u));
+        }
+    }
     for (int i = 0; i < 4; i++) {
         const size_t n = size_t(i);
         const auto& p = w.sp[n];
@@ -172,6 +194,10 @@ static void sandburgZeichen(const Welt& w) {
         if (s.kindVon(i) >= 0) {
             hinPfeil(w.feldMitte() + WL_NEST, 1.6f, GOLDGELB, float(w.takt));
         } else if (s.flut) {
+            if (stueck >= 0 && s.flut <= WL_DA) {  // hier wird gehalten: der A-Knopf bleibt stehen, solange die Welle kommt
+                const Vector2 q = bildOrt({p.pos.x, 3.1f, p.pos.z}, kam);
+                tastenRing({std::clamp(q.x, 90.f, 1190.f), std::clamp(q.y - 26, 190.f, 600.f)}, s.haelt[n] ? 1.f : 0.f, viewArt[i] == 2, s.haelt[n] ? "hält!" : "halten!", int(w.takt), true, 1);
+            }
         } else if (s.eimer[n]) {
             if (stueck >= 0 && s.wall[size_t(stueck)].h < WL_HOCH && wlTat[i][1] < 3) hilfe(p.pos, 3.f, "bauen!", i);
             if (stueck < 0 && wlTat[i][1] < 3)

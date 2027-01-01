@@ -42,13 +42,27 @@ static SfDing ding(int art, V2 o, int leben = 1) {
     return d;
 }
 static void fahren() {
-    {  // Steuern: hoch und runter am Rad lenkt, die Figur bleibt dabei stehen
+    {  // Steuern: mit Y ans Rad, hoch und runter lenkt, B steht wieder auf
         Welt x = neu(1, Stufe::Mittel);
         PRUEFE(x.sfLaeuft() && x.spiel.runde == 1, "startet nicht");
         ruhig(x);
         auto& s = x.schiff;
-        for (float hin : {1.f, -1.f}) {
+        {
             x.sp[0].pos = x.sfOrt(SF_PLATZ[0]);
+            const float vor = s.z;
+            for (int t = 0; t < TAKT; t++) {
+                E4 e{};
+                e[0].weg = {0, 1};
+                x.tick(e);
+            }
+            PRUEFE(std::fabs(s.z - vor) < .05f && s.posten[0] < 0, "lenkt ohne den Platz");
+            x.sp[0].pos = x.sfOrt(SF_PLATZ[0]);
+            E4 e{};
+            e[0].hilf = true;
+            x.tick(e);
+            PRUEFE(s.posten[0] == 0, "Y nimmt das Rad nicht");
+        }
+        for (float hin : {1.f, -1.f}) {
             const float vor = s.z;
             for (int t = 0; t < TAKT; t++) {
                 E4 e{};
@@ -58,7 +72,13 @@ static void fahren() {
             PRUEFE((s.z - vor) * hin > 1.2f, "lenkt %.2f m", s.z - vor);
             PRUEFE(laenge(x.sp[0].pos - x.sfOrt(SF_PLATZ[0])) < .3f, "Held läuft vom Rad weg");
         }
-        for (int t = 0; t < 60; t++) {  // zur Seite kommt man immer weg
+        {
+            E4 e{};
+            e[0].hoch = true;
+            x.tick(e);
+            PRUEFE(s.posten[0] < 0, "B steht nicht auf");
+        }
+        for (int t = 0; t < 60; t++) {  // und dann läuft man wieder
             E4 e{};
             e[0].weg = {1, 0};
             x.tick(e);
@@ -85,6 +105,12 @@ static void fahren() {
             for (int t = 0; t < 30; t++) x.tick(NIX);
             PRUEFE(s.traegt[0] == 0 && s.laed[n] == 1, "nicht geladen: %d", s.laed[n]);
             const float seite = k ? 1.f : -1.f;
+            {
+                E4 e{};
+                e[0].hilf = true;
+                x.tick(e);
+                x.tick(NIX);
+            }
             s.dinge = {ding(SF_TURM, {s.fahrt + SF_PLATZ[k + 1].x + 1, 7.6f * seite})};
             int schuss = 0, weg = 0, leer = 0;
             for (int t = 0; t < 200; t++) {
@@ -92,8 +118,25 @@ static void fahren() {
                 e[0].angriff = t % 60 < 3;
                 x.tick(e), schuss += war(x, EA::SfSchuss), weg += war(x, EA::SfTurmWeg), leer += war(x, EA::SfLeer);
             }
+            PRUEFE(s.posten[0] == k + 1, "sitzt nicht an der Kanone %d", k);
             PRUEFE(schuss == 1 && weg == 1 && leer > 0, "Kanone %d: %d Schüsse, %d Türme, %d leer", k, schuss, weg, leer);
         }
+    }
+    {  // Zielen: Der Stick dreht das Rohr, die Kugel fliegt schräg
+        Welt x = neu(1, Stufe::Mittel);
+        ruhig(x);
+        auto& s = x.schiff;
+        x.sp[0].pos = x.sfOrt(SF_PLATZ[1]);
+        E4 e{};
+        e[0].hilf = true;
+        x.tick(e);
+        PRUEFE(s.posten[0] == 1, "Y nimmt die Kanone nicht");
+        e = {}, e[0].weg = {1, 0};
+        for (int t = 0; t < 2 * TAKT; t++) x.tick(e);
+        s.laed = {1, 0};
+        e = {}, e[0].angriff = true;
+        x.tick(e);
+        PRUEFE(s.kugel.size() == 1 && s.kugel[0].v.x > 2, "Rohr %.2f, Kugeln %zu", s.rohr[0], s.kugel.size());
     }
     {  // Fels schlägt ein Leck, das Wasser steigt, dreimal A dichtet ab, dann wird gepumpt
         Welt x = neu(1, Stufe::Mittel);

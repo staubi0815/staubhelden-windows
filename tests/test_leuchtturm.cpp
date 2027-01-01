@@ -133,39 +133,53 @@ static LfSchiff schiff(bool boot, V2 o) {
 }
 static void ruhig(Welt& x) { x.feuer.kommt = x.feuer.bootIn = x.feuer.muschelIn = 99999, x.feuer.schiff = {}, x.feuer.muschel = {}, x.feuer.glut = 1; }
 static void leuchten() {
-    {  // Zu zweit dreht der Kranz schneller, gegeneinander gar nicht
-        float allein = 0;
-        for (int fall : {0, 1, 2}) {
-            Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
-            PRUEFE(x.lfLaeuft() && x.spiel.runde == 1, "startet nicht");
-            ruhig(x);
-            const float vor = x.feuer.winkel;
-            for (int t = 0; t < TAKT; t++) {
-                E4 e{};
-                for (int i = 0; i < 2; i++) {
-                    const V2 o = x.sp[size_t(i)].pos - x.feldMitte();
-                    if (i == 0 || fall) e[size_t(i)].weg = norm(V2{-o.z, o.x}) * (i && fall == 2 ? -1.f : 1.f);
-                }
-                x.tick(e);
-            }
-            const float weit = x.feuer.winkel - vor;
-            if (fall == 0) allein = weit;
-            PRUEFE(fall == 0 ? weit > .4f : fall == 1 ? weit > allein * 1.2f : std::fabs(weit) < .05f, "Fall %d: %.2f, allein %.2f", fall, weit, allein);
-        }
-    }
-    {  // Wer den Stick nur zur Seite hält, bleibt am Kranz und schiebt weiter. Vom Kranz weg geht es trotzdem
-        Welt x = neu(1, Stufe::Leicht, LEUCHTEN);
+    {  // Mit Y an die Lampe, der Stick zeigt, wohin das Licht soll. Nur einer dreht
+        Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
+        PRUEFE(x.lfLaeuft() && x.spiel.runde == 1, "startet nicht");
         ruhig(x);
-        x.sp[0].pos = x.feldMitte() + V2{0, LF_KRANZ}, x.sp[0].schub = {};
+        auto& s = x.feuer;
+        const V2 m = x.feldMitte();
+        x.sp[0].pos = m + V2{0, LF_KRANZ}, x.sp[1].pos = m + V2{-LF_KRANZ, 0};
+        x.tick(NIX);
+        const float ruht = s.winkel;
         E4 e{};
         e[0].weg = {1, 0};
-        int schob = 0;
-        for (int t = 0; t < 45; t++) x.tick(e), schob += x.feuer.schiebt[0] != 0;
-        const float l = laenge(x.sp[0].pos - x.feldMitte());
-        PRUEFE(schob > 30 && l < LF_KRANZ + 1.4f, "rutscht vom Kranz: %d Takte geschoben, %.1f m weit", schob, l);
-        e[0].weg = norm(x.sp[0].pos - x.feldMitte());
+        for (int t = 0; t < TAKT / 3; t++) x.tick(e);
+        PRUEFE(s.waerter < 0 && s.winkel == ruht, "dreht ohne den Platz");
+        x.sp[0].pos = m + V2{0, LF_KRANZ}, x.sp[0].schub = {};
+        e = {}, e[0].hilf = true;
+        x.tick(e);
+        PRUEFE(s.waerter == 0, "Y nimmt die Lampe nicht");
+        e = {}, e[1].hilf = true, e[1].weg = {-1, 0};
+        x.tick(e);
+        PRUEFE(s.waerter == 0, "der Zweite nimmt sie weg");
+        for (float a : {0.f, 1.5708f, 3.1416f, -1.5708f}) {
+            e = {}, e[0].weg = {std::cos(a), std::sin(a)}, e[1].weg = {-std::cos(a), -std::sin(a)};
+            if (a != 0.f) e[1].weg = {};
+            for (int t = 0; t < 3 * TAKT; t++) x.tick(e);
+            const float ab = std::fabs(std::remainder(s.winkel - a, 6.2831853f)), l = laenge(x.sp[0].pos - m);
+            PRUEFE(ab < .05f, "Licht %.2f daneben bei %.2f", ab, a);
+            PRUEFE(std::fabs(l - LF_KRANZ) < .3f, "Wärter %.2f m von der Lampe", l);
+        }
+        e = {}, e[0].hoch = true;
+        x.tick(e);
+        PRUEFE(s.waerter < 0, "B steht nicht auf");
+        e = {}, e[0].weg = norm(x.sp[0].pos - m);
         for (int t = 0; t < TAKT; t++) x.tick(e);
-        PRUEFE(laenge(x.sp[0].pos - x.feldMitte()) > LF_KRANZ + 1.5f, "kommt nicht vom Kranz weg");
+        PRUEFE(laenge(x.sp[0].pos - m) > LF_KRANZ + 1.4f, "kommt nicht vom Kranz weg");
+    }
+    {  // Ein Computerfreund macht dem Menschen Platz
+        Welt x = neu(2, Stufe::Leicht, LEUCHTEN);
+        ruhig(x);
+        auto& s = x.feuer;
+        x.sp[1].computer = true;
+        s.waerter = 1;
+        x.sp[1].pos = x.feldMitte() + V2{-LF_KRANZ, 0};
+        x.sp[0].pos = x.feldMitte() + V2{0, LF_KRANZ}, x.sp[0].schub = {};
+        E4 e{};
+        e[0].hilf = true;
+        x.tick(e);
+        PRUEFE(s.waerter == 0, "Wärter ist %d", s.waerter);
     }
     {  // Im Strahl zerfällt das Staubschiff, daneben nicht. Das Boot fährt nur im Licht
         Welt x = neu(1, Stufe::Leicht, LEUCHTEN);
